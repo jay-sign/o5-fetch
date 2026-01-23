@@ -89,13 +89,13 @@ export function ChatSidebar({
       className={cn(
         "h-full border-r border-white/[0.06] flex flex-col transition-all duration-300 ease-out",
         "bg-[#0a0a0a] z-20 relative",
-        isMobile ? "w-72" : isCollapsed ? "w-14" : "w-60"
+        isMobile ? "w-64" : isCollapsed ? "w-14" : "w-60"
       )}
     >
-      {/* Header */}
-      <div className="h-14 px-3 border-b border-white/[0.05] flex items-center justify-between bg-[#0a0a0a]">
+      {/* Header - compact on mobile */}
+      <div className="h-12 sm:h-14 px-3 border-b border-white/[0.05] flex items-center justify-between bg-[#0a0a0a]">
         {!isCollapsed && (
-          <span className="font-serif text-base tracking-tight text-foreground/70">
+          <span className="font-serif text-[14px] sm:text-base tracking-tight text-foreground/70">
             o5 <span className="text-foreground/40">Fetch</span>
           </span>
         )}
@@ -128,30 +128,30 @@ export function ChatSidebar({
         </div>
       </div>
 
-      {/* New Chat Button */}
-      <div className="p-2.5 bg-[#0a0a0a]">
+      {/* New Chat Button - compact */}
+      <div className="p-2 sm:p-2.5 bg-[#0a0a0a]">
         <button
           onClick={onNewChat}
           className={cn(
-            "w-full flex items-center gap-2 px-3 py-2 rounded-lg",
-            "bg-white/[0.04] hover:bg-white/[0.07]",
-            "border border-white/[0.06] hover:border-white/[0.1]",
-            "text-foreground/60 hover:text-foreground/80",
+            "w-full flex items-center gap-2 px-2.5 sm:px-3 py-2 rounded-lg",
+            "bg-white/[0.04] active:bg-white/[0.07]",
+            "border border-white/[0.06] active:border-white/[0.1]",
+            "text-foreground/60 active:text-foreground/80",
             "transition-all duration-200",
             isCollapsed && "justify-center px-2"
           )}
         >
           <Plus className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={2} />
-          {!isCollapsed && <span className="text-[13px] font-medium tracking-[-0.01em]">New</span>}
+          {!isCollapsed && <span className="text-[12px] sm:text-[13px] font-medium tracking-[-0.01em]">New</span>}
         </button>
       </div>
 
-      {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto px-2.5 pb-4 bg-[#0a0a0a]">
+      {/* Conversations List - compact */}
+      <div className="flex-1 overflow-y-auto px-2 sm:px-2.5 pb-4 bg-[#0a0a0a]">
         {!isCollapsed && conversations.length > 0 && (
-          <div className="flex items-center gap-1.5 px-1.5 py-2 mb-0.5">
+          <div className="flex items-center gap-1.5 px-1.5 py-1.5 sm:py-2 mb-0.5">
             <Clock className="w-2.5 h-2.5 text-foreground/25" strokeWidth={2} />
-            <span className="text-[9px] text-foreground/25 uppercase tracking-[0.1em] font-medium">
+            <span className="text-[8px] sm:text-[9px] text-foreground/25 uppercase tracking-[0.1em] font-medium">
               History
             </span>
           </div>
@@ -170,7 +170,7 @@ export function ChatSidebar({
                 <div
                   className={cn(
                     "group relative rounded-lg transition-all duration-200",
-                    isActive ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
+                    isActive ? "bg-white/[0.06]" : "active:bg-white/[0.03]",
                     isGenerating && "ring-1 ring-white/[0.08]",
                     isQueued && "ring-1 ring-amber-500/10"
                   )}
@@ -178,7 +178,7 @@ export function ChatSidebar({
                   <button
                     onClick={() => onSelectConversation(conversation.id)}
                     className={cn(
-                      "w-full text-left px-2.5 py-2 rounded-lg",
+                      "w-full text-left px-2 py-2 sm:px-2.5 rounded-lg",
                       isCollapsed && "px-2 flex justify-center"
                     )}
                   >
@@ -193,11 +193,11 @@ export function ChatSidebar({
                       )} />
                     ) : (
                       <>
-                        <p className="text-[13px] text-foreground/70 line-clamp-1 pr-5 tracking-[-0.01em]">
+                        <p className="text-[12px] sm:text-[13px] text-foreground/70 line-clamp-1 pr-5 tracking-[-0.01em]">
                           {conversation.title}
                         </p>
                         <div className="flex items-center justify-between mt-0.5">
-                          <span className="text-[10px] text-foreground/30 tabular-nums">
+                          <span className="text-[9px] sm:text-[10px] text-foreground/30 tabular-nums">
                             {formatTime(conversation.updatedAt)}
                           </span>
                           {getStatusIndicator(conversation.id)}

@@ -92,47 +92,47 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
   const summaryLabel = lastTopic || (mode === 'research' ? 'Research process' : 'Reasoning');
 
   return (
-    <div className="mb-4 space-y-3">
-      {/* Toggle button - only show if we have thoughts */}
+    <div className="mb-3 sm:mb-4 space-y-2 sm:space-y-3">
+      {/* Toggle button - compact on mobile */}
       {hasThoughts && (
         <button
           onClick={() => setIsExpanded(!isExpanded)}
           className={cn(
-            "flex items-center gap-2.5 w-full text-left",
-            "py-2.5 px-3.5 rounded-xl",
-            "bg-white/[0.02] hover:bg-white/[0.04]",
-            "border border-white/[0.04] hover:border-white/[0.08]",
+            "flex items-center gap-2 sm:gap-2.5 w-full text-left",
+            "py-2 px-2.5 sm:py-2.5 sm:px-3.5 rounded-lg sm:rounded-xl",
+            "bg-white/[0.02] active:bg-white/[0.04]",
+            "border border-white/[0.04] active:border-white/[0.08]",
             "transition-all duration-300 group"
           )}
         >
           {isExpanded ? (
-            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
+            <ChevronUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
           ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
+            <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
           )}
-          <span className="text-[12px] text-muted-foreground/50 group-hover:text-muted-foreground/70 tracking-wide transition-colors">
+          <span className="text-[11px] sm:text-[12px] text-muted-foreground/50 group-hover:text-muted-foreground/70 tracking-wide transition-colors">
             {isExpanded ? 'Hide' : 'View'} {summaryLabel}
           </span>
-          <span className="text-[10px] text-muted-foreground/30 ml-auto tabular-nums">
+          <span className="text-[9px] sm:text-[10px] text-muted-foreground/30 ml-auto tabular-nums">
             {thoughtsWithContent.length} {thoughtsWithContent.length === 1 ? 'step' : 'steps'}
           </span>
         </button>
       )}
 
-      {/* Expanded thinking steps */}
+      {/* Expanded thinking steps - compact on mobile */}
       {isExpanded && hasThoughts && (
         <div className={cn(
-          "space-y-4 p-5 rounded-xl",
+          "space-y-3 sm:space-y-4 p-3 sm:p-5 rounded-lg sm:rounded-xl",
           "bg-white/[0.015] border border-white/[0.05]",
           "animate-in fade-in slide-in-from-top-2 duration-300"
         )}>
           {thoughtsWithContent.map((step, i) => (
             <div 
               key={i} 
-              className="pl-4 border-l-2 border-white/[0.06] hover:border-emerald-500/25 transition-colors"
+              className="pl-3 sm:pl-4 border-l-2 border-white/[0.06] hover:border-emerald-500/25 transition-colors"
             >
               {step.topic && (
-                <span className="text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-2 block">
+                <span className="text-[9px] sm:text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-1.5 sm:mb-2 block">
                   {step.topic}
                 </span>
               )}

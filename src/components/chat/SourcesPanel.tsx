@@ -58,26 +58,26 @@ export function SourcesPanel({
   const typeOrder = ['article', 'news', 'academic', 'report', 'social', 'other'];
   const sortedTypes = typeOrder.filter(t => groupedSources[t]?.length > 0);
 
-  // Shared content component
+  // Shared content component - compact on mobile
   const panelContent = (
     <>
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-            <Link2 className="w-4 h-4 text-emerald-400/70" />
+      {/* Header - compact */}
+      <div className="flex items-center justify-between px-3 sm:px-5 py-3 sm:py-4 border-b border-white/[0.06] relative z-10">
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+            <Link2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-400/70" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-sans font-medium text-foreground/90">
+            <h3 className="text-[13px] sm:text-sm font-sans font-medium text-foreground/90">
               Research Sources
             </h3>
             {isLive && (
-              <span className="text-xs text-emerald-400/60">
+              <span className="text-[10px] sm:text-xs text-emerald-400/60">
                 Collecting...
               </span>
             )}
             {!isLive && (
-              <span className="text-xs text-foreground/40">
+              <span className="text-[10px] sm:text-xs text-foreground/40">
                 {sources.length} sources · {images.length} images
               </span>
             )}
@@ -110,21 +110,21 @@ export function SourcesPanel({
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1 px-4 py-3 border-b border-white/[0.04]">
+      {/* Tabs - compact */}
+      <div className="flex items-center gap-1 px-3 py-2 sm:px-4 sm:py-3 border-b border-white/[0.04]">
         <button
           onClick={() => setActiveTab('sources')}
           className={cn(
-            "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
+            "flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[12px] sm:text-[13px] font-medium transition-all",
             activeTab === 'sources'
               ? "bg-white/[0.08] text-foreground/90"
-              : "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]"
+              : "text-foreground/40 active:text-foreground/60 active:bg-white/[0.03]"
           )}
         >
-          <Globe className="w-4 h-4" strokeWidth={1.5} />
+          <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
           <span className="hidden sm:inline">Sources</span>
           <span className={cn(
-            "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
+            "text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'sources' 
               ? "bg-emerald-500/20 text-emerald-400" 
               : "bg-white/[0.06] text-foreground/30"
@@ -135,16 +135,16 @@ export function SourcesPanel({
         <button
           onClick={() => setActiveTab('images')}
           className={cn(
-            "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
+            "flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg text-[12px] sm:text-[13px] font-medium transition-all",
             activeTab === 'images'
               ? "bg-white/[0.08] text-foreground/90"
-              : "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]"
+              : "text-foreground/40 active:text-foreground/60 active:bg-white/[0.03]"
           )}
         >
-          <Image className="w-4 h-4" strokeWidth={1.5} />
+          <Image className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={1.5} />
           <span className="hidden sm:inline">Images</span>
           <span className={cn(
-            "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
+            "text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'images' 
               ? "bg-sky-500/20 text-sky-400" 
               : "bg-white/[0.06] text-foreground/30"
@@ -155,7 +155,7 @@ export function SourcesPanel({
       </div>
 
       {/* Content */}
-      <div ref={contentRef} className="flex-1 overflow-y-auto p-4 sm:p-5 relative z-10">
+      <div ref={contentRef} className="flex-1 overflow-y-auto p-3 sm:p-5 relative z-10">
         {/* Sources Tab */}
         {activeTab === 'sources' && (
           <div className="space-y-6">
@@ -313,13 +313,13 @@ export function SourcesPanel({
     </>
   );
 
-  // Mobile: Use Sheet component
+  // Mobile: Use Sheet component - more compact height
   if (isMobile) {
     return (
       <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <SheetContent 
           side="bottom" 
-          className="h-[85vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+          className="h-[75vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
         >
           {panelContent}
         </SheetContent>
