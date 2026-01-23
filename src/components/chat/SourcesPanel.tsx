@@ -333,16 +333,15 @@ export function SourcesPanel({
     );
   }
 
-  // Desktop: Side panel - responsive width, shrinks on smaller screens
+  // Desktop: Side panel - can shrink to fit available space
   return (
     <div
       className={cn(
         "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
         "bg-[#0a0a0a]",
-        "flex-shrink-0",
         isExpanded 
           ? "w-full absolute inset-0 z-50 border-l-0" 
-          : "w-[320px] lg:w-[380px] xl:w-[420px] 2xl:w-[480px]"
+          : "w-[28vw] min-w-[280px] max-w-[420px]"
       )}
     >
       {panelContent}
