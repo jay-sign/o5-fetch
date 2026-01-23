@@ -94,11 +94,11 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           <>
             {content && (
               <div className={cn(
-                "px-4 py-3 rounded-2xl",
-                "bg-foreground/[0.06]",
-                "backdrop-blur-sm"
+                "px-4 py-3.5 rounded-2xl",
+                "bg-foreground/[0.07]",
+                "border border-white/[0.04]"
               )}>
-                <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
                   {content}
                 </p>
               </div>
@@ -106,7 +106,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
             
             {/* Message actions - always visible */}
             {content && (
-              <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
+              <div className="flex items-center gap-1 mt-2 px-1 justify-end">
                 {/* Branch navigator */}
                 {hasBranches && onNavigateBranch && (
                   <BranchNavigator
@@ -122,13 +122,13 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   <button
                     onClick={() => setIsEditing(true)}
                     className={cn(
-                      "p-1.5 rounded-md",
-                      "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
+                      "p-2 rounded-lg",
+                      "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
                       "transition-all duration-200"
                     )}
                     title="Edit"
                   >
-                    <Pencil className="w-3.5 h-3.5" />
+                    <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
                   </button>
                 )}
                 
@@ -136,15 +136,15 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 <button
                   onClick={handleCopy}
                   className={cn(
-                    "p-1.5 rounded-md",
+                    "p-2 rounded-lg",
                     "transition-all duration-200",
                     copied 
                       ? "text-emerald-400" 
-                      : "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]"
+                      : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]"
                   )}
                   title={copied ? "Copied" : "Copy"}
                 >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
                 </button>
               </div>
             )}

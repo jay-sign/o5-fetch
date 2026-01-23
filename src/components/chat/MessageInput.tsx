@@ -132,15 +132,16 @@ export function MessageInput({
   const isImage = (type: string) => type.startsWith('image/');
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-3 sm:px-4">
+    <div className="w-full max-w-3xl mx-auto px-4 sm:px-6">
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(
             "relative rounded-2xl overflow-hidden",
-            "bg-[#0d0d0d]",
-            "border border-white/[0.05]",
-            "shadow-xl shadow-black/40",
-            "focus-within:border-white/[0.08]",
+            "bg-[#0e0e0e]",
+            "border border-white/[0.08]",
+            "shadow-2xl shadow-black/50",
+            "focus-within:border-white/[0.12]",
+            "focus-within:shadow-black/60",
             "transition-all duration-300"
           )}
         >
@@ -203,10 +204,11 @@ export function MessageInput({
             rows={1}
             className={cn(
               "w-full bg-transparent px-5 py-4 pr-14",
-              "text-foreground/90 placeholder:text-foreground/25",
+              "text-foreground/95 placeholder:text-foreground/30",
               "focus:outline-none resize-none",
               "text-[15px] leading-relaxed tracking-[-0.01em]",
-              "min-h-[56px] max-h-[160px]"
+              "min-h-[56px] max-h-[160px]",
+              "font-sans"
             )}
           />
 
@@ -368,10 +370,10 @@ export function MessageInput({
           </div>
         </div>
 
-        <p className="text-center text-foreground/20 text-[11px] mt-3.5 tracking-wide font-light">
+        <p className="text-center text-foreground/25 text-[11px] mt-4 tracking-wide font-sans">
           {queueCount > 0
             ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
-            : <><span className="text-foreground/30">Enter</span> to send · <span className="text-foreground/30">Shift + Enter</span> for new line</>
+            : <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
           }
         </p>
       </form>
