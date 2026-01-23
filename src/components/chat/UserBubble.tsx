@@ -46,18 +46,17 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   
   return (
     <div className="flex justify-end animate-fade-in">
-      <div className="max-w-[80%]">
+      <div className="max-w-[85%] min-w-0">
         {/* Attachments */}
         {attachments && attachments.length > 0 && !isEditing && (
-          <div className="flex gap-2 flex-wrap justify-end mb-3">
+          <div className="flex gap-2 flex-wrap justify-end mb-2">
             {attachments.map(attachment => (
               <div
                 key={attachment.id}
                 className={cn(
-                  "rounded-xl overflow-hidden",
-                  "bg-foreground/[0.03] border border-foreground/[0.06]",
-                  "backdrop-blur-sm",
-                  isImage(attachment.type) ? "w-40 h-40" : "px-3 py-2.5 flex items-center gap-2.5"
+                  "rounded-lg overflow-hidden",
+                  "bg-foreground/[0.04] border border-foreground/[0.08]",
+                  isImage(attachment.type) ? "w-32 h-32" : "px-2.5 py-2 flex items-center gap-2"
                 )}
               >
                 {isImage(attachment.type) ? (
@@ -68,12 +67,12 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   />
                 ) : (
                   <>
-                    <FileText className="w-4 h-4 text-foreground/40 shrink-0" />
+                    <FileText className="w-3.5 h-3.5 text-foreground/40 shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-[13px] text-foreground/70 truncate max-w-[160px]">
+                      <p className="text-[12px] text-foreground/60 truncate max-w-[140px]">
                         {attachment.name}
                       </p>
-                      <p className="text-[11px] text-foreground/35">
+                      <p className="text-[10px] text-foreground/30">
                         {formatFileSize(attachment.size)}
                       </p>
                     </div>
@@ -96,10 +95,10 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
             {content && (
               <div className={cn(
                 "px-4 py-3 rounded-2xl",
-                "bg-primary/10 border border-primary/15",
+                "bg-foreground/[0.06]",
                 "backdrop-blur-sm"
               )}>
-                <p className="text-foreground text-[15px] leading-[1.7] tracking-[-0.01em] whitespace-pre-wrap">
+                <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
                   {content}
                 </p>
               </div>
@@ -107,10 +106,8 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
             
             {/* Message actions */}
             {content && (
-              <div className={cn(
-                "flex items-center gap-1 mt-2 px-1 justify-end"
-              )}>
-                {/* Branch navigator - at bottom left */}
+              <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end opacity-0 hover:opacity-100 transition-opacity duration-200 group-hover:opacity-100">
+                {/* Branch navigator */}
                 {hasBranches && onNavigateBranch && (
                   <BranchNavigator
                     currentIndex={currentIndex}
@@ -125,14 +122,13 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   <button
                     onClick={() => setIsEditing(true)}
                     className={cn(
-                      "flex items-center gap-1.5 px-2 py-1 rounded-md",
-                      "text-[11px] font-medium",
-                      "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.03]",
+                      "p-1.5 rounded-md",
+                      "text-foreground/25 hover:text-foreground/50 hover:bg-foreground/[0.04]",
                       "transition-all duration-200"
                     )}
+                    title="Edit"
                   >
-                    <Pencil className="w-3 h-3" />
-                    <span>Edit</span>
+                    <Pencil className="w-3.5 h-3.5" />
                   </button>
                 )}
                 
@@ -140,25 +136,15 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 <button
                   onClick={handleCopy}
                   className={cn(
-                    "flex items-center gap-1.5 px-2 py-1 rounded-md",
-                    "text-[11px] font-medium",
+                    "p-1.5 rounded-md",
                     "transition-all duration-200",
                     copied 
-                      ? "bg-emerald-500/10 text-emerald-400" 
-                      : "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.03]"
+                      ? "text-emerald-400" 
+                      : "text-foreground/25 hover:text-foreground/50 hover:bg-foreground/[0.04]"
                   )}
+                  title={copied ? "Copied" : "Copy"}
                 >
-                  {copied ? (
-                    <>
-                      <Check className="w-3 h-3" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3 h-3" />
-                      <span>Copy</span>
-                    </>
-                  )}
+                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               </div>
             )}
