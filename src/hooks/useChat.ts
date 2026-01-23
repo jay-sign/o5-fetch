@@ -154,9 +154,9 @@ export function useChat() {
             // Auto-switch to chat mode after artifact is generated
             setCurrentMode('chat');
           },
-          onComplete: (metadata) => {
+          onComplete: () => {
             if (abortSignal.aborted) return;
-            store.completeMessage(convoId, assistantMessageId, metadata);
+            store.completeMessage(convoId, assistantMessageId);
             // CRITICAL: Reset running ref immediately for UI update
             isRunningRef.current = false;
             // IMPORTANT: Do NOT clear streamingArtifact here.

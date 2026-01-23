@@ -43,8 +43,6 @@ export interface AgentStreamChunk {
   finishReason: string | null;
   error: string | null;
   grounding: AgentGroundingMetadata | null;
-  /** Request ID for tracking this generation */
-  requestId?: string;
 }
 
 export interface AgentResponse {

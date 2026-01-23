@@ -99,32 +99,6 @@ export interface BranchInfo {
   children: string[];              // IDs of child messages (responses or follow-ups)
 }
 
-// ============================================================================
-// STREAM METADATA - For tracking and recovery
-// ============================================================================
-
-/**
- * Metadata captured during streaming for reliability tracking
- */
-export interface StreamMetadata {
-  /** Unique request ID for this generation */
-  requestId?: string;
-  /** How the model finished: STOP, MAX_TOKENS, SAFETY, etc. */
-  finishReason?: string;
-  /** When streaming started */
-  startTime?: number;
-  /** When streaming completed */
-  endTime?: number;
-  /** Number of content chunks received */
-  chunkCount?: number;
-  /** Was this a complete response (finishReason received)? */
-  verified?: boolean;
-}
-
-// ============================================================================
-// MESSAGE TYPE
-// ============================================================================
-
 export interface Message {
   id: string;
   role: MessageRole;
@@ -145,9 +119,6 @@ export interface Message {
   
   // Grounding metadata from model
   grounding?: GroundingMetadata;
-  
-  // Stream tracking metadata (for reliability)
-  streamMetadata?: StreamMetadata;
   
   // Error/interruption state
   isFailed?: boolean;
