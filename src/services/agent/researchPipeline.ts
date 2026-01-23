@@ -860,7 +860,7 @@ Find verified sources and cite URLs.`;
   }
   
   // ==========================================================================
-  // STAGE 3: RESEARCHING - Deep analysis of gathered sources (NO new search)
+  // STAGE 3: RESEARCHING
   // ==========================================================================
   
   private async runResearching(
@@ -873,10 +873,8 @@ Find verified sources and cite URLs.`;
     const isFollowUp = context.iteration > 1;
     callbacks.onThinking(STAGE_LABELS.investigating, '');
     
-    // Use researcher prompt but disable tools - we're synthesizing existing sources
     const agent = await this.getAgent('researching', SYSTEM_PROMPTS.researcher);
     agent.responseFormat = null;
-    agent.tools = []; // No new searches - work with gathered sources
     
     const sourcesContext = context.grounding.formatForContext();
     const subQuestions = context.plan.subQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n');
@@ -885,18 +883,17 @@ Find verified sources and cite URLs.`;
       ? `\nFOCUS: Address the specific gaps identified. Do not repeat prior findings.\n`
       : '';
     
-    // Clearer prompt: synthesize from EXISTING sources, don't search
-    const prompt = `Synthesize findings from the collected sources for: "${context.query}"
+    const prompt = `Research: "${context.query}"
 ${iterNote}
 Core question: ${context.plan.coreQuestion}
 
-Sub-questions to address:
+Sub-questions:
 ${subQuestions || '(none)'}
 
-COLLECTED SOURCES (use these - do not search for more):
-${sourcesContext || '(no sources collected)'}
+Prior sources:
+${sourcesContext || '(none yet)'}
 
-Extract key information from these sources. Cite them using [text](url) format.`;
+Find verified information. Cite using [text](url) format.`;
 
     let findings = '';
     
@@ -908,7 +905,9 @@ Extract key information from these sources. Cite them using [text](url) format.`
           const topic = chunk.thoughtTopic || STAGE_LABELS.investigating;
           callbacks.onThinking(topic, chunk.thought ?? '');
         }
-        // No grounding expected since tools are disabled
+        if (chunk.grounding) {
+          context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
+        }
         if (chunk.text) {
           findings += chunk.text;
         }
@@ -917,7 +916,7 @@ Extract key information from these sources. Cite them using [text](url) format.`
         }
       }
     } catch (error) {
-      throw error; // Let runStageWithFallback handle it
+      throw error;
     }
     
     return `${context.grounding.formatForContext()}\n\n=== FINDINGS ===\n\n${findings}`;
@@ -936,7 +935,6 @@ Extract key information from these sources. Cite them using [text](url) format.`
     
     const agent = await this.getAgent('analyzing', SYSTEM_PROMPTS.analyst);
     agent.responseFormat = ANALYSIS_SCHEMA;
-    agent.tools = []; // Analysis doesn't need search - it works on findings
     
     const iterNote = context.iteration > 1
       ? `\nIteration ${context.iteration} - incorporate new findings with prior analysis.\n`
@@ -953,6 +951,9 @@ ${context.findings}`;
       if (chunk.thought || chunk.thoughtTopic) {
         const topic = chunk.thoughtTopic || STAGE_LABELS.analyzing;
         callbacks.onThinking(topic, chunk.thought ?? '');
+      }
+      if (chunk.grounding) {
+        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
       }
       if (chunk.text) {
         responseText += chunk.text;
@@ -984,7 +985,6 @@ ${context.findings}`;
     
     const agent = await this.getAgent('critiquing', SYSTEM_PROMPTS.critic);
     agent.responseFormat = CRITIQUE_SCHEMA;
-    agent.tools = []; // Critique doesn't need search - it evaluates existing work
     
     const analysis = `
 PATTERNS: ${context.analysis.patterns.map(p => p.name).join(', ') || 'none'}
@@ -993,8 +993,8 @@ AGREEMENTS: ${context.analysis.agreements.join('; ') || 'none'}
 CONTRADICTIONS: ${context.analysis.contradictions.map(c => c.claim).join('; ') || 'none'}
 GAPS: ${context.analysis.knowledgeGaps.join('; ') || 'none'}`;
 
+    const counts = context.grounding.getSourceCounts();
     const totalSources = context.grounding.getTotalSourceCount();
-    const verifiedCount = context.grounding.getSourceCounts()['gemini-grounding'] || 0;
     
     const iterNote = context.iteration > 1
       ? `\nIteration ${context.iteration}/${MAX_RESEARCH_ITERATIONS}. This is the FINAL critique. Set needsMoreResearch=false.\n`
@@ -1003,7 +1003,7 @@ GAPS: ${context.analysis.knowledgeGaps.join('; ') || 'none'}`;
     const prompt = `Critique: "${context.query}"
 ${iterNote}
 Analysis: ${analysis}
-Sources: ${totalSources} total (${verifiedCount} verified)`;
+Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
 
     let responseText = '';
     
@@ -1013,6 +1013,9 @@ Sources: ${totalSources} total (${verifiedCount} verified)`;
       if (chunk.thought || chunk.thoughtTopic) {
         const topic = chunk.thoughtTopic || STAGE_LABELS.critiquing;
         callbacks.onThinking(topic, chunk.thought ?? '');
+      }
+      if (chunk.grounding) {
+        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
       }
       if (chunk.text) {
         responseText += chunk.text;
@@ -1056,7 +1059,6 @@ Sources: ${totalSources} total (${verifiedCount} verified)`;
     
     const agent = await this.getAgent('synthesizing', SYSTEM_PROMPTS.synthesizer);
     agent.responseFormat = SYNTHESIS_SCHEMA;
-    agent.tools = []; // Synthesis doesn't need search - it structures existing analysis
     
     const prompt = `Synthesize: "${context.query}"
 
