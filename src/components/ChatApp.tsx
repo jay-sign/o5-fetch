@@ -306,9 +306,10 @@ export function ChatApp() {
           />
         </div>
 
-        {/* Main Content - ensure minimum width so chat doesn't squeeze */}
+        {/* Main Content - flex-1 with min-width to prevent over-squeeze */}
         <main className={cn(
-          "flex-1 flex flex-col overflow-hidden relative z-10"
+          "flex-1 flex flex-col overflow-hidden relative z-10",
+          "min-w-0" // Allow shrinking but content handles its own min-width
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
@@ -379,7 +380,7 @@ export function ChatApp() {
           </div>
         </main>
 
-        {/* Right Panel Section - Bar + Content */}
+        {/* Right Panel Section - Responsive design */}
         {!isMobile && (() => {
           const viewedId = artifactViewer.activeArtifact?.id;
           const displayArtifact = 
@@ -391,9 +392,12 @@ export function ChatApp() {
           const hasSources = viewingSources.length > 0 || viewingImages.length > 0 || isSourcesLive;
           const activePanel = artifactViewer.isOpen ? 'artifact' : isSourcesPanelOpen ? 'sources' : null;
           
+          // Check if we need the fallback bar (when there's closed content to show)
+          const hasClosedContent = (hasArtifact && !artifactViewer.isOpen) || (hasSources && !isSourcesPanelOpen);
+          
           return (
             <>
-              {/* Panel Content */}
+              {/* Panel Content - inline, pushes chat */}
               <PanelContainer
                 artifact={displayArtifact}
                 sources={viewingSources}
@@ -409,34 +413,26 @@ export function ChatApp() {
                 isMobile={false}
               />
               
-              {/* Right Bar */}
-              <RightPanelBar
-                hasArtifact={hasArtifact}
-                hasSources={hasSources}
-                isArtifactOpen={artifactViewer.isOpen}
-                isSourcesOpen={isSourcesPanelOpen}
-                onToggleArtifact={() => {
-                  if (artifactViewer.isOpen) {
-                    artifactViewer.closeArtifact();
-                  } else if (displayArtifact) {
-                    artifactViewer.openArtifact(displayArtifact);
-                    // Close sources when opening artifact
-                    if (isSourcesPanelOpen) closeSourcesPanel();
-                  }
-                }}
-                onToggleSources={() => {
-                  if (isSourcesPanelOpen) {
-                    closeSourcesPanel();
-                  } else {
+              {/* Right Bar - only shows when there's closed panel content */}
+              {hasClosedContent && (
+                <RightPanelBar
+                  hasArtifact={hasArtifact}
+                  hasSources={hasSources}
+                  isArtifactOpen={artifactViewer.isOpen}
+                  isSourcesOpen={isSourcesPanelOpen}
+                  onOpenArtifact={() => {
+                    if (displayArtifact) {
+                      artifactViewer.openArtifact(displayArtifact);
+                    }
+                  }}
+                  onOpenSources={() => {
                     setIsSourcesPanelOpen(true);
-                    // Close artifact when opening sources
-                    if (artifactViewer.isOpen) artifactViewer.closeArtifact();
-                  }
-                }}
-                artifactStreaming={displayArtifact?.isStreaming}
-                sourcesLive={isSourcesLive}
-                sourcesCount={viewingSources.length}
-              />
+                  }}
+                  artifactStreaming={displayArtifact?.isStreaming}
+                  sourcesLive={isSourcesLive}
+                  sourcesCount={viewingSources.length}
+                />
+              )}
             </>
           );
         })()}
