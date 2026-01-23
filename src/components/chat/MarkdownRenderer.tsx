@@ -45,10 +45,10 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
 
     // Variant-specific base styles - optimized for reading
     const variantStyles = {
-      default: "text-[15px] leading-[1.75] text-foreground/90 tracking-[-0.01em]",
-      thought: "text-[13px] leading-[1.6] text-foreground/50 tracking-normal",
-      compact: "text-[12px] leading-[1.5] text-foreground/45 tracking-normal",
-      artifact: "text-[16.5px] leading-[1.9] text-foreground/[0.88] tracking-[-0.012em] font-[410]"
+      default: "text-base leading-[1.8] text-foreground/90 tracking-[-0.01em]",
+      thought: "text-[14px] leading-[1.65] text-foreground/55 tracking-normal",
+      compact: "text-[13px] leading-[1.55] text-foreground/50 tracking-normal",
+      artifact: "text-[17px] leading-[1.9] text-foreground/[0.88] tracking-[-0.012em] font-[410]"
     };
 
     const isArtifact = variant === 'artifact';

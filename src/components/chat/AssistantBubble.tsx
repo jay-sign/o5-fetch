@@ -64,9 +64,9 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
     : 'idle';
 
   return (
-    <div className="flex justify-start animate-ink-in">
+    <div className="flex justify-start animate-ink-in py-1">
       <div className={cn(
-        "relative w-full max-w-2xl rounded-2xl overflow-hidden",
+        "relative w-full max-w-3xl rounded-2xl overflow-hidden",
         "transition-all duration-500 ease-out",
         isActive && "bg-card/15"
       )}>
@@ -75,7 +75,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
 
         <div className={cn(
           "relative z-10",
-          isActive ? "p-5" : "p-0"
+          isActive ? "p-6" : "p-0"
         )}>
           {/* ========== ACTIVE STATE: Thinking/Researching ========== */}
           {isActive && !hasContent && (
@@ -173,7 +173,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
           )}
 
           {isComplete && !isFailed && (
-            <div className="p-5 space-y-5 group">
+            <div className="p-6 space-y-6 group">
               {/* Expandable thinking with integrated sources preview */}
               {thinking.length > 0 && (
                 <ThinkingDisplay 

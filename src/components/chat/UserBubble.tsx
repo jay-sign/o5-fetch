@@ -45,8 +45,8 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   };
   
   return (
-    <div className="flex justify-end animate-fade-in">
-      <div className="max-w-[85%] min-w-0 flex flex-col items-end">
+    <div className="flex justify-end animate-fade-in py-1">
+      <div className="max-w-[80%] min-w-0 flex flex-col items-end">
         {/* Attachments - always show, even when editing */}
         {attachments && attachments.length > 0 && (
           <div className="flex gap-2 flex-wrap justify-end mb-2">
@@ -94,11 +94,11 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           <>
             {content && (
               <div className={cn(
-                "px-4 py-3 rounded-2xl",
+                "px-5 py-3.5 rounded-2xl",
                 "bg-foreground/[0.06]",
                 "backdrop-blur-sm"
               )}>
-                <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-foreground text-base leading-relaxed whitespace-pre-wrap break-words">
                   {content}
                 </p>
               </div>
