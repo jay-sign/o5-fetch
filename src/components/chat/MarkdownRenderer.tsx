@@ -42,12 +42,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
 
     const processedContent = useMemo(() => preprocessContent(content), [content]);
 
-    // Variant-specific base styles
+    // Variant-specific base styles - clean, readable typography
     const variantStyles = {
-      default: "text-[15px] leading-[1.8] text-foreground/90 tracking-[-0.008em]",
-      thought: "text-[13px] leading-[1.65] text-foreground/50 tracking-normal",
-      compact: "text-[12px] leading-[1.5] text-foreground/45 tracking-normal",
-      artifact: "text-[16px] leading-[1.85] text-foreground/92 tracking-[-0.01em]"
+      default: "text-[15px] leading-[1.75] text-foreground/85",
+      thought: "text-[13px] leading-[1.6] text-muted-foreground",
+      compact: "text-[12px] leading-[1.5] text-muted-foreground",
+      artifact: "text-[15px] leading-[1.8] text-foreground/90"
     };
 
     // Variant-specific component overrides
@@ -219,11 +219,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 href={href} 
                 target="_blank" 
                 rel="noopener noreferrer"
-                className={cn(
-                  "text-blue-400/90 hover:text-blue-300 transition-colors duration-150",
-                  "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
-                  "hover:decoration-blue-300/50"
-                )}
+                className="text-foreground/80 underline underline-offset-2 decoration-foreground/30 hover:decoration-foreground/50 transition-colors"
               >
                 {children}
               </a>

@@ -12,7 +12,6 @@ interface UserBubbleProps {
   onNavigateBranch?: (index: number) => void;
 }
 
-// Format file size
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -45,19 +44,18 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   };
   
   return (
-    <div className="flex justify-end animate-fade-in">
-      <div className="max-w-[80%]">
+    <div className="flex justify-end">
+      <div className="max-w-[85%] md:max-w-[75%]">
         {/* Attachments */}
         {attachments && attachments.length > 0 && !isEditing && (
-          <div className="flex gap-2 flex-wrap justify-end mb-3">
+          <div className="flex gap-2 flex-wrap justify-end mb-2">
             {attachments.map(attachment => (
               <div
                 key={attachment.id}
                 className={cn(
-                  "rounded-xl overflow-hidden",
-                  "bg-foreground/[0.03] border border-foreground/[0.06]",
-                  "backdrop-blur-sm",
-                  isImage(attachment.type) ? "w-40 h-40" : "px-3 py-2.5 flex items-center gap-2.5"
+                  "rounded-lg overflow-hidden",
+                  "bg-muted/50 border border-border/50",
+                  isImage(attachment.type) ? "w-36 h-36" : "px-3 py-2 flex items-center gap-2"
                 )}
               >
                 {isImage(attachment.type) ? (
@@ -68,12 +66,12 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   />
                 ) : (
                   <>
-                    <FileText className="w-4 h-4 text-foreground/40 shrink-0" />
+                    <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-[13px] text-foreground/70 truncate max-w-[160px]">
+                      <p className="text-[13px] text-foreground/80 truncate max-w-[140px]">
                         {attachment.name}
                       </p>
-                      <p className="text-[11px] text-foreground/35">
+                      <p className="text-[11px] text-muted-foreground">
                         {formatFileSize(attachment.size)}
                       </p>
                     </div>
@@ -94,12 +92,8 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
         ) : (
           <>
             {content && (
-              <div className={cn(
-                "px-4 py-3 rounded-2xl",
-                "bg-primary/10 border border-primary/15",
-                "backdrop-blur-sm"
-              )}>
-                <p className="text-foreground text-[15px] leading-[1.7] tracking-[-0.01em] whitespace-pre-wrap">
+              <div className="px-4 py-3 rounded-2xl bg-foreground/[0.08] border border-foreground/[0.06]">
+                <p className="text-foreground/90 text-[15px] leading-relaxed whitespace-pre-wrap">
                   {content}
                 </p>
               </div>
@@ -107,16 +101,14 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
             
             {/* Message actions */}
             {content && (
-              <div className={cn(
-                "flex items-center gap-1 mt-2 px-1 justify-end"
-              )}>
-                {/* Branch navigator - at bottom left */}
+              <div className="flex items-center gap-1 mt-1.5 px-1 justify-end opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 group-hover:opacity-100">
+                {/* Branch navigator */}
                 {hasBranches && onNavigateBranch && (
                   <BranchNavigator
                     currentIndex={currentIndex}
                     totalBranches={totalBranches}
                     onNavigate={onNavigateBranch}
-                    className="mr-auto"
+                    className="mr-auto opacity-100"
                   />
                 )}
                 
@@ -125,10 +117,9 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   <button
                     onClick={() => setIsEditing(true)}
                     className={cn(
-                      "flex items-center gap-1.5 px-2 py-1 rounded-md",
-                      "text-[11px] font-medium",
-                      "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.03]",
-                      "transition-all duration-200"
+                      "flex items-center gap-1 px-2 py-1 rounded-md",
+                      "text-[11px] text-muted-foreground hover:text-foreground/70 hover:bg-muted/50",
+                      "transition-colors duration-150"
                     )}
                   >
                     <Pencil className="w-3 h-3" />
@@ -140,12 +131,11 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 <button
                   onClick={handleCopy}
                   className={cn(
-                    "flex items-center gap-1.5 px-2 py-1 rounded-md",
-                    "text-[11px] font-medium",
-                    "transition-all duration-200",
+                    "flex items-center gap-1 px-2 py-1 rounded-md",
+                    "text-[11px] transition-colors duration-150",
                     copied 
-                      ? "bg-emerald-500/10 text-emerald-400" 
-                      : "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.03]"
+                      ? "text-emerald-400" 
+                      : "text-muted-foreground hover:text-foreground/70 hover:bg-muted/50"
                   )}
                 >
                   {copied ? (
