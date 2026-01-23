@@ -1,0 +1,146 @@
+// Core conversation types - designed for easy LLM integration
+
+export type MessageRole = 'user' | 'assistant';
+export type ResponseMode = 'chat' | 'research';
+
+export interface Artifact {
+  id: string;
+  name: string;
+  content: string;
+  createdAt: number;
+  isStreaming?: boolean;
+}
+
+export interface Source {
+  id: string;
+  url: string;
+  title: string;
+  siteName: string;
+  favicon?: string;
+  image?: string;
+  type: 'article' | 'academic' | 'news' | 'report' | 'social' | 'other';
+  snippet?: string;
+  timestamp: number;
+}
+
+// Image source for research visuals
+export interface ImageSource {
+  id: string;
+  url: string;
+  thumbnailUrl: string;
+  title?: string;
+  width?: number;
+  height?: number;
+  sourceUrl?: string; // Page where image was found
+}
+
+export interface ThinkingStep {
+  topic?: string;      // Thought heading (e.g., "Plan", "Analysis")
+  content: string;     // Full thought content
+  timestamp: number;
+}
+
+// File attachment for messages
+export interface FileAttachment {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  url: string; // Object URL for preview
+  file: File; // Original file for upload
+}
+
+// ============================================================================
+// GROUNDING TYPES - Model's research and evidence layer
+// ============================================================================
+
+/**
+ * A single source reference from web search grounding
+ */
+export interface GroundingChunk {
+  uri: string;
+  title: string;
+  domain: string;
+}
+
+/**
+ * Maps a text segment in the response to its supporting sources
+ */
+export interface GroundingSupport {
+  text: string;
+  startIndex: number;
+  endIndex: number;
+  chunkIndices: number[]; // Indices into groundingChunks array
+}
+
+/**
+ * Complete grounding/search metadata from the model response
+ */
+export interface GroundingMetadata {
+  /** Search queries the model used */
+  webSearchQueries: string[];
+  /** Source references (model's bibliography) */
+  groundingChunks: GroundingChunk[];
+  /** Text-to-source mappings for inline citations */
+  groundingSupports: GroundingSupport[];
+  /** Optional rendered search entry point HTML */
+  searchEntryPointHtml?: string;
+}
+
+// ============================================================================
+// MESSAGE TYPES
+// ============================================================================
+
+export interface Message {
+  id: string;
+  role: MessageRole;
+  content: string;
+  timestamp: number;
+  
+  // User-specific fields
+  attachments?: FileAttachment[];
+  
+  // Assistant-specific fields
+  mode?: ResponseMode;
+  thinking?: ThinkingStep[];
+  sources?: Source[];
+  images?: ImageSource[];
+  artifacts?: Artifact[];
+  isStreaming?: boolean;
+  isComplete?: boolean;
+  
+  // Grounding metadata from model
+  grounding?: GroundingMetadata;
+  
+  // Error/interruption state
+  isFailed?: boolean;
+  failedAt?: 'thinking' | 'searching' | 'writing' | 'synthesizing';
+  errorMessage?: string;
+}
+
+// Queue status for messages waiting to be sent
+export type QueueStatus = 'queued' | 'paused' | 'cancelled';
+
+export interface QueuedMessage {
+  id: string;
+  conversationId: string;
+  content: string;
+  mode: ResponseMode;
+  status: QueueStatus;
+  createdAt: number;
+}
+
+// Conversation status for UI indicators
+export type ConversationStatus = 'idle' | 'generating' | 'queued';
+
+export interface Conversation {
+  id: string;
+  title: string;
+  messages: Message[];
+  createdAt: number;
+  updatedAt: number;
+  status?: ConversationStatus;
+}
+
+// Note: Agent-related types (AgentRequest, StreamChunk, AgentCallbacks) 
+// are now in src/services/agent/types.ts for better organization

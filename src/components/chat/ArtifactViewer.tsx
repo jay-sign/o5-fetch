@@ -1,0 +1,144 @@
+import { useEffect, useRef, useState, forwardRef } from 'react';
+import { X, Copy, Check, Download, FileText, Maximize2, Minimize2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import type { Artifact } from '@/types/conversation';
+import { AuroraGradient } from '../AuroraGradient';
+import { MarkdownRenderer } from './MarkdownRenderer';
+
+interface ArtifactViewerProps {
+  artifact: Artifact | null;
+  isOpen: boolean;
+  onClose: () => void;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+}
+
+export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
+  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand }, ref) => {
+    const contentRef = useRef<HTMLDivElement>(null);
+    const [copied, setCopied] = useState(false);
+
+    useEffect(() => {
+      if (contentRef.current && artifact?.isStreaming) {
+        contentRef.current.scrollTop = contentRef.current.scrollHeight;
+      }
+    }, [artifact?.content, artifact?.isStreaming]);
+
+    const handleCopy = async () => {
+      if (!artifact) return;
+      await navigator.clipboard.writeText(artifact.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    };
+
+    const handleDownload = () => {
+      if (!artifact) return;
+      const blob = new Blob([artifact.content], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      // Create safe filename from artifact name
+      const safeName = artifact.name.replace(/[^a-z0-9]/gi, '-').toLowerCase();
+      a.download = `${safeName}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    if (!isOpen || !artifact) return null;
+
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+          "bg-[#0c0c0c]",
+          "transition-all duration-500 ease-out",
+          isExpanded ? "w-full absolute inset-0 z-50" : "w-[520px] relative z-30"
+        )}
+      >
+        {/* Plasma effect when writing */}
+        <AuroraGradient 
+          state={artifact.isStreaming ? 'writing' : 'idle'} 
+          className="rounded-none" 
+        />
+        
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06] relative z-10">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center">
+              <FileText className="w-4 h-4 text-foreground/60" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate max-w-[250px]">
+                {artifact.name}
+              </h3>
+              {artifact.isStreaming && (
+                <span className="text-xs text-foreground/50">
+                  Generating...
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1">
+            <button
+              onClick={handleCopy}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              title="Copy to clipboard"
+            >
+              {copied ? (
+                <Check className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <Copy className="w-4 h-4" />
+              )}
+            </button>
+            <button
+              onClick={handleDownload}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              title="Download as Markdown"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+            <button
+              onClick={onToggleExpand}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              title={isExpanded ? "Minimize" : "Expand"}
+            >
+              {isExpanded ? (
+                <Minimize2 className="w-4 h-4" />
+              ) : (
+                <Maximize2 className="w-4 h-4" />
+              )}
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* Content - Premium document reading experience */}
+        <div
+          ref={contentRef}
+          className="flex-1 overflow-y-auto px-10 py-10 relative z-10"
+        >
+          <article className="max-w-[680px] mx-auto">
+            <MarkdownRenderer 
+              content={artifact.content} 
+              variant="artifact"
+              className="prose-article"
+            />
+            {artifact.isStreaming && (
+              <span className="inline-block w-0.5 h-5 bg-foreground/40 animate-pulse ml-0.5 align-middle" />
+            )}
+          </article>
+        </div>
+      </div>
+    );
+  }
+);
+
+ArtifactViewer.displayName = 'ArtifactViewer';

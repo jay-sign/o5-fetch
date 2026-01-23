@@ -1,0 +1,557 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&family=Inter:wght@300;400;500;600&display=swap');
+
+@layer base {
+  :root {
+    /* o5 Fetch - Dark Design System - Base: #0a0a0a */
+    --background: 0 0% 4%;
+    --foreground: 0 0% 93%;
+
+    --card: 0 0% 6%;
+    --card-foreground: 0 0% 93%;
+
+    --popover: 0 0% 7%;
+    --popover-foreground: 0 0% 93%;
+
+    --primary: 0 0% 93%;
+    --primary-foreground: 0 0% 4%;
+
+    --secondary: 0 0% 10%;
+    --secondary-foreground: 0 0% 80%;
+
+    --muted: 0 0% 12%;
+    --muted-foreground: 0 0% 50%;
+
+    --accent: 0 0% 14%;
+    --accent-foreground: 0 0% 93%;
+
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 93%;
+
+    --border: 0 0% 14%;
+    --input: 0 0% 10%;
+    --ring: 0 0% 60%;
+
+    --radius: 0.625rem;
+
+    /* Phase Colors - refined for pure dark theme */
+    --phase-init: 0 0% 45%;
+    --phase-plan: 215 65% 50%;
+    --phase-search: 160 45% 42%;
+    --phase-searching: 160 45% 42%;
+    --phase-critique: 38 65% 50%;
+    --phase-synthesis: 200 70% 52%;
+    --phase-thinking: 265 50% 55%;
+
+    /* Typography */
+    --font-serif: 'Instrument Serif', Georgia, serif;
+    --font-body: 'Source Serif 4', Georgia, serif;
+    --font-sans: 'Inter', system-ui, sans-serif;
+
+    /* Gradients */
+    --gradient-surface: linear-gradient(180deg, hsl(0 0% 5%) 0%, hsl(0 0% 4%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 7%) 0%, hsl(0 0% 5%) 100%);
+    --gradient-artifact: linear-gradient(180deg, hsl(0 0% 8%) 0%, hsl(0 0% 5%) 100%);
+
+    /* Shadows */
+    --shadow-soft: 0 4px 20px -4px hsla(0, 0%, 0%, 0.6);
+    --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.7);
+    --shadow-glow: 0 0 50px -15px;
+
+    /* Sidebar */
+    --sidebar-background: 0 0% 4%;
+    --sidebar-foreground: 0 0% 93%;
+    --sidebar-primary: 0 0% 93%;
+    --sidebar-primary-foreground: 0 0% 4%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 93%;
+    --sidebar-border: 0 0% 12%;
+    --sidebar-ring: 0 0% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+
+  /* Headings use sans by default - serif only for branding via .font-serif class */
+
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted));
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+@layer components {
+  .text-serif {
+    font-family: var(--font-serif);
+  }
+
+  .text-sans {
+    font-family: var(--font-sans);
+  }
+  }
+
+  /* Research button plasma orb animations */
+  @keyframes plasma-orb-1 {
+    0%, 100% {
+      transform: translateX(0%) scale(1);
+      opacity: 0.6;
+    }
+    50% {
+      transform: translateX(20%) scale(1.1);
+      opacity: 0.8;
+    }
+  }
+
+  @keyframes plasma-orb-2 {
+    0%, 100% {
+      transform: translateX(0%) scale(1);
+      opacity: 0.5;
+    }
+    50% {
+      transform: translateX(-20%) scale(1.15);
+      opacity: 0.7;
+    }
+  }
+
+@layer utilities {
+  /* ============================================
+     ORGANIC AURORA MESH ANIMATIONS
+     Floating orbs that drift and morph naturally
+     Like ink in water or northern lights
+     ============================================ */
+  
+  /* Aurora orb 1 - Primary emerald, slow drift */
+  @keyframes aurora-orb-1 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.3;
+    }
+    25% {
+      transform: translate(5%, 8%) scale(1.05);
+      opacity: 0.35;
+    }
+    50% {
+      transform: translate(-3%, 12%) scale(0.95);
+      opacity: 0.28;
+    }
+    75% {
+      transform: translate(-8%, 5%) scale(1.02);
+      opacity: 0.32;
+    }
+  }
+
+  /* Aurora orb 2 - Teal, counter-movement */
+  @keyframes aurora-orb-2 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.25;
+    }
+    30% {
+      transform: translate(-6%, -5%) scale(1.08);
+      opacity: 0.3;
+    }
+    60% {
+      transform: translate(4%, -10%) scale(0.92);
+      opacity: 0.22;
+    }
+    85% {
+      transform: translate(8%, 3%) scale(1.04);
+      opacity: 0.27;
+    }
+  }
+
+  /* Aurora orb 3 - Cyan, wave-like motion */
+  @keyframes aurora-orb-3 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1) rotate(0deg);
+      opacity: 0.22;
+    }
+    33% {
+      transform: translate(10%, -8%) scale(1.1) rotate(5deg);
+      opacity: 0.28;
+    }
+    66% {
+      transform: translate(-5%, -15%) scale(0.9) rotate(-3deg);
+      opacity: 0.2;
+    }
+  }
+
+  /* Aurora orb 4 - Sky blue, gentle pulse */
+  @keyframes aurora-orb-4 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.18;
+    }
+    40% {
+      transform: translate(-8%, 6%) scale(1.15);
+      opacity: 0.24;
+    }
+    70% {
+      transform: translate(6%, -4%) scale(0.88);
+      opacity: 0.16;
+    }
+  }
+
+  /* Aurora orb 5 - Violet, deep breathing */
+  @keyframes aurora-orb-5 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.15;
+    }
+    50% {
+      transform: translate(-12%, -8%) scale(1.12);
+      opacity: 0.2;
+    }
+  }
+
+  /* Aurora orb 6 - Rose accent, subtle */
+  @keyframes aurora-orb-6 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.1;
+    }
+    35% {
+      transform: translate(15%, -5%) scale(1.08);
+      opacity: 0.14;
+    }
+    70% {
+      transform: translate(5%, 10%) scale(0.95);
+      opacity: 0.08;
+    }
+  }
+
+  /* ================================================
+     SYNTHESIS ANIMATIONS
+     Crystallizing, focusing energy
+     ================================================ */
+  
+  @keyframes synthesis-crystallize {
+    0%, 100% {
+      transform: rotate(0deg) scale(1);
+      opacity: 0.3;
+    }
+    50% {
+      transform: rotate(180deg) scale(1.05);
+      opacity: 0.38;
+    }
+  }
+
+  @keyframes synthesis-focus {
+    0%, 100% {
+      transform: scale(1);
+      opacity: 0.25;
+    }
+    50% {
+      transform: scale(1.15);
+      opacity: 0.35;
+    }
+  }
+
+  /* =============================================
+     INPUT AURORA ANIMATIONS
+     Fixed: Using transform origin properly, no flickering
+     ============================================= */
+  
+  @keyframes input-aurora-rotate {
+    0% {
+      transform: translate(-50%, -50%) rotate(0deg);
+    }
+    100% {
+      transform: translate(-50%, -50%) rotate(360deg);
+    }
+  }
+
+  @keyframes input-aurora-pulse {
+    0%, 100% {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 0.5;
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(1.05);
+      opacity: 0.7;
+    }
+  }
+
+  @keyframes input-aurora-drift {
+    0%, 100% {
+      transform: translateY(-50%) translateX(0);
+      opacity: 0.4;
+    }
+    50% {
+      transform: translateY(-50%) translateX(6%);
+      opacity: 0.6;
+    }
+  }
+
+  /* =============================================
+     ANIMATION CLASSES - Organic Aurora Mesh
+     ============================================= */
+
+  .animate-aurora-orb-1 {
+    animation: aurora-orb-1 25s ease-in-out infinite;
+  }
+
+  .animate-aurora-orb-2 {
+    animation: aurora-orb-2 30s ease-in-out infinite;
+    animation-delay: -5s;
+  }
+
+  .animate-aurora-orb-3 {
+    animation: aurora-orb-3 22s ease-in-out infinite;
+    animation-delay: -10s;
+  }
+
+  .animate-aurora-orb-4 {
+    animation: aurora-orb-4 28s ease-in-out infinite;
+    animation-delay: -15s;
+  }
+
+  .animate-aurora-orb-5 {
+    animation: aurora-orb-5 35s ease-in-out infinite;
+    animation-delay: -8s;
+  }
+
+  .animate-aurora-orb-6 {
+    animation: aurora-orb-6 32s ease-in-out infinite;
+    animation-delay: -12s;
+  }
+
+  /* Synthesis */
+  .animate-synthesis-crystallize {
+    animation: synthesis-crystallize 60s linear infinite;
+  }
+
+  .animate-synthesis-focus {
+    animation: synthesis-focus 4s ease-in-out infinite;
+  }
+
+  /* Input aurora */
+  .animate-input-aurora-rotate {
+    animation: input-aurora-rotate 40s linear infinite;
+  }
+
+  .animate-input-aurora-pulse {
+    animation: input-aurora-pulse 7s ease-in-out infinite;
+  }
+
+  .animate-input-aurora-drift {
+    animation: input-aurora-drift 12s ease-in-out infinite;
+  }
+
+  /* =============================================
+     PLASMA AMBIENT ANIMATIONS
+     Premium flowing background for processing states
+     ============================================= */
+  
+  @keyframes plasma-drift-1 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1);
+      opacity: 0.2;
+    }
+    25% {
+      transform: translate(10%, 15%) scale(1.1);
+      opacity: 0.25;
+    }
+    50% {
+      transform: translate(-5%, 20%) scale(0.95);
+      opacity: 0.18;
+    }
+    75% {
+      transform: translate(-15%, 10%) scale(1.05);
+      opacity: 0.22;
+    }
+  }
+
+  @keyframes plasma-drift-2 {
+    0%, 100% {
+      transform: translate(0, 0) scale(1) rotate(0deg);
+      opacity: 0.18;
+    }
+    33% {
+      transform: translate(-12%, -10%) scale(1.15) rotate(5deg);
+      opacity: 0.22;
+    }
+    66% {
+      transform: translate(8%, -15%) scale(0.9) rotate(-3deg);
+      opacity: 0.15;
+    }
+  }
+
+  @keyframes plasma-drift-3 {
+    0%, 100% {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 0.12;
+    }
+    50% {
+      transform: translate(-50%, -50%) scale(1.2);
+      opacity: 0.16;
+    }
+  }
+
+  @keyframes plasma-float-1 {
+    0%, 100% {
+      transform: translate(0, 0);
+      opacity: 0.15;
+    }
+    50% {
+      transform: translate(-20%, 30%);
+      opacity: 0.2;
+    }
+  }
+
+  @keyframes plasma-float-2 {
+    0%, 100% {
+      transform: translate(0, 0);
+      opacity: 0.12;
+    }
+    50% {
+      transform: translate(25%, -25%);
+      opacity: 0.18;
+    }
+  }
+
+  @keyframes plasma-float-3 {
+    0%, 100% {
+      transform: translate(0, 0);
+      opacity: 0.1;
+    }
+    50% {
+      transform: translate(15%, 20%);
+      opacity: 0.14;
+    }
+  }
+
+  .animate-plasma-drift-1 {
+    animation: plasma-drift-1 40s ease-in-out infinite;
+  }
+
+  .animate-plasma-drift-2 {
+    animation: plasma-drift-2 35s ease-in-out infinite;
+    animation-delay: -10s;
+  }
+
+  .animate-plasma-drift-3 {
+    animation: plasma-drift-3 50s ease-in-out infinite;
+    animation-delay: -5s;
+  }
+
+  .animate-plasma-float-1 {
+    animation: plasma-float-1 25s ease-in-out infinite;
+  }
+
+  .animate-plasma-float-2 {
+    animation: plasma-float-2 30s ease-in-out infinite;
+    animation-delay: -8s;
+  }
+
+  .animate-plasma-float-3 {
+    animation: plasma-float-3 28s ease-in-out infinite;
+    animation-delay: -15s;
+  }
+
+  /* =============================================
+     UTILITY CLASSES
+     ============================================= */
+
+  /* Radial gradient utility */
+  .bg-gradient-radial {
+    background: radial-gradient(ellipse at center, var(--tw-gradient-stops));
+  }
+
+  /* Gradient backgrounds */
+  .bg-surface-gradient {
+    background: var(--gradient-surface);
+  }
+
+  .bg-card-gradient {
+    background: var(--gradient-card);
+  }
+
+  .bg-artifact-gradient {
+    background: var(--gradient-artifact);
+  }
+
+  /* Smooth transitions */
+  .transition-phase {
+    transition: all 1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Ink fade in animation */
+  @keyframes ink-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-ink-in {
+    animation: ink-in 0.6s ease-out forwards;
+  }
+
+  /* =============================================
+     PROSE ARTICLE STYLES
+     Premium reading experience for artifacts
+     ============================================= */
+  
+  .prose-article {
+    /* Optimized reading width */
+    max-width: 680px;
+  }
+
+  .prose-article h1:first-child {
+    margin-top: 0;
+  }
+
+  .prose-article > *:first-child {
+    margin-top: 0;
+  }
+
+  .prose-article > *:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Counter for ordered lists */
+  .prose-article ol {
+    counter-reset: item;
+  }
+
+  .prose-article ol > li {
+    counter-increment: item;
+  }
+
+  .prose-article ol > li::before {
+    content: counter(item) ".";
+  }
+}

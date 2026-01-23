@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>o5 Fetch — Deep Research</title>
+    <meta name="description" content="o5 Fetch - A workspace for deep, structured research" />
+    <meta name="author" content="o5 Fetch" />
+
+    <meta property="og:title" content="o5 Fetch — Deep Research" />
+    <meta property="og:description" content="A workspace for deep, structured research" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@o5fetch" />
+    <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <!-- Load Agent.js before the main app to make Agent class available globally -->
+    <script src="/agent.js?v=4"></script>
+    <!-- Load Google Custom Search for enhanced RAG -->
+    <script src="/googleSearch.js?v=2"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

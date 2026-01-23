@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
+import { Check, Copy, RotateCcw } from 'lucide-react';
+import { copyToClipboard } from '@/lib/export';
+
+interface MessageActionsProps {
+  content: string;
+  onRetry?: () => void;
+  showRetry?: boolean;
+  className?: string;
+}
+
+export function MessageActions({ content, onRetry, showRetry = false, className }: MessageActionsProps) {
+  const [copied, setCopied] = useState(false);
+  
+  const handleCopy = async () => {
+    const success = await copyToClipboard(content, 'Message');
+    if (success) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+  
+  return (
+    <div className={cn(
+      "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04]",
+      className
+    )}>
+      {/* Copy button */}
+      <button
+        onClick={handleCopy}
+        className={cn(
+          "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
+          "text-[12px] font-medium",
+          "transition-all duration-200",
+          copied 
+            ? "bg-emerald-500/10 text-emerald-400" 
+            : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]"
+        )}
+      >
+        {copied ? (
+          <>
+            <Check className="w-3.5 h-3.5" />
+            <span>Copied</span>
+          </>
+        ) : (
+          <>
+            <Copy className="w-3.5 h-3.5" />
+            <span>Copy</span>
+          </>
+        )}
+      </button>
+      
+      {/* Retry button */}
+      {showRetry && onRetry && (
+        <button
+          onClick={onRetry}
+          className={cn(
+            "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
+            "text-[12px] font-medium",
+            "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]",
+            "transition-all duration-200"
+          )}
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Retry</span>
+        </button>
+      )}
+    </div>
+  );
+}

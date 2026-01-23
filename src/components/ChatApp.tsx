@@ -1,0 +1,343 @@
+import { useState, useEffect, useCallback } from 'react';
+import { cn } from '@/lib/utils';
+import { useChat } from '@/hooks/useChat';
+import { useArtifactViewer } from '@/hooks/useArtifactViewer';
+import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
+import { ConversationSearch } from '@/components/chat/ConversationSearch';
+import { SourcesPanel } from '@/components/chat/SourcesPanel';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import type { Source, ImageSource } from '@/types/conversation';
+
+// Helper to guess source type from URL
+function guessSourceType(url: string): Source['type'] {
+  const lowerUrl = url.toLowerCase();
+  
+  if (lowerUrl.includes('arxiv') || lowerUrl.includes('scholar') || 
+      lowerUrl.includes('.edu') || lowerUrl.includes('pubmed') ||
+      lowerUrl.includes('researchgate') || lowerUrl.includes('ieee')) {
+    return 'academic';
+  }
+  if (lowerUrl.includes('news') || lowerUrl.includes('cnn') || 
+      lowerUrl.includes('bbc') || lowerUrl.includes('reuters') ||
+      lowerUrl.includes('nytimes') || lowerUrl.includes('theguardian') ||
+      lowerUrl.includes('aljazeera') || lowerUrl.includes('washingtonpost')) {
+    return 'news';
+  }
+  if (lowerUrl.includes('.gov') || lowerUrl.includes('who.int') ||
+      lowerUrl.includes('statista') || lowerUrl.includes('report')) {
+    return 'report';
+  }
+  if (lowerUrl.includes('twitter') || lowerUrl.includes('reddit') || 
+      lowerUrl.includes('linkedin') || lowerUrl.includes('facebook') ||
+      lowerUrl.includes('x.com')) {
+    return 'social';
+  }
+  
+  return 'article';
+}
+
+export function ChatApp() {
+  const {
+    conversations,
+    activeConversation,
+    isProcessing,
+    streamingArtifact,
+    generatingConversationId,
+    messageQueue,
+    isActiveConversationGenerating,
+    currentMode,
+    setCurrentMode,
+    getQueueCount,
+    send,
+    retry,
+    stop,
+    createConversation,
+    selectConversation,
+    deleteConversation,
+    getConversationStatus,
+    pauseQueuedMessage,
+    resumeQueuedMessage,
+    cancelQueuedMessage,
+  } = useChat();
+
+  const artifactViewer = useArtifactViewer();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  
+  // Sources panel state
+  const [isSourcesPanelOpen, setIsSourcesPanelOpen] = useState(false);
+  const [isSourcesPanelExpanded, setIsSourcesPanelExpanded] = useState(false);
+  const [viewingSources, setViewingSources] = useState<Source[]>([]);
+  const [viewingImages, setViewingImages] = useState<ImageSource[]>([]);
+  const [isSourcesLive, setIsSourcesLive] = useState(false);
+  
+  // Track if user manually closed the panel during this generation session
+  const [userClosedDuringSession, setUserClosedDuringSession] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+
+  const messages = activeConversation?.messages || [];
+  const isEmpty = messages.length === 0;
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts([
+    { key: 'n', ctrl: true, action: () => createConversation(), description: 'New chat' },
+    { key: 'Escape', action: () => { if (isActiveConversationGenerating) stop(); }, description: 'Stop' },
+    { key: 'b', ctrl: true, action: () => setSidebarCollapsed(s => !s), description: 'Toggle sidebar' },
+    { key: 'k', ctrl: true, action: () => setIsSearchOpen(true), description: 'Search chats' },
+  ]);
+
+  // Auto-open artifact panel when artifact starts streaming
+  useEffect(() => {
+    if (streamingArtifact && streamingArtifact.isStreaming) {
+      artifactViewer.openArtifact(streamingArtifact);
+    }
+  }, [streamingArtifact?.id, streamingArtifact?.isStreaming]);
+
+  // Sync artifact viewer with latest state (content AND completion)
+  // This effect ensures the viewer updates when:
+  // 1. New content streams in (content changes)
+  // 2. Artifact completes (isStreaming becomes false)
+  useEffect(() => {
+    if (streamingArtifact && artifactViewer.isOpen) {
+      artifactViewer.updateArtifactContent(streamingArtifact);
+    }
+  }, [streamingArtifact?.content, streamingArtifact?.isStreaming]);
+
+  // Fallback sync: When streamingArtifact is cleared or completes, reconcile
+  // the artifact viewer against the finalized artifact in conversation messages.
+  // This ensures the panel shows "Completed" state and final content.
+  useEffect(() => {
+    if (!artifactViewer.isOpen || !artifactViewer.activeArtifact) return;
+    
+    // If there's an active streaming artifact matching the viewed one, skip fallback
+    // (the direct prop derivation handles real-time updates)
+    const viewedId = artifactViewer.activeArtifact.id;
+    if (streamingArtifact && streamingArtifact.id === viewedId) return;
+
+    // Find the finalized artifact in conversation messages
+    let finalizedArtifact: typeof artifactViewer.activeArtifact | null = null;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i];
+      const found = m.artifacts?.find(a => a.id === viewedId);
+      if (found) {
+        finalizedArtifact = found;
+        break;
+      }
+    }
+    
+    if (!finalizedArtifact) return;
+
+    // Update viewer if the finalized state differs
+    const current = artifactViewer.activeArtifact;
+    if (
+      finalizedArtifact.content !== current.content ||
+      finalizedArtifact.isStreaming !== current.isStreaming
+    ) {
+      artifactViewer.updateArtifactContent(finalizedArtifact);
+    }
+  }, [messages, streamingArtifact?.id, artifactViewer.isOpen, artifactViewer.activeArtifact?.id]);
+
+  // Track live sources during research with auto-open logic
+  // Now handles BOTH legacy sources AND grounding chunks
+  useEffect(() => {
+    if (isActiveConversationGenerating && currentMode === 'research') {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage?.role === 'assistant' && !lastMessage.isComplete) {
+        // Collect legacy sources
+        const legacySources = lastMessage.sources || [];
+        const images = lastMessage.images || [];
+        
+        // Collect grounding chunks and convert to Source format for unified display
+        const groundingChunks = lastMessage.grounding?.groundingChunks || [];
+        const groundingSources: Source[] = groundingChunks.map((chunk, idx) => ({
+          id: `grounding-${idx}`,
+          url: chunk.uri,
+          title: chunk.title,
+          siteName: chunk.domain,
+          favicon: `https://www.google.com/s2/favicons?domain=${chunk.domain}&sz=32`,
+          type: guessSourceType(chunk.uri),
+          timestamp: Date.now(),
+        }));
+        
+        // Merge and dedupe sources (grounding takes priority)
+        const seenUrls = new Set<string>();
+        const allSources: Source[] = [];
+        
+        for (const s of groundingSources) {
+          if (!seenUrls.has(s.url)) {
+            seenUrls.add(s.url);
+            allSources.push(s);
+          }
+        }
+        for (const s of legacySources) {
+          if (!seenUrls.has(s.url)) {
+            seenUrls.add(s.url);
+            allSources.push(s);
+          }
+        }
+        
+        // Track session by message ID - reset tracking on NEW session (new request)
+        const sessionId = lastMessage.id;
+        const isNewSession = currentSessionId !== sessionId;
+        if (isNewSession) {
+          // New session started - ALWAYS reset user close tracking for new requests
+          setCurrentSessionId(sessionId);
+          setUserClosedDuringSession(false);
+        }
+        
+        setViewingSources(allSources);
+        setViewingImages(images);
+        setIsSourcesLive(true);
+        
+        // Auto-open on first source for THIS session
+        // If it's a new session OR user hasn't closed the panel in current session
+        const shouldAutoOpen = (allSources.length > 0 || images.length > 0) && 
+                               !isSourcesPanelOpen && 
+                               (isNewSession || !userClosedDuringSession);
+        if (shouldAutoOpen) {
+          setIsSourcesPanelOpen(true);
+        }
+      }
+    } else {
+      setIsSourcesLive(false);
+      // DON'T reset session tracking here - keep it until a new session starts
+      // This allows the next request to properly detect it's a "new session"
+    }
+  }, [messages, isActiveConversationGenerating, currentMode, currentSessionId, userClosedDuringSession, isSourcesPanelOpen]);
+
+  const handleNewChat = () => {
+    createConversation();
+    artifactViewer.closeArtifact();
+    setIsSourcesPanelOpen(false);
+  };
+
+  const openSourcesPanel = useCallback((sources: Source[], images: ImageSource[], isLive = false) => {
+    setViewingSources(sources);
+    setViewingImages(images);
+    setIsSourcesLive(isLive);
+    setIsSourcesPanelOpen(true);
+  }, []);
+
+  const closeSourcesPanel = useCallback(() => {
+    setIsSourcesPanelOpen(false);
+    setIsSourcesPanelExpanded(false);
+    // Mark that user manually closed during this session
+    if (isSourcesLive) {
+      setUserClosedDuringSession(true);
+    }
+  }, [isSourcesLive]);
+
+  return (
+    <ErrorBoundary>
+      <div className="h-screen flex bg-[#0a0a0a] overflow-hidden relative">
+        {/* Sidebar */}
+        <ChatSidebar
+          conversations={conversations}
+          activeConversationId={activeConversation?.id || null}
+          onSelectConversation={selectConversation}
+          onDeleteConversation={deleteConversation}
+          onNewChat={handleNewChat}
+          isCollapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+          generatingConversationId={generatingConversationId}
+          messageQueue={messageQueue}
+          getConversationStatus={getConversationStatus}
+          onPauseQueued={pauseQueuedMessage}
+          onResumeQueued={resumeQueuedMessage}
+          onCancelQueued={cancelQueuedMessage}
+          onOpenSearch={() => setIsSearchOpen(true)}
+        />
+
+        {/* Main Content */}
+        <main className={cn(
+          "flex-1 flex flex-col overflow-hidden relative z-10",
+          "transition-all duration-300"
+        )}>
+          {/* Chat area */}
+          <div className="flex-1 overflow-y-auto">
+            {/* Empty state */}
+            {isEmpty && (
+              <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
+                <h1 className="text-5xl font-serif text-foreground/90 mb-4 tracking-tight">
+                  o5 Fetch
+                </h1>
+                <p className="text-foreground/40 text-center max-w-sm text-[15px] leading-relaxed">
+                  A workspace for deep, structured research
+                </p>
+              </div>
+            )}
+
+            {/* Messages */}
+            {!isEmpty && (
+              <ErrorBoundary>
+                <MessageList 
+                  messages={messages} 
+                  onOpenArtifact={artifactViewer.openArtifact}
+                  onOpenSources={openSourcesPanel}
+                  onRetry={retry}
+                />
+              </ErrorBoundary>
+            )}
+          </div>
+
+          {/* Input area */}
+          <div className={cn(
+            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm py-5 relative z-20",
+            isEmpty && "border-t-0"
+          )}>
+            <MessageInput
+              onSubmit={send}
+              onStop={stop}
+              isLoading={isProcessing}
+              isActiveGenerating={isActiveConversationGenerating}
+              queueCount={getQueueCount()}
+              placeholder={isEmpty ? "Ask anything..." : "Continue the conversation..."}
+              defaultMode={currentMode}
+              onModeChange={setCurrentMode}
+            />
+          </div>
+        </main>
+
+        {/* Artifact Panel - Use streamingArtifact directly when it matches the viewed artifact */}
+        {(() => {
+          // Derive the most up-to-date artifact for real-time streaming
+          const viewedId = artifactViewer.activeArtifact?.id;
+          const displayArtifact = 
+            (streamingArtifact && streamingArtifact.id === viewedId)
+              ? streamingArtifact  // Use streaming state (freshest content)
+              : artifactViewer.activeArtifact;  // Fallback to stored state
+          
+          return (
+            <ArtifactViewer
+              artifact={displayArtifact}
+              isOpen={artifactViewer.isOpen}
+              onClose={artifactViewer.closeArtifact}
+              isExpanded={artifactViewer.isExpanded}
+              onToggleExpand={artifactViewer.toggleExpand}
+            />
+          );
+        })()}
+
+        {/* Sources Panel */}
+        <SourcesPanel
+          sources={viewingSources}
+          images={viewingImages}
+          isOpen={isSourcesPanelOpen}
+          onClose={closeSourcesPanel}
+          isExpanded={isSourcesPanelExpanded}
+          onToggleExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
+          isLive={isSourcesLive}
+        />
+
+        {/* Search Modal */}
+        <ConversationSearch
+          conversations={conversations}
+          onSelectConversation={selectConversation}
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+        />
+      </div>
+    </ErrorBoundary>
+  );
+}
