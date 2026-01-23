@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { useChat } from '@/hooks/useChat';
 import { useArtifactViewer } from '@/hooks/useArtifactViewer';
@@ -78,8 +78,9 @@ export function ChatApp() {
   // Track if user manually closed the panel during this generation session
   const [userClosedDuringSession, setUserClosedDuringSession] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-  // Use visible messages (filtered for active branch) instead of all messages
-  const messages = getVisibleMessages();
+
+  // Use visible messages (filtered for active branch) - memoized via store
+  const messages = useMemo(() => getVisibleMessages(), [getVisibleMessages]);
   const isEmpty = messages.length === 0;
 
   // Keyboard shortcuts

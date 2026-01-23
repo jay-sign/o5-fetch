@@ -14,39 +14,109 @@ import type {
 } from '@/types/conversation';
 
 const STORAGE_KEY = 'o5-fetch-conversations';
-const SAVE_DEBOUNCE_MS = 1000; // Debounce localStorage writes
+const SAVE_DEBOUNCE_MS = 1000;
 
-// Generates a title from the first user message
+// ============================================================================
+// TREE HELPERS - Messages form a tree via parentMessageId
+// ============================================================================
+
+const ROOT_KEY = '__root__';
+
+function getParentKey(parentMessageId: string | null | undefined): string {
+  return parentMessageId ?? ROOT_KEY;
+}
+
+/**
+ * Build a map of parentKey -> children (sorted by timestamp)
+ */
+function buildChildrenMap(messages: Message[]): Record<string, Message[]> {
+  const map: Record<string, Message[]> = {};
+  for (const m of messages) {
+    const key = getParentKey(m.parentMessageId);
+    if (!map[key]) map[key] = [];
+    map[key].push(m);
+  }
+  // Sort children by timestamp for stable ordering
+  for (const key of Object.keys(map)) {
+    map[key].sort((a, b) => a.timestamp - b.timestamp);
+  }
+  return map;
+}
+
+/**
+ * Walk from root following active branch selections to produce visible thread.
+ * activeBranches: parentKey -> index of child to follow
+ */
+function computeVisibleThread(
+  messages: Message[], 
+  activeBranches: Record<string, number>
+): Message[] {
+  const childrenMap = buildChildrenMap(messages);
+  const visible: Message[] = [];
+  const visited = new Set<string>();
+  
+  let currentParentKey = ROOT_KEY;
+  
+  while (true) {
+    const siblings = childrenMap[currentParentKey];
+    if (!siblings || siblings.length === 0) break;
+    
+    // Get active index (default to last = most recent branch)
+    const requestedIndex = activeBranches[currentParentKey];
+    const index = Math.max(0, Math.min(requestedIndex ?? (siblings.length - 1), siblings.length - 1));
+    const chosen = siblings[index];
+    
+    // Prevent infinite loops
+    if (visited.has(chosen.id)) break;
+    visited.add(chosen.id);
+    
+    // Add to visible with computed branch metadata
+    visible.push({
+      ...chosen,
+      siblingIds: siblings.map(s => s.id),
+      siblingIndex: index,
+    });
+    
+    // Move to next level
+    currentParentKey = chosen.id;
+  }
+  
+  return visible;
+}
+
+// ============================================================================
+// STORAGE HELPERS
+// ============================================================================
+
 function generateTitle(content: string): string {
   const cleaned = content.trim().slice(0, 50);
   return cleaned.length < content.trim().length ? `${cleaned}...` : cleaned;
 }
 
-// Load conversations from localStorage
 function loadConversations(): Conversation[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
-      // Reset all statuses on load and mark any streaming messages as failed
-      return parsed.map((c: Conversation) => ({
+      return parsed.map((c: Conversation, cIdx: number) => ({
         ...c,
         status: 'idle' as ConversationStatus,
-        messages: c.messages.map((m: Message) => {
-          // If message was streaming when page was closed/refreshed, mark as failed
+        messages: c.messages.map((m: Message, mIdx: number, arr: Message[]) => {
+          // Infer parentMessageId for older conversations that don't have it
+          const inferredParent = m.parentMessageId !== undefined 
+            ? m.parentMessageId 
+            : mIdx === 0 ? null : arr[mIdx - 1]?.id ?? null;
+          
+          // If message was streaming when page closed, mark as failed
           if (m.role === 'assistant' && m.isStreaming && !m.isComplete) {
-            // Determine what stage it failed at
             let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
-            const hasArtifacts = m.artifacts && m.artifacts.length > 0;
-            const hasContent = m.content && m.content.length > 0;
-            const hasSources = m.sources && m.sources.length > 0;
-            
-            if (hasArtifacts) failedAt = 'synthesizing';
-            else if (hasContent) failedAt = 'writing';
-            else if (hasSources) failedAt = 'searching';
+            if (m.artifacts && m.artifacts.length > 0) failedAt = 'synthesizing';
+            else if (m.content && m.content.length > 0) failedAt = 'writing';
+            else if (m.sources && m.sources.length > 0) failedAt = 'searching';
             
             return {
               ...m,
+              parentMessageId: inferredParent,
               isStreaming: false,
               isComplete: true,
               isFailed: true,
@@ -54,7 +124,7 @@ function loadConversations(): Conversation[] {
               errorMessage: 'Generation was interrupted',
             };
           }
-          return m;
+          return { ...m, parentMessageId: inferredParent };
         }),
       }));
     }
@@ -64,7 +134,6 @@ function loadConversations(): Conversation[] {
   return [];
 }
 
-// Save conversations to localStorage (with error handling for quota)
 function saveConversations(conversations: Conversation[]) {
   try {
     const serialized = JSON.stringify(conversations);
@@ -72,12 +141,9 @@ function saveConversations(conversations: Conversation[]) {
   } catch (e) {
     const err = e as Error;
     console.error('Failed to save conversations:', err);
-    
-    // If quota exceeded, try to trim old conversations
     if (err.name === 'QuotaExceededError' || err.message.includes('quota')) {
       console.warn('Storage quota exceeded. Trimming old conversations...');
       try {
-        // Keep only the 20 most recent conversations
         const trimmed = conversations.slice(0, 20);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
       } catch {
@@ -87,6 +153,10 @@ function saveConversations(conversations: Conversation[]) {
   }
 }
 
+// ============================================================================
+// MAIN STORE HOOK
+// ============================================================================
+
 export function useConversationStore() {
   const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
   const [activeConversationId, setActiveConversationId] = useState<string | null>(() => {
@@ -94,96 +164,102 @@ export function useConversationStore() {
     return loaded.length > 0 ? loaded[0].id : null;
   });
   const [isProcessing, setIsProcessing] = useState(false);
-  
-  // Message queue for cross-chat queueing
   const [messageQueue, setMessageQueue] = useState<QueuedMessage[]>([]);
-  
-  // Track which conversation is currently generating
   const [generatingConversationId, setGeneratingConversationId] = useState<string | null>(null);
   
-  // Abort controller for stopping generation
-  const abortControllerRef = useRef<AbortController | null>(null);
+  // Per-conversation branch selections: conversationId -> { parentKey -> childIndex }
+  const [branchSelections, setBranchSelections] = useState<Record<string, Record<string, number>>>({});
   
-  // Debounce timer for localStorage persistence
+  const abortControllerRef = useRef<AbortController | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Debounced persist to localStorage
+  // Debounced persist
   useEffect(() => {
-    // Clear existing timeout
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-    }
-    
-    // Schedule debounced save
-    saveTimeoutRef.current = setTimeout(() => {
-      saveConversations(conversations);
-    }, SAVE_DEBOUNCE_MS);
-    
-    // Cleanup
-    return () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
-    };
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(() => saveConversations(conversations), SAVE_DEBOUNCE_MS);
+    return () => { if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); };
   }, [conversations]);
   
-  // Save immediately on unmount (before page closes)
+  // Save immediately on unmount
   useEffect(() => {
     const handleBeforeUnload = () => {
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-      }
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       saveConversations(conversations);
     };
-    
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [conversations]);
 
-  // Get current conversation (returns null for temp IDs - new chat state)
+  // Get current conversation
   const activeConversation = useMemo(() => {
     if (!activeConversationId || activeConversationId.startsWith('temp-')) return null;
     return conversations.find(c => c.id === activeConversationId) || null;
   }, [conversations, activeConversationId]);
 
-  // Get conversation status helper
+  // Get branch selections for active conversation
+  const activeBranches = useMemo(() => {
+    return activeConversationId ? (branchSelections[activeConversationId] || {}) : {};
+  }, [activeConversationId, branchSelections]);
+
+  // ============================================================================
+  // VISIBLE MESSAGES - The core of branching
+  // ============================================================================
+  
+  const getVisibleMessages = useCallback((): Message[] => {
+    if (!activeConversation) return [];
+    return computeVisibleThread(activeConversation.messages, activeBranches);
+  }, [activeConversation, activeBranches]);
+
+  // ============================================================================
+  // NAVIGATION
+  // ============================================================================
+
+  const navigateToBranch = useCallback((messageId: string, branchIndex: number) => {
+    if (!activeConversationId || !activeConversation) return;
+    
+    // Find the message to get its parent
+    const message = activeConversation.messages.find(m => m.id === messageId);
+    if (!message) return;
+    
+    const parentKey = getParentKey(message.parentMessageId);
+    
+    setBranchSelections(prev => ({
+      ...prev,
+      [activeConversationId]: {
+        ...(prev[activeConversationId] || {}),
+        [parentKey]: branchIndex,
+      },
+    }));
+  }, [activeConversationId, activeConversation]);
+
+  // ============================================================================
+  // CONVERSATION CRUD
+  // ============================================================================
+
   const getConversationStatus = useCallback((conversationId: string): ConversationStatus => {
     if (generatingConversationId === conversationId) return 'generating';
     if (messageQueue.some(m => m.conversationId === conversationId && m.status === 'queued')) return 'queued';
     return 'idle';
   }, [generatingConversationId, messageQueue]);
 
-  // Update conversation status
   const updateConversationStatus = useCallback((conversationId: string, status: ConversationStatus) => {
-    setConversations(prev => prev.map(c => {
-      if (c.id !== conversationId) return c;
-      return { ...c, status };
-    }));
+    setConversations(prev => prev.map(c => c.id !== conversationId ? c : { ...c, status }));
   }, []);
 
-  // Create new conversation - now just sets up a temporary ID without persisting
-  // The actual conversation is only created when the first message is sent
   const createConversation = useCallback(() => {
-    // Just generate an ID for the new conversation view
-    // Don't add to conversations list yet
     const tempId = `temp-${crypto.randomUUID()}`;
     setActiveConversationId(tempId);
     return tempId;
   }, []);
 
-  // Select a conversation
   const selectConversation = useCallback((id: string) => {
     setActiveConversationId(id);
   }, []);
 
-  // Delete a conversation
   const deleteConversation = useCallback((id: string) => {
-    // Remove any queued messages for this conversation
     setMessageQueue(prev => prev.filter(m => m.conversationId !== id));
-    
     setConversations(prev => {
       const filtered = prev.filter(c => c.id !== id);
-      // If deleting active, select the next one
       if (activeConversationId === id) {
         setActiveConversationId(filtered.length > 0 ? filtered[0].id : null);
       }
@@ -191,7 +267,10 @@ export function useConversationStore() {
     });
   }, [activeConversationId]);
 
-  // Add message to queue (for cross-chat scenarios)
+  // ============================================================================
+  // QUEUE MANAGEMENT
+  // ============================================================================
+
   const queueMessage = useCallback((conversationId: string, content: string, mode: ResponseMode) => {
     const queuedMessage: QueuedMessage = {
       id: crypto.randomUUID(),
@@ -206,25 +285,17 @@ export function useConversationStore() {
     return queuedMessage.id;
   }, [updateConversationStatus]);
 
-  // Pause a queued message
   const pauseQueuedMessage = useCallback((queueId: string) => {
-    setMessageQueue(prev => prev.map(m => 
-      m.id === queueId ? { ...m, status: 'paused' as const } : m
-    ));
+    setMessageQueue(prev => prev.map(m => m.id === queueId ? { ...m, status: 'paused' as const } : m));
   }, []);
 
-  // Resume a paused message
   const resumeQueuedMessage = useCallback((queueId: string) => {
-    setMessageQueue(prev => prev.map(m => 
-      m.id === queueId ? { ...m, status: 'queued' as const } : m
-    ));
+    setMessageQueue(prev => prev.map(m => m.id === queueId ? { ...m, status: 'queued' as const } : m));
   }, []);
 
-  // Cancel a queued message
   const cancelQueuedMessage = useCallback((queueId: string) => {
     setMessageQueue(prev => {
       const updated = prev.filter(m => m.id !== queueId);
-      // Update conversation status if no more queued messages
       const cancelled = prev.find(m => m.id === queueId);
       if (cancelled) {
         const stillQueued = updated.some(m => m.conversationId === cancelled.conversationId && m.status === 'queued');
@@ -236,25 +307,25 @@ export function useConversationStore() {
     });
   }, [generatingConversationId, updateConversationStatus]);
 
-  // Get next queued message to process
   const getNextQueuedMessage = useCallback((): QueuedMessage | null => {
     return messageQueue.find(m => m.status === 'queued') || null;
   }, [messageQueue]);
 
-  // Remove processed message from queue
   const removeFromQueue = useCallback((queueId: string) => {
     setMessageQueue(prev => prev.filter(m => m.id !== queueId));
   }, []);
 
-  // Add user message and create assistant placeholder
+  // ============================================================================
+  // SEND MESSAGE
+  // ============================================================================
+
   const sendMessage = useCallback((content: string, mode: ResponseMode = 'chat', attachments?: FileAttachment[]) => {
-    // Create new abort controller for this generation
     abortControllerRef.current = new AbortController();
     
     let conversationId = activeConversationId;
     let existingMessages: Message[] = [];
+    let currentBranches: Record<string, number> = {};
     
-    // Create new conversation if none active OR if it's a temp ID (new chat clicked but no message sent yet)
     const isTemp = !conversationId || conversationId.startsWith('temp-');
     if (isTemp) {
       conversationId = crypto.randomUUID();
@@ -269,10 +340,14 @@ export function useConversationStore() {
       setConversations(prev => [newConversation, ...prev]);
       setActiveConversationId(conversationId);
     } else {
-      // Get existing messages for context
       const existing = conversations.find(c => c.id === conversationId);
       existingMessages = existing?.messages || [];
+      currentBranches = branchSelections[conversationId!] || {};
     }
+
+    // Get the visible thread to find the leaf (last message in active branch)
+    const visibleThread = computeVisibleThread(existingMessages, currentBranches);
+    const leafId = visibleThread.length > 0 ? visibleThread[visibleThread.length - 1].id : null;
 
     const userMessage: Message = {
       id: crypto.randomUUID(),
@@ -280,6 +355,7 @@ export function useConversationStore() {
       content,
       timestamp: Date.now(),
       attachments,
+      parentMessageId: leafId,
     };
 
     const assistantMessage: Message = {
@@ -293,17 +369,15 @@ export function useConversationStore() {
       artifacts: [],
       isStreaming: true,
       isComplete: false,
+      parentMessageId: userMessage.id,
     };
 
-    // Build the full messages array for LLM context (includes the new user message)
-    const allMessages = [...existingMessages, userMessage];
+    // LLM context = visible thread + new user message
+    const allMessages = [...visibleThread, userMessage];
 
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
-      
-      // Update title if this is the first message
       const isFirstMessage = c.messages.length === 0;
-      
       return {
         ...c,
         title: isFirstMessage ? generateTitle(content) : c.title,
@@ -322,22 +396,24 @@ export function useConversationStore() {
       abortSignal: abortControllerRef.current.signal,
       messages: allMessages,
     };
-  }, [activeConversationId, conversations]);
+  }, [activeConversationId, conversations, branchSelections]);
 
-  // Send message to a specific conversation (for queue processing)
   const sendMessageToConversation = useCallback((conversationId: string, content: string, mode: ResponseMode = 'chat') => {
-    // Create new abort controller for this generation
     abortControllerRef.current = new AbortController();
 
-    // Get existing messages for context
     const existing = conversations.find(c => c.id === conversationId);
     const existingMessages = existing?.messages || [];
+    const currentBranches = branchSelections[conversationId] || {};
+    
+    const visibleThread = computeVisibleThread(existingMessages, currentBranches);
+    const leafId = visibleThread.length > 0 ? visibleThread[visibleThread.length - 1].id : null;
 
     const userMessage: Message = {
       id: crypto.randomUUID(),
       role: 'user',
       content,
       timestamp: Date.now(),
+      parentMessageId: leafId,
     };
 
     const assistantMessage: Message = {
@@ -351,14 +427,13 @@ export function useConversationStore() {
       artifacts: [],
       isStreaming: true,
       isComplete: false,
+      parentMessageId: userMessage.id,
     };
 
-    // Build the full messages array for LLM context
-    const allMessages = [...existingMessages, userMessage];
+    const allMessages = [...visibleThread, userMessage];
 
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
-      
       return {
         ...c,
         messages: [...c.messages, userMessage, assistantMessage],
@@ -376,22 +451,22 @@ export function useConversationStore() {
       abortSignal: abortControllerRef.current.signal,
       messages: allMessages,
     };
-  }, [conversations]);
+  }, [conversations, branchSelections]);
 
-  // Stop generation - CRITICAL: Must reset ALL processing state immediately
+  // ============================================================================
+  // STOP GENERATION
+  // ============================================================================
+
   const stopGeneration = useCallback(() => {
-    // 1. Abort the signal first (stops async operations)
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
       abortControllerRef.current = null;
     }
     
-    // 2. Clear processing flags IMMEDIATELY (this controls the UI button)
     setIsProcessing(false);
     const stoppingConvoId = generatingConversationId;
     setGeneratingConversationId(null);
     
-    // 3. Then update the conversation state
     if (stoppingConvoId) {
       setConversations(prev => prev.map(c => {
         if (c.id !== stoppingConvoId) return c;
@@ -400,15 +475,10 @@ export function useConversationStore() {
           status: 'idle' as ConversationStatus,
           messages: c.messages.map(m => {
             if (m.isStreaming) {
-              // Determine what stage we stopped at
               let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
-              const hasArtifacts = m.artifacts && m.artifacts.length > 0;
-              const hasContent = m.content && m.content.length > 0;
-              const hasSources = m.sources && m.sources.length > 0;
-              
-              if (hasArtifacts) failedAt = 'synthesizing';
-              else if (hasContent) failedAt = 'writing';
-              else if (hasSources) failedAt = 'searching';
+              if (m.artifacts && m.artifacts.length > 0) failedAt = 'synthesizing';
+              else if (m.content && m.content.length > 0) failedAt = 'writing';
+              else if (m.sources && m.sources.length > 0) failedAt = 'searching';
               
               return { 
                 ...m, 
@@ -427,69 +497,45 @@ export function useConversationStore() {
     }
   }, [generatingConversationId]);
 
-  // Update assistant message during streaming
-  const updateAssistantMessage = useCallback((
-    conversationId: string,
-    messageId: string,
-    updates: Partial<Message>
-  ) => {
+  // ============================================================================
+  // MESSAGE UPDATES (streaming)
+  // ============================================================================
+
+  const updateAssistantMessage = useCallback((conversationId: string, messageId: string, updates: Partial<Message>) => {
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
       return {
         ...c,
-        messages: c.messages.map(m => {
-          if (m.id !== messageId) return m;
-          return { ...m, ...updates };
-        }),
+        messages: c.messages.map(m => m.id !== messageId ? m : { ...m, ...updates }),
         updatedAt: Date.now(),
       };
     }));
   }, []);
 
-  // Add or update thinking step - streams content to existing topic or creates new
-  // Handles empty content gracefully - only creates entry when there's content OR when topic changes
-  const addThinking = useCallback((
-    conversationId: string,
-    messageId: string,
-    topic: string | undefined,
-    thought: string
-  ) => {
+  const addThinking = useCallback((conversationId: string, messageId: string, topic: string | undefined, thought: string) => {
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
       return {
         ...c,
         messages: c.messages.map(m => {
           if (m.id !== messageId) return m;
-          
           const existingThinking = m.thinking || [];
           const lastThought = existingThinking[existingThinking.length - 1];
           
-          // If same topic as last thought, append content (streaming update)
           if (lastThought && lastThought.topic === topic) {
-            // Only update if there's content to add
             if (thought) {
               return {
                 ...m,
-                thinking: [
-                  ...existingThinking.slice(0, -1),
-                  { ...lastThought, content: lastThought.content + thought }
-                ],
+                thinking: [...existingThinking.slice(0, -1), { ...lastThought, content: lastThought.content + thought }],
               };
             }
-            // Empty content with same topic - no change needed
             return m;
           }
           
-          // New topic - create new entry (even if content is empty, to show the stage label)
-          // But if content is empty and we already have a thought, just update the last topic
           if (!thought && lastThought && !lastThought.content) {
-            // Update the topic of the last empty thought instead of creating another empty one
             return {
               ...m,
-              thinking: [
-                ...existingThinking.slice(0, -1),
-                { ...lastThought, topic, timestamp: Date.now() }
-              ],
+              thinking: [...existingThinking.slice(0, -1), { ...lastThought, topic, timestamp: Date.now() }],
             };
           }
           
@@ -503,126 +549,63 @@ export function useConversationStore() {
     }));
   }, []);
 
-  // Add source
-  const addSource = useCallback((
-    conversationId: string,
-    messageId: string,
-    source: Source
-  ) => {
+  const addSource = useCallback((conversationId: string, messageId: string, source: Source) => {
+    setConversations(prev => prev.map(c => {
+      if (c.id !== conversationId) return c;
+      return {
+        ...c,
+        messages: c.messages.map(m => m.id !== messageId ? m : { ...m, sources: [...(m.sources || []), source] }),
+        updatedAt: Date.now(),
+      };
+    }));
+  }, []);
+
+  const addImage = useCallback((conversationId: string, messageId: string, image: ImageSource) => {
+    setConversations(prev => prev.map(c => {
+      if (c.id !== conversationId) return c;
+      return {
+        ...c,
+        messages: c.messages.map(m => m.id !== messageId ? m : { ...m, images: [...(m.images || []), image] }),
+        updatedAt: Date.now(),
+      };
+    }));
+  }, []);
+
+  const setGrounding = useCallback((conversationId: string, messageId: string, grounding: GroundingMetadata) => {
+    setConversations(prev => prev.map(c => {
+      if (c.id !== conversationId) return c;
+      return {
+        ...c,
+        messages: c.messages.map(m => m.id !== messageId ? m : { ...m, grounding }),
+        updatedAt: Date.now(),
+      };
+    }));
+  }, []);
+
+  const setSearchQueries = useCallback((conversationId: string, messageId: string, queries: string[]) => {
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
       return {
         ...c,
         messages: c.messages.map(m => {
           if (m.id !== messageId) return m;
-          return {
-            ...m,
-            sources: [...(m.sources || []), source],
-          };
+          const existingGrounding = m.grounding || { webSearchQueries: [], groundingChunks: [], groundingSupports: [] };
+          return { ...m, grounding: { ...existingGrounding, webSearchQueries: queries } };
         }),
         updatedAt: Date.now(),
       };
     }));
   }, []);
 
-  // Add image
-  const addImage = useCallback((
-    conversationId: string,
-    messageId: string,
-    image: ImageSource
-  ) => {
-    setConversations(prev => prev.map(c => {
-      if (c.id !== conversationId) return c;
-      return {
-        ...c,
-        messages: c.messages.map(m => {
-          if (m.id !== messageId) return m;
-          return {
-            ...m,
-            images: [...(m.images || []), image],
-          };
-        }),
-        updatedAt: Date.now(),
-      };
-    }));
-  }, []);
-
-  // Set grounding metadata on a message
-  const setGrounding = useCallback((
-    conversationId: string,
-    messageId: string,
-    grounding: GroundingMetadata
-  ) => {
-    setConversations(prev => prev.map(c => {
-      if (c.id !== conversationId) return c;
-      return {
-        ...c,
-        messages: c.messages.map(m => {
-          if (m.id !== messageId) return m;
-          return {
-            ...m,
-            grounding,
-          };
-        }),
-        updatedAt: Date.now(),
-      };
-    }));
-  }, []);
-
-  // Set search queries (part of grounding, shown during research phase)
-  const setSearchQueries = useCallback((
-    conversationId: string,
-    messageId: string,
-    queries: string[]
-  ) => {
-    setConversations(prev => prev.map(c => {
-      if (c.id !== conversationId) return c;
-      return {
-        ...c,
-        messages: c.messages.map(m => {
-          if (m.id !== messageId) return m;
-          const existingGrounding = m.grounding || {
-            webSearchQueries: [],
-            groundingChunks: [],
-            groundingSupports: [],
-          };
-          return {
-            ...m,
-            grounding: {
-              ...existingGrounding,
-              webSearchQueries: queries,
-            },
-          };
-        }),
-        updatedAt: Date.now(),
-      };
-    }));
-  }, []);
-  const startArtifact = useCallback((
-    conversationId: string,
-    messageId: string,
-    name: string
-  ): string => {
+  const startArtifact = useCallback((conversationId: string, messageId: string, name: string): string => {
     const artifactId = crypto.randomUUID();
-    const artifact: Artifact = {
-      id: artifactId,
-      name,
-      content: '',
-      createdAt: Date.now(),
-      isStreaming: true,
-    };
+    const artifact: Artifact = { id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true };
 
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
       return {
         ...c,
-        messages: c.messages.map(m => {
-          if (m.id !== messageId) return m;
-          return {
-            ...m,
-            artifacts: [...(m.artifacts || []), artifact],
-          };
-        }),
+        messages: c.messages.map(m => m.id !== messageId ? m : { ...m, artifacts: [...(m.artifacts || []), artifact] }),
         updatedAt: Date.now(),
       };
     }));
@@ -630,13 +613,7 @@ export function useConversationStore() {
     return artifactId;
   }, []);
 
-  // Append content to artifact
-  const appendArtifactContent = useCallback((
-    conversationId: string,
-    messageId: string,
-    artifactId: string,
-    content: string
-  ) => {
+  const appendArtifactContent = useCallback((conversationId: string, messageId: string, artifactId: string, content: string) => {
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
       return {
@@ -645,10 +622,7 @@ export function useConversationStore() {
           if (m.id !== messageId) return m;
           return {
             ...m,
-            artifacts: (m.artifacts || []).map(a => {
-              if (a.id !== artifactId) return a;
-              return { ...a, content: a.content + content };
-            }),
+            artifacts: (m.artifacts || []).map(a => a.id !== artifactId ? a : { ...a, content: a.content + content }),
           };
         }),
         updatedAt: Date.now(),
@@ -656,12 +630,7 @@ export function useConversationStore() {
     }));
   }, []);
 
-  // Complete artifact streaming
-  const completeArtifact = useCallback((
-    conversationId: string,
-    messageId: string,
-    artifactId: string
-  ) => {
+  const completeArtifact = useCallback((conversationId: string, messageId: string, artifactId: string) => {
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
       return {
@@ -670,10 +639,7 @@ export function useConversationStore() {
           if (m.id !== messageId) return m;
           return {
             ...m,
-            artifacts: (m.artifacts || []).map(a => {
-              if (a.id !== artifactId) return a;
-              return { ...a, isStreaming: false };
-            }),
+            artifacts: (m.artifacts || []).map(a => a.id !== artifactId ? a : { ...a, isStreaming: false }),
           };
         }),
         updatedAt: Date.now(),
@@ -681,42 +647,24 @@ export function useConversationStore() {
     }));
   }, []);
 
-  // Stream content to assistant message (for chat mode)
-  const appendContent = useCallback((
-    conversationId: string,
-    messageId: string,
-    content: string
-  ) => {
+  const appendContent = useCallback((conversationId: string, messageId: string, content: string) => {
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
       return {
         ...c,
-        messages: c.messages.map(m => {
-          if (m.id !== messageId) return m;
-          return { ...m, content: m.content + content };
-        }),
+        messages: c.messages.map(m => m.id !== messageId ? m : { ...m, content: m.content + content }),
         updatedAt: Date.now(),
       };
     }));
   }, []);
 
-  // Complete the message - ensures all generating state is cleared
-  const completeMessage = useCallback((
-    conversationId: string,
-    messageId: string
-  ) => {
-    // Clear abort controller first
+  const completeMessage = useCallback((conversationId: string, messageId: string) => {
     abortControllerRef.current = null;
-    
-    // Clear processing state immediately (before conversation update)
     setIsProcessing(false);
     setGeneratingConversationId(null);
     
-    // Then update conversation state
     setConversations(prev => prev.map(c => {
       if (c.id !== conversationId) return c;
-      
-      // Find the message and check if already complete (prevent double completion)
       const message = c.messages.find(m => m.id === messageId);
       if (message?.isComplete) return c;
       
@@ -725,16 +673,11 @@ export function useConversationStore() {
         status: 'idle' as ConversationStatus,
         messages: c.messages.map(m => {
           if (m.id !== messageId) return m;
-          // Mark all artifacts as complete too
-          const completedArtifacts = (m.artifacts || []).map(a => ({
-            ...a,
-            isStreaming: false,
-          }));
           return { 
             ...m, 
             isStreaming: false, 
             isComplete: true,
-            artifacts: completedArtifacts,
+            artifacts: (m.artifacts || []).map(a => ({ ...a, isStreaming: false })),
           };
         }),
         updatedAt: Date.now(),
@@ -742,7 +685,6 @@ export function useConversationStore() {
     }));
   }, []);
 
-  // Clear current conversation messages (for retry)
   const clearCurrentMessages = useCallback(() => {
     if (!activeConversationId) return;
     setConversations(prev => prev.map(c => {
@@ -752,44 +694,35 @@ export function useConversationStore() {
     setIsProcessing(false);
   }, [activeConversationId]);
 
-  // Get messages formatted for LLM context with artifact awareness
   const getMessagesForLLM = useCallback(() => {
     if (!activeConversation) return [];
     
-    return activeConversation.messages.map(m => {
-      // For user messages, just return content
+    const thread = computeVisibleThread(activeConversation.messages, activeBranches);
+    
+    return thread.map(m => {
       if (m.role === 'user') {
         return { role: m.role, content: m.content };
       }
-      
-      // For assistant messages, include artifact content as first-class context
       let content = m.content || '';
-      
       if (m.artifacts && m.artifacts.length > 0) {
-        const artifactContext = m.artifacts
-          .map(a => `\n📄 [ARTIFACT: ${a.name}]\n${a.content}`)
-          .join('\n\n');
+        const artifactContext = m.artifacts.map(a => `\n📄 [ARTIFACT: ${a.name}]\n${a.content}`).join('\n\n');
         content = content + artifactContext;
       }
-      
       return { role: m.role, content };
     });
-  }, [activeConversation]);
+  }, [activeConversation, activeBranches]);
 
-  // Check if the active conversation is currently generating
-  // Both must be non-null AND equal - prevents false positive when both are null
   const isActiveConversationGenerating = useMemo(() => {
     return generatingConversationId !== null && generatingConversationId === activeConversationId;
   }, [generatingConversationId, activeConversationId]);
 
   // ============================================================================
-  // BRANCHING FUNCTIONS
+  // BRANCHING: EDIT & RETRY
   // ============================================================================
 
   /**
-   * Edit a user message and create a new branch.
-   * This copies the conversation history up to the edited message,
-   * replaces the message content, and prepares for a new response.
+   * Edit a user message - creates a new branch by appending a new message
+   * with the same parent as the original.
    */
   const editMessageAndBranch = useCallback((
     messageId: string,
@@ -799,27 +732,21 @@ export function useConversationStore() {
   ) => {
     if (!activeConversationId) return null;
     
-    // Create new abort controller for this generation
     abortControllerRef.current = new AbortController();
     
     const conversation = conversations.find(c => c.id === activeConversationId);
     if (!conversation) return null;
     
-    const messageIndex = conversation.messages.findIndex(m => m.id === messageId);
-    if (messageIndex === -1) return null;
+    const originalMessage = conversation.messages.find(m => m.id === messageId);
+    if (!originalMessage || originalMessage.role !== 'user') return null;
     
-    const originalMessage = conversation.messages[messageIndex];
-    if (originalMessage.role !== 'user') return null; // Only user messages can be edited
-    
-    // Generate new IDs for the branched messages
-    const newUserMessageId = crypto.randomUUID();
-    const newAssistantMessageId = crypto.randomUUID();
+    // The new edited message shares the same parent as the original
+    const parentId = originalMessage.parentMessageId ?? null;
     const branchId = crypto.randomUUID();
     
-    // Get all messages BEFORE the edited one (the history to keep)
-    const historyMessages = conversation.messages.slice(0, messageIndex);
+    const newUserMessageId = crypto.randomUUID();
+    const newAssistantMessageId = crypto.randomUUID();
     
-    // Create the new edited user message
     const editedUserMessage: Message = {
       id: newUserMessageId,
       role: 'user',
@@ -827,12 +754,9 @@ export function useConversationStore() {
       timestamp: Date.now(),
       attachments,
       branchId,
-      parentMessageId: originalMessage.parentMessageId,
-      siblingIds: [originalMessage.id, newUserMessageId], // Will be updated
-      siblingIndex: 1, // This is the second version
+      parentMessageId: parentId,
     };
     
-    // Create a placeholder assistant message
     const assistantMessage: Message = {
       id: newAssistantMessageId,
       role: 'assistant',
@@ -848,32 +772,36 @@ export function useConversationStore() {
       parentMessageId: newUserMessageId,
     };
     
-    // Update the original message's sibling info
-    const updatedOriginalMessage: Message = {
-      ...originalMessage,
-      siblingIds: [originalMessage.id, newUserMessageId],
-      siblingIndex: 0,
-    };
+    // Get visible thread up to the parent (not including the original message)
+    const currentBranches = branchSelections[activeConversationId] || {};
+    const visibleThread = computeVisibleThread(conversation.messages, currentBranches);
+    const parentIdx = visibleThread.findIndex(m => m.id === parentId);
+    const historyMessages = parentIdx >= 0 ? visibleThread.slice(0, parentIdx + 1) : [];
     
-    // Build context messages for LLM (history + edited message)
+    // Context for LLM = history + new edited message
     const contextMessages = [...historyMessages, editedUserMessage];
     
-    // Update conversations - we keep the old branch and add the new one
-    // The visible messages will be: history + new user message + new assistant placeholder
+    // Calculate the new child index for the edited message (appending to siblings)
+    const childrenMap = buildChildrenMap(conversation.messages);
+    const parentKey = getParentKey(parentId);
+    const existingSiblings = childrenMap[parentKey] || [];
+    const newChildIndex = existingSiblings.length;
+    
+    // Make this new branch active
+    setBranchSelections(prev => ({
+      ...prev,
+      [activeConversationId]: {
+        ...(prev[activeConversationId] || {}),
+        [parentKey]: newChildIndex,
+      },
+    }));
+    
+    // Append new messages (keep all existing)
     setConversations(prev => prev.map(c => {
       if (c.id !== activeConversationId) return c;
-      
-      // Update all messages, inserting the branch data
-      const updatedMessages = [
-        ...historyMessages,
-        updatedOriginalMessage, // Update original with sibling info
-        editedUserMessage,
-        assistantMessage,
-      ];
-      
       return {
         ...c,
-        messages: updatedMessages,
+        messages: [...c.messages, editedUserMessage, assistantMessage],
         updatedAt: Date.now(),
         status: 'generating' as ConversationStatus,
       };
@@ -888,52 +816,32 @@ export function useConversationStore() {
       abortSignal: abortControllerRef.current.signal,
       messages: contextMessages,
     };
-  }, [activeConversationId, conversations]);
+  }, [activeConversationId, conversations, branchSelections]);
 
   /**
-   * Retry an assistant message by creating a new branch.
-   * Keeps the original response and generates a new alternative.
+   * Retry an assistant message - creates a new branch by appending a new
+   * assistant message with the same parent (the user message) as the original.
    */
-  const retryMessageAndBranch = useCallback((
-    messageId: string,
-    mode?: ResponseMode
-  ) => {
+  const retryMessageAndBranch = useCallback((messageId: string, mode?: ResponseMode) => {
     if (!activeConversationId) return null;
     
-    // Create new abort controller for this generation
     abortControllerRef.current = new AbortController();
     
     const conversation = conversations.find(c => c.id === activeConversationId);
     if (!conversation) return null;
     
-    const messageIndex = conversation.messages.findIndex(m => m.id === messageId);
-    if (messageIndex === -1) return null;
+    const originalMessage = conversation.messages.find(m => m.id === messageId);
+    if (!originalMessage || originalMessage.role !== 'assistant') return null;
     
-    const originalMessage = conversation.messages[messageIndex];
-    if (originalMessage.role !== 'assistant') return null;
+    // The parent of an assistant message is the user message
+    const userMessageId = originalMessage.parentMessageId;
+    const userMessage = conversation.messages.find(m => m.id === userMessageId);
+    if (!userMessage) return null;
     
-    // Find the preceding user message to get context
-    let userMessageIndex = -1;
-    for (let i = messageIndex - 1; i >= 0; i--) {
-      if (conversation.messages[i].role === 'user') {
-        userMessageIndex = i;
-        break;
-      }
-    }
-    
-    if (userMessageIndex === -1) return null;
-    
-    const userMessage = conversation.messages[userMessageIndex];
     const responseMode = mode || originalMessage.mode || 'chat';
-    
-    // Generate new IDs
-    const newAssistantMessageId = crypto.randomUUID();
     const branchId = crypto.randomUUID();
+    const newAssistantMessageId = crypto.randomUUID();
     
-    // Get history up to and including the user message
-    const historyMessages = conversation.messages.slice(0, userMessageIndex + 1);
-    
-    // Create new assistant message placeholder
     const newAssistantMessage: Message = {
       id: newAssistantMessageId,
       role: 'assistant',
@@ -946,34 +854,36 @@ export function useConversationStore() {
       isStreaming: true,
       isComplete: false,
       branchId,
-      parentMessageId: userMessage.id,
-      siblingIds: [originalMessage.id, newAssistantMessageId],
-      siblingIndex: 1,
+      parentMessageId: userMessageId,
     };
     
-    // Update original message's sibling info
-    const updatedOriginalMessage: Message = {
-      ...originalMessage,
-      siblingIds: [originalMessage.id, newAssistantMessageId],
-      siblingIndex: 0,
-    };
+    // Get visible thread up to and including the user message
+    const currentBranches = branchSelections[activeConversationId] || {};
+    const visibleThread = computeVisibleThread(conversation.messages, currentBranches);
+    const userIdx = visibleThread.findIndex(m => m.id === userMessageId);
+    const historyMessages = userIdx >= 0 ? visibleThread.slice(0, userIdx + 1) : [userMessage];
     
-    // Context for LLM
-    const contextMessages = historyMessages;
+    // Calculate the new child index
+    const childrenMap = buildChildrenMap(conversation.messages);
+    const parentKey = getParentKey(userMessageId);
+    const existingSiblings = childrenMap[parentKey] || [];
+    const newChildIndex = existingSiblings.length;
     
-    // Update conversations
+    // Make this new branch active
+    setBranchSelections(prev => ({
+      ...prev,
+      [activeConversationId]: {
+        ...(prev[activeConversationId] || {}),
+        [parentKey]: newChildIndex,
+      },
+    }));
+    
+    // Append new message (keep all existing)
     setConversations(prev => prev.map(c => {
       if (c.id !== activeConversationId) return c;
-      
-      const updatedMessages = [
-        ...historyMessages,
-        updatedOriginalMessage,
-        newAssistantMessage,
-      ];
-      
       return {
         ...c,
-        messages: updatedMessages,
+        messages: [...c.messages, newAssistantMessage],
         updatedAt: Date.now(),
         status: 'generating' as ConversationStatus,
       };
@@ -986,80 +896,9 @@ export function useConversationStore() {
       conversationId: activeConversationId,
       assistantMessageId: newAssistantMessageId,
       abortSignal: abortControllerRef.current.signal,
-      messages: contextMessages,
+      messages: historyMessages,
     };
-  }, [activeConversationId, conversations]);
-
-  // Track which branch is active at each branch point (messageId -> active sibling index)
-  const [activeBranches, setActiveBranches] = useState<Record<string, number>>({});
-
-  /**
-   * Navigate to a specific branch at a message point.
-   * Updates which branch is active at that point.
-   */
-  const navigateToBranch = useCallback((
-    messageId: string,
-    branchIndex: number
-  ) => {
-    if (!activeConversationId) return;
-    
-    const conversation = conversations.find(c => c.id === activeConversationId);
-    if (!conversation) return;
-    
-    // Find the message
-    const message = conversation.messages.find(m => m.id === messageId);
-    if (!message || !message.siblingIds || branchIndex >= message.siblingIds.length) return;
-    
-    // Get the first sibling ID as the "branch point" key
-    const branchPointKey = message.siblingIds[0];
-    
-    // Update active branch for this branch point
-    setActiveBranches(prev => ({
-      ...prev,
-      [branchPointKey]: branchIndex,
-    }));
-  }, [activeConversationId, conversations]);
-
-  /**
-   * Get the visible message thread following the active branch at each point.
-   * This filters the full message array to show only the active branch path.
-   */
-  const getVisibleMessages = useCallback((): Message[] => {
-    if (!activeConversation) return [];
-    
-    const messages = activeConversation.messages;
-    const visible: Message[] = [];
-    const processedBranchPoints = new Set<string>();
-    
-    for (const message of messages) {
-      // If message has siblings
-      if (message.siblingIds && message.siblingIds.length > 1) {
-        const branchPointKey = message.siblingIds[0];
-        
-        // Skip if we already processed this branch point
-        if (processedBranchPoints.has(branchPointKey)) continue;
-        processedBranchPoints.add(branchPointKey);
-        
-        // Get active index for this branch point (default to latest)
-        const activeIndex = activeBranches[branchPointKey] ?? (message.siblingIds.length - 1);
-        const activeSiblingId = message.siblingIds[activeIndex];
-        
-        // Find and add the active sibling
-        const activeSibling = messages.find(m => m.id === activeSiblingId);
-        if (activeSibling) {
-          // Update the sibling index to reflect current position for UI
-          visible.push({
-            ...activeSibling,
-            siblingIndex: activeIndex,
-          });
-        }
-      } else {
-        visible.push(message);
-      }
-    }
-    
-    return visible;
-  }, [activeConversation, activeBranches]);
+  }, [activeConversationId, conversations, branchSelections]);
 
   return {
     // State
