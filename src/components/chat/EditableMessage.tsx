@@ -11,6 +11,18 @@ interface EditableMessageProps {
 export function EditableMessage({ content, onSave, onCancel }: EditableMessageProps) {
   const [editedContent, setEditedContent] = useState(content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number | undefined>(undefined);
+
+  // Measure initial content width
+  useEffect(() => {
+    if (measureRef.current) {
+      // Add padding to match textarea (px-4 = 32px total)
+      const measuredWidth = measureRef.current.offsetWidth + 32;
+      // Clamp between min and max
+      setWidth(Math.max(120, Math.min(measuredWidth, 600)));
+    }
+  }, []);
 
   // Auto-focus and select on mount
   useEffect(() => {
@@ -20,7 +32,7 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
     }
   }, []);
 
-  // Auto-resize textarea
+  // Auto-resize textarea height
   useEffect(() => {
     const textarea = textareaRef.current;
     if (textarea) {
@@ -48,22 +60,32 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
   };
 
   return (
-    <div className="w-full">
+    <div className="inline-flex flex-col items-end">
+      {/* Hidden span to measure original content width */}
+      <span
+        ref={measureRef}
+        className="absolute invisible whitespace-pre-wrap break-words text-[15px] leading-relaxed max-w-[600px]"
+        aria-hidden="true"
+      >
+        {content}
+      </span>
+      
       {/* Textarea styled exactly like the message bubble */}
       <textarea
         ref={textareaRef}
         value={editedContent}
         onChange={(e) => setEditedContent(e.target.value)}
         onKeyDown={handleKeyDown}
+        style={{ width: width ? `${width}px` : 'auto' }}
         className={cn(
-          "w-full resize-none rounded-2xl px-4 py-3",
+          "resize-none rounded-2xl px-4 py-3",
           "bg-foreground/[0.06]",
           "backdrop-blur-sm",
           "text-foreground text-[15px] leading-relaxed",
           "whitespace-pre-wrap break-words",
           "focus:outline-none focus:ring-1 focus:ring-primary/20",
           "placeholder:text-foreground/30",
-          "box-border"
+          "min-w-[120px] max-w-[600px]"
         )}
         placeholder="Edit your message..."
       />
