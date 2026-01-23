@@ -47,8 +47,8 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   return (
     <div className="flex justify-end animate-fade-in">
       <div className="max-w-[85%] min-w-0">
-        {/* Attachments */}
-        {attachments && attachments.length > 0 && !isEditing && (
+        {/* Attachments - always show, even when editing */}
+        {attachments && attachments.length > 0 && (
           <div className="flex gap-2 flex-wrap justify-end mb-2">
             {attachments.map(attachment => (
               <div
@@ -104,9 +104,9 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
               </div>
             )}
             
-            {/* Message actions */}
+            {/* Message actions - always visible */}
             {content && (
-              <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end opacity-0 hover:opacity-100 transition-opacity duration-200 group-hover:opacity-100">
+              <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
                 {/* Branch navigator */}
                 {hasBranches && onNavigateBranch && (
                   <BranchNavigator
@@ -123,7 +123,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     onClick={() => setIsEditing(true)}
                     className={cn(
                       "p-1.5 rounded-md",
-                      "text-foreground/25 hover:text-foreground/50 hover:bg-foreground/[0.04]",
+                      "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
                       "transition-all duration-200"
                     )}
                     title="Edit"
@@ -140,7 +140,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     "transition-all duration-200",
                     copied 
                       ? "text-emerald-400" 
-                      : "text-foreground/25 hover:text-foreground/50 hover:bg-foreground/[0.04]"
+                      : "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]"
                   )}
                   title={copied ? "Copied" : "Copy"}
                 >
