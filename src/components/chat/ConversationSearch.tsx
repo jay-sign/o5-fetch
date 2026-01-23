@@ -57,24 +57,24 @@ export function ConversationSearch({
   if (!isOpen) return null;
   
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] sm:pt-[15vh] px-4">
+    <div className="fixed inset-0 z-50 flex items-start justify-center pt-[15vh]">
       {/* Backdrop */}
       <div 
-        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={onClose}
       />
       
       {/* Modal */}
       <div className={cn(
-        "relative w-full max-w-md sm:max-w-lg",
-        "bg-[#0a0a0a] border border-white/[0.08]",
-        "rounded-2xl shadow-2xl shadow-black/60",
+        "relative w-full max-w-lg mx-4",
+        "bg-[#0d0d0d] border border-white/[0.08]",
+        "rounded-2xl shadow-2xl shadow-black/50",
         "overflow-hidden",
-        "animate-in fade-in zoom-in-95 duration-200"
+        "animate-in fade-in slide-in-from-top-4 duration-200"
       )}>
         {/* Search input */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.05]">
-          <Search className="w-4 h-4 text-foreground/25 flex-shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
+          <Search className="w-4 h-4 text-foreground/30" />
           <input
             ref={inputRef}
             type="text"
@@ -82,15 +82,15 @@ export function ConversationSearch({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search conversations..."
             className={cn(
-              "flex-1 bg-transparent text-foreground/85",
-              "placeholder:text-foreground/25 focus:outline-none",
+              "flex-1 bg-transparent text-foreground/90",
+              "placeholder:text-foreground/30 focus:outline-none",
               "text-[15px]"
             )}
           />
           {query && (
             <button 
               onClick={() => setQuery('')}
-              className="p-1.5 rounded-lg text-foreground/30 hover:text-foreground/60 hover:bg-white/[0.05] transition-colors"
+              className="p-1 rounded text-foreground/30 hover:text-foreground/60"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -98,9 +98,9 @@ export function ConversationSearch({
         </div>
         
         {/* Results */}
-        <div className="max-h-[280px] sm:max-h-[320px] overflow-y-auto overscroll-contain py-1.5">
+        <div className="max-h-[300px] overflow-y-auto py-2">
           {results.length === 0 ? (
-            <div className="px-4 py-10 text-center text-foreground/25 text-[13px]">
+            <div className="px-4 py-8 text-center text-foreground/30 text-sm">
               No conversations found
             </div>
           ) : (
@@ -113,13 +113,13 @@ export function ConversationSearch({
                 }}
                 className={cn(
                   "w-full text-left px-4 py-2.5",
-                  "hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors"
+                  "hover:bg-white/[0.04] transition-colors"
                 )}
               >
-                <p className="text-[13px] sm:text-[14px] text-foreground/65 truncate">
+                <p className="text-[14px] text-foreground/70 truncate">
                   {c.title}
                 </p>
-                <p className="text-[10px] sm:text-[11px] text-foreground/25 mt-0.5">
+                <p className="text-[11px] text-foreground/30 mt-0.5">
                   {c.messages.length} messages
                 </p>
               </button>
@@ -128,9 +128,9 @@ export function ConversationSearch({
         </div>
         
         {/* Footer hint */}
-        <div className="px-4 py-2 border-t border-white/[0.04] bg-white/[0.015]">
-          <p className="text-[10px] text-foreground/20 text-center">
-            Press <kbd className="px-1.5 py-0.5 rounded bg-white/[0.05] text-foreground/35 font-mono">ESC</kbd> to close
+        <div className="px-4 py-2 border-t border-white/[0.06] bg-white/[0.02]">
+          <p className="text-[10px] text-foreground/25 text-center">
+            Press <kbd className="px-1 py-0.5 rounded bg-white/[0.06] text-foreground/40">ESC</kbd> to close
           </p>
         </div>
       </div>

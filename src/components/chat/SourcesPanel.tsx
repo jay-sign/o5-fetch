@@ -319,12 +319,8 @@ export function SourcesPanel({
       <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <SheetContent 
           side="bottom" 
-          className="h-[88dvh] p-0 bg-[#0a0a0a] border-t border-white/[0.08] rounded-t-2xl flex flex-col safe-area-inset-bottom"
+          className="h-[85vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
         >
-          {/* Drag indicator */}
-          <div className="flex justify-center py-2.5 flex-shrink-0">
-            <div className="w-10 h-1 rounded-full bg-white/[0.15]" />
-          </div>
           {panelContent}
         </SheetContent>
       </Sheet>
@@ -335,10 +331,10 @@ export function SourcesPanel({
   return (
     <div
       className={cn(
-        "h-full border-l border-white/[0.05] flex flex-col relative overflow-hidden",
-        "bg-[#0a0a0a]",
-        "transition-all duration-400 ease-out",
-        isExpanded ? "w-full absolute inset-0 z-50" : "w-[380px] lg:w-[440px] xl:w-[480px] relative z-30"
+        "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+        "bg-[#0c0c0c]",
+        "transition-all duration-500 ease-out",
+        isExpanded ? "w-full absolute inset-0 z-50" : "w-[420px] lg:w-[480px] relative z-30"
       )}
     >
       {panelContent}

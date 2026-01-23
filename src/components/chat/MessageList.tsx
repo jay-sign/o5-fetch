@@ -121,11 +121,11 @@ export function MessageList({
     <div 
       ref={containerRef}
       onScroll={handleScroll}
-      className="h-full overflow-y-auto overscroll-contain"
+      className="h-full overflow-y-auto"
     >
       <div className={cn(
-        "max-w-2xl mx-auto space-y-5 sm:space-y-6",
-        "px-3 sm:px-5 py-5 sm:py-8"
+        "max-w-3xl mx-auto py-6 sm:py-10 space-y-6 sm:space-y-8",
+        "px-4 sm:px-6"
       )}>
         {messages.map((message) => (
           <MemoizedMessage
@@ -138,7 +138,7 @@ export function MessageList({
             onNavigateBranch={onNavigateBranch ? (index) => onNavigateBranch(message.id, index) : undefined}
           />
         ))}
-        <div ref={endRef} className="h-4" />
+        <div ref={endRef} />
       </div>
     </div>
   );

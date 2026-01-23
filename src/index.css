@@ -76,18 +76,11 @@
 @layer base {
   * {
     @apply border-border;
-    -webkit-tap-highlight-color: transparent;
   }
 
-  html {
+  html, body, #root {
     @apply h-full overflow-hidden;
     scroll-behavior: smooth;
-    /* Support for notched devices */
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-
-  body, #root {
-    @apply h-full overflow-hidden;
   }
 
   body {
@@ -97,24 +90,13 @@
     width: 100%;
     top: 0;
     left: 0;
-    /* Prevent overscroll bounce on iOS */
-    overscroll-behavior: none;
-    -webkit-overflow-scrolling: touch;
   }
 
-  /* Safe area utilities */
-  .safe-area-inset-top {
-    padding-top: env(safe-area-inset-top);
-  }
-  
-  .safe-area-inset-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
+  /* Headings use sans by default - serif only for branding via .font-serif class */
 
   /* Custom scrollbar */
   ::-webkit-scrollbar {
-    width: 5px;
-    height: 5px;
+    width: 6px;
   }
 
   ::-webkit-scrollbar-track {
@@ -122,20 +104,12 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--muted) / 0.5);
-    border-radius: 10px;
+    background: hsl(var(--muted));
+    border-radius: 3px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(var(--muted-foreground) / 0.4);
-  }
-  
-  /* Hide scrollbar on mobile for cleaner look */
-  @media (max-width: 640px) {
-    ::-webkit-scrollbar {
-      width: 0;
-      height: 0;
-    }
+    background: hsl(var(--muted-foreground) / 0.5);
   }
 }
 
