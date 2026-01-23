@@ -59,28 +59,28 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           className="rounded-none" 
         />
         
-        {/* Header - compact on mobile */}
-        <div className="flex items-center justify-between px-3 sm:px-5 py-3 sm:py-4 border-b border-white/[0.06] relative z-10">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-foreground/60" />
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
+              <FileText className="w-4 h-4 text-foreground/60" />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-[13px] sm:text-sm font-sans font-medium text-foreground/90 truncate">
+              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate">
                 {artifact.name}
               </h3>
               {artifact.isStreaming && (
-                <span className="text-[10px] sm:text-xs text-foreground/50">
+                <span className="text-xs text-foreground/50">
                   Generating...
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-0.5 sm:gap-1 flex-shrink-0">
+          <div className="flex items-center gap-1 flex-shrink-0">
             <button
               onClick={handleCopy}
-              className="p-2 sm:p-2 rounded-lg active:bg-accent/60 text-muted-foreground active:text-foreground transition-colors"
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
               title="Copy to clipboard"
             >
               {copied ? (
@@ -91,7 +91,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             </button>
             <button
               onClick={handleDownload}
-              className="p-2 sm:p-2 rounded-lg active:bg-accent/60 text-muted-foreground active:text-foreground transition-colors"
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
               title="Download as Markdown"
             >
               <Download className="w-4 h-4" />
@@ -127,7 +127,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           className="flex-1 overflow-y-auto relative z-10"
         >
           <div className={cn(
-            "py-6 sm:py-12",
+            "py-8 sm:py-12",
             isMobile ? "px-4" : "px-8 md:px-12 lg:px-16"
           )}>
             <article className="max-w-[720px] mx-auto">
@@ -145,13 +145,13 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       </>
     );
 
-    // Mobile: Use Sheet component - more compact
+    // Mobile: Use Sheet component
     if (isMobile) {
       return (
         <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
           <SheetContent 
             side="bottom" 
-            className="h-[80vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+            className="h-[90vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
           >
             {content}
           </SheetContent>

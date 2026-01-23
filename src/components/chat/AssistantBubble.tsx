@@ -66,16 +66,16 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
   return (
     <div className="flex justify-start animate-ink-in">
       <div className={cn(
-        "relative w-full max-w-2xl rounded-xl sm:rounded-2xl overflow-hidden",
+        "relative w-full max-w-2xl rounded-2xl overflow-hidden",
         "transition-all duration-500 ease-out",
         isActive && "bg-card/15"
       )}>
         {/* Aurora gradient during active states */}
-        <AuroraGradient state={gradientState} className="rounded-xl sm:rounded-2xl" />
+        <AuroraGradient state={gradientState} className="rounded-2xl" />
 
         <div className={cn(
           "relative z-10",
-          isActive ? "p-3 sm:p-5" : "p-0"
+          isActive ? "p-5" : "p-0"
         )}>
           {/* ========== ACTIVE STATE: Thinking/Researching ========== */}
           {isActive && !hasContent && (
@@ -173,7 +173,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
           )}
 
           {isComplete && !isFailed && (
-            <div className="p-3 sm:p-5 space-y-4 sm:space-y-5 group">
+            <div className="p-5 space-y-5 group">
               {/* Expandable thinking with integrated sources preview */}
               {thinking.length > 0 && (
                 <ThinkingDisplay 
@@ -224,18 +224,17 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                         key={artifact.id}
                         onClick={() => onOpenArtifact(artifact)}
                         className={cn(
-                          "w-full text-left rounded-lg sm:rounded-xl overflow-hidden",
+                          "w-full max-w-sm text-left rounded-xl overflow-hidden",
                           "bg-gradient-to-br from-card/60 to-card/40",
                           "border border-white/[0.06]",
-                          "active:from-card/70 active:to-card/50 active:border-white/[0.1]",
-                          "sm:hover:from-card/70 sm:hover:to-card/50 sm:hover:border-white/[0.1]",
+                          "hover:from-card/70 hover:to-card/50 hover:border-white/[0.1]",
                           "transition-all duration-300 group",
                           "shadow-lg shadow-black/20"
                         )}
                       >
-                        <div className="flex items-center gap-3 sm:gap-4 px-3 py-3 sm:px-4 sm:py-4">
+                        <div className="flex items-center gap-4 px-4 py-4">
                           <div className={cn(
-                            "w-9 h-9 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl flex items-center justify-center",
+                            "w-11 h-11 rounded-xl flex items-center justify-center",
                             isArtifactComplete 
                               ? "bg-gradient-to-br from-emerald-500/20 to-teal-500/15"
                               : "bg-gradient-to-br from-emerald-500/15 to-teal-500/10",
@@ -247,18 +246,18 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                             "transition-all duration-300"
                           )}>
                             <FileText className={cn(
-                              "w-4 h-4 sm:w-5 sm:h-5 strokeWidth={1.5}",
+                              "w-5 h-5 strokeWidth={1.5}",
                               isArtifactComplete 
                                 ? "text-emerald-400/80" 
                                 : "text-emerald-400/70"
                             )} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[13px] sm:text-[14px] font-medium text-foreground/75 truncate tracking-[-0.01em]">
+                            <p className="text-[14px] font-medium text-foreground/75 truncate tracking-[-0.01em]">
                               {artifact.name}
                             </p>
                             <p className={cn(
-                              "text-[11px] sm:text-[12px]",
+                              "text-[12px]",
                               isArtifactComplete 
                                 ? "text-emerald-400/60" 
                                 : "text-muted-foreground/45"
@@ -267,7 +266,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                             </p>
                           </div>
                           <div className="text-muted-foreground/30 group-hover:text-emerald-400/60 transition-colors duration-300">
-                            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                             </svg>
                           </div>

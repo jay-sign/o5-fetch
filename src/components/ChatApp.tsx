@@ -293,16 +293,16 @@ export function ChatApp() {
           "flex-1 flex flex-col overflow-hidden relative z-10",
           "transition-all duration-300"
         )}>
-          {/* Mobile header with menu button - compact */}
+          {/* Mobile header with menu button */}
           {isMobile && (
-            <div className="flex items-center h-12 px-3 border-b border-white/[0.05] bg-[#0a0a0a]">
+            <div className="flex items-center h-14 px-4 border-b border-white/[0.05] bg-[#0a0a0a]">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="w-10 h-10 -ml-1 rounded-lg flex items-center justify-center text-foreground/60 active:text-foreground active:bg-white/[0.08] transition-colors"
+                className="p-2 -ml-2 rounded-lg text-foreground/60 hover:text-foreground hover:bg-white/[0.05] transition-colors"
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <span className="ml-1 font-serif text-[15px] tracking-tight text-foreground/70">
+              <span className="ml-2 font-serif text-base tracking-tight text-foreground/70">
                 o5 <span className="text-foreground/40">Fetch</span>
               </span>
             </div>
@@ -310,21 +310,18 @@ export function ChatApp() {
 
           {/* Chat area */}
           <div className="flex-1 overflow-y-auto">
-            {/* Empty state - compact on mobile */}
+            {/* Empty state */}
             {isEmpty && (
-              <div className={cn(
-                "h-full flex flex-col items-center justify-center animate-ink-in",
-                isMobile ? "px-5" : "px-6"
-              )}>
+              <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
                 <h1 className={cn(
-                  "font-serif text-foreground/90 tracking-tight",
-                  isMobile ? "text-2xl mb-2" : "text-5xl mb-4"
+                  "font-serif text-foreground/90 mb-4 tracking-tight",
+                  isMobile ? "text-3xl" : "text-5xl"
                 )}>
                   o5 Fetch
                 </h1>
                 <p className={cn(
                   "text-foreground/40 text-center max-w-sm leading-relaxed",
-                  isMobile ? "text-[13px]" : "text-[15px]"
+                  isMobile ? "text-[14px]" : "text-[15px]"
                 )}>
                   A workspace for deep, structured research
                 </p>
@@ -346,10 +343,10 @@ export function ChatApp() {
             )}
           </div>
 
-          {/* Input area - tighter on mobile */}
+          {/* Input area */}
           <div className={cn(
             "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm relative z-20",
-            isMobile ? "py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]" : "py-5",
+            isMobile ? "py-3" : "py-5",
             isEmpty && "border-t-0"
           )}>
             <MessageInput
@@ -358,7 +355,7 @@ export function ChatApp() {
               isLoading={isProcessing}
               isActiveGenerating={isActiveConversationGenerating}
               queueCount={getQueueCount()}
-              placeholder={isEmpty ? "Ask anything..." : "Continue..."}
+              placeholder={isEmpty ? "Ask anything..." : "Continue the conversation..."}
               defaultMode={currentMode}
               onModeChange={setCurrentMode}
             />
