@@ -16,10 +16,12 @@ interface ArtifactViewerProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   isMobile?: boolean;
+  /** Render as overlay instead of side panel */
+  isOverlay?: boolean;
 }
 
 export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
-  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false }, ref) => {
+  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false, isOverlay = false }, ref) => {
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
@@ -102,17 +104,19 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             </button>
             {!isMobile && (
               <>
-                <button
-                  onClick={onToggleExpand}
-                  className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
-                  title={isExpanded ? "Minimize" : "Expand"}
-                >
-                  {isExpanded ? (
-                    <Minimize2 className="w-4 h-4" />
-                  ) : (
-                    <Maximize2 className="w-4 h-4" />
-                  )}
-                </button>
+                {!isOverlay && (
+                  <button
+                    onClick={onToggleExpand}
+                    className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+                    title={isExpanded ? "Minimize" : "Expand"}
+                  >
+                    {isExpanded ? (
+                      <Minimize2 className="w-4 h-4" />
+                    ) : (
+                      <Maximize2 className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
                 <button
                   onClick={handleClose}
                   className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
@@ -172,7 +176,35 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       );
     }
 
-    // Desktop: Side panel - responsive width, shrinks on smaller screens
+    // Overlay mode: Panel overlays the chat area
+    if (isOverlay) {
+      return (
+        <div
+          className="fixed inset-0 z-50 flex items-stretch justify-end"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) handleClose();
+          }}
+        >
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={handleClose} />
+          
+          {/* Panel */}
+          <div
+            ref={ref}
+            className={cn(
+              "relative h-full flex flex-col overflow-hidden",
+              "bg-[#0a0a0a] border-l border-white/[0.08]",
+              "w-full max-w-[600px]",
+              "animate-in slide-in-from-right duration-200"
+            )}
+          >
+            {content}
+          </div>
+        </div>
+      );
+    }
+
+    // Desktop: Side panel - responsive width
     return (
       <div
         ref={ref}
