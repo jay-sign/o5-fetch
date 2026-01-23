@@ -157,11 +157,10 @@ export function useChat() {
           onComplete: () => {
             if (abortSignal.aborted) return;
             store.completeMessage(convoId, assistantMessageId);
+            // Clear streaming artifact flag to allow UI to reconcile final state
+            setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null);
             // CRITICAL: Reset running ref immediately for UI update
             isRunningRef.current = false;
-            // IMPORTANT: Do NOT clear streamingArtifact here.
-            // We need the final artifact payload (content + isStreaming:false) to remain available
-            // long enough for the ArtifactViewer to render the completed document.
           },
           onError: (error) => {
             console.error('Agent error:', error);
@@ -397,65 +396,75 @@ export function useChat() {
     const files = await convertAttachments(attachments);
     
     // Run the agent with the context
-    agentService.run(
-      { messages, mode: currentMode, abortSignal, files },
-      {
-        onThinking: (topic, thought) => {
-          if (abortSignal.aborted) return;
-          store.addThinking(conversationId, assistantMessageId, topic, thought);
-        },
-        onSearchQueries: (queries) => {
-          if (abortSignal.aborted) return;
-          store.setSearchQueries(conversationId, assistantMessageId, queries);
-        },
-        onSource: (source) => {
-          if (abortSignal.aborted) return;
-          store.addSource(conversationId, assistantMessageId, source);
-        },
-        onImage: (image) => {
-          if (abortSignal.aborted) return;
-          store.addImage(conversationId, assistantMessageId, image);
-        },
-        onContent: (text) => {
-          if (abortSignal.aborted) return;
-          store.appendContent(conversationId, assistantMessageId, text);
-        },
-        onGrounding: (grounding) => {
-          if (abortSignal.aborted) return;
-          store.setGrounding(conversationId, assistantMessageId, grounding);
-        },
-        onArtifactStart: (name) => {
-          if (abortSignal.aborted) return '';
-          const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
-          setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
-          return artifactId;
-        },
-        onArtifactContent: (artifactId, text) => {
-          if (abortSignal.aborted) return;
-          store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
-          setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
-        },
-        onArtifactComplete: (artifactId) => {
-          if (abortSignal.aborted) return;
-          store.completeArtifact(conversationId, assistantMessageId, artifactId);
-          setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null);
-          setCurrentMode('chat');
-        },
-        onComplete: () => {
-          if (abortSignal.aborted) return;
-          store.completeMessage(conversationId, assistantMessageId);
-          isRunningRef.current = false;
-        },
-        onError: (error) => {
-          console.error('Retry error:', error);
-          setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
-          store.updateAssistantMessage(conversationId, assistantMessageId, {
-            isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error,
-          });
-          toast.error('Retry failed', { description: error });
-        },
+    try {
+      await agentService.run(
+        { messages, mode: currentMode, abortSignal, files },
+        {
+          onThinking: (topic, thought) => {
+            if (abortSignal.aborted) return;
+            store.addThinking(conversationId, assistantMessageId, topic, thought);
+          },
+          onSearchQueries: (queries) => {
+            if (abortSignal.aborted) return;
+            store.setSearchQueries(conversationId, assistantMessageId, queries);
+          },
+          onSource: (source) => {
+            if (abortSignal.aborted) return;
+            store.addSource(conversationId, assistantMessageId, source);
+          },
+          onImage: (image) => {
+            if (abortSignal.aborted) return;
+            store.addImage(conversationId, assistantMessageId, image);
+          },
+          onContent: (text) => {
+            if (abortSignal.aborted) return;
+            store.appendContent(conversationId, assistantMessageId, text);
+          },
+          onGrounding: (grounding) => {
+            if (abortSignal.aborted) return;
+            store.setGrounding(conversationId, assistantMessageId, grounding);
+          },
+          onArtifactStart: (name) => {
+            if (abortSignal.aborted) return '';
+            const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
+            setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
+            return artifactId;
+          },
+          onArtifactContent: (artifactId, text) => {
+            if (abortSignal.aborted) return;
+            store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
+            setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
+          },
+          onArtifactComplete: (artifactId) => {
+            if (abortSignal.aborted) return;
+            store.completeArtifact(conversationId, assistantMessageId, artifactId);
+            setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null);
+            setCurrentMode('chat');
+          },
+          onComplete: () => {
+            if (abortSignal.aborted) return;
+            store.completeMessage(conversationId, assistantMessageId);
+          },
+          onError: (error) => {
+            console.error('Retry error:', error);
+            setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+            store.updateAssistantMessage(conversationId, assistantMessageId, {
+              isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error,
+            });
+            toast.error('Retry failed', { description: error });
+          },
+        }
+      );
+    } finally {
+      // ALWAYS ensure cleanup happens
+      isRunningRef.current = false;
+      // Ensure message is completed if not already
+      const conversation = store.conversations.find(c => c.id === conversationId);
+      const message = conversation?.messages.find(m => m.id === assistantMessageId);
+      if (message && !message.isComplete) {
+        store.completeMessage(conversationId, assistantMessageId);
       }
-    ).finally(() => { isRunningRef.current = false; });
+    }
   }, [store, currentMode]);
 
   // Edit a user message and create a new branch
@@ -482,37 +491,48 @@ export function useChat() {
     // Convert attachments to base64 for the agent
     const files = await convertAttachments(attachments);
     
-    agentService.run(
-      { messages, mode: currentMode, abortSignal, files },
-      {
-        onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
-        onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },
-        onSource: (source) => { if (!abortSignal.aborted) store.addSource(conversationId, assistantMessageId, source); },
-        onImage: (image) => { if (!abortSignal.aborted) store.addImage(conversationId, assistantMessageId, image); },
-        onContent: (text) => { if (!abortSignal.aborted) store.appendContent(conversationId, assistantMessageId, text); },
-        onGrounding: (grounding) => { if (!abortSignal.aborted) store.setGrounding(conversationId, assistantMessageId, grounding); },
-        onArtifactStart: (name) => {
-          if (abortSignal.aborted) return '';
-          const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
-          setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
-          return artifactId;
-        },
-        onArtifactContent: (artifactId, text) => {
-          if (abortSignal.aborted) return;
-          store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
-          setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
-        },
-        onArtifactComplete: (artifactId) => {
-          if (!abortSignal.aborted) { store.completeArtifact(conversationId, assistantMessageId, artifactId); setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null); setCurrentMode('chat'); }
-        },
-        onComplete: () => { if (!abortSignal.aborted) { store.completeMessage(conversationId, assistantMessageId); isRunningRef.current = false; } },
-        onError: (error) => {
-          setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
-          store.updateAssistantMessage(conversationId, assistantMessageId, { isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error });
-          toast.error('Edit failed', { description: error });
-        },
+    try {
+      await agentService.run(
+        { messages, mode: currentMode, abortSignal, files },
+        {
+          onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
+          onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },
+          onSource: (source) => { if (!abortSignal.aborted) store.addSource(conversationId, assistantMessageId, source); },
+          onImage: (image) => { if (!abortSignal.aborted) store.addImage(conversationId, assistantMessageId, image); },
+          onContent: (text) => { if (!abortSignal.aborted) store.appendContent(conversationId, assistantMessageId, text); },
+          onGrounding: (grounding) => { if (!abortSignal.aborted) store.setGrounding(conversationId, assistantMessageId, grounding); },
+          onArtifactStart: (name) => {
+            if (abortSignal.aborted) return '';
+            const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
+            setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
+            return artifactId;
+          },
+          onArtifactContent: (artifactId, text) => {
+            if (abortSignal.aborted) return;
+            store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
+            setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
+          },
+          onArtifactComplete: (artifactId) => {
+            if (!abortSignal.aborted) { store.completeArtifact(conversationId, assistantMessageId, artifactId); setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null); setCurrentMode('chat'); }
+          },
+          onComplete: () => { if (!abortSignal.aborted) { store.completeMessage(conversationId, assistantMessageId); } },
+          onError: (error) => {
+            setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+            store.updateAssistantMessage(conversationId, assistantMessageId, { isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error });
+            toast.error('Edit failed', { description: error });
+          },
+        }
+      );
+    } finally {
+      // ALWAYS ensure cleanup happens
+      isRunningRef.current = false;
+      // Ensure message is completed if not already
+      const conversation = store.conversations.find(c => c.id === conversationId);
+      const message = conversation?.messages.find(m => m.id === assistantMessageId);
+      if (message && !message.isComplete) {
+        store.completeMessage(conversationId, assistantMessageId);
       }
-    ).finally(() => { isRunningRef.current = false; });
+    }
   }, [store, currentMode]);
 
   // Navigate between branches

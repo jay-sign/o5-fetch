@@ -190,6 +190,71 @@ export function useConversationStore() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [conversations]);
 
+  // SAFETY: Watchdog to auto-recover stuck generating states
+  // If isProcessing is true but no generatingConversationId exists, something went wrong
+  useEffect(() => {
+    if (isProcessing && !generatingConversationId) {
+      console.warn('[ConversationStore] Detected stuck processing state, auto-recovering');
+      setIsProcessing(false);
+    }
+  }, [isProcessing, generatingConversationId]);
+
+  // SAFETY: Auto-complete any messages stuck in streaming state for too long (5 minutes)
+  useEffect(() => {
+    const STUCK_TIMEOUT = 5 * 60 * 1000; // 5 minutes
+    
+    const checkStuckMessages = () => {
+      const now = Date.now();
+      let hasStuck = false;
+      
+      setConversations(prev => prev.map(c => {
+        const stuckMessages = c.messages.filter(m => 
+          m.isStreaming && 
+          !m.isComplete && 
+          (now - m.timestamp) > STUCK_TIMEOUT
+        );
+        
+        if (stuckMessages.length === 0) return c;
+        
+        hasStuck = true;
+        console.warn(`[ConversationStore] Auto-recovering ${stuckMessages.length} stuck message(s) in conversation ${c.id}`);
+        
+        return {
+          ...c,
+          status: 'idle' as ConversationStatus,
+          messages: c.messages.map(m => {
+            if (!m.isStreaming || m.isComplete) return m;
+            if ((now - m.timestamp) <= STUCK_TIMEOUT) return m;
+            
+            let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
+            if (m.artifacts && m.artifacts.length > 0) failedAt = 'synthesizing';
+            else if (m.content && m.content.length > 0) failedAt = 'writing';
+            else if (m.sources && m.sources.length > 0) failedAt = 'searching';
+            
+            return {
+              ...m,
+              isStreaming: false,
+              isComplete: true,
+              isFailed: true,
+              failedAt,
+              errorMessage: 'Generation timed out',
+              artifacts: (m.artifacts || []).map(a => ({ ...a, isStreaming: false })),
+            };
+          }),
+        };
+      }));
+      
+      if (hasStuck) {
+        setIsProcessing(false);
+        setGeneratingConversationId(null);
+      }
+    };
+    
+    // Check every 30 seconds
+    const interval = setInterval(checkStuckMessages, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
   // Get current conversation
   const activeConversation = useMemo(() => {
     if (!activeConversationId || activeConversationId.startsWith('temp-')) return null;
