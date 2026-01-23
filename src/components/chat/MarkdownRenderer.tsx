@@ -105,6 +105,27 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               const index = (props as any)['data-index'];
               const isOrdered = typeof index === 'number';
               
+              // Clean children to remove any duplicate number prefixes from AI output
+              const cleanChildren = React.Children.map(children, (child) => {
+                if (typeof child === 'string') {
+                  // Remove leading number patterns like "1.", "2.", "10." etc.
+                  return child.replace(/^\d+\.\s*/, '');
+                }
+                // Handle React elements that might contain text with number prefixes
+                if (React.isValidElement(child) && child.props?.children) {
+                  const childContent = child.props.children;
+                  if (typeof childContent === 'string') {
+                    const cleaned = childContent.replace(/^\d+\.\s*/, '');
+                    if (cleaned !== childContent) {
+                      return React.cloneElement(child as React.ReactElement<any>, {
+                        children: cleaned
+                      });
+                    }
+                  }
+                }
+                return child;
+              });
+              
               return (
                 <li className={cn(
                   "relative flex gap-3.5",
@@ -127,7 +148,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   )}>
                     {isOrdered ? `${index}.` : '●'}
                   </span>
-                  <span className="flex-1 min-w-0">{children}</span>
+                  <span className="flex-1 min-w-0">{cleanChildren}</span>
                 </li>
               );
             },
