@@ -7,6 +7,7 @@ import { LiveThinking } from './LiveThinking';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { MessageActions } from './MessageActions';
 import { BranchNavigator } from './BranchNavigator';
+import { FollowUpSuggestions } from './FollowUpSuggestions';
 
 interface AssistantBubbleProps {
   message: Message;
@@ -14,6 +15,7 @@ interface AssistantBubbleProps {
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: () => void;
   onNavigateBranch?: (index: number) => void;
+  onSelectFollowUp?: (prompt: string) => void;
 }
 
 const STAGE_LABELS: Record<string, string> = {
@@ -23,7 +25,7 @@ const STAGE_LABELS: Record<string, string> = {
   synthesizing: 'Synthesizing',
 };
 
-export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetry, onNavigateBranch }: AssistantBubbleProps) {
+export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetry, onNavigateBranch, onSelectFollowUp }: AssistantBubbleProps) {
   const { 
     mode = 'chat', 
     thinking = [], 
@@ -275,6 +277,15 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                     );
                   })}
                 </div>
+              )}
+              
+              {/* Follow-up suggestions after completed research with artifacts */}
+              {mode === 'research' && hasArtifacts && onSelectFollowUp && (
+                <FollowUpSuggestions
+                  researchTopic={artifacts[0]?.name || 'Research'}
+                  researchContent={artifacts[0]?.content || content || ''}
+                  onSelectPrompt={onSelectFollowUp}
+                />
               )}
             </div>
           )}

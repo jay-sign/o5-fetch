@@ -1,1 +1,4 @@
 project_id = "sbppolmfreqtpvfajayo"
+
+[functions.generate-suggestions]
+verify_jwt = false

@@ -7,6 +7,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
+import { PromptSuggestions } from '@/components/chat/PromptSuggestions';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
 import type { Source, ImageSource } from '@/types/conversation';
@@ -310,9 +311,9 @@ export function ChatApp() {
 
           {/* Chat area */}
           <div className="flex-1 overflow-y-auto">
-            {/* Empty state */}
+            {/* Empty state with suggestions */}
             {isEmpty && (
-              <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
+              <div className="h-full flex flex-col items-center justify-center px-4 sm:px-6 animate-ink-in">
                 <h1 className={cn(
                   "font-serif text-foreground/90 mb-4 tracking-tight",
                   isMobile ? "text-3xl" : "text-5xl"
@@ -320,11 +321,17 @@ export function ChatApp() {
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/40 text-center max-w-sm leading-relaxed",
+                  "text-foreground/40 text-center max-w-sm leading-relaxed mb-10",
                   isMobile ? "text-[14px]" : "text-[15px]"
                 )}>
                   A workspace for deep, structured research
                 </p>
+                
+                {/* Prompt suggestions */}
+                <PromptSuggestions 
+                  onSelectPrompt={(prompt) => send(prompt, 'research')}
+                  className="w-full px-2"
+                />
               </div>
             )}
 
@@ -338,6 +345,7 @@ export function ChatApp() {
                   onRetry={retry}
                   onEditMessage={editMessage}
                   onNavigateBranch={navigateBranch}
+                  onSelectFollowUp={(prompt) => send(prompt, 'research')}
                 />
               </ErrorBoundary>
             )}
