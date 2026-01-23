@@ -172,12 +172,11 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                 <div className="max-w-none">
                   <MarkdownRenderer content={content} variant="default" />
                   
-                  {/* Message actions */}
+                  {/* Message actions - always visible */}
                   <MessageActions 
                     content={content} 
                     onRetry={onRetry}
                     showRetry={!!onRetry}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity duration-200"
                   />
                 </div>
               )}

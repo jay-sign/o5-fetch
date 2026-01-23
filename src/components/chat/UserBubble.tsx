@@ -118,8 +118,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
               {/* Message actions */}
               {content && (
                 <div className={cn(
-                  "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04] justify-end",
-                  "opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                  "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04] justify-end"
                 )}>
                   {/* Edit button */}
                   {onEdit && (
