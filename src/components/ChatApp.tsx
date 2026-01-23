@@ -97,6 +97,13 @@ export function ChatApp() {
     }
   }, [isMobile]);
 
+  // Auto-collapse sidebar when both panels are open (desktop only)
+  useEffect(() => {
+    if (!isMobile && panelLayout.isArtifactOpen && panelLayout.isSourcesOpen) {
+      setSidebarCollapsed(true);
+    }
+  }, [isMobile, panelLayout.isArtifactOpen, panelLayout.isSourcesOpen]);
+
   // Keyboard shortcuts
   useKeyboardShortcuts([
     { key: 'n', ctrl: true, action: () => createConversation(), description: 'New chat' },
@@ -294,6 +301,10 @@ export function ChatApp() {
             isCollapsed={isMobile ? false : sidebarCollapsed}
             onToggleCollapse={isMobile ? () => setSidebarOpen(false) : () => {
               const newCollapsed = !sidebarCollapsed;
+              // When expanding sidebar while both panels are open, close sources panel
+              if (!newCollapsed && panelLayout.isArtifactOpen && panelLayout.isSourcesOpen) {
+                panelLayout.closeSources();
+              }
               setSidebarCollapsed(newCollapsed);
             }}
             generatingConversationId={generatingConversationId}
