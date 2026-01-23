@@ -366,39 +366,10 @@ export function useChat() {
     return store.messageQueue.filter(m => m.conversationId === targetId && m.status === 'queued').length;
   }, [store.messageQueue, store.activeConversationId]);
 
-  // Retry a message - finds the user message and re-sends it
+  // Retry a message - creates a new branch instead of replacing
   const retry = useCallback((messageId: string) => {
     const activeId = store.activeConversationId;
     if (!activeId) return;
-    
-    const conversation = store.conversations.find(c => c.id === activeId);
-    if (!conversation) return;
-    
-    // Find the message
-    const messageIndex = conversation.messages.findIndex(m => m.id === messageId);
-    if (messageIndex === -1) return;
-    
-    const message = conversation.messages[messageIndex];
-    
-    // If it's a user message, retry that message
-    // If it's an assistant message, find the preceding user message
-    let userMessage;
-    if (message.role === 'user') {
-      userMessage = message;
-    } else {
-      // Find the preceding user message
-      for (let i = messageIndex - 1; i >= 0; i--) {
-        if (conversation.messages[i].role === 'user') {
-          userMessage = conversation.messages[i];
-          break;
-        }
-      }
-    }
-    
-    if (!userMessage || !userMessage.content) {
-      toast.error('Could not find message to retry');
-      return;
-    }
     
     // If currently generating, show warning
     if (store.isProcessing || isRunningRef.current) {
@@ -406,12 +377,139 @@ export function useChat() {
       return;
     }
     
-    // Re-send with the same mode or default to chat
-    const mode = message.role === 'assistant' ? (message.mode || 'chat') : currentMode;
+    // Use the branching retry
+    const result = store.retryMessageAndBranch(messageId, currentMode);
+    if (!result) {
+      toast.error('Could not retry this message');
+      return;
+    }
     
-    // Pass attachments if they exist on the user message
-    processMessage(activeId, userMessage.content, mode, false, userMessage.attachments);
-  }, [store.activeConversationId, store.conversations, store.isProcessing, currentMode, processMessage]);
+    // Process the retry
+    isRunningRef.current = true;
+    setStreamingArtifact(null);
+    
+    const { conversationId, assistantMessageId, abortSignal, messages } = result;
+    
+    // Run the agent with the context
+    agentService.run(
+      { messages, mode: currentMode, abortSignal },
+      {
+        onThinking: (topic, thought) => {
+          if (abortSignal.aborted) return;
+          store.addThinking(conversationId, assistantMessageId, topic, thought);
+        },
+        onSearchQueries: (queries) => {
+          if (abortSignal.aborted) return;
+          store.setSearchQueries(conversationId, assistantMessageId, queries);
+        },
+        onSource: (source) => {
+          if (abortSignal.aborted) return;
+          store.addSource(conversationId, assistantMessageId, source);
+        },
+        onImage: (image) => {
+          if (abortSignal.aborted) return;
+          store.addImage(conversationId, assistantMessageId, image);
+        },
+        onContent: (text) => {
+          if (abortSignal.aborted) return;
+          store.appendContent(conversationId, assistantMessageId, text);
+        },
+        onGrounding: (grounding) => {
+          if (abortSignal.aborted) return;
+          store.setGrounding(conversationId, assistantMessageId, grounding);
+        },
+        onArtifactStart: (name) => {
+          if (abortSignal.aborted) return '';
+          const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
+          setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
+          return artifactId;
+        },
+        onArtifactContent: (artifactId, text) => {
+          if (abortSignal.aborted) return;
+          store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
+          setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
+        },
+        onArtifactComplete: (artifactId) => {
+          if (abortSignal.aborted) return;
+          store.completeArtifact(conversationId, assistantMessageId, artifactId);
+          setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null);
+          setCurrentMode('chat');
+        },
+        onComplete: () => {
+          if (abortSignal.aborted) return;
+          store.completeMessage(conversationId, assistantMessageId);
+          isRunningRef.current = false;
+        },
+        onError: (error) => {
+          console.error('Retry error:', error);
+          setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+          store.updateAssistantMessage(conversationId, assistantMessageId, {
+            isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error,
+          });
+          toast.error('Retry failed', { description: error });
+        },
+      }
+    ).finally(() => { isRunningRef.current = false; });
+  }, [store, currentMode]);
+
+  // Edit a user message and create a new branch
+  const editMessage = useCallback(async (messageId: string, newContent: string) => {
+    if (!newContent.trim()) return;
+    
+    if (store.isProcessing || isRunningRef.current) {
+      toast.warning('Please wait for current generation to complete');
+      return;
+    }
+    
+    const result = store.editMessageAndBranch(messageId, newContent, currentMode);
+    if (!result) {
+      toast.error('Could not edit this message');
+      return;
+    }
+    
+    // Process similar to retry
+    isRunningRef.current = true;
+    setStreamingArtifact(null);
+    
+    const { conversationId, assistantMessageId, abortSignal, messages } = result;
+    
+    agentService.run(
+      { messages, mode: currentMode, abortSignal },
+      {
+        onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
+        onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },
+        onSource: (source) => { if (!abortSignal.aborted) store.addSource(conversationId, assistantMessageId, source); },
+        onImage: (image) => { if (!abortSignal.aborted) store.addImage(conversationId, assistantMessageId, image); },
+        onContent: (text) => { if (!abortSignal.aborted) store.appendContent(conversationId, assistantMessageId, text); },
+        onGrounding: (grounding) => { if (!abortSignal.aborted) store.setGrounding(conversationId, assistantMessageId, grounding); },
+        onArtifactStart: (name) => {
+          if (abortSignal.aborted) return '';
+          const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
+          setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
+          return artifactId;
+        },
+        onArtifactContent: (artifactId, text) => {
+          if (abortSignal.aborted) return;
+          store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
+          setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
+        },
+        onArtifactComplete: (artifactId) => {
+          if (!abortSignal.aborted) { store.completeArtifact(conversationId, assistantMessageId, artifactId); setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null); setCurrentMode('chat'); }
+        },
+        onComplete: () => { if (!abortSignal.aborted) { store.completeMessage(conversationId, assistantMessageId); isRunningRef.current = false; } },
+        onError: (error) => {
+          setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+          store.updateAssistantMessage(conversationId, assistantMessageId, { isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error });
+          toast.error('Edit failed', { description: error });
+        },
+      }
+    ).finally(() => { isRunningRef.current = false; });
+  }, [store, currentMode]);
+
+  // Navigate between branches
+  const navigateBranch = useCallback((messageId: string, branchIndex: number) => {
+    store.navigateToBranch(messageId, branchIndex);
+  }, [store]);
 
   return {
     // Conversation state
@@ -434,6 +532,8 @@ export function useChat() {
     // Actions
     send,
     retry,
+    editMessage,
+    navigateBranch,
     stop: store.stopGeneration,
     createConversation: store.createConversation,
     selectConversation: store.selectConversation,
@@ -441,6 +541,7 @@ export function useChat() {
     clearMessages: store.clearCurrentMessages,
     getMessagesForLLM: store.getMessagesForLLM,
     getConversationStatus: store.getConversationStatus,
+    getVisibleMessages: store.getVisibleMessages,
     
     // Queue management
     pauseQueuedMessage: store.pauseQueuedMessage,

@@ -91,6 +91,14 @@ export interface GroundingMetadata {
 // MESSAGE TYPES
 // ============================================================================
 
+// Branching - for conversation tree navigation
+export interface BranchInfo {
+  parentMessageId: string | null;  // null for root messages
+  branchIndex: number;             // Which branch this is (0 = original, 1 = first edit/retry, etc)
+  totalBranches: number;           // Total branches at this point
+  children: string[];              // IDs of child messages (responses or follow-ups)
+}
+
 export interface Message {
   id: string;
   role: MessageRole;
@@ -116,6 +124,12 @@ export interface Message {
   isFailed?: boolean;
   failedAt?: 'thinking' | 'searching' | 'writing' | 'synthesizing';
   errorMessage?: string;
+  
+  // Branching fields
+  branchId?: string;               // Unique ID for this branch path
+  parentMessageId?: string | null; // The message this is a response/edit of
+  siblingIds?: string[];           // Other messages at same branch point (for navigation)
+  siblingIndex?: number;           // Index in siblings array (0-based)
 }
 
 // Queue status for messages waiting to be sent

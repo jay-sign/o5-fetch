@@ -1,5 +1,7 @@
 // Chat components - organized for easy maintenance
 export { ChatSidebar } from './ChatSidebar';
+export { BranchNavigator } from './BranchNavigator';
+export { EditableMessage } from './EditableMessage';
 export { MessageInput } from './MessageInput';
 export { MessageList } from './MessageList';
 export { UserBubble } from './UserBubble';

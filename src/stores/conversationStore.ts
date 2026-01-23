@@ -782,6 +782,305 @@ export function useConversationStore() {
     return generatingConversationId !== null && generatingConversationId === activeConversationId;
   }, [generatingConversationId, activeConversationId]);
 
+  // ============================================================================
+  // BRANCHING FUNCTIONS
+  // ============================================================================
+
+  /**
+   * Edit a user message and create a new branch.
+   * This copies the conversation history up to the edited message,
+   * replaces the message content, and prepares for a new response.
+   */
+  const editMessageAndBranch = useCallback((
+    messageId: string,
+    newContent: string,
+    mode: ResponseMode = 'chat',
+    attachments?: FileAttachment[]
+  ) => {
+    if (!activeConversationId) return null;
+    
+    // Create new abort controller for this generation
+    abortControllerRef.current = new AbortController();
+    
+    const conversation = conversations.find(c => c.id === activeConversationId);
+    if (!conversation) return null;
+    
+    const messageIndex = conversation.messages.findIndex(m => m.id === messageId);
+    if (messageIndex === -1) return null;
+    
+    const originalMessage = conversation.messages[messageIndex];
+    if (originalMessage.role !== 'user') return null; // Only user messages can be edited
+    
+    // Generate new IDs for the branched messages
+    const newUserMessageId = crypto.randomUUID();
+    const newAssistantMessageId = crypto.randomUUID();
+    const branchId = crypto.randomUUID();
+    
+    // Get all messages BEFORE the edited one (the history to keep)
+    const historyMessages = conversation.messages.slice(0, messageIndex);
+    
+    // Create the new edited user message
+    const editedUserMessage: Message = {
+      id: newUserMessageId,
+      role: 'user',
+      content: newContent,
+      timestamp: Date.now(),
+      attachments,
+      branchId,
+      parentMessageId: originalMessage.parentMessageId,
+      siblingIds: [originalMessage.id, newUserMessageId], // Will be updated
+      siblingIndex: 1, // This is the second version
+    };
+    
+    // Create a placeholder assistant message
+    const assistantMessage: Message = {
+      id: newAssistantMessageId,
+      role: 'assistant',
+      content: '',
+      timestamp: Date.now(),
+      mode,
+      thinking: [],
+      sources: [],
+      artifacts: [],
+      isStreaming: true,
+      isComplete: false,
+      branchId,
+      parentMessageId: newUserMessageId,
+    };
+    
+    // Update the original message's sibling info
+    const updatedOriginalMessage: Message = {
+      ...originalMessage,
+      siblingIds: [originalMessage.id, newUserMessageId],
+      siblingIndex: 0,
+    };
+    
+    // Build context messages for LLM (history + edited message)
+    const contextMessages = [...historyMessages, editedUserMessage];
+    
+    // Update conversations - we keep the old branch and add the new one
+    // The visible messages will be: history + new user message + new assistant placeholder
+    setConversations(prev => prev.map(c => {
+      if (c.id !== activeConversationId) return c;
+      
+      // Update all messages, inserting the branch data
+      const updatedMessages = [
+        ...historyMessages,
+        updatedOriginalMessage, // Update original with sibling info
+        editedUserMessage,
+        assistantMessage,
+      ];
+      
+      return {
+        ...c,
+        messages: updatedMessages,
+        updatedAt: Date.now(),
+        status: 'generating' as ConversationStatus,
+      };
+    }));
+    
+    setIsProcessing(true);
+    setGeneratingConversationId(activeConversationId);
+    
+    return {
+      conversationId: activeConversationId,
+      assistantMessageId: newAssistantMessageId,
+      abortSignal: abortControllerRef.current.signal,
+      messages: contextMessages,
+    };
+  }, [activeConversationId, conversations]);
+
+  /**
+   * Retry an assistant message by creating a new branch.
+   * Keeps the original response and generates a new alternative.
+   */
+  const retryMessageAndBranch = useCallback((
+    messageId: string,
+    mode?: ResponseMode
+  ) => {
+    if (!activeConversationId) return null;
+    
+    // Create new abort controller for this generation
+    abortControllerRef.current = new AbortController();
+    
+    const conversation = conversations.find(c => c.id === activeConversationId);
+    if (!conversation) return null;
+    
+    const messageIndex = conversation.messages.findIndex(m => m.id === messageId);
+    if (messageIndex === -1) return null;
+    
+    const originalMessage = conversation.messages[messageIndex];
+    if (originalMessage.role !== 'assistant') return null;
+    
+    // Find the preceding user message to get context
+    let userMessageIndex = -1;
+    for (let i = messageIndex - 1; i >= 0; i--) {
+      if (conversation.messages[i].role === 'user') {
+        userMessageIndex = i;
+        break;
+      }
+    }
+    
+    if (userMessageIndex === -1) return null;
+    
+    const userMessage = conversation.messages[userMessageIndex];
+    const responseMode = mode || originalMessage.mode || 'chat';
+    
+    // Generate new IDs
+    const newAssistantMessageId = crypto.randomUUID();
+    const branchId = crypto.randomUUID();
+    
+    // Get history up to and including the user message
+    const historyMessages = conversation.messages.slice(0, userMessageIndex + 1);
+    
+    // Create new assistant message placeholder
+    const newAssistantMessage: Message = {
+      id: newAssistantMessageId,
+      role: 'assistant',
+      content: '',
+      timestamp: Date.now(),
+      mode: responseMode,
+      thinking: [],
+      sources: [],
+      artifacts: [],
+      isStreaming: true,
+      isComplete: false,
+      branchId,
+      parentMessageId: userMessage.id,
+      siblingIds: [originalMessage.id, newAssistantMessageId],
+      siblingIndex: 1,
+    };
+    
+    // Update original message's sibling info
+    const updatedOriginalMessage: Message = {
+      ...originalMessage,
+      siblingIds: [originalMessage.id, newAssistantMessageId],
+      siblingIndex: 0,
+    };
+    
+    // Context for LLM
+    const contextMessages = historyMessages;
+    
+    // Update conversations
+    setConversations(prev => prev.map(c => {
+      if (c.id !== activeConversationId) return c;
+      
+      const updatedMessages = [
+        ...historyMessages,
+        updatedOriginalMessage,
+        newAssistantMessage,
+      ];
+      
+      return {
+        ...c,
+        messages: updatedMessages,
+        updatedAt: Date.now(),
+        status: 'generating' as ConversationStatus,
+      };
+    }));
+    
+    setIsProcessing(true);
+    setGeneratingConversationId(activeConversationId);
+    
+    return {
+      conversationId: activeConversationId,
+      assistantMessageId: newAssistantMessageId,
+      abortSignal: abortControllerRef.current.signal,
+      messages: contextMessages,
+    };
+  }, [activeConversationId, conversations]);
+
+  /**
+   * Navigate to a specific branch at a message point.
+   * Updates the visible message thread to follow the selected branch.
+   */
+  const navigateToBranch = useCallback((
+    messageId: string,
+    branchIndex: number
+  ) => {
+    if (!activeConversationId) return;
+    
+    const conversation = conversations.find(c => c.id === activeConversationId);
+    if (!conversation) return;
+    
+    // Find the message
+    const message = conversation.messages.find(m => m.id === messageId);
+    if (!message || !message.siblingIds || branchIndex >= message.siblingIds.length) return;
+    
+    const targetSiblingId = message.siblingIds[branchIndex];
+    if (targetSiblingId === messageId) return; // Already viewing this branch
+    
+    // Find the target sibling message
+    const targetMessage = conversation.messages.find(m => m.id === targetSiblingId);
+    if (!targetMessage) return;
+    
+    // We need to reorder messages to show the selected branch as the "active" one
+    // Get the parent message index to understand where in the tree we are
+    const parentId = message.parentMessageId;
+    
+    setConversations(prev => prev.map(c => {
+      if (c.id !== activeConversationId) return c;
+      
+      // Find all messages at this branch point
+      const siblingMessages = c.messages.filter(m => 
+        message.siblingIds?.includes(m.id)
+      );
+      
+      // Update sibling indices to reflect the new active branch
+      const updatedMessages = c.messages.map(m => {
+        if (message.siblingIds?.includes(m.id)) {
+          const newIndex = message.siblingIds.indexOf(m.id);
+          return {
+            ...m,
+            siblingIndex: newIndex,
+          };
+        }
+        return m;
+      });
+      
+      // For now, we keep all messages but update the indices
+      // A more sophisticated implementation would filter to show only the active branch path
+      
+      return {
+        ...c,
+        messages: updatedMessages,
+        updatedAt: Date.now(),
+      };
+    }));
+  }, [activeConversationId, conversations]);
+
+  /**
+   * Get the visible message thread following the active branch at each point.
+   * This filters the full message array to show only the active branch path.
+   */
+  const getVisibleMessages = useCallback((): Message[] => {
+    if (!activeConversation) return [];
+    
+    const messages = activeConversation.messages;
+    const visible: Message[] = [];
+    const seenParents = new Set<string>();
+    
+    // For now, show messages that are either:
+    // 1. The first in their sibling group (index 0)
+    // 2. Or the most recently active branch
+    // This is a simplified implementation - full implementation would track active branch per node
+    
+    for (const message of messages) {
+      // If message has siblings, only show if it's the active one (highest index for now)
+      if (message.siblingIds && message.siblingIds.length > 1) {
+        const maxIndex = message.siblingIds.length - 1;
+        // Show the latest branch (most recently created)
+        if (message.siblingIndex === maxIndex) {
+          visible.push(message);
+        }
+      } else {
+        visible.push(message);
+      }
+    }
+    
+    return visible;
+  }, [activeConversation]);
+
   return {
     // State
     conversations,
@@ -813,6 +1112,12 @@ export function useConversationStore() {
     clearCurrentMessages,
     getMessagesForLLM,
     getConversationStatus,
+    
+    // Branching
+    editMessageAndBranch,
+    retryMessageAndBranch,
+    navigateToBranch,
+    getVisibleMessages,
     
     // Queue management
     queueMessage,

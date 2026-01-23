@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { FileText } from 'lucide-react';
+import { FileText, Pencil, Copy, Check } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
-import { MessageActions } from './MessageActions';
+import { BranchNavigator } from './BranchNavigator';
+import { EditableMessage } from './EditableMessage';
+import { copyToClipboard } from '@/lib/export';
 
 interface UserBubbleProps {
   message: Message;
-  onRetry?: () => void;
+  onEdit?: (newContent: string) => void;
+  onNavigateBranch?: (index: number) => void;
 }
 
 // Format file size
@@ -15,9 +19,30 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function UserBubble({ message, onRetry }: UserBubbleProps) {
-  const { content, attachments } = message;
+export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProps) {
+  const { content, attachments, siblingIds, siblingIndex } = message;
+  const [isEditing, setIsEditing] = useState(false);
+  const [copied, setCopied] = useState(false);
+  
   const isImage = (type: string) => type.startsWith('image/');
+  const hasBranches = siblingIds && siblingIds.length > 1;
+  const totalBranches = siblingIds?.length || 1;
+  const currentIndex = siblingIndex ?? 0;
+  
+  const handleEditSave = (newContent: string) => {
+    setIsEditing(false);
+    if (newContent !== content && onEdit) {
+      onEdit(newContent);
+    }
+  };
+
+  const handleCopy = async () => {
+    const success = await copyToClipboard(content, 'Message');
+    if (success) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
   
   return (
     <div className="flex justify-start animate-ink-in group">
@@ -29,8 +54,18 @@ export function UserBubble({ message, onRetry }: UserBubbleProps) {
 
         {/* Message content */}
         <div className="pt-1 space-y-3 flex-1">
+          {/* Branch navigator */}
+          {hasBranches && onNavigateBranch && (
+            <BranchNavigator
+              currentIndex={currentIndex}
+              totalBranches={totalBranches}
+              onNavigate={onNavigateBranch}
+              className="mb-2"
+            />
+          )}
+          
           {/* Attachments */}
-          {attachments && attachments.length > 0 && (
+          {attachments && attachments.length > 0 && !isEditing && (
             <div className="flex gap-2 flex-wrap">
               {attachments.map(attachment => (
                 <div
@@ -65,21 +100,70 @@ export function UserBubble({ message, onRetry }: UserBubbleProps) {
             </div>
           )}
           
-          {/* Text content */}
-          {content && (
-            <p className="font-sans text-foreground text-[15px] leading-[1.75] tracking-[-0.008em]">
-              {content}
-            </p>
-          )}
-          
-          {/* Message actions */}
-          {content && (
-            <MessageActions 
-              content={content} 
-              onRetry={onRetry}
-              showRetry={!!onRetry}
-              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+          {/* Text content or edit mode */}
+          {isEditing ? (
+            <EditableMessage
+              content={content}
+              onSave={handleEditSave}
+              onCancel={() => setIsEditing(false)}
             />
+          ) : (
+            <>
+              {content && (
+                <p className="font-sans text-foreground text-[15px] leading-[1.75] tracking-[-0.008em]">
+                  {content}
+                </p>
+              )}
+              
+              {/* Message actions */}
+              {content && (
+                <div className={cn(
+                  "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04]",
+                  "opacity-0 group-hover:opacity-100 transition-opacity duration-200"
+                )}>
+                  {/* Edit button */}
+                  {onEdit && (
+                    <button
+                      onClick={() => setIsEditing(true)}
+                      className={cn(
+                        "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
+                        "text-[12px] font-medium",
+                        "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]",
+                        "transition-all duration-200"
+                      )}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                  )}
+                  
+                  {/* Copy button */}
+                  <button
+                    onClick={handleCopy}
+                    className={cn(
+                      "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
+                      "text-[12px] font-medium",
+                      "transition-all duration-200",
+                      copied 
+                        ? "bg-emerald-500/10 text-emerald-400" 
+                        : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]"
+                    )}
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
