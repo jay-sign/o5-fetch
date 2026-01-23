@@ -1077,6 +1077,9 @@ Sources: ${context.grounding.getTotalSourceCount()}`;
         const topic = chunk.thoughtTopic || STAGE_LABELS.synthesizing;
         callbacks.onThinking(topic, chunk.thought ?? '');
       }
+      if (chunk.grounding) {
+        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
+      }
       if (chunk.text) {
         responseText += chunk.text;
       }
