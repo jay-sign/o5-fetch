@@ -147,7 +147,7 @@ export function PanelContainer({
     );
   }
 
-  // Desktop: Inline panel that pushes content
+  // Desktop: Inline panel that pushes content - responsive width
   return (
     <div
       className={cn(
@@ -156,7 +156,7 @@ export function PanelContainer({
         "flex-shrink-0",
         isExpanded 
           ? "fixed inset-0 z-50 border-l-0" 
-          : "w-[420px] lg:w-[480px] xl:w-[520px]"
+          : "w-[380px] lg:w-[440px] xl:w-[500px] 2xl:w-[560px]"
       )}
     >
       {panelContent}
