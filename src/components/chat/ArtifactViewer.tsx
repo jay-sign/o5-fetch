@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, forwardRef } from 'react';
-import { X, Copy, Check, Download, FileText, Maximize2, Minimize2 } from 'lucide-react';
+import { X, Copy, Check, Download, FileText, Maximize2, Minimize2, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Artifact } from '@/types/conversation';
 import { AuroraGradient } from '../AuroraGradient';
@@ -48,129 +48,202 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       URL.revokeObjectURL(url);
     };
 
+    const handleClose = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    };
+
     if (!isOpen || !artifact) return null;
 
-    // Content component shared between mobile and desktop
-    const content = (
-      <>
-        {/* Plasma effect when writing */}
-        <AuroraGradient 
-          state={artifact.isStreaming ? 'writing' : 'idle'} 
-          className="rounded-none" 
-        />
-        
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 sm:px-6 py-5 border-b border-white/[0.08] relative z-10">
-          <div className="flex items-center gap-3.5 min-w-0 flex-1">
-            <div className="w-10 h-10 rounded-xl bg-foreground/6 flex items-center justify-center flex-shrink-0 border border-white/[0.06]">
-              <FileText className="w-[18px] h-[18px] text-foreground/65" strokeWidth={1.5} />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="text-[15px] font-sans font-medium text-foreground/90 truncate">
-                {artifact.name}
-              </h3>
-              {artifact.isStreaming && (
-                <span className="text-[13px] text-foreground/55">
-                  Generating...
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <button
-              onClick={handleCopy}
-              className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
-              title="Copy to clipboard"
-            >
-              {copied ? (
-                <Check className="w-[18px] h-[18px] text-emerald-400" />
-              ) : (
-                <Copy className="w-[18px] h-[18px]" strokeWidth={1.5} />
-              )}
-            </button>
-            <button
-              onClick={handleDownload}
-              className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
-              title="Download as Markdown"
-            >
-              <Download className="w-[18px] h-[18px]" strokeWidth={1.5} />
-            </button>
-            {!isMobile && (
-              <button
-                onClick={onToggleExpand}
-                className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
-                title={isExpanded ? "Minimize" : "Expand"}
-              >
-                {isExpanded ? (
-                  <Minimize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
-                ) : (
-                  <Maximize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
-                )}
-              </button>
-            )}
-            {!isMobile && (
-              <button
-                onClick={onClose}
-                className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
-                title="Close"
-              >
-                <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Content - Premium document reading experience */}
-        <div
-          ref={contentRef}
-          className="flex-1 overflow-y-auto relative z-10"
-        >
+    // Header component - shared between mobile and desktop
+    const header = (
+      <div className={cn(
+        "flex items-center justify-between border-b border-white/[0.08] relative z-20 bg-[#0d0d0d]",
+        isMobile ? "px-4 py-4" : "px-5 lg:px-6 py-5"
+      )}>
+        <div className="flex items-center gap-3 min-w-0 flex-1">
+          {/* Mobile drag indicator */}
+          {isMobile && (
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-white/20" />
+          )}
           <div className={cn(
-            "py-10 sm:py-14",
-            isMobile ? "px-5" : "px-10 md:px-14 lg:px-18"
+            "rounded-xl flex items-center justify-center flex-shrink-0 border border-white/[0.08]",
+            "bg-gradient-to-br from-emerald-500/15 to-teal-500/10",
+            isMobile ? "w-9 h-9" : "w-11 h-11"
           )}>
-            <article className="max-w-[760px] mx-auto">
-              <MarkdownRenderer 
-                content={artifact.content} 
-                variant="artifact"
-                className="prose-article"
-              />
-              {artifact.isStreaming && (
-                <span className="inline-block w-0.5 h-5 bg-foreground/45 animate-pulse ml-0.5 align-middle" />
-              )}
-            </article>
+            <FileText className={cn(
+              "text-emerald-400/80",
+              isMobile ? "w-4 h-4" : "w-5 h-5"
+            )} strokeWidth={1.5} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h3 className={cn(
+              "font-sans font-medium text-foreground/90 truncate pr-2",
+              isMobile ? "text-[14px]" : "text-[15px]"
+            )}>
+              {artifact.name}
+            </h3>
+            {artifact.isStreaming ? (
+              <span className={cn(
+                "text-emerald-400/70",
+                isMobile ? "text-[11px]" : "text-[12px]"
+              )}>
+                Generating...
+              </span>
+            ) : (
+              <span className={cn(
+                "text-foreground/40",
+                isMobile ? "text-[11px]" : "text-[12px]"
+              )}>
+                Research Document
+              </span>
+            )}
           </div>
         </div>
-      </>
+
+        {/* Actions */}
+        <div className={cn(
+          "flex items-center flex-shrink-0",
+          isMobile ? "gap-1" : "gap-1.5"
+        )}>
+          <button
+            type="button"
+            onClick={handleCopy}
+            className={cn(
+              "rounded-xl hover:bg-white/[0.08] text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95",
+              isMobile ? "p-2" : "p-2.5"
+            )}
+            title="Copy to clipboard"
+          >
+            {copied ? (
+              <Check className={cn("text-emerald-400", isMobile ? "w-4 h-4" : "w-[18px] h-[18px]")} />
+            ) : (
+              <Copy className={isMobile ? "w-4 h-4" : "w-[18px] h-[18px]"} strokeWidth={1.5} />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            className={cn(
+              "rounded-xl hover:bg-white/[0.08] text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95",
+              isMobile ? "p-2" : "p-2.5"
+            )}
+            title="Download as Markdown"
+          >
+            <Download className={isMobile ? "w-4 h-4" : "w-[18px] h-[18px]"} strokeWidth={1.5} />
+          </button>
+          
+          {/* Desktop-only expand/minimize */}
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              className="p-2.5 rounded-xl hover:bg-white/[0.08] text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95"
+              title={isExpanded ? "Minimize" : "Expand"}
+            >
+              {isExpanded ? (
+                <Minimize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              ) : (
+                <Maximize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              )}
+            </button>
+          )}
+          
+          {/* Close button - ALWAYS visible */}
+          <button
+            type="button"
+            onClick={handleClose}
+            className={cn(
+              "rounded-xl text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95",
+              "hover:bg-red-500/10 hover:text-red-400",
+              isMobile ? "p-2 ml-1" : "p-2.5"
+            )}
+            title="Close"
+          >
+            {isMobile ? (
+              <ChevronDown className="w-5 h-5" strokeWidth={2} />
+            ) : (
+              <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            )}
+          </button>
+        </div>
+      </div>
     );
 
-    // Mobile: Use Sheet component
+    // Content body
+    const body = (
+      <div
+        ref={contentRef}
+        className="flex-1 overflow-y-auto relative z-10"
+      >
+        <div className={cn(
+          isMobile ? "py-6 px-5" : "py-10 md:py-12 px-6 md:px-10 lg:px-14"
+        )}>
+          <article className={cn(
+            "mx-auto",
+            isMobile ? "max-w-full" : "max-w-[720px]"
+          )}>
+            <MarkdownRenderer 
+              content={artifact.content} 
+              variant="artifact"
+              className="prose-article"
+            />
+            {artifact.isStreaming && (
+              <span className="inline-block w-0.5 h-5 bg-emerald-400/60 animate-pulse ml-0.5 align-middle" />
+            )}
+          </article>
+        </div>
+      </div>
+    );
+
+    // Mobile: Use Sheet component with improved styling
     if (isMobile) {
       return (
         <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
           <SheetContent 
             side="bottom" 
-            className="h-[90vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+            className={cn(
+              "h-[92vh] p-0 flex flex-col",
+              "bg-[#0c0c0c] border-t border-white/[0.1]",
+              "rounded-t-[20px] overflow-hidden",
+              "shadow-2xl shadow-black/80"
+            )}
           >
-            {content}
+            {/* Subtle aurora when streaming */}
+            <AuroraGradient 
+              state={artifact.isStreaming ? 'writing' : 'idle'} 
+              className="rounded-t-[20px]" 
+            />
+            {header}
+            {body}
           </SheetContent>
         </Sheet>
       );
     }
 
-    // Desktop: Side panel
+    // Desktop: Side panel with improved aesthetics
     return (
       <div
         ref={ref}
         className={cn(
-          "h-full border-l border-white/[0.08] flex flex-col relative overflow-hidden",
-          "bg-[#0c0c0c]",
+          "h-full flex flex-col relative overflow-hidden",
+          "bg-[#0b0b0b]",
+          "border-l border-white/[0.1]",
           "transition-all duration-500 ease-out",
-          isExpanded ? "w-full absolute inset-0 z-50" : "w-[520px] lg:w-[560px] xl:w-[600px] relative z-30"
+          "shadow-[-8px_0_30px_-10px_rgba(0,0,0,0.5)]",
+          isExpanded 
+            ? "w-full absolute inset-0 z-50" 
+            : "w-[480px] md:w-[520px] lg:w-[560px] xl:w-[600px] relative z-30"
         )}
       >
-        {content}
+        {/* Subtle aurora when streaming */}
+        <AuroraGradient 
+          state={artifact.isStreaming ? 'writing' : 'idle'} 
+          className="rounded-none" 
+        />
+        {header}
+        {body}
       </div>
     );
   }
