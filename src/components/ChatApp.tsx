@@ -291,7 +291,8 @@ export function ChatApp() {
         {/* Main Content */}
         <main className={cn(
           "flex-1 flex flex-col overflow-hidden relative z-10",
-          "transition-all duration-300"
+          "transition-all duration-300",
+          "bg-[#0a0a0a]"
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
@@ -314,14 +315,14 @@ export function ChatApp() {
             {isEmpty && (
               <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
                 <h1 className={cn(
-                  "font-serif text-foreground/90 mb-4 tracking-tight",
-                  isMobile ? "text-3xl" : "text-5xl"
+                  "font-serif text-foreground/90 mb-5 tracking-tight",
+                  isMobile ? "text-3xl" : "text-6xl"
                 )}>
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/40 text-center max-w-sm leading-relaxed",
-                  isMobile ? "text-[14px]" : "text-[15px]"
+                  "text-foreground/45 text-center max-w-md leading-relaxed",
+                  isMobile ? "text-[14px]" : "text-[16px]"
                 )}>
                   A workspace for deep, structured research
                 </p>
@@ -345,8 +346,8 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm relative z-20",
-            isMobile ? "py-3" : "py-5",
+            "border-t border-white/[0.05] bg-[#0a0a0a]/95 backdrop-blur-sm relative z-20",
+            isMobile ? "py-3" : "py-6",
             isEmpty && "border-t-0"
           )}>
             <MessageInput

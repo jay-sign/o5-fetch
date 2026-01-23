@@ -331,10 +331,10 @@ export function SourcesPanel({
   return (
     <div
       className={cn(
-        "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+        "h-full border-l border-white/[0.08] flex flex-col relative overflow-hidden",
         "bg-[#0c0c0c]",
         "transition-all duration-500 ease-out",
-        isExpanded ? "w-full absolute inset-0 z-50" : "w-[420px] lg:w-[480px] relative z-30"
+        isExpanded ? "w-full absolute inset-0 z-50" : "w-[460px] lg:w-[500px] xl:w-[540px] relative z-30"
       )}
     >
       {panelContent}

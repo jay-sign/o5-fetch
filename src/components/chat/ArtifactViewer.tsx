@@ -60,62 +60,62 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         />
         
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-4 h-4 text-foreground/60" />
+        <div className="flex items-center justify-between px-5 sm:px-6 py-5 border-b border-white/[0.08] relative z-10">
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            <div className="w-10 h-10 rounded-xl bg-foreground/6 flex items-center justify-center flex-shrink-0 border border-white/[0.06]">
+              <FileText className="w-[18px] h-[18px] text-foreground/65" strokeWidth={1.5} />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate">
+              <h3 className="text-[15px] font-sans font-medium text-foreground/90 truncate">
                 {artifact.name}
               </h3>
               {artifact.isStreaming && (
-                <span className="text-xs text-foreground/50">
+                <span className="text-[13px] text-foreground/55">
                   Generating...
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
               onClick={handleCopy}
-              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
               title="Copy to clipboard"
             >
               {copied ? (
-                <Check className="w-4 h-4 text-emerald-400" />
+                <Check className="w-[18px] h-[18px] text-emerald-400" />
               ) : (
-                <Copy className="w-4 h-4" />
+                <Copy className="w-[18px] h-[18px]" strokeWidth={1.5} />
               )}
             </button>
             <button
               onClick={handleDownload}
-              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
               title="Download as Markdown"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-[18px] h-[18px]" strokeWidth={1.5} />
             </button>
             {!isMobile && (
               <button
                 onClick={onToggleExpand}
-                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
                 title={isExpanded ? "Minimize" : "Expand"}
               >
                 {isExpanded ? (
-                  <Minimize2 className="w-4 h-4" />
+                  <Minimize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
                 ) : (
-                  <Maximize2 className="w-4 h-4" />
+                  <Maximize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
                 )}
               </button>
             )}
             {!isMobile && (
               <button
                 onClick={onClose}
-                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                className="p-2.5 rounded-xl hover:bg-accent/70 text-muted-foreground/60 hover:text-foreground transition-all duration-200"
                 title="Close"
               >
-                <X className="w-4 h-4" />
+                <X className="w-[18px] h-[18px]" strokeWidth={1.5} />
               </button>
             )}
           </div>
@@ -127,17 +127,17 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           className="flex-1 overflow-y-auto relative z-10"
         >
           <div className={cn(
-            "py-8 sm:py-12",
-            isMobile ? "px-4" : "px-8 md:px-12 lg:px-16"
+            "py-10 sm:py-14",
+            isMobile ? "px-5" : "px-10 md:px-14 lg:px-18"
           )}>
-            <article className="max-w-[720px] mx-auto">
+            <article className="max-w-[760px] mx-auto">
               <MarkdownRenderer 
                 content={artifact.content} 
                 variant="artifact"
                 className="prose-article"
               />
               {artifact.isStreaming && (
-                <span className="inline-block w-0.5 h-5 bg-foreground/40 animate-pulse ml-0.5 align-middle" />
+                <span className="inline-block w-0.5 h-5 bg-foreground/45 animate-pulse ml-0.5 align-middle" />
               )}
             </article>
           </div>
@@ -164,10 +164,10 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       <div
         ref={ref}
         className={cn(
-          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+          "h-full border-l border-white/[0.08] flex flex-col relative overflow-hidden",
           "bg-[#0c0c0c]",
           "transition-all duration-500 ease-out",
-          isExpanded ? "w-full absolute inset-0 z-50" : "w-[480px] lg:w-[520px] relative z-30"
+          isExpanded ? "w-full absolute inset-0 z-50" : "w-[520px] lg:w-[560px] xl:w-[600px] relative z-30"
         )}
       >
         {content}
