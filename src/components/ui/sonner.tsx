@@ -12,6 +12,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       gap={8}
       visibleToasts={3}
       duration={3000}
+      closeButton
       className="toaster group"
       toastOptions={{
         unstyled: true,
