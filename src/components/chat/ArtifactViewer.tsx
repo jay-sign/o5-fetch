@@ -123,18 +123,21 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         {/* Content - Premium document reading experience */}
         <div
           ref={contentRef}
-          className="flex-1 overflow-y-auto px-10 py-10 relative z-10"
+          className="flex-1 overflow-y-auto relative z-10"
         >
-          <article className="max-w-[680px] mx-auto">
-            <MarkdownRenderer 
-              content={artifact.content} 
-              variant="artifact"
-              className="prose-article"
-            />
-            {artifact.isStreaming && (
-              <span className="inline-block w-0.5 h-5 bg-foreground/40 animate-pulse ml-0.5 align-middle" />
-            )}
-          </article>
+          {/* Document container with refined padding */}
+          <div className="px-8 py-10 md:px-12 lg:px-16">
+            <article className="max-w-[720px] mx-auto">
+              <MarkdownRenderer 
+                content={artifact.content} 
+                variant="artifact"
+                className="prose-article"
+              />
+              {artifact.isStreaming && (
+                <span className="inline-block w-[2px] h-5 bg-emerald-400/60 animate-pulse ml-0.5 align-middle rounded-full" />
+              )}
+            </article>
+          </div>
         </div>
       </div>
     );
