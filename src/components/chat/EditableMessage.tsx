@@ -66,7 +66,19 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
         rows={1}
       />
       
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5 justify-end">
+        <button
+          onClick={onCancel}
+          className={cn(
+            "p-1.5 rounded-md",
+            "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
+            "transition-all duration-200"
+          )}
+          title="Cancel (Esc)"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
+        
         <button
           onClick={handleSave}
           disabled={!editedContent.trim() || editedContent.trim() === content}
@@ -79,19 +91,7 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
           )}
           title="Save (⌘+Enter)"
         >
-          <Check className="w-4 h-4" />
-        </button>
-        
-        <button
-          onClick={onCancel}
-          className={cn(
-            "p-1.5 rounded-md",
-            "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
-            "transition-all duration-200"
-          )}
-          title="Cancel (Esc)"
-        >
-          <X className="w-4 h-4" />
+          <Check className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
