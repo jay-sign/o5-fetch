@@ -79,7 +79,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ul: ({ children }) => (
               <ul className={cn(
                 "mb-4 last:mb-0 space-y-2",
-                "pl-0 list-none"
+                "!pl-0 !list-none"
               )}>
                 {children}
               </ul>
@@ -88,8 +88,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               let itemIndex = 0;
               return (
                 <ol className={cn(
-                  "mb-4 last:mb-0 space-y-2 pl-0",
-                  "list-none"
+                  "mb-4 last:mb-0 space-y-2 !pl-0",
+                  "!list-none"
                 )}>
                   {React.Children.map(children, (child) => {
                     if (React.isValidElement(child)) {
