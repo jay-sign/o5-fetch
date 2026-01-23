@@ -62,51 +62,50 @@ export function SourcesPanel({
   const panelContent = (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-white/[0.06] relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 flex items-center justify-center border border-emerald-500/10">
             <Link2 className="w-4 h-4 text-emerald-400/70" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-sans font-medium text-foreground/90">
+            <h3 className="text-[13px] font-sans font-medium text-foreground/90">
               Research Sources
             </h3>
             {isLive && (
-              <span className="text-xs text-emerald-400/60">
+              <span className="text-[11px] text-emerald-400/60 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/60 animate-pulse" />
                 Collecting...
               </span>
             )}
             {!isLive && (
-              <span className="text-xs text-foreground/40">
+              <span className="text-[11px] text-foreground/35">
                 {sources.length} sources · {images.length} images
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
           {!isMobile && (
-            <>
-              <button
-                onClick={onToggleExpand}
-                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-                title={isExpanded ? "Minimize" : "Expand"}
-              >
-                {isExpanded ? (
-                  <Minimize2 className="w-4 h-4" />
-                ) : (
-                  <Maximize2 className="w-4 h-4" />
-                )}
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-                title="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </>
+            <button
+              onClick={onToggleExpand}
+              className="p-2.5 rounded-xl hover:bg-white/[0.06] text-foreground/40 hover:text-foreground/70 transition-all"
+              title={isExpanded ? "Minimize" : "Expand"}
+            >
+              {isExpanded ? (
+                <Minimize2 className="w-4 h-4" />
+              ) : (
+                <Maximize2 className="w-4 h-4" />
+              )}
+            </button>
           )}
+          <button
+            onClick={onClose}
+            className="p-2.5 rounded-xl hover:bg-white/[0.06] text-foreground/40 hover:text-foreground/70 transition-all"
+            title="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
@@ -313,14 +312,19 @@ export function SourcesPanel({
     </>
   );
 
-  // Mobile: Use Sheet component
+  // Mobile: Use Sheet component with swipe handle
   if (isMobile) {
     return (
       <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
         <SheetContent 
           side="bottom" 
-          className="h-[85vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+          className="h-[88vh] p-0 bg-[#0a0a0a] border-t border-white/[0.08] flex flex-col rounded-t-2xl"
+          hideCloseButton
         >
+          {/* Swipe handle */}
+          <div className="flex justify-center pt-3 pb-1">
+            <div className="w-10 h-1 rounded-full bg-white/20" />
+          </div>
           {panelContent}
         </SheetContent>
       </Sheet>
@@ -332,9 +336,11 @@ export function SourcesPanel({
     <div
       className={cn(
         "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-        "bg-[#0c0c0c]",
+        "bg-gradient-to-b from-[#0c0c0c] to-[#0a0a0a]",
         "transition-all duration-500 ease-out",
-        isExpanded ? "w-full absolute inset-0 z-50" : "w-[420px] lg:w-[480px] relative z-30"
+        isExpanded 
+          ? "w-full absolute inset-0 z-50" 
+          : "w-[380px] lg:w-[420px] xl:w-[460px] relative z-30"
       )}
     >
       {panelContent}
