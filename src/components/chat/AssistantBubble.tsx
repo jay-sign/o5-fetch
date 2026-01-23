@@ -66,16 +66,16 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
   return (
     <div className="flex justify-start animate-ink-in">
       <div className={cn(
-        "relative w-full max-w-2xl rounded-2xl overflow-hidden",
+        "relative w-full max-w-[720px] rounded-2xl overflow-hidden",
         "transition-all duration-500 ease-out",
-        isActive && "bg-card/15"
+        isActive && "bg-card/20"
       )}>
         {/* Aurora gradient during active states */}
         <AuroraGradient state={gradientState} className="rounded-2xl" />
 
         <div className={cn(
           "relative z-10",
-          isActive ? "p-5" : "p-0"
+          isActive ? "p-6" : "p-0"
         )}>
           {/* ========== ACTIVE STATE: Thinking/Researching ========== */}
           {isActive && !hasContent && (
@@ -91,8 +91,8 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
 
           {/* ========== ACTIVE STATE: Streaming content ========== */}
           {isActive && hasContent && (
-            <div className="space-y-3">
-              <span className="text-[13px] font-medium text-foreground/50 tracking-wide">
+            <div className="space-y-4">
+              <span className="text-[14px] font-medium text-foreground/55 tracking-wide">
                 Responding...
               </span>
               <MarkdownRenderer content={content} variant="default" />
@@ -173,7 +173,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
           )}
 
           {isComplete && !isFailed && (
-            <div className="p-5 space-y-5 group">
+            <div className="p-6 space-y-6 group">
               {/* Expandable thinking with integrated sources preview */}
               {thinking.length > 0 && (
                 <ThinkingDisplay 
@@ -209,14 +209,14 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
 
               {/* Research summary */}
               {mode === 'research' && hasArtifacts && !hasContent && (
-                <p className="text-foreground/60 text-[15px] leading-relaxed">
+                <p className="text-foreground/65 text-[16px] leading-relaxed">
                   Research complete. {artifacts.length === 1 ? 'A detailed analysis is ready' : `${artifacts.length} artifacts are ready`} for you.
                 </p>
               )}
               
               {/* Artifact cards - show completion state correctly */}
               {hasArtifacts && (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {artifacts.map((artifact) => {
                     const isArtifactComplete = !artifact.isStreaming;
                     return (
@@ -224,48 +224,48 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                         key={artifact.id}
                         onClick={() => onOpenArtifact(artifact)}
                         className={cn(
-                          "w-full max-w-sm text-left rounded-xl overflow-hidden",
-                          "bg-gradient-to-br from-card/60 to-card/40",
-                          "border border-white/[0.06]",
-                          "hover:from-card/70 hover:to-card/50 hover:border-white/[0.1]",
+                          "w-full max-w-md text-left rounded-xl overflow-hidden",
+                          "bg-gradient-to-br from-card/70 to-card/50",
+                          "border border-white/[0.08]",
+                          "hover:from-card/80 hover:to-card/60 hover:border-white/[0.14]",
                           "transition-all duration-300 group",
-                          "shadow-lg shadow-black/20"
+                          "shadow-lg shadow-black/25"
                         )}
                       >
-                        <div className="flex items-center gap-4 px-4 py-4">
+                        <div className="flex items-center gap-4 px-5 py-4">
                           <div className={cn(
-                            "w-11 h-11 rounded-xl flex items-center justify-center",
+                            "w-12 h-12 rounded-xl flex items-center justify-center",
                             isArtifactComplete 
-                              ? "bg-gradient-to-br from-emerald-500/20 to-teal-500/15"
-                              : "bg-gradient-to-br from-emerald-500/15 to-teal-500/10",
+                              ? "bg-gradient-to-br from-emerald-500/25 to-teal-500/18"
+                              : "bg-gradient-to-br from-emerald-500/18 to-teal-500/12",
                             "border",
                             isArtifactComplete 
-                              ? "border-emerald-500/20" 
-                              : "border-emerald-500/10",
-                            "group-hover:from-emerald-500/25 group-hover:to-teal-500/20",
+                              ? "border-emerald-500/25" 
+                              : "border-emerald-500/15",
+                            "group-hover:from-emerald-500/30 group-hover:to-teal-500/25",
                             "transition-all duration-300"
                           )}>
                             <FileText className={cn(
-                              "w-5 h-5 strokeWidth={1.5}",
+                              "w-5 h-5",
                               isArtifactComplete 
-                                ? "text-emerald-400/80" 
-                                : "text-emerald-400/70"
-                            )} />
+                                ? "text-emerald-400/85" 
+                                : "text-emerald-400/75"
+                            )} strokeWidth={1.5} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[14px] font-medium text-foreground/75 truncate tracking-[-0.01em]">
+                            <p className="text-[15px] font-medium text-foreground/80 truncate tracking-[-0.01em]">
                               {artifact.name}
                             </p>
                             <p className={cn(
-                              "text-[12px]",
+                              "text-[13px] mt-0.5",
                               isArtifactComplete 
-                                ? "text-emerald-400/60" 
-                                : "text-muted-foreground/45"
+                                ? "text-emerald-400/65" 
+                                : "text-muted-foreground/50"
                             )}>
                               {isArtifactComplete ? 'Ready to view' : 'Generating...'}
                             </p>
                           </div>
-                          <div className="text-muted-foreground/30 group-hover:text-emerald-400/60 transition-colors duration-300">
+                          <div className="text-muted-foreground/35 group-hover:text-emerald-400/65 transition-colors duration-300">
                             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                             </svg>

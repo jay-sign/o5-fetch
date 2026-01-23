@@ -94,11 +94,12 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           <>
             {content && (
               <div className={cn(
-                "px-4 py-3 rounded-2xl",
-                "bg-foreground/[0.06]",
-                "backdrop-blur-sm"
+                "px-5 py-4 rounded-2xl",
+                "bg-foreground/[0.07]",
+                "backdrop-blur-sm",
+                "border border-foreground/[0.04]"
               )}>
-                <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-foreground text-[16px] leading-relaxed whitespace-pre-wrap break-words">
                   {content}
                 </p>
               </div>
