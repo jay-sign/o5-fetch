@@ -172,16 +172,17 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       );
     }
 
-    // Desktop: Side panel - no animation, instant switch
+    // Desktop: Side panel - responsive width, shrinks on smaller screens
     return (
       <div
         ref={ref}
         className={cn(
           "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
           "bg-[#0a0a0a]",
+          "flex-shrink-0",
           isExpanded 
             ? "w-full absolute inset-0 z-50 border-l-0" 
-            : "w-[480px] lg:w-[540px] xl:w-[580px]"
+            : "w-[400px] lg:w-[480px] xl:w-[540px] 2xl:w-[580px]"
         )}
       >
         {content}
