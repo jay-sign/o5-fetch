@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { X, Globe, Image, ExternalLink, Link2 } from 'lucide-react';
+import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
 import {
@@ -27,6 +27,8 @@ export function SourcesPanel({
   images,
   isOpen,
   onClose,
+  isExpanded,
+  onToggleExpand,
   isLive = false,
   isMobile = false,
 }: SourcesPanelProps) {
@@ -88,13 +90,26 @@ export function SourcesPanel({
 
         <div className="flex items-center gap-1">
           {!isMobile && (
-            <button
-              onClick={handleClose}
-              className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
-              title="Close panel"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <>
+              <button
+                onClick={onToggleExpand}
+                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+                title={isExpanded ? "Minimize" : "Expand"}
+              >
+                {isExpanded ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
+              <button
+                onClick={handleClose}
+                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+                title="Close panel"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -318,13 +333,16 @@ export function SourcesPanel({
     );
   }
 
-  // Desktop: Side panel - clean, no animations
+  // Desktop: Side panel with fast expand transition
   return (
     <div
       className={cn(
         "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
         "bg-[#0a0a0a]",
-        "w-[400px] lg:w-[440px] xl:w-[480px]"
+        "transition-[width] duration-150 ease-out",
+        isExpanded 
+          ? "w-full absolute inset-0 z-50 border-l-0" 
+          : "w-[400px] lg:w-[440px] xl:w-[480px]"
       )}
     >
       {panelContent}
