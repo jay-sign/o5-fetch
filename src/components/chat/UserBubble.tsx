@@ -46,10 +46,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   
   return (
     <div className="flex justify-end animate-fade-in">
-      <div className={cn(
-        "min-w-0 flex flex-col items-end",
-        isEditing ? "w-[85%]" : "max-w-[85%]"
-      )}>
+      <div className="max-w-[85%] min-w-0 flex flex-col items-end">
         {/* Attachments - always show, even when editing */}
         {attachments && attachments.length > 0 && (
           <div className="flex gap-2 flex-wrap justify-end mb-2">
@@ -88,13 +85,11 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
         
         {/* Text content or edit mode */}
         {isEditing ? (
-          <div className="w-full">
-            <EditableMessage
-              content={content}
-              onSave={handleEditSave}
-              onCancel={() => setIsEditing(false)}
-            />
-          </div>
+          <EditableMessage
+            content={content}
+            onSave={handleEditSave}
+            onCancel={() => setIsEditing(false)}
+          />
         ) : (
           <>
             {content && (
