@@ -33,9 +33,12 @@ async function convertAttachments(attachments?: FileAttachment[]): Promise<FileD
   if (!attachments || attachments.length === 0) return undefined;
   
   const fileDataPromises = attachments.map(async (att) => {
-    if (att.file) {
+    // Check if the File object exists and is valid (it may be lost after page refresh)
+    if (att.file && att.file instanceof Blob) {
       return fileToBase64(att.file);
     }
+    // Skip attachments without valid File objects (e.g., from persisted conversations)
+    console.warn(`Skipping attachment "${att.name}" - File object not available`);
     return null;
   });
   
