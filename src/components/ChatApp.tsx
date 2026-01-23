@@ -4,8 +4,10 @@ import { useChat } from '@/hooks/useChat';
 import { useArtifactViewer } from '@/hooks/useArtifactViewer';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { ChatSidebar, MessageInput, MessageList, UnifiedPanel } from '@/components/chat';
+import { ChatSidebar, MessageInput, MessageList } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
+import { RightPanelBar } from '@/components/chat/RightPanelBar';
+import { PanelContainer } from '@/components/chat/PanelContainer';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
 import type { Source, ImageSource } from '@/types/conversation';
@@ -377,30 +379,92 @@ export function ChatApp() {
           </div>
         </main>
 
-        {/* Unified Panel - combines Artifact and Sources with tabs */}
-        {(() => {
-          // Derive the most up-to-date artifact for real-time streaming
+        {/* Right Panel Section - Bar + Content */}
+        {!isMobile && (() => {
           const viewedId = artifactViewer.activeArtifact?.id;
           const displayArtifact = 
             (streamingArtifact && streamingArtifact.id === viewedId)
-              ? streamingArtifact  // Use streaming state (freshest content)
-              : artifactViewer.activeArtifact;  // Fallback to stored state
+              ? streamingArtifact
+              : artifactViewer.activeArtifact;
+          
+          const hasArtifact = !!displayArtifact;
+          const hasSources = viewingSources.length > 0 || viewingImages.length > 0 || isSourcesLive;
+          const activePanel = artifactViewer.isOpen ? 'artifact' : isSourcesPanelOpen ? 'sources' : null;
           
           return (
-            <UnifiedPanel
+            <>
+              {/* Panel Content */}
+              <PanelContainer
+                artifact={displayArtifact}
+                sources={viewingSources}
+                images={viewingImages}
+                isSourcesLive={isSourcesLive}
+                activePanel={activePanel}
+                onClose={() => {
+                  if (artifactViewer.isOpen) artifactViewer.closeArtifact();
+                  if (isSourcesPanelOpen) closeSourcesPanel();
+                }}
+                isExpanded={artifactViewer.isOpen ? artifactViewer.isExpanded : isSourcesPanelExpanded}
+                onToggleExpand={artifactViewer.isOpen ? artifactViewer.toggleExpand : () => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
+                isMobile={false}
+              />
+              
+              {/* Right Bar */}
+              <RightPanelBar
+                hasArtifact={hasArtifact}
+                hasSources={hasSources}
+                isArtifactOpen={artifactViewer.isOpen}
+                isSourcesOpen={isSourcesPanelOpen}
+                onToggleArtifact={() => {
+                  if (artifactViewer.isOpen) {
+                    artifactViewer.closeArtifact();
+                  } else if (displayArtifact) {
+                    artifactViewer.openArtifact(displayArtifact);
+                    // Close sources when opening artifact
+                    if (isSourcesPanelOpen) closeSourcesPanel();
+                  }
+                }}
+                onToggleSources={() => {
+                  if (isSourcesPanelOpen) {
+                    closeSourcesPanel();
+                  } else {
+                    setIsSourcesPanelOpen(true);
+                    // Close artifact when opening sources
+                    if (artifactViewer.isOpen) artifactViewer.closeArtifact();
+                  }
+                }}
+                artifactStreaming={displayArtifact?.isStreaming}
+                sourcesLive={isSourcesLive}
+                sourcesCount={viewingSources.length}
+              />
+            </>
+          );
+        })()}
+
+        {/* Mobile: Use sheet-based panel */}
+        {isMobile && (() => {
+          const viewedId = artifactViewer.activeArtifact?.id;
+          const displayArtifact = 
+            (streamingArtifact && streamingArtifact.id === viewedId)
+              ? streamingArtifact
+              : artifactViewer.activeArtifact;
+          
+          const activePanel = artifactViewer.isOpen ? 'artifact' : isSourcesPanelOpen ? 'sources' : null;
+          
+          return (
+            <PanelContainer
               artifact={displayArtifact}
-              isArtifactOpen={artifactViewer.isOpen}
-              onCloseArtifact={artifactViewer.closeArtifact}
-              isArtifactExpanded={artifactViewer.isExpanded}
-              onToggleArtifactExpand={artifactViewer.toggleExpand}
               sources={viewingSources}
               images={viewingImages}
-              isSourcesOpen={isSourcesPanelOpen}
-              onCloseSources={closeSourcesPanel}
-              isSourcesExpanded={isSourcesPanelExpanded}
-              onToggleSourcesExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
               isSourcesLive={isSourcesLive}
-              isMobile={isMobile}
+              activePanel={activePanel}
+              onClose={() => {
+                if (artifactViewer.isOpen) artifactViewer.closeArtifact();
+                if (isSourcesPanelOpen) closeSourcesPanel();
+              }}
+              isExpanded={false}
+              onToggleExpand={() => {}}
+              isMobile={true}
             />
           );
         })()}
