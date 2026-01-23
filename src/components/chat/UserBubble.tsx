@@ -54,15 +54,6 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
 
         {/* Message content */}
         <div className="pt-1 space-y-3 flex-1 text-right">
-          {/* Branch navigator */}
-          {hasBranches && onNavigateBranch && (
-            <BranchNavigator
-              currentIndex={currentIndex}
-              totalBranches={totalBranches}
-              onNavigate={onNavigateBranch}
-              className="mb-2 justify-end"
-            />
-          )}
           
           {/* Attachments */}
           {attachments && attachments.length > 0 && !isEditing && (
@@ -120,6 +111,16 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 <div className={cn(
                   "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04] justify-end"
                 )}>
+                  {/* Branch navigator - at bottom left */}
+                  {hasBranches && onNavigateBranch && (
+                    <BranchNavigator
+                      currentIndex={currentIndex}
+                      totalBranches={totalBranches}
+                      onNavigate={onNavigateBranch}
+                      className="mr-auto"
+                    />
+                  )}
+                  
                   {/* Edit button */}
                   {onEdit && (
                     <button
