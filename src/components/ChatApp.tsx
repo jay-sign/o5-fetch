@@ -3,10 +3,12 @@ import { cn } from '@/lib/utils';
 import { useChat } from '@/hooks/useChat';
 import { useArtifactViewer } from '@/hooks/useArtifactViewer';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { Menu } from 'lucide-react';
 import type { Source, ImageSource } from '@/types/conversation';
 
 // Helper to guess source type from URL
@@ -38,6 +40,8 @@ function guessSourceType(url: string): Source['type'] {
 }
 
 export function ChatApp() {
+  const isMobile = useIsMobile();
+  
   const {
     conversations,
     activeConversation,
@@ -66,6 +70,7 @@ export function ChatApp() {
 
   const artifactViewer = useArtifactViewer();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false); // Mobile sidebar state
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   
   // Sources panel state
@@ -83,11 +88,18 @@ export function ChatApp() {
   const messages = useMemo(() => getVisibleMessages(), [getVisibleMessages]);
   const isEmpty = messages.length === 0;
 
+  // Close mobile sidebar when switching to desktop
+  useEffect(() => {
+    if (!isMobile) {
+      setSidebarOpen(false);
+    }
+  }, [isMobile]);
+
   // Keyboard shortcuts
   useKeyboardShortcuts([
     { key: 'n', ctrl: true, action: () => createConversation(), description: 'New chat' },
     { key: 'Escape', action: () => { if (isActiveConversationGenerating) stop(); }, description: 'Stop' },
-    { key: 'b', ctrl: true, action: () => setSidebarCollapsed(s => !s), description: 'Toggle sidebar' },
+    { key: 'b', ctrl: true, action: () => isMobile ? setSidebarOpen(s => !s) : setSidebarCollapsed(s => !s), description: 'Toggle sidebar' },
     { key: 'k', ctrl: true, action: () => setIsSearchOpen(true), description: 'Search chats' },
   ]);
 
@@ -214,6 +226,12 @@ export function ChatApp() {
     createConversation();
     artifactViewer.closeArtifact();
     setIsSourcesPanelOpen(false);
+    if (isMobile) setSidebarOpen(false);
+  };
+
+  const handleSelectConversation = (id: string) => {
+    selectConversation(id);
+    if (isMobile) setSidebarOpen(false);
   };
 
   const openSourcesPanel = useCallback((sources: Source[], images: ImageSource[], isLive = false) => {
@@ -235,38 +253,76 @@ export function ChatApp() {
   return (
     <ErrorBoundary>
       <div className="h-screen flex bg-[#0a0a0a] overflow-hidden relative">
-        {/* Sidebar */}
-        <ChatSidebar
-          conversations={conversations}
-          activeConversationId={activeConversation?.id || null}
-          onSelectConversation={selectConversation}
-          onDeleteConversation={deleteConversation}
-          onNewChat={handleNewChat}
-          isCollapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
-          generatingConversationId={generatingConversationId}
-          messageQueue={messageQueue}
-          getConversationStatus={getConversationStatus}
-          onPauseQueued={pauseQueuedMessage}
-          onResumeQueued={resumeQueuedMessage}
-          onCancelQueued={cancelQueuedMessage}
-          onOpenSearch={() => setIsSearchOpen(true)}
-        />
+        {/* Mobile overlay backdrop */}
+        {isMobile && sidebarOpen && (
+          <div 
+            className="fixed inset-0 bg-black/60 z-30 animate-in fade-in duration-200"
+            onClick={() => setSidebarOpen(false)}
+          />
+        )}
+
+        {/* Sidebar - hidden on mobile unless open */}
+        <div className={cn(
+          "h-full",
+          isMobile && "fixed inset-y-0 left-0 z-40 transform transition-transform duration-300 ease-out",
+          isMobile && !sidebarOpen && "-translate-x-full",
+          isMobile && sidebarOpen && "translate-x-0",
+          !isMobile && "relative"
+        )}>
+          <ChatSidebar
+            conversations={conversations}
+            activeConversationId={activeConversation?.id || null}
+            onSelectConversation={handleSelectConversation}
+            onDeleteConversation={deleteConversation}
+            onNewChat={handleNewChat}
+            isCollapsed={isMobile ? false : sidebarCollapsed}
+            onToggleCollapse={isMobile ? () => setSidebarOpen(false) : () => setSidebarCollapsed(!sidebarCollapsed)}
+            generatingConversationId={generatingConversationId}
+            messageQueue={messageQueue}
+            getConversationStatus={getConversationStatus}
+            onPauseQueued={pauseQueuedMessage}
+            onResumeQueued={resumeQueuedMessage}
+            onCancelQueued={cancelQueuedMessage}
+            onOpenSearch={() => setIsSearchOpen(true)}
+            isMobile={isMobile}
+          />
+        </div>
 
         {/* Main Content */}
         <main className={cn(
           "flex-1 flex flex-col overflow-hidden relative z-10",
           "transition-all duration-300"
         )}>
+          {/* Mobile header with menu button */}
+          {isMobile && (
+            <div className="flex items-center h-14 px-4 border-b border-white/[0.05] bg-[#0a0a0a]">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="p-2 -ml-2 rounded-lg text-foreground/60 hover:text-foreground hover:bg-white/[0.05] transition-colors"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <span className="ml-2 font-serif text-base tracking-tight text-foreground/70">
+                o5 <span className="text-foreground/40">Fetch</span>
+              </span>
+            </div>
+          )}
+
           {/* Chat area */}
           <div className="flex-1 overflow-y-auto">
             {/* Empty state */}
             {isEmpty && (
               <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
-                <h1 className="text-5xl font-serif text-foreground/90 mb-4 tracking-tight">
+                <h1 className={cn(
+                  "font-serif text-foreground/90 mb-4 tracking-tight",
+                  isMobile ? "text-3xl" : "text-5xl"
+                )}>
                   o5 Fetch
                 </h1>
-                <p className="text-foreground/40 text-center max-w-sm text-[15px] leading-relaxed">
+                <p className={cn(
+                  "text-foreground/40 text-center max-w-sm leading-relaxed",
+                  isMobile ? "text-[14px]" : "text-[15px]"
+                )}>
                   A workspace for deep, structured research
                 </p>
               </div>
@@ -289,7 +345,8 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm py-5 relative z-20",
+            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm relative z-20",
+            isMobile ? "py-3" : "py-5",
             isEmpty && "border-t-0"
           )}>
             <MessageInput
@@ -321,6 +378,7 @@ export function ChatApp() {
               onClose={artifactViewer.closeArtifact}
               isExpanded={artifactViewer.isExpanded}
               onToggleExpand={artifactViewer.toggleExpand}
+              isMobile={isMobile}
             />
           );
         })()}
@@ -334,12 +392,13 @@ export function ChatApp() {
           isExpanded={isSourcesPanelExpanded}
           onToggleExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
           isLive={isSourcesLive}
+          isMobile={isMobile}
         />
 
         {/* Search Modal */}
         <ConversationSearch
           conversations={conversations}
-          onSelectConversation={selectConversation}
+          onSelectConversation={handleSelectConversation}
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
         />

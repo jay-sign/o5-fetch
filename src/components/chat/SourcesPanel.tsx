@@ -1,7 +1,11 @@
 import { useRef, useState } from 'react';
-import { X, Globe, Image, ExternalLink, Maximize2, Minimize2, ChevronRight, Link2 } from 'lucide-react';
+import { X, Globe, Image, ExternalLink, Maximize2, Minimize2, Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
+import {
+  Sheet,
+  SheetContent,
+} from '@/components/ui/sheet';
 
 interface SourcesPanelProps {
   sources: Source[];
@@ -11,6 +15,7 @@ interface SourcesPanelProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   isLive?: boolean;
+  isMobile?: boolean;
 }
 
 /**
@@ -25,6 +30,7 @@ export function SourcesPanel({
   isExpanded,
   onToggleExpand,
   isLive = false,
+  isMobile = false,
 }: SourcesPanelProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<'sources' | 'images'>('sources');
@@ -52,17 +58,11 @@ export function SourcesPanel({
   const typeOrder = ['article', 'news', 'academic', 'report', 'social', 'other'];
   const sortedTypes = typeOrder.filter(t => groupedSources[t]?.length > 0);
 
-  return (
-    <div
-      className={cn(
-        "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-        "bg-[#0c0c0c]",
-        "transition-all duration-500 ease-out",
-        isExpanded ? "w-full absolute inset-0 z-50" : "w-[480px] relative z-30"
-      )}
-    >
+  // Shared content component
+  const panelContent = (
+    <>
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06] relative z-10">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
             <Link2 className="w-4 h-4 text-emerald-400/70" />
@@ -85,24 +85,28 @@ export function SourcesPanel({
         </div>
 
         <div className="flex items-center gap-1">
-          <button
-            onClick={onToggleExpand}
-            className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-            title={isExpanded ? "Minimize" : "Expand"}
-          >
-            {isExpanded ? (
-              <Minimize2 className="w-4 h-4" />
-            ) : (
-              <Maximize2 className="w-4 h-4" />
-            )}
-          </button>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-            title="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          {!isMobile && (
+            <>
+              <button
+                onClick={onToggleExpand}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title={isExpanded ? "Minimize" : "Expand"}
+              >
+                {isExpanded ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
+              <button
+                onClick={onClose}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -111,14 +115,14 @@ export function SourcesPanel({
         <button
           onClick={() => setActiveTab('sources')}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
+            "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
             activeTab === 'sources'
               ? "bg-white/[0.08] text-foreground/90"
               : "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]"
           )}
         >
           <Globe className="w-4 h-4" strokeWidth={1.5} />
-          Sources
+          <span className="hidden sm:inline">Sources</span>
           <span className={cn(
             "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'sources' 
@@ -131,14 +135,14 @@ export function SourcesPanel({
         <button
           onClick={() => setActiveTab('images')}
           className={cn(
-            "flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
+            "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
             activeTab === 'images'
               ? "bg-white/[0.08] text-foreground/90"
               : "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]"
           )}
         >
           <Image className="w-4 h-4" strokeWidth={1.5} />
-          Images
+          <span className="hidden sm:inline">Images</span>
           <span className={cn(
             "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'images' 
@@ -151,7 +155,7 @@ export function SourcesPanel({
       </div>
 
       {/* Content */}
-      <div ref={contentRef} className="flex-1 overflow-y-auto p-5 relative z-10">
+      <div ref={contentRef} className="flex-1 overflow-y-auto p-4 sm:p-5 relative z-10">
         {/* Sources Tab */}
         {activeTab === 'sources' && (
           <div className="space-y-6">
@@ -175,7 +179,7 @@ export function SourcesPanel({
                         target="_blank"
                         rel="noopener noreferrer"
                         className={cn(
-                          "flex items-start gap-3 p-4 rounded-xl",
+                          "flex items-start gap-3 p-3 sm:p-4 rounded-xl",
                           "bg-white/[0.02] hover:bg-white/[0.05]",
                           "border border-white/[0.04] hover:border-white/[0.1]",
                           "transition-all duration-200 group",
@@ -183,26 +187,26 @@ export function SourcesPanel({
                         )}
                         style={{ animationDelay: isLive ? `${i * 50}ms` : undefined }}
                       >
-                        <div className="w-10 h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0">
+                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0">
                           {source.favicon ? (
                             <img
                               src={source.favicon}
                               alt=""
-                              className="w-5 h-5 object-contain opacity-70 group-hover:opacity-100 transition-opacity"
+                              className="w-4 h-4 sm:w-5 sm:h-5 object-contain opacity-70 group-hover:opacity-100 transition-opacity"
                             />
                           ) : (
-                            <Globe className="w-5 h-5 text-muted-foreground/40" strokeWidth={1.5} />
+                            <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground/40" strokeWidth={1.5} />
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
+                          <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
                             {source.title || source.siteName}
                           </p>
-                          <p className="text-[11px] text-emerald-400/50 mt-1 truncate">
+                          <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
                             {source.siteName}
                           </p>
                           {source.snippet && (
-                            <p className="text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed">
+                            <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
                               {source.snippet}
                             </p>
                           )}
@@ -226,7 +230,10 @@ export function SourcesPanel({
                 <p className="text-sm">No images collected yet</p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className={cn(
+                "grid gap-3",
+                isMobile ? "grid-cols-2" : "grid-cols-2"
+              )}>
                 {images.map((img, i) => (
                   <button
                     key={img.id}
@@ -262,7 +269,10 @@ export function SourcesPanel({
       {/* Image Lightbox */}
       {selectedImage && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-8 bg-black/90 backdrop-blur-sm animate-in fade-in duration-200"
+          className={cn(
+            "fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-sm animate-in fade-in duration-200",
+            isMobile ? "p-4" : "p-8"
+          )}
           onClick={() => setSelectedImage(null)}
         >
           <div className="relative max-w-5xl max-h-full flex flex-col items-center">
@@ -272,7 +282,10 @@ export function SourcesPanel({
               className="max-w-full max-h-[80vh] object-contain rounded-lg shadow-2xl"
             />
             {selectedImage.title && (
-              <p className="mt-4 text-center text-[13px] text-white/60 max-w-lg">
+              <p className={cn(
+                "mt-4 text-center text-white/60 max-w-lg",
+                isMobile ? "text-[12px]" : "text-[13px]"
+              )}>
                 {selectedImage.title}
               </p>
             )}
@@ -297,6 +310,34 @@ export function SourcesPanel({
           </div>
         </div>
       )}
+    </>
+  );
+
+  // Mobile: Use Sheet component
+  if (isMobile) {
+    return (
+      <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+        <SheetContent 
+          side="bottom" 
+          className="h-[85vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+        >
+          {panelContent}
+        </SheetContent>
+      </Sheet>
+    );
+  }
+
+  // Desktop: Side panel
+  return (
+    <div
+      className={cn(
+        "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+        "bg-[#0c0c0c]",
+        "transition-all duration-500 ease-out",
+        isExpanded ? "w-full absolute inset-0 z-50" : "w-[420px] lg:w-[480px] relative z-30"
+      )}
+    >
+      {panelContent}
     </div>
   );
 }

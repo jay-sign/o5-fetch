@@ -4,6 +4,10 @@ import { cn } from '@/lib/utils';
 import type { Artifact } from '@/types/conversation';
 import { AuroraGradient } from '../AuroraGradient';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import {
+  Sheet,
+  SheetContent,
+} from '@/components/ui/sheet';
 
 interface ArtifactViewerProps {
   artifact: Artifact | null;
@@ -11,10 +15,11 @@ interface ArtifactViewerProps {
   onClose: () => void;
   isExpanded: boolean;
   onToggleExpand: () => void;
+  isMobile?: boolean;
 }
 
 export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
-  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand }, ref) => {
+  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false }, ref) => {
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
@@ -37,7 +42,6 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      // Create safe filename from artifact name
       const safeName = artifact.name.replace(/[^a-z0-9]/gi, '-').toLowerCase();
       a.download = `${safeName}.md`;
       a.click();
@@ -46,16 +50,9 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
 
     if (!isOpen || !artifact) return null;
 
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-          "bg-[#0c0c0c]",
-          "transition-all duration-500 ease-out",
-          isExpanded ? "w-full absolute inset-0 z-50" : "w-[520px] relative z-30"
-        )}
-      >
+    // Content component shared between mobile and desktop
+    const content = (
+      <>
         {/* Plasma effect when writing */}
         <AuroraGradient 
           state={artifact.isStreaming ? 'writing' : 'idle'} 
@@ -63,13 +60,13 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         />
         
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.06] relative z-10">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
               <FileText className="w-4 h-4 text-foreground/60" />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate max-w-[250px]">
+              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate">
                 {artifact.name}
               </h3>
               {artifact.isStreaming && (
@@ -80,7 +77,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 flex-shrink-0">
             <button
               onClick={handleCopy}
               className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
@@ -99,24 +96,28 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             >
               <Download className="w-4 h-4" />
             </button>
-            <button
-              onClick={onToggleExpand}
-              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-              title={isExpanded ? "Minimize" : "Expand"}
-            >
-              {isExpanded ? (
-                <Minimize2 className="w-4 h-4" />
-              ) : (
-                <Maximize2 className="w-4 h-4" />
-              )}
-            </button>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-              title="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!isMobile && (
+              <button
+                onClick={onToggleExpand}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title={isExpanded ? "Minimize" : "Expand"}
+              >
+                {isExpanded ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
+            )}
+            {!isMobile && (
+              <button
+                onClick={onClose}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -125,8 +126,10 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           ref={contentRef}
           className="flex-1 overflow-y-auto relative z-10"
         >
-          {/* Reading container with optimal padding */}
-          <div className="px-8 py-12 md:px-12 lg:px-16">
+          <div className={cn(
+            "py-8 sm:py-12",
+            isMobile ? "px-4" : "px-8 md:px-12 lg:px-16"
+          )}>
             <article className="max-w-[720px] mx-auto">
               <MarkdownRenderer 
                 content={artifact.content} 
@@ -139,6 +142,35 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             </article>
           </div>
         </div>
+      </>
+    );
+
+    // Mobile: Use Sheet component
+    if (isMobile) {
+      return (
+        <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+          <SheetContent 
+            side="bottom" 
+            className="h-[90vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+          >
+            {content}
+          </SheetContent>
+        </Sheet>
+      );
+    }
+
+    // Desktop: Side panel
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+          "bg-[#0c0c0c]",
+          "transition-all duration-500 ease-out",
+          isExpanded ? "w-full absolute inset-0 z-50" : "w-[480px] lg:w-[520px] relative z-30"
+        )}
+      >
+        {content}
       </div>
     );
   }
