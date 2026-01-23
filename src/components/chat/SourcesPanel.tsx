@@ -92,30 +92,28 @@ export function SourcesPanel({
         </div>
 
         <div className="flex items-center gap-1">
-          {!isMobile && (
-            <>
-              {!isOverlay && (
-                <button
-                  onClick={onToggleExpand}
-                  className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
-                  title={isExpanded ? "Minimize" : "Expand"}
-                >
-                  {isExpanded ? (
-                    <Minimize2 className="w-4 h-4" />
-                  ) : (
-                    <Maximize2 className="w-4 h-4" />
-                  )}
-                </button>
+          {/* Expand button - only on desktop non-overlay */}
+          {!isMobile && !isOverlay && (
+            <button
+              onClick={onToggleExpand}
+              className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+              title={isExpanded ? "Minimize" : "Expand"}
+            >
+              {isExpanded ? (
+                <Minimize2 className="w-4 h-4" />
+              ) : (
+                <Maximize2 className="w-4 h-4" />
               )}
-              <button
-                onClick={handleClose}
-                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
-                title="Close panel"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </>
+            </button>
           )}
+          {/* Close button - ALWAYS visible on all devices */}
+          <button
+            onClick={handleClose}
+            className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+            title="Close panel"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
