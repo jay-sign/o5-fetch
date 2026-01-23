@@ -209,7 +209,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
 
               {/* Research summary */}
               {mode === 'research' && hasArtifacts && !hasContent && (
-                <p className="text-foreground/60 text-[16px] leading-relaxed">
+                <p className="text-foreground/60 text-[15px] leading-relaxed">
                   Research complete. {artifacts.length === 1 ? 'A detailed analysis is ready' : `${artifacts.length} artifacts are ready`} for you.
                 </p>
               )}

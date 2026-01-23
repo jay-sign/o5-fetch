@@ -202,11 +202,11 @@ export function MessageInput({
             placeholder={placeholder}
             rows={1}
             className={cn(
-              "w-full bg-transparent px-5 py-4.5 pr-14",
+              "w-full bg-transparent px-5 py-4 pr-14",
               "text-foreground/90 placeholder:text-foreground/25",
               "focus:outline-none resize-none",
-              "text-[16px] leading-relaxed tracking-[-0.01em]",
-              "min-h-[60px] max-h-[160px]"
+              "text-[15px] leading-relaxed tracking-[-0.01em]",
+              "min-h-[56px] max-h-[160px]"
             )}
           />
 
