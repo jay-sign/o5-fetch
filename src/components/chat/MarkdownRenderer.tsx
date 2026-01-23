@@ -1,5 +1,6 @@
 import React, { forwardRef, useMemo } from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CodeBlock } from './CodeBlock';
 
@@ -32,7 +33,7 @@ function extractLanguage(className?: string): string | undefined {
 
 /**
  * Premium Markdown Renderer
- * Inspired by ChatGPT/Gemini typography - clean, readable, elegant
+ * Optimized for research artifacts with document-quality typography
  */
 export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps>(
   function MarkdownRenderer({ content, className, variant = 'default' }, ref) {
@@ -42,15 +43,14 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
 
     const processedContent = useMemo(() => preprocessContent(content), [content]);
 
-    // Variant-specific base styles
+    // Variant-specific base styles - optimized for reading
     const variantStyles = {
-      default: "text-[15px] leading-[1.8] text-foreground/90 tracking-[-0.008em]",
-      thought: "text-[13px] leading-[1.65] text-foreground/50 tracking-normal",
+      default: "text-[15px] leading-[1.75] text-foreground/90 tracking-[-0.01em]",
+      thought: "text-[13px] leading-[1.6] text-foreground/50 tracking-normal",
       compact: "text-[12px] leading-[1.5] text-foreground/45 tracking-normal",
-      artifact: "text-[16px] leading-[1.85] text-foreground/92 tracking-[-0.01em]"
+      artifact: "text-[16.5px] leading-[1.9] text-foreground/[0.88] tracking-[-0.012em] font-[410]"
     };
 
-    // Variant-specific component overrides
     const isArtifact = variant === 'artifact';
     const isThought = variant === 'thought' || variant === 'compact';
 
@@ -58,18 +58,21 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
       <div 
         ref={ref} 
         className={cn(
-          "font-sans",
+          "font-sans antialiased",
           variantStyles[variant],
+          isArtifact && "selection:bg-foreground/15",
           className
         )}
       >
         <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
           components={{
             // ============ PARAGRAPHS ============
             p: ({ children }) => (
               <p className={cn(
-                "mb-4 last:mb-0",
-                isArtifact && "mb-5"
+                "mb-5 last:mb-0",
+                isArtifact && "mb-6 text-foreground/[0.85]",
+                isThought && "mb-3"
               )}>
                 {children}
               </p>
@@ -78,16 +81,16 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             // ============ LISTS ============
             ul: ({ children }) => (
               <ul className={cn(
-                "mb-4 last:mb-0 space-y-2",
-                "pl-0 list-none"
+                "mb-5 last:mb-0 pl-0 list-none",
+                isArtifact ? "space-y-3 mb-7" : "space-y-2"
               )}>
                 {children}
               </ul>
             ),
             ol: ({ children }) => (
               <ol className={cn(
-                "mb-4 last:mb-0 space-y-2 pl-0",
-                "list-none"
+                "mb-5 last:mb-0 pl-0 list-none",
+                isArtifact ? "space-y-3 mb-7" : "space-y-2"
               )}>
                 {React.Children.map(children, (child, index) => {
                   if (React.isValidElement(child)) {
@@ -106,13 +109,23 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <li className={cn(
                   "relative flex gap-3",
-                  "text-foreground/85"
+                  isArtifact ? "text-foreground/[0.82] leading-[1.8]" : "text-foreground/85"
                 )}>
                   <span className={cn(
                     "flex-shrink-0 select-none",
                     isOrdered 
-                      ? "text-foreground/40 font-medium text-[14px] min-w-[1.25rem]"
-                      : "text-foreground/25 text-[18px] leading-none mt-[3px]"
+                      ? cn(
+                          "font-medium min-w-[1.5rem]",
+                          isArtifact 
+                            ? "text-foreground/50 text-[15px]" 
+                            : "text-foreground/40 text-[14px]"
+                        )
+                      : cn(
+                          "leading-none",
+                          isArtifact 
+                            ? "text-foreground/30 text-[20px] mt-[2px]" 
+                            : "text-foreground/25 text-[18px] mt-[3px]"
+                        )
                   )}>
                     {isOrdered ? `${index}.` : '•'}
                   </span>
@@ -128,7 +141,16 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               const codeString = String(children).replace(/\n$/, '');
               
               if (isInline) {
-                return <CodeBlock code={codeString} inline />;
+                return (
+                  <code className={cn(
+                    "px-1.5 py-0.5 rounded-md font-mono",
+                    isArtifact 
+                      ? "text-[14px] bg-foreground/[0.07] text-foreground/80 border border-foreground/[0.08]"
+                      : "text-[13px] bg-foreground/[0.08] text-foreground/85 border border-foreground/[0.06]"
+                  )}>
+                    {codeString}
+                  </code>
+                );
               }
               
               return <CodeBlock code={codeString} language={language} />;
@@ -136,19 +158,27 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             
             // ============ CODE BLOCKS (wrapper) ============
             pre: ({ children }) => {
-              // The CodeBlock is rendered by the code component, 
-              // so pre just passes through
-              return <>{children}</>;
+              return <div className={cn(isArtifact && "my-7")}>{children}</div>;
             },
             
             // ============ BLOCKQUOTES ============
             blockquote: ({ children }) => (
               <blockquote className={cn(
-                "mb-4 last:mb-0 pl-5 py-2",
-                "border-l-[3px] border-foreground/20",
-                "bg-foreground/[0.02] rounded-r-lg",
-                "text-foreground/70 italic",
-                isArtifact && "pl-6 py-3"
+                "mb-5 last:mb-0",
+                isArtifact 
+                  ? cn(
+                      "pl-6 py-4 my-8",
+                      "border-l-[3px] border-foreground/20",
+                      "bg-foreground/[0.025] rounded-r-xl",
+                      "text-foreground/70 italic",
+                      "text-[16px] leading-[1.85]"
+                    )
+                  : cn(
+                      "pl-5 py-2",
+                      "border-l-[3px] border-foreground/20",
+                      "bg-foreground/[0.02] rounded-r-lg",
+                      "text-foreground/70 italic"
+                    )
               )}>
                 {children}
               </blockquote>
@@ -157,9 +187,11 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             // ============ HEADINGS ============
             h1: ({ children }) => (
               <h1 className={cn(
-                "font-semibold text-foreground tracking-[-0.02em]",
-                "mt-8 mb-4 first:mt-0",
-                isArtifact ? "text-[26px]" : "text-[22px]",
+                "font-semibold text-foreground tracking-[-0.025em]",
+                "first:mt-0",
+                isArtifact 
+                  ? "text-[32px] leading-[1.25] mt-12 mb-6" 
+                  : "text-[22px] mt-8 mb-4",
                 isThought && "text-base"
               )}>
                 {children}
@@ -167,9 +199,11 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h2: ({ children }) => (
               <h2 className={cn(
-                "font-semibold text-foreground tracking-[-0.015em]",
-                "mt-7 mb-3 first:mt-0",
-                isArtifact ? "text-[22px]" : "text-[18px]",
+                "font-semibold text-foreground tracking-[-0.02em]",
+                "first:mt-0",
+                isArtifact 
+                  ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/[0.08]" 
+                  : "text-[18px] mt-7 mb-3",
                 isThought && "text-sm"
               )}>
                 {children}
@@ -177,9 +211,11 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h3: ({ children }) => (
               <h3 className={cn(
-                "font-semibold text-foreground tracking-[-0.01em]",
-                "mt-6 mb-3 first:mt-0",
-                isArtifact ? "text-[18px]" : "text-[16px]",
+                "font-semibold text-foreground tracking-[-0.015em]",
+                "first:mt-0",
+                isArtifact 
+                  ? "text-[20px] leading-[1.35] mt-9 mb-4" 
+                  : "text-[16px] mt-6 mb-3",
                 isThought && "text-sm"
               )}>
                 {children}
@@ -187,9 +223,11 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h4: ({ children }) => (
               <h4 className={cn(
-                "font-medium text-foreground/95",
-                "mt-5 mb-2.5 first:mt-0",
-                isArtifact ? "text-[16px]" : "text-[15px]",
+                "font-medium text-foreground/95 tracking-[-0.01em]",
+                "first:mt-0",
+                isArtifact 
+                  ? "text-[17px] leading-[1.4] mt-8 mb-3" 
+                  : "text-[15px] mt-5 mb-2.5",
                 isThought && "text-xs"
               )}>
                 {children}
@@ -197,17 +235,22 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h5: ({ children }) => (
               <h5 className={cn(
-                "font-medium text-foreground/85",
-                "mt-4 mb-2 first:mt-0",
-                isArtifact ? "text-[15px]" : "text-[14px]"
+                "font-medium text-foreground/90",
+                "first:mt-0",
+                isArtifact 
+                  ? "text-[15.5px] mt-6 mb-3" 
+                  : "text-[14px] mt-4 mb-2"
               )}>
                 {children}
               </h5>
             ),
             h6: ({ children }) => (
               <h6 className={cn(
-                "font-medium text-foreground/70",
-                "mt-4 mb-2 first:mt-0 text-[13px]"
+                "font-medium text-foreground/75 uppercase tracking-wider",
+                "first:mt-0",
+                isArtifact 
+                  ? "text-[12px] mt-6 mb-3" 
+                  : "text-[11px] mt-4 mb-2"
               )}>
                 {children}
               </h6>
@@ -220,9 +263,18 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 target="_blank" 
                 rel="noopener noreferrer"
                 className={cn(
-                  "text-blue-400/90 hover:text-blue-300 transition-colors duration-150",
-                  "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
-                  "hover:decoration-blue-300/50"
+                  "transition-colors duration-150",
+                  isArtifact
+                    ? cn(
+                        "text-blue-400/95 hover:text-blue-300",
+                        "underline decoration-blue-400/25 underline-offset-[3px] decoration-[1.5px]",
+                        "hover:decoration-blue-300/50"
+                      )
+                    : cn(
+                        "text-blue-400/90 hover:text-blue-300",
+                        "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
+                        "hover:decoration-blue-300/50"
+                      )
                 )}
               >
                 {children}
@@ -231,72 +283,115 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             
             // ============ IMAGES ============
             img: ({ src, alt }) => (
-              <span className="block mb-5 last:mb-0">
+              <figure className={cn(
+                "last:mb-0",
+                isArtifact ? "my-10" : "my-6"
+              )}>
                 <img 
                   src={src} 
                   alt={alt || ''} 
                   className={cn(
-                    "rounded-xl max-w-full h-auto",
-                    "border border-white/[0.08]",
-                    "shadow-lg shadow-black/20"
+                    "max-w-full h-auto",
+                    isArtifact
+                      ? "rounded-xl border border-white/[0.1] shadow-xl shadow-black/30"
+                      : "rounded-xl border border-white/[0.08] shadow-lg shadow-black/20"
                   )}
                   loading="lazy"
                 />
                 {alt && (
-                  <span className="block text-center text-[12px] text-foreground/40 mt-3 italic">
+                  <figcaption className={cn(
+                    "text-center italic mt-4",
+                    isArtifact
+                      ? "text-[13px] text-foreground/45"
+                      : "text-[12px] text-foreground/40"
+                  )}>
                     {alt}
-                  </span>
+                  </figcaption>
                 )}
-              </span>
+              </figure>
             ),
             
             // ============ HORIZONTAL RULE ============
             hr: () => (
               <hr className={cn(
                 "border-0 h-px",
-                "bg-gradient-to-r from-transparent via-foreground/15 to-transparent",
-                isArtifact ? "my-10" : "my-8"
+                "bg-gradient-to-r from-transparent via-foreground/20 to-transparent",
+                isArtifact ? "my-12" : "my-8"
               )} />
             ),
             
             // ============ TABLES ============
             table: ({ children }) => (
               <div className={cn(
-                "mb-5 last:mb-0 overflow-x-auto",
-                "rounded-xl border border-white/[0.08]",
-                "bg-white/[0.02]"
+                "last:mb-0 overflow-x-auto",
+                "rounded-xl border border-white/[0.1]",
+                "bg-white/[0.02]",
+                isArtifact ? "my-8" : "mb-5"
               )}>
-                <table className="w-full text-[14px]">{children}</table>
+                <table className={cn(
+                  "w-full",
+                  isArtifact ? "text-[15px]" : "text-[14px]"
+                )}>
+                  {children}
+                </table>
               </div>
             ),
             thead: ({ children }) => (
-              <thead className="bg-white/[0.04] border-b border-white/[0.08]">
+              <thead className="bg-white/[0.05] border-b border-white/[0.08]">
                 {children}
               </thead>
             ),
-            tbody: ({ children }) => <tbody className="divide-y divide-white/[0.05]">{children}</tbody>,
-            tr: ({ children }) => <tr className="hover:bg-white/[0.02] transition-colors">{children}</tr>,
+            tbody: ({ children }) => (
+              <tbody className="divide-y divide-white/[0.06]">
+                {children}
+              </tbody>
+            ),
+            tr: ({ children }) => (
+              <tr className="hover:bg-white/[0.03] transition-colors">
+                {children}
+              </tr>
+            ),
             th: ({ children }) => (
               <th className={cn(
-                "text-left px-4 py-3.5",
-                "font-semibold text-foreground/80",
-                "text-[12px] uppercase tracking-wider"
+                "text-left font-semibold text-foreground/85",
+                "text-[11px] uppercase tracking-wider",
+                isArtifact ? "px-5 py-4" : "px-4 py-3.5"
               )}>
                 {children}
               </th>
             ),
             td: ({ children }) => (
-              <td className="px-4 py-3 text-foreground/75">
+              <td className={cn(
+                "text-foreground/75",
+                isArtifact ? "px-5 py-4" : "px-4 py-3"
+              )}>
                 {children}
               </td>
             ),
             
             // ============ EMPHASIS ============
             strong: ({ children }) => (
-              <strong className="font-semibold text-foreground">{children}</strong>
+              <strong className={cn(
+                "font-semibold",
+                isArtifact ? "text-foreground/95" : "text-foreground"
+              )}>
+                {children}
+              </strong>
             ),
             em: ({ children }) => (
-              <em className="italic text-foreground/80">{children}</em>
+              <em className={cn(
+                "italic",
+                isArtifact ? "text-foreground/80" : "text-foreground/80"
+              )}>
+                {children}
+              </em>
+            ),
+            
+            // ============ DEL (strikethrough from GFM) ============
+            del: ({ children }) => (
+              <del className="text-foreground/50 line-through">
+                {children}
+              </del>
             ),
           }}
         >
