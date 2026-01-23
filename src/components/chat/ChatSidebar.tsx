@@ -88,7 +88,7 @@ export function ChatSidebar({
     <aside
       className={cn(
         "h-full border-r border-foreground/[0.06] flex flex-col transition-all duration-200 ease-out",
-        "bg-[#0e0e0e]",
+        "bg-foreground/[0.025]",
         "z-20 relative",
         isMobile ? "w-72" : isCollapsed ? "w-16" : "w-72"
       )}
