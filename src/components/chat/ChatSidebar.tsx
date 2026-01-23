@@ -87,13 +87,14 @@ export function ChatSidebar({
   return (
     <aside
       className={cn(
-        "h-full border-r border-white/[0.06] flex flex-col transition-all duration-300 ease-out",
-        "bg-[#0a0a0a] z-20 relative",
+        "h-full border-r border-white/[0.06] flex flex-col transition-all duration-200 ease-out",
+        "bg-gradient-to-b from-[#0a0a0a] via-[#080808] to-[#0a0a0a]",
+        "z-20 relative",
         isMobile ? "w-72" : isCollapsed ? "w-14" : "w-60"
       )}
     >
       {/* Header */}
-      <div className="h-14 px-3 border-b border-white/[0.05] flex items-center justify-between bg-[#0a0a0a]">
+      <div className="h-14 px-3 border-b border-white/[0.05] flex items-center justify-between bg-transparent">
         {!isCollapsed && (
           <span className="font-serif text-base tracking-tight text-foreground/70">
             o5 <span className="text-foreground/40">Fetch</span>
@@ -129,7 +130,7 @@ export function ChatSidebar({
       </div>
 
       {/* New Chat Button */}
-      <div className="p-2.5 bg-[#0a0a0a]">
+      <div className="p-2.5 bg-transparent">
         <button
           onClick={onNewChat}
           className={cn(
@@ -147,7 +148,7 @@ export function ChatSidebar({
       </div>
 
       {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto px-2.5 pb-4 bg-[#0a0a0a]">
+      <div className="flex-1 overflow-y-auto px-2.5 pb-4 bg-transparent">
         {!isCollapsed && conversations.length > 0 && (
           <div className="flex items-center gap-1.5 px-1.5 py-2 mb-0.5">
             <Clock className="w-2.5 h-2.5 text-foreground/25" strokeWidth={2} />

@@ -104,11 +104,16 @@ export function ChatApp() {
   ]);
 
   // Auto-open artifact panel when artifact starts streaming
+  // Also close sidebar when artifact opens (panel coordination)
   useEffect(() => {
     if (streamingArtifact && streamingArtifact.isStreaming) {
       artifactViewer.openArtifact(streamingArtifact);
+      // Close sidebar when artifact panel opens
+      if (!isMobile) {
+        setSidebarCollapsed(true);
+      }
     }
-  }, [streamingArtifact?.id, streamingArtifact?.isStreaming]);
+  }, [streamingArtifact?.id, streamingArtifact?.isStreaming, isMobile]);
 
   // Sync artifact viewer with latest state (content AND completion)
   // This effect ensures the viewer updates when:
@@ -239,7 +244,11 @@ export function ChatApp() {
     setViewingImages(images);
     setIsSourcesLive(isLive);
     setIsSourcesPanelOpen(true);
-  }, []);
+    // Close sidebar when sources panel opens
+    if (!isMobile) {
+      setSidebarCollapsed(true);
+    }
+  }, [isMobile]);
 
   const closeSourcesPanel = useCallback(() => {
     setIsSourcesPanelOpen(false);
@@ -276,7 +285,15 @@ export function ChatApp() {
             onDeleteConversation={deleteConversation}
             onNewChat={handleNewChat}
             isCollapsed={isMobile ? false : sidebarCollapsed}
-            onToggleCollapse={isMobile ? () => setSidebarOpen(false) : () => setSidebarCollapsed(!sidebarCollapsed)}
+            onToggleCollapse={isMobile ? () => setSidebarOpen(false) : () => {
+              const newCollapsed = !sidebarCollapsed;
+              setSidebarCollapsed(newCollapsed);
+              // When expanding sidebar, close sources panel if both artifact and sources are open
+              if (!newCollapsed && artifactViewer.isOpen && isSourcesPanelOpen) {
+                setIsSourcesPanelOpen(false);
+                setIsSourcesPanelExpanded(false);
+              }
+            }}
             generatingConversationId={generatingConversationId}
             messageQueue={messageQueue}
             getConversationStatus={getConversationStatus}
