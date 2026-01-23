@@ -48,7 +48,7 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
   };
 
   return (
-    <div className="relative">
+    <div className="w-full">
       {/* Textarea styled exactly like the message bubble */}
       <textarea
         ref={textareaRef}
@@ -63,7 +63,7 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
           "whitespace-pre-wrap break-words",
           "focus:outline-none focus:ring-1 focus:ring-primary/20",
           "placeholder:text-foreground/30",
-          "min-h-[44px]"
+          "box-border"
         )}
         placeholder="Edit your message..."
       />
