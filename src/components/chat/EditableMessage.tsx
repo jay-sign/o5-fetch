@@ -24,19 +24,23 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
     }
   }, []);
 
-  // Auto-focus and select on mount
-  useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.focus();
-      textareaRef.current.select();
-    }
-  }, []);
-
-  // Auto-resize textarea height
+  // Auto-focus, select, and set initial height on mount
   useEffect(() => {
     const textarea = textareaRef.current;
     if (textarea) {
-      textarea.style.height = 'auto';
+      // Reset height first to get accurate scrollHeight
+      textarea.style.height = '0px';
+      textarea.style.height = `${textarea.scrollHeight}px`;
+      textarea.focus();
+      textarea.select();
+    }
+  }, []);
+
+  // Auto-resize textarea height on content change
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = '0px';
       textarea.style.height = `${textarea.scrollHeight}px`;
     }
   }, [editedContent]);
