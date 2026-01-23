@@ -45,111 +45,126 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   };
   
   return (
-    <div className="flex justify-end animate-fade-in">
-      <div className="max-w-[85%] min-w-0 flex flex-col items-end">
-        {/* Attachments - always show, even when editing */}
-        {attachments && attachments.length > 0 && (
-          <div className="flex gap-2 flex-wrap justify-end mb-2">
-            {attachments.map(attachment => (
-              <div
-                key={attachment.id}
-                className={cn(
-                  "rounded-lg overflow-hidden",
-                  "bg-foreground/[0.04] border border-foreground/[0.08]",
-                  isImage(attachment.type) ? "w-32 h-32" : "px-2.5 py-2 flex items-center gap-2"
-                )}
-              >
-                {isImage(attachment.type) ? (
-                  <img 
-                    src={attachment.url} 
-                    alt={attachment.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <>
-                    <FileText className="w-3.5 h-3.5 text-foreground/40 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-[12px] text-foreground/60 truncate max-w-[140px]">
-                        {attachment.name}
-                      </p>
-                      <p className="text-[10px] text-foreground/30">
-                        {formatFileSize(attachment.size)}
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-        
-        {/* Text content or edit mode */}
-        {isEditing ? (
-          <EditableMessage
-            content={content}
-            onSave={handleEditSave}
-            onCancel={() => setIsEditing(false)}
-          />
-        ) : (
-          <>
-            {content && (
-              <div className={cn(
-                "px-4 py-3 rounded-2xl",
-                "bg-foreground/[0.06]",
-                "backdrop-blur-sm"
-              )}>
-                <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+    <div className="flex justify-end animate-ink-in group">
+      <div className="flex items-start gap-4 max-w-[85%] flex-row-reverse">
+        {/* Avatar */}
+        <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-1 bg-gradient-to-br from-primary/20 to-primary/10 border border-primary/20">
+          <span className="text-[11px] font-medium text-primary/70 tracking-wide uppercase">You</span>
+        </div>
+
+        {/* Message content */}
+        <div className="pt-1 space-y-3 flex-1 text-right">
+          {/* Branch navigator */}
+          {hasBranches && onNavigateBranch && (
+            <BranchNavigator
+              currentIndex={currentIndex}
+              totalBranches={totalBranches}
+              onNavigate={onNavigateBranch}
+              className="mb-2 justify-end"
+            />
+          )}
+          
+          {/* Attachments */}
+          {attachments && attachments.length > 0 && !isEditing && (
+            <div className="flex gap-2 flex-wrap justify-end">
+              {attachments.map(attachment => (
+                <div
+                  key={attachment.id}
+                  className={cn(
+                    "rounded-xl overflow-hidden",
+                    "bg-white/[0.03] border border-white/[0.06]",
+                    isImage(attachment.type) ? "w-36 h-36" : "px-3 py-2.5 flex items-center gap-2.5"
+                  )}
+                >
+                  {isImage(attachment.type) ? (
+                    <img 
+                      src={attachment.url} 
+                      alt={attachment.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <>
+                      <FileText className="w-4 h-4 text-foreground/40 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[13px] text-foreground/70 truncate max-w-[160px]">
+                          {attachment.name}
+                        </p>
+                        <p className="text-[11px] text-foreground/35">
+                          {formatFileSize(attachment.size)}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          
+          {/* Text content or edit mode */}
+          {isEditing ? (
+            <EditableMessage
+              content={content}
+              onSave={handleEditSave}
+              onCancel={() => setIsEditing(false)}
+            />
+          ) : (
+            <>
+              {content && (
+                <p className="font-sans text-foreground text-[15px] leading-[1.75] tracking-[-0.008em] text-left">
                   {content}
                 </p>
-              </div>
-            )}
-            
-            {/* Message actions - always visible */}
-            {content && (
-              <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
-                {/* Branch navigator */}
-                {hasBranches && onNavigateBranch && (
-                  <BranchNavigator
-                    currentIndex={currentIndex}
-                    totalBranches={totalBranches}
-                    onNavigate={onNavigateBranch}
-                    className="mr-auto"
-                  />
-                )}
-                
-                {/* Edit button */}
-                {onEdit && (
-                  <button
-                    onClick={() => setIsEditing(true)}
-                    className={cn(
-                      "p-1.5 rounded-md",
-                      "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
-                      "transition-all duration-200"
-                    )}
-                    title="Edit"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                
-                {/* Copy button */}
-                <button
-                  onClick={handleCopy}
-                  className={cn(
-                    "p-1.5 rounded-md",
-                    "transition-all duration-200",
-                    copied 
-                      ? "text-emerald-400" 
-                      : "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]"
+              )}
+              
+              {/* Message actions */}
+              {content && (
+                <div className={cn(
+                  "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04] justify-end"
+                )}>
+                  {/* Edit button */}
+                  {onEdit && (
+                    <button
+                      onClick={() => setIsEditing(true)}
+                      className={cn(
+                        "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
+                        "text-[12px] font-medium",
+                        "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]",
+                        "transition-all duration-200"
+                      )}
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
                   )}
-                  title={copied ? "Copied" : "Copy"}
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-            )}
-          </>
-        )}
+                  
+                  {/* Copy button */}
+                  <button
+                    onClick={handleCopy}
+                    className={cn(
+                      "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
+                      "text-[12px] font-medium",
+                      "transition-all duration-200",
+                      copied 
+                        ? "bg-emerald-500/10 text-emerald-400" 
+                        : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]"
+                    )}
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

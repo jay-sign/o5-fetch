@@ -1,4 +1,4 @@
-import { useState, ReactNode } from 'react';
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Check, Copy, RotateCcw } from 'lucide-react';
 import { copyToClipboard } from '@/lib/export';
@@ -8,10 +8,9 @@ interface MessageActionsProps {
   onRetry?: () => void;
   showRetry?: boolean;
   className?: string;
-  branchNavigator?: ReactNode;
 }
 
-export function MessageActions({ content, onRetry, showRetry = false, className, branchNavigator }: MessageActionsProps) {
+export function MessageActions({ content, onRetry, showRetry = false, className }: MessageActionsProps) {
   const [copied, setCopied] = useState(false);
   
   const handleCopy = async () => {
@@ -27,13 +26,6 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
       "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04]",
       className
     )}>
-      {/* Branch navigator - at the start */}
-      {branchNavigator && (
-        <div className="mr-auto">
-          {branchNavigator}
-        </div>
-      )}
-      
       {/* Copy button */}
       <button
         onClick={handleCopy}

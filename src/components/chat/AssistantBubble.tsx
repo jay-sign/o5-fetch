@@ -139,41 +139,22 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                     )}
                   </div>
                 )}
-                
-                {/* Retry button for failed generations */}
-                <div className="border-t border-red-500/10 px-4 py-3 flex items-center gap-2">
-                  {/* Branch navigator for failed messages */}
-                  {hasBranches && onNavigateBranch && (
-                    <BranchNavigator
-                      currentIndex={currentIndex}
-                      totalBranches={totalBranches}
-                      onNavigate={onNavigateBranch}
-                    />
-                  )}
-                  
-                  {onRetry && (
-                    <button
-                      onClick={onRetry}
-                      className={cn(
-                        "flex items-center gap-2 px-3 py-2 rounded-lg ml-auto",
-                        "text-[13px] font-medium",
-                        "bg-red-500/10 text-red-400 hover:bg-red-500/20",
-                        "transition-all duration-200"
-                      )}
-                    >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                      </svg>
-                      <span>Retry generation</span>
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           )}
 
           {isComplete && !isFailed && (
             <div className="p-5 space-y-5 group">
+              {/* Branch navigator for completed messages */}
+              {hasBranches && onNavigateBranch && (
+                <BranchNavigator
+                  currentIndex={currentIndex}
+                  totalBranches={totalBranches}
+                  onNavigate={onNavigateBranch}
+                  className="mb-2"
+                />
+              )}
+              
               {/* Expandable thinking with integrated sources preview */}
               {thinking.length > 0 && (
                 <ThinkingDisplay 
@@ -196,13 +177,6 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                     content={content} 
                     onRetry={onRetry}
                     showRetry={!!onRetry}
-                    branchNavigator={hasBranches && onNavigateBranch ? (
-                      <BranchNavigator
-                        currentIndex={currentIndex}
-                        totalBranches={totalBranches}
-                        onNavigate={onNavigateBranch}
-                      />
-                    ) : undefined}
                   />
                 </div>
               )}

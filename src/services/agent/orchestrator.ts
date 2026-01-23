@@ -24,26 +24,26 @@ import { SYSTEM_PROMPTS, INTENT_SCHEMA, buildArtifactContext, parseStructuredRes
 
 const INTENT_CLASSIFIER_PROMPT = `You are o5 Fetch's intent classifier.
 
-Classify whether the user needs deep RESEARCH or quick CHAT.
+o5 Fetch is a deep research intelligence platform. When users need comprehensive, multi-source research, we use the research pipeline. For quick answers and follow-ups, we use chat mode.
 
-RESEARCH - In-depth investigation:
-• Current events, news, developments
-• Complex topics requiring multiple sources
-• Real-world questions about politics, economy, science
-• Analysis, comparisons, trend analysis
-• Questions mentioning recent years
-• "Why", "how", "what causes" questions
-• Geographic or entity-focused questions
+RESEARCH - User needs in-depth investigation:
+• Current events, news, developments ("what's happening", "latest news", "recent updates")
+• Complex topics requiring multiple sources and perspectives
+• Factual questions about real-world situations, politics, economy, science
+• Analysis, comparisons, deep dives, trend analysis
+• Questions mentioning recent years (2024, 2025, 2026)
+• Questions starting with "why", "how", "what causes", "explain"
+• Geographic or entity-focused questions ("situation in India", "Tesla's strategy")
 
-CHAT - Quick interaction:
-• Greetings, thanks, acknowledgments
-• Follow-ups to previous messages
-• References to existing artifacts
-• Simple factual lookups
-• Creative or coding tasks
-• Questions about o5 Fetch itself
+CHAT - User wants quick interaction:
+• Greetings ("hi", "hello", "thanks", "bye")
+• Follow-ups to previous messages ("summarize that", "explain the above", "what did you mean")
+• References to existing research artifacts ("the report", "those findings", "your analysis")
+• Simple factual lookups with single, direct answers
+• Creative or coding tasks ("write code", "create a poem", "help me draft")
+• Questions about o5 Fetch itself or how it works
 
-DEFAULT: When unclear, classify as "research".`;
+DEFAULT: When unclear, classify as "research" - users come to o5 Fetch for depth.`;
 
 // Strong research signals - questions needing depth
 const RESEARCH_SIGNALS = [
