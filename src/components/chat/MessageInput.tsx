@@ -355,7 +355,7 @@ export function MessageInput({
                   ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1] hover:text-foreground"
                   : (query.trim() || attachments.length > 0)
                     ? "bg-foreground text-background hover:opacity-90 shadow-lg shadow-white/5"
-                    : "bg-white/[0.03] text-foreground/20 cursor-not-allowed"
+                    : "bg-white/[0.03] text-foreground/20"
               )}
               title={showStopButton ? "Stop generation" : "Send message"}
             >
