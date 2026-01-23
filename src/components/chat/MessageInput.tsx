@@ -132,11 +132,12 @@ export function MessageInput({
   const isImage = (type: string) => type.startsWith('image/');
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-3 sm:px-4">
+    <div className="w-full max-w-3xl mx-auto px-2 sm:px-4">
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(
-            "relative rounded-2xl overflow-hidden",
+            "relative overflow-hidden",
+            "rounded-xl sm:rounded-2xl",
             "bg-[#0d0d0d]",
             "border border-white/[0.05]",
             "shadow-xl shadow-black/40",
@@ -202,16 +203,17 @@ export function MessageInput({
             placeholder={placeholder}
             rows={1}
             className={cn(
-              "w-full bg-transparent px-5 py-4 pr-14",
+              "w-full bg-transparent pr-12",
+              "px-3 py-3 sm:px-5 sm:py-4",
               "text-foreground/90 placeholder:text-foreground/25",
               "focus:outline-none resize-none",
               "text-[15px] leading-relaxed tracking-[-0.01em]",
-              "min-h-[56px] max-h-[160px]"
+              "min-h-[48px] sm:min-h-[56px] max-h-[120px] sm:max-h-[160px]"
             )}
           />
 
-          {/* Bottom controls row */}
-          <div className="flex items-center gap-1.5 px-3 pb-3">
+          {/* Bottom controls row - compact on mobile */}
+          <div className="flex items-center gap-1 sm:gap-1.5 px-2 pb-2 sm:px-3 sm:pb-3">
             {/* Hidden file input */}
             <input
               ref={fileInputRef}
@@ -228,10 +230,11 @@ export function MessageInput({
                 <button
                   type="button"
                   className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center",
+                    "w-9 h-9 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center",
                     "bg-white/[0.04] border border-white/[0.06]",
-                    "text-foreground/50 hover:text-foreground/80",
-                    "hover:bg-white/[0.08] hover:border-white/[0.1]",
+                    "text-foreground/50 active:text-foreground/80",
+                    "active:bg-white/[0.08] active:border-white/[0.1]",
+                    "sm:hover:text-foreground/80 sm:hover:bg-white/[0.08]",
                     "transition-all duration-200",
                     "focus:outline-none focus:ring-1 focus:ring-white/10"
                   )}
@@ -343,18 +346,18 @@ export function MessageInput({
               </div>
             )}
 
-            {/* Send/Stop button */}
+            {/* Send/Stop button - larger touch target on mobile */}
             <button
               type={showStopButton ? "button" : "submit"}
               onClick={showStopButton ? handleStop : undefined}
               disabled={!showStopButton && !query.trim() && attachments.length === 0}
               className={cn(
-                "w-9 h-9 rounded-xl flex items-center justify-center",
+                "w-10 h-10 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center",
                 "transition-all duration-200",
                 showStopButton
-                  ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1] hover:text-foreground"
+                  ? "bg-white/[0.06] text-foreground/60 active:bg-white/[0.1] active:text-foreground"
                   : (query.trim() || attachments.length > 0)
-                    ? "bg-foreground text-background hover:opacity-90 shadow-lg shadow-white/5"
+                    ? "bg-foreground text-background active:opacity-90 shadow-lg shadow-white/5"
                     : "bg-white/[0.03] text-foreground/20"
               )}
               title={showStopButton ? "Stop generation" : "Send message"}
@@ -368,10 +371,10 @@ export function MessageInput({
           </div>
         </div>
 
-        <p className="text-center text-foreground/20 text-[11px] mt-3.5 tracking-wide font-light">
+        <p className="text-center text-foreground/20 text-[10px] sm:text-[11px] mt-2 sm:mt-3.5 tracking-wide font-light hidden sm:block">
           {queueCount > 0
-            ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
-            : <><span className="text-foreground/30">Enter</span> to send · <span className="text-foreground/30">Shift + Enter</span> for new line</>
+            ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued`
+            : <><span className="text-foreground/30">Enter</span> to send</>
           }
         </p>
       </form>

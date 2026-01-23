@@ -120,17 +120,17 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="space-y-3">
-      {/* Current stage label - always show the active stage */}
+    <div className="space-y-2 sm:space-y-3">
+      {/* Current stage label */}
       <div className="flex items-center gap-2">
-        <span className="text-[13px] font-medium text-foreground/60 tracking-wide">
+        <span className="text-[12px] sm:text-[13px] font-medium text-foreground/60 tracking-wide">
           {currentLabel}...
         </span>
       </div>
       
-      {/* Show placeholder until we have actual thought content */}
+      {/* Placeholder until we have actual thought content */}
       {!hasAnyContent && (
-        <p className="text-[14px] text-foreground/35 italic">
+        <p className="text-[13px] sm:text-[14px] text-foreground/35 italic">
           Processing your request...
         </p>
       )}
@@ -140,7 +140,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
         <div className="animate-in fade-in duration-200">
           {/* Show content topic if different from stage label */}
           {showContentTopic && (
-            <span className="text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-2 block">
+            <span className="text-[9px] sm:text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-1.5 sm:mb-2 block">
               {contentTopic}
             </span>
           )}
@@ -151,14 +151,14 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
         </div>
       )}
 
-      {/* Previous thoughts toggle */}
+      {/* Previous thoughts toggle - compact */}
       {hasPreviousThoughts && (
-        <div className="pt-3 border-t border-white/[0.04]">
+        <div className="pt-2 sm:pt-3 border-t border-white/[0.04]">
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "flex items-center gap-1.5 text-[11px] text-muted-foreground/40",
-              "hover:text-muted-foreground/60 transition-colors"
+              "flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground/40",
+              "active:text-muted-foreground/60 transition-colors"
             )}
           >
             {isHistoryExpanded ? (
@@ -169,16 +169,16 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
             {isHistoryExpanded ? 'Show less' : 'Show more'}
           </button>
           
-          {/* Expanded previous thoughts - only shows thoughts with content */}
+          {/* Expanded previous thoughts */}
           {isHistoryExpanded && (
-            <div className="mt-3 space-y-4 max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="mt-2 sm:mt-3 space-y-3 sm:space-y-4 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200">
               {previousThoughtsWithContent.map((step, i) => (
                 <div 
                   key={i} 
-                  className="pl-3 border-l-2 border-white/[0.06] hover:border-emerald-500/20 transition-colors"
+                  className="pl-2.5 sm:pl-3 border-l-2 border-white/[0.06] hover:border-emerald-500/20 transition-colors"
                 >
                   {step.topic && (
-                    <span className="text-[10px] font-medium text-emerald-400/40 uppercase tracking-wider block mb-1.5">
+                    <span className="text-[9px] sm:text-[10px] font-medium text-emerald-400/40 uppercase tracking-wider block mb-1 sm:mb-1.5">
                       {step.topic}
                     </span>
                   )}
