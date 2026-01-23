@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, forwardRef } from 'react';
-import { X, Copy, Check, Download, FileText } from 'lucide-react';
+import { X, Copy, Check, Download, FileText, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Artifact } from '@/types/conversation';
 import { AuroraGradient } from '../AuroraGradient';
@@ -19,7 +19,7 @@ interface ArtifactViewerProps {
 }
 
 export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
-  ({ artifact, isOpen, onClose, isMobile = false }, ref) => {
+  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false }, ref) => {
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
@@ -60,45 +60,27 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         />
         
         {/* Header */}
-        <div className={cn(
-          "flex items-center justify-between px-5 border-b border-white/[0.06] relative z-10",
-          isMobile ? "py-3" : "py-4"
-        )}>
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className={cn(
-              "rounded-xl bg-gradient-to-br from-foreground/10 to-foreground/5 flex items-center justify-center flex-shrink-0",
-              isMobile ? "w-9 h-9" : "w-10 h-10"
-            )}>
-              <FileText className={cn(
-                "text-foreground/60",
-                isMobile ? "w-4 h-4" : "w-4.5 h-4.5"
-              )} strokeWidth={1.5} />
+            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
+              <FileText className="w-4 h-4 text-foreground/60" />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className={cn(
-                "font-medium text-foreground/90 truncate",
-                isMobile ? "text-[14px]" : "text-[15px]"
-              )}>
+              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate">
                 {artifact.name}
               </h3>
               {artifact.isStreaming && (
-                <div className="flex items-center gap-2 mt-0.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="text-[11px] text-emerald-400/70">
-                    Generating...
-                  </span>
-                </div>
+                <span className="text-xs text-foreground/50">
+                  Generating...
+                </span>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="flex items-center gap-1 flex-shrink-0">
             <button
               onClick={handleCopy}
-              className={cn(
-                "rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-all",
-                isMobile ? "p-2.5" : "p-2"
-              )}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
               title="Copy to clipboard"
             >
               {copied ? (
@@ -109,24 +91,33 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             </button>
             <button
               onClick={handleDownload}
-              className={cn(
-                "rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-all",
-                isMobile ? "p-2.5" : "p-2"
-              )}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
               title="Download as Markdown"
             >
               <Download className="w-4 h-4" />
             </button>
-            <button
-              onClick={onClose}
-              className={cn(
-                "rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-all",
-                isMobile ? "p-2.5" : "p-2"
-              )}
-              title="Close"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            {!isMobile && (
+              <button
+                onClick={onToggleExpand}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title={isExpanded ? "Minimize" : "Expand"}
+              >
+                {isExpanded ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
+            )}
+            {!isMobile && (
+              <button
+                onClick={onClose}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -136,7 +127,8 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           className="flex-1 overflow-y-auto relative z-10"
         >
           <div className={cn(
-            isMobile ? "px-5 py-6" : "px-8 md:px-12 lg:px-16 py-10"
+            "py-8 sm:py-12",
+            isMobile ? "px-4" : "px-8 md:px-12 lg:px-16"
           )}>
             <article className="max-w-[720px] mx-auto">
               <MarkdownRenderer 
@@ -159,8 +151,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
           <SheetContent 
             side="bottom" 
-            className="h-[92vh] p-0 bg-[#0a0a0a] border-t border-white/[0.08] flex flex-col"
-            hideCloseButton
+            className="h-[90vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
           >
             {content}
           </SheetContent>
@@ -168,15 +159,15 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       );
     }
 
-    // Desktop: Side panel with smooth appearance
+    // Desktop: Side panel
     return (
       <div
         ref={ref}
         className={cn(
           "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-          "bg-[#0a0a0a]",
-          "w-[480px] lg:w-[540px]",
-          "animate-in slide-in-from-right-4 fade-in duration-300"
+          "bg-[#0c0c0c]",
+          "transition-all duration-500 ease-out",
+          isExpanded ? "w-full absolute inset-0 z-50" : "w-[480px] lg:w-[520px] relative z-30"
         )}
       >
         {content}

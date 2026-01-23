@@ -75,6 +75,7 @@ export function ChatApp() {
   
   // Sources panel state
   const [isSourcesPanelOpen, setIsSourcesPanelOpen] = useState(false);
+  const [isSourcesPanelExpanded, setIsSourcesPanelExpanded] = useState(false);
   const [viewingSources, setViewingSources] = useState<Source[]>([]);
   const [viewingImages, setViewingImages] = useState<ImageSource[]>([]);
   const [isSourcesLive, setIsSourcesLive] = useState(false);
@@ -242,6 +243,7 @@ export function ChatApp() {
 
   const closeSourcesPanel = useCallback(() => {
     setIsSourcesPanelOpen(false);
+    setIsSourcesPanelExpanded(false);
     // Mark that user manually closed during this session
     if (isSourcesLive) {
       setUserClosedDuringSession(true);
@@ -387,8 +389,8 @@ export function ChatApp() {
           images={viewingImages}
           isOpen={isSourcesPanelOpen}
           onClose={closeSourcesPanel}
-          isExpanded={false}
-          onToggleExpand={() => {}}
+          isExpanded={isSourcesPanelExpanded}
+          onToggleExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
           isLive={isSourcesLive}
           isMobile={isMobile}
         />

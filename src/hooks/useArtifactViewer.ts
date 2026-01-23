@@ -8,6 +8,7 @@ import type { Artifact } from '@/types/conversation';
 export function useArtifactViewer() {
   const [activeArtifact, setActiveArtifact] = useState<Artifact | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const openArtifact = useCallback((artifact: Artifact) => {
     setActiveArtifact(artifact);
@@ -16,8 +17,13 @@ export function useArtifactViewer() {
 
   const closeArtifact = useCallback(() => {
     setIsOpen(false);
+    setIsExpanded(false);
     // Keep artifact in state briefly for exit animation
     setTimeout(() => setActiveArtifact(null), 300);
+  }, []);
+
+  const toggleExpand = useCallback(() => {
+    setIsExpanded(prev => !prev);
   }, []);
 
   // Update artifact content (for streaming updates)
@@ -28,11 +34,10 @@ export function useArtifactViewer() {
   return {
     activeArtifact,
     isOpen,
-    // Keep these for backwards compatibility but they're no longer used
-    isExpanded: false,
+    isExpanded,
     openArtifact,
     closeArtifact,
-    toggleExpand: () => {},
+    toggleExpand,
     updateArtifactContent,
   };
 }
