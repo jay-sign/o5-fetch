@@ -7,7 +7,7 @@ import { CodeBlock } from './CodeBlock';
 interface MarkdownRendererProps {
   content: string;
   className?: string;
-  variant?: 'default' | 'thought' | 'compact' | 'artifact';
+  variant?: 'default' | 'thought' | 'compact' | 'artifact' | 'user';
 }
 
 /**
@@ -48,11 +48,13 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
       default: "text-[15px] leading-[1.75] text-foreground/90 tracking-[-0.01em]",
       thought: "text-[13px] leading-[1.6] text-foreground/50 tracking-normal",
       compact: "text-[12px] leading-[1.5] text-foreground/45 tracking-normal",
-      artifact: "text-[16.5px] leading-[1.9] text-foreground/[0.88] tracking-[-0.012em] font-[410]"
+      artifact: "text-[16.5px] leading-[1.9] text-foreground/[0.88] tracking-[-0.012em] font-[410]",
+      user: "text-[15px] leading-[1.7] text-foreground tracking-[-0.01em]"
     };
 
     const isArtifact = variant === 'artifact';
     const isThought = variant === 'thought' || variant === 'compact';
+    const isUser = variant === 'user';
 
     return (
       <div 
@@ -72,7 +74,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               <p className={cn(
                 "mb-5 last:mb-0",
                 isArtifact && "mb-6 text-foreground/[0.85]",
-                isThought && "mb-3"
+                isThought && "mb-3",
+                isUser && "mb-3 last:mb-0"
               )}>
                 {children}
               </p>
@@ -82,7 +85,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ul: ({ children }) => (
               <ul className={cn(
                 "mb-5 last:mb-0 pl-0 list-none",
-                isArtifact ? "space-y-3 mb-7" : "space-y-2"
+                isArtifact ? "space-y-3 mb-7" : "space-y-2",
+                isUser && "space-y-1.5 mb-3"
               )}>
                 {children}
               </ul>
@@ -92,7 +96,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <ol className={cn(
                   "mb-5 last:mb-0 pl-0 list-none",
-                  isArtifact ? "space-y-3 mb-7" : "space-y-2"
+                  isArtifact ? "space-y-3 mb-7" : "space-y-2",
+                  isUser && "space-y-1.5 mb-3"
                 )}>
                   {React.Children.map(children, (child) => {
                     if (React.isValidElement(child)) {
