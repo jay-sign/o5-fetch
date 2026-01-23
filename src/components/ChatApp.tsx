@@ -4,6 +4,7 @@ import { useChat } from '@/hooks/useChat';
 import { useArtifactViewer } from '@/hooks/useArtifactViewer';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { usePanelLayout } from '@/hooks/usePanelLayout';
 import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
@@ -69,12 +70,13 @@ export function ChatApp() {
   } = useChat();
 
   const artifactViewer = useArtifactViewer();
+  const panelLayout = usePanelLayout(isMobile);
+  
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false); // Mobile sidebar state
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   
   // Sources panel state
-  const [isSourcesPanelOpen, setIsSourcesPanelOpen] = useState(false);
   const [isSourcesPanelExpanded, setIsSourcesPanelExpanded] = useState(false);
   const [viewingSources, setViewingSources] = useState<Source[]>([]);
   const [viewingImages, setViewingImages] = useState<ImageSource[]>([]);
@@ -104,39 +106,31 @@ export function ChatApp() {
   ]);
 
   // Auto-open artifact panel when artifact starts streaming
-  // Also close sidebar when artifact opens (panel coordination)
   useEffect(() => {
     if (streamingArtifact && streamingArtifact.isStreaming) {
       artifactViewer.openArtifact(streamingArtifact);
-      // Close sidebar when artifact panel opens
+      panelLayout.openArtifact();
+      // Collapse sidebar when panel opens
       if (!isMobile) {
         setSidebarCollapsed(true);
       }
     }
   }, [streamingArtifact?.id, streamingArtifact?.isStreaming, isMobile]);
 
-  // Sync artifact viewer with latest state (content AND completion)
-  // This effect ensures the viewer updates when:
-  // 1. New content streams in (content changes)
-  // 2. Artifact completes (isStreaming becomes false)
+  // Sync artifact viewer with latest state
   useEffect(() => {
     if (streamingArtifact && artifactViewer.isOpen) {
       artifactViewer.updateArtifactContent(streamingArtifact);
     }
   }, [streamingArtifact?.content, streamingArtifact?.isStreaming]);
 
-  // Fallback sync: When streamingArtifact is cleared or completes, reconcile
-  // the artifact viewer against the finalized artifact in conversation messages.
-  // This ensures the panel shows "Completed" state and final content.
+  // Fallback sync for finalized artifacts
   useEffect(() => {
     if (!artifactViewer.isOpen || !artifactViewer.activeArtifact) return;
     
-    // If there's an active streaming artifact matching the viewed one, skip fallback
-    // (the direct prop derivation handles real-time updates)
     const viewedId = artifactViewer.activeArtifact.id;
     if (streamingArtifact && streamingArtifact.id === viewedId) return;
 
-    // Find the finalized artifact in conversation messages
     let finalizedArtifact: typeof artifactViewer.activeArtifact | null = null;
     for (let i = messages.length - 1; i >= 0; i--) {
       const m = messages[i];
@@ -149,7 +143,6 @@ export function ChatApp() {
     
     if (!finalizedArtifact) return;
 
-    // Update viewer if the finalized state differs
     const current = artifactViewer.activeArtifact;
     if (
       finalizedArtifact.content !== current.content ||
@@ -160,7 +153,6 @@ export function ChatApp() {
   }, [messages, streamingArtifact?.id, artifactViewer.isOpen, artifactViewer.activeArtifact?.id]);
 
   // Track live sources during research with auto-open logic
-  // Now handles BOTH legacy sources AND grounding chunks
   useEffect(() => {
     if (isActiveConversationGenerating && currentMode === 'research') {
       const lastMessage = messages[messages.length - 1];
@@ -169,7 +161,7 @@ export function ChatApp() {
         const legacySources = lastMessage.sources || [];
         const images = lastMessage.images || [];
         
-        // Collect grounding chunks and convert to Source format for unified display
+        // Collect grounding chunks and convert to Source format
         const groundingChunks = lastMessage.grounding?.groundingChunks || [];
         const groundingSources: Source[] = groundingChunks.map((chunk, idx) => ({
           id: `grounding-${idx}`,
@@ -181,7 +173,7 @@ export function ChatApp() {
           timestamp: Date.now(),
         }));
         
-        // Merge and dedupe sources (grounding takes priority)
+        // Merge and dedupe sources
         const seenUrls = new Set<string>();
         const allSources: Source[] = [];
         
@@ -198,11 +190,10 @@ export function ChatApp() {
           }
         }
         
-        // Track session by message ID - reset tracking on NEW session (new request)
+        // Track session by message ID
         const sessionId = lastMessage.id;
         const isNewSession = currentSessionId !== sessionId;
         if (isNewSession) {
-          // New session started - ALWAYS reset user close tracking for new requests
           setCurrentSessionId(sessionId);
           setUserClosedDuringSession(false);
         }
@@ -212,25 +203,27 @@ export function ChatApp() {
         setIsSourcesLive(true);
         
         // Auto-open on first source for THIS session
-        // If it's a new session OR user hasn't closed the panel in current session
         const shouldAutoOpen = (allSources.length > 0 || images.length > 0) && 
-                               !isSourcesPanelOpen && 
+                               !panelLayout.isSourcesOpen && 
                                (isNewSession || !userClosedDuringSession);
         if (shouldAutoOpen) {
-          setIsSourcesPanelOpen(true);
+          panelLayout.openSources();
+          // Collapse sidebar when panel opens
+          if (!isMobile) {
+            setSidebarCollapsed(true);
+          }
         }
       }
     } else {
       setIsSourcesLive(false);
-      // DON'T reset session tracking here - keep it until a new session starts
-      // This allows the next request to properly detect it's a "new session"
     }
-  }, [messages, isActiveConversationGenerating, currentMode, currentSessionId, userClosedDuringSession, isSourcesPanelOpen]);
+  }, [messages, isActiveConversationGenerating, currentMode, currentSessionId, userClosedDuringSession, panelLayout.isSourcesOpen, isMobile]);
 
   const handleNewChat = () => {
     createConversation();
     artifactViewer.closeArtifact();
-    setIsSourcesPanelOpen(false);
+    panelLayout.closeArtifact();
+    panelLayout.closeSources();
     if (isMobile) setSidebarOpen(false);
   };
 
@@ -243,21 +236,35 @@ export function ChatApp() {
     setViewingSources(sources);
     setViewingImages(images);
     setIsSourcesLive(isLive);
-    setIsSourcesPanelOpen(true);
-    // Close sidebar when sources panel opens
+    panelLayout.openSources();
+    // Collapse sidebar when sources panel opens
     if (!isMobile) {
       setSidebarCollapsed(true);
     }
-  }, [isMobile]);
+  }, [isMobile, panelLayout]);
 
   const closeSourcesPanel = useCallback(() => {
-    setIsSourcesPanelOpen(false);
+    panelLayout.closeSources();
     setIsSourcesPanelExpanded(false);
     // Mark that user manually closed during this session
     if (isSourcesLive) {
       setUserClosedDuringSession(true);
     }
-  }, [isSourcesLive]);
+  }, [isSourcesLive, panelLayout]);
+
+  const handleOpenArtifact = useCallback((artifact: any) => {
+    artifactViewer.openArtifact(artifact);
+    panelLayout.openArtifact();
+    // Collapse sidebar when artifact opens
+    if (!isMobile) {
+      setSidebarCollapsed(true);
+    }
+  }, [artifactViewer, panelLayout, isMobile]);
+
+  const handleCloseArtifact = useCallback(() => {
+    artifactViewer.closeArtifact();
+    panelLayout.closeArtifact();
+  }, [artifactViewer, panelLayout]);
 
   return (
     <ErrorBoundary>
@@ -288,11 +295,6 @@ export function ChatApp() {
             onToggleCollapse={isMobile ? () => setSidebarOpen(false) : () => {
               const newCollapsed = !sidebarCollapsed;
               setSidebarCollapsed(newCollapsed);
-              // When expanding sidebar, close sources panel if both artifact and sources are open
-              if (!newCollapsed && artifactViewer.isOpen && isSourcesPanelOpen) {
-                setIsSourcesPanelOpen(false);
-                setIsSourcesPanelExpanded(false);
-              }
             }}
             generatingConversationId={generatingConversationId}
             messageQueue={messageQueue}
@@ -350,7 +352,7 @@ export function ChatApp() {
               <ErrorBoundary>
                 <MessageList 
                   messages={messages} 
-                  onOpenArtifact={artifactViewer.openArtifact}
+                  onOpenArtifact={handleOpenArtifact}
                   onOpenSources={openSourcesPanel}
                   onRetry={retry}
                   onEditMessage={editMessage}
@@ -379,37 +381,38 @@ export function ChatApp() {
           </div>
         </main>
 
-        {/* Artifact Panel - Use streamingArtifact directly when it matches the viewed artifact */}
+        {/* Artifact Panel - Smart layout aware */}
         {(() => {
-          // Derive the most up-to-date artifact for real-time streaming
           const viewedId = artifactViewer.activeArtifact?.id;
           const displayArtifact = 
             (streamingArtifact && streamingArtifact.id === viewedId)
-              ? streamingArtifact  // Use streaming state (freshest content)
-              : artifactViewer.activeArtifact;  // Fallback to stored state
+              ? streamingArtifact
+              : artifactViewer.activeArtifact;
           
           return (
             <ArtifactViewer
               artifact={displayArtifact}
-              isOpen={artifactViewer.isOpen}
-              onClose={artifactViewer.closeArtifact}
+              isOpen={panelLayout.isArtifactOpen && artifactViewer.isOpen}
+              onClose={handleCloseArtifact}
               isExpanded={artifactViewer.isExpanded}
               onToggleExpand={artifactViewer.toggleExpand}
               isMobile={isMobile}
+              isOverlay={panelLayout.isArtifactOverlay}
             />
           );
         })()}
 
-        {/* Sources Panel */}
+        {/* Sources Panel - Smart layout aware */}
         <SourcesPanel
           sources={viewingSources}
           images={viewingImages}
-          isOpen={isSourcesPanelOpen}
+          isOpen={panelLayout.isSourcesOpen}
           onClose={closeSourcesPanel}
           isExpanded={isSourcesPanelExpanded}
           onToggleExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
           isLive={isSourcesLive}
           isMobile={isMobile}
+          isOverlay={panelLayout.isSourcesOverlay}
         />
 
         {/* Search Modal */}
