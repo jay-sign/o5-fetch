@@ -101,7 +101,7 @@ const CONFIDENCE_THRESHOLD = 0.6;
 const MIN_SOURCE_THRESHOLD = 5;
 
 // ============================================================================
-// RESEARCH CONTEXT - Enhanced with better state tracking
+// RESEARCH CONTEXT
 // ============================================================================
 
 interface ResearchContext {
@@ -115,10 +115,6 @@ interface ResearchContext {
   synthesis: SynthesisResult | null;
   imageSources: EnrichedSource[];
   iteration: number;
-  // Enhanced tracking
-  stageTimings: Record<ResearchStage, number>;
-  errorCount: number;
-  lastSuccessfulStage: ResearchStage | null;
 }
 
 // ============================================================================
@@ -287,9 +283,6 @@ export class ResearchPipeline {
       synthesis: null,
       imageSources: [],
       iteration: 0,
-      stageTimings: {} as Record<ResearchStage, number>,
-      errorCount: 0,
-      lastSuccessfulStage: null,
     };
     
     try {
@@ -469,13 +462,10 @@ export class ResearchPipeline {
     if (!context.synthesis) {
       context.synthesis = {
         executiveSummary: `Research on "${context.query}" was partially completed due to API limitations.`,
-        answerToCore: `Due to rate limits, a complete answer could not be generated. Please retry.`,
         sections: [],
-        narrativeFlow: [],
         limitations: ['Research was truncated due to rate limiting'],
         conclusions: [],
         recommendations: ['Consider retrying later for more comprehensive results'],
-        confidenceStatement: 'Limited confidence due to incomplete research.',
       };
     }
     
@@ -483,11 +473,10 @@ export class ResearchPipeline {
     if (!context.analysis) {
       context.analysis = {
         patterns: [],
-        keyInsights: [{ insight: 'Partial analysis based on limited sources', confidence: 'low' as const, implications: [], supportingEvidence: [] }],
+        keyInsights: [{ insight: 'Partial analysis based on limited sources', confidence: 'low' as const, implications: [] }],
         agreements: [],
         contradictions: [],
         knowledgeGaps: ['Additional research needed'],
-        dataQuality: { sourceCount: context.grounding.getTotalSourceCount(), verifiedCount: 0, recency: 'mixed' as const, coverage: 'limited' as const },
       };
     }
     
@@ -499,7 +488,6 @@ export class ResearchPipeline {
         missingPerspectives: [],
         claimsNeedingEvidence: [],
         overallConfidence: 0.3,
-        readinessScore: 0.3,
         recommendations: [],
         needsMoreResearch: false,
         additionalQueries: [],
@@ -599,13 +587,11 @@ Consider multiple perspectives and viewpoints.`;
     
     return parseStructuredResponse(responseText, {
       coreQuestion: context.query,
-      intent: 'exploratory' as const,
       subQuestions: [],
-      searchQueries: [{ query: context.query, purpose: 'Main query', priority: 'high' as const, expectedSourceType: 'general' as const }],
+      searchQueries: [{ query: context.query, purpose: 'Main query', priority: 'high' as const }],
       sourceTypes: ['web'],
       perspectives: [],
       successCriteria: [],
-      timeframe: 'any' as const,
     });
   }
   
@@ -1030,9 +1016,8 @@ Focus on what the evidence ACTUALLY SHOWS, not speculation.`;
       patterns: [],
       agreements: [],
       contradictions: [],
-      keyInsights: [{ insight: 'Analysis in progress', confidence: 'medium' as const, implications: [], supportingEvidence: [] }],
+      keyInsights: [{ insight: 'Analysis in progress', confidence: 'medium' as const, implications: [] }],
       knowledgeGaps: [],
-      dataQuality: { sourceCount: context.grounding.getTotalSourceCount(), verifiedCount: 0, recency: 'mixed' as const, coverage: 'adequate' as const },
     });
   }
   
@@ -1128,7 +1113,6 @@ Remember: 80% coverage with good sources beats 100% coverage with weak sources.`
       missingPerspectives: [],
       claimsNeedingEvidence: [],
       overallConfidence: 0.7,
-      readinessScore: 0.7,
       recommendations: [],
       needsMoreResearch: false,
       additionalQueries: [],
@@ -1246,13 +1230,10 @@ The writer will use your output to create the final artifact.`;
     
     return parseStructuredResponse(responseText, {
       executiveSummary: 'Synthesis in progress.',
-      answerToCore: context.plan?.coreQuestion || context.query,
       sections: [],
-      narrativeFlow: [],
       limitations: [],
       conclusions: [],
       recommendations: [],
-      confidenceStatement: 'Research synthesis pending completion.',
     });
   }
   
