@@ -172,14 +172,13 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       );
     }
 
-    // Desktop: Side panel with fast expand transition
+    // Desktop: Side panel - no animation, instant switch
     return (
       <div
         ref={ref}
         className={cn(
           "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
           "bg-[#0a0a0a]",
-          "transition-[width] duration-150 ease-out",
           isExpanded 
             ? "w-full absolute inset-0 z-50 border-l-0" 
             : "w-[480px] lg:w-[540px] xl:w-[580px]"
