@@ -207,7 +207,8 @@ export class AgentOrchestrator {
     
     try {
       const classifier = this.chatAgent.withContext(INTENT_CLASSIFIER_PROMPT);
-      classifier.tools = GEMINI_CLI_TOOLS;
+      // Don't use tools for intent classification - it's a simple classification task
+      classifier.tools = [];
       classifier.responseFormat = INTENT_SCHEMA;
       
       const response = await classifier.collect(query);
