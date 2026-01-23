@@ -4,6 +4,7 @@ import { FileText, Pencil, Copy, Check } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
+import { MarkdownRenderer } from './MarkdownRenderer';
 import { copyToClipboard } from '@/lib/export';
 
 interface UserBubbleProps {
@@ -95,13 +96,16 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           <>
             {content && (
               <div className={cn(
-                "px-4 py-3 rounded-2xl",
-                "bg-primary/10 border border-primary/15",
-                "backdrop-blur-sm"
+                "px-4 py-3.5 rounded-2xl",
+                "bg-gradient-to-br from-primary/12 to-primary/6",
+                "border border-primary/20",
+                "shadow-sm shadow-primary/5"
               )}>
-                <p className="text-foreground text-[15px] leading-[1.7] tracking-[-0.01em] whitespace-pre-wrap">
-                  {content}
-                </p>
+                <MarkdownRenderer 
+                  content={content} 
+                  variant="default"
+                  className="text-foreground/95"
+                />
               </div>
             )}
             
