@@ -4,9 +4,8 @@ import { useChat } from '@/hooks/useChat';
 import { useArtifactViewer } from '@/hooks/useArtifactViewer';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
+import { ChatSidebar, MessageInput, MessageList, UnifiedPanel } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
-import { SourcesPanel } from '@/components/chat/SourcesPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
 import type { Source, ImageSource } from '@/types/conversation';
@@ -378,7 +377,7 @@ export function ChatApp() {
           </div>
         </main>
 
-        {/* Artifact Panel - Use streamingArtifact directly when it matches the viewed artifact */}
+        {/* Unified Panel - combines Artifact and Sources with tabs */}
         {(() => {
           // Derive the most up-to-date artifact for real-time streaming
           const viewedId = artifactViewer.activeArtifact?.id;
@@ -388,28 +387,23 @@ export function ChatApp() {
               : artifactViewer.activeArtifact;  // Fallback to stored state
           
           return (
-            <ArtifactViewer
+            <UnifiedPanel
               artifact={displayArtifact}
-              isOpen={artifactViewer.isOpen}
-              onClose={artifactViewer.closeArtifact}
-              isExpanded={artifactViewer.isExpanded}
-              onToggleExpand={artifactViewer.toggleExpand}
+              isArtifactOpen={artifactViewer.isOpen}
+              onCloseArtifact={artifactViewer.closeArtifact}
+              isArtifactExpanded={artifactViewer.isExpanded}
+              onToggleArtifactExpand={artifactViewer.toggleExpand}
+              sources={viewingSources}
+              images={viewingImages}
+              isSourcesOpen={isSourcesPanelOpen}
+              onCloseSources={closeSourcesPanel}
+              isSourcesExpanded={isSourcesPanelExpanded}
+              onToggleSourcesExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
+              isSourcesLive={isSourcesLive}
               isMobile={isMobile}
             />
           );
         })()}
-
-        {/* Sources Panel */}
-        <SourcesPanel
-          sources={viewingSources}
-          images={viewingImages}
-          isOpen={isSourcesPanelOpen}
-          onClose={closeSourcesPanel}
-          isExpanded={isSourcesPanelExpanded}
-          onToggleExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
-          isLive={isSourcesLive}
-          isMobile={isMobile}
-        />
 
         {/* Search Modal */}
         <ConversationSearch
