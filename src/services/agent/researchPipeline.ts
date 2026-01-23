@@ -285,165 +285,109 @@ export class ResearchPipeline {
       iteration: 0,
     };
     
-    // Track if we've started an artifact (for cleanup)
-    let artifactStarted = false;
-    const safeCallbacks: AgentCallbacks = {
-      ...callbacks,
-      onArtifactStart: (name) => {
-        artifactStarted = true;
-        return callbacks.onArtifactStart(name);
-      },
-    };
-    
     try {
       this.resetCredentialPools();
       
       // Initial state - single "Researching" label until model produces thoughts
-      safeCallbacks.onThinking(STAGE_LABELS.researching, '');
+      callbacks.onThinking(STAGE_LABELS.researching, '');
       
-      // Stage 1: Planning (with timeout protection)
-      context.plan = await this.runWithTimeout(
+      // Stage 1: Planning
+      context.plan = await this.runStageWithFallback(
         'planning',
-        () => this.runStageWithFallback(
-          'planning',
-          () => this.runPlanning(context, safeCallbacks, abortSignal),
-          safeCallbacks
-        ),
-        60000 // 60 second timeout for planning
+        () => this.runPlanning(context, callbacks, abortSignal),
+        callbacks
       );
       checkAbort();
       
-      // Stage 2: Gathering (with timeout)
-      await this.runWithTimeout(
+      // Stage 2: Gathering
+      await this.runStageWithFallback(
         'gathering',
-        () => this.runStageWithFallback(
-          'gathering',
-          () => this.runGathering(context, safeCallbacks, abortSignal),
-          safeCallbacks
-        ),
-        120000 // 2 minute timeout for gathering
+        () => this.runGathering(context, callbacks, abortSignal),
+        callbacks
       );
       checkAbort();
       
-      // Stage 3: Deep research (with timeout)
+      // Stage 3: Deep research
       context.iteration = 1;
-      context.findings = await this.runWithTimeout(
+      context.findings = await this.runStageWithFallback(
         'researching',
-        () => this.runStageWithFallback(
-          'researching',
-          () => this.runResearching(context, safeCallbacks, abortSignal),
-          safeCallbacks
-        ),
-        90000 // 90 second timeout
+        () => this.runResearching(context, callbacks, abortSignal),
+        callbacks
       );
       checkAbort();
       
-      // Stage 4: Analysis (with timeout)
-      context.analysis = await this.runWithTimeout(
+      // Stage 4: Analysis
+      context.analysis = await this.runStageWithFallback(
         'analyzing',
-        () => this.runStageWithFallback(
-          'analyzing',
-          () => this.runAnalysis(context, safeCallbacks, abortSignal),
-          safeCallbacks
-        ),
-        60000 // 60 second timeout
+        () => this.runAnalysis(context, callbacks, abortSignal),
+        callbacks
       );
       checkAbort();
       
-      // Stage 5: Critique (with timeout)
-      context.critique = await this.runWithTimeout(
+      // Stage 5: Critique
+      context.critique = await this.runStageWithFallback(
         'critiquing',
-        () => this.runStageWithFallback(
-          'critiquing',
-          () => this.runCritique(context, safeCallbacks, abortSignal),
-          safeCallbacks
-        ),
-        60000 // 60 second timeout
+        () => this.runCritique(context, callbacks, abortSignal),
+        callbacks
       );
       checkAbort();
       
       // Loop control: Only continue for CRITICAL gaps
       if (this.shouldContinueResearch(context)) {
-        safeCallbacks.onThinking(STAGE_LABELS.searching, '');
+        callbacks.onThinking(STAGE_LABELS.searching, '');
         
         context.iteration = 2;
         
-        // Additional gathering (with timeout)
-        await this.runWithTimeout(
-          'gathering (additional)',
-          () => this.runStageWithFallback(
-            'gathering',
-            () => this.runAdditionalGathering(
-              context.critique!.additionalQueries || [],
-              context,
-              safeCallbacks,
-              abortSignal
-            ),
-            safeCallbacks
+        await this.runStageWithFallback(
+          'gathering',
+          () => this.runAdditionalGathering(
+            context.critique!.additionalQueries || [],
+            context,
+            callbacks,
+            abortSignal
           ),
-          90000 // 90 second timeout
+          callbacks
         );
         checkAbort();
         
-        // Additional research
-        context.findings = await this.runWithTimeout(
-          'researching (additional)',
-          () => this.runStageWithFallback(
-            'researching',
-            () => this.runResearching(context, safeCallbacks, abortSignal),
-            safeCallbacks
-          ),
-          90000
+        context.findings = await this.runStageWithFallback(
+          'researching',
+          () => this.runResearching(context, callbacks, abortSignal),
+          callbacks
         );
         checkAbort();
         
-        context.analysis = await this.runWithTimeout(
-          'analyzing (additional)',
-          () => this.runStageWithFallback(
-            'analyzing',
-            () => this.runAnalysis(context, safeCallbacks, abortSignal),
-            safeCallbacks
-          ),
-          60000
+        context.analysis = await this.runStageWithFallback(
+          'analyzing',
+          () => this.runAnalysis(context, callbacks, abortSignal),
+          callbacks
         );
         checkAbort();
         
-        context.critique = await this.runWithTimeout(
-          'critiquing (additional)',
-          () => this.runStageWithFallback(
-            'critiquing',
-            () => this.runCritique(context, safeCallbacks, abortSignal),
-            safeCallbacks
-          ),
-          60000
+        context.critique = await this.runStageWithFallback(
+          'critiquing',
+          () => this.runCritique(context, callbacks, abortSignal),
+          callbacks
         );
         checkAbort();
       }
       
-      // Stage 6: Synthesis (with timeout)
-      context.synthesis = await this.runWithTimeout(
+      // Stage 6: Synthesis
+      context.synthesis = await this.runStageWithFallback(
         'synthesizing',
-        () => this.runStageWithFallback(
-          'synthesizing',
-          () => this.runSynthesis(context, safeCallbacks, abortSignal),
-          safeCallbacks
-        ),
-        90000 // 90 second timeout
+        () => this.runSynthesis(context, callbacks, abortSignal),
+        callbacks
       );
       checkAbort();
       
-      // Stage 7: Write artifact (with timeout - longer for writing)
-      await this.runWithTimeout(
+      // Stage 7: Write artifact
+      await this.runStageWithFallback(
         'writing',
-        () => this.runStageWithFallback(
-          'writing',
-          () => this.runWriteArtifact(context, safeCallbacks, abortSignal),
-          safeCallbacks
-        ),
-        180000 // 3 minute timeout for writing
+        () => this.runWriteArtifact(context, callbacks, abortSignal),
+        callbacks
       );
       
-      safeCallbacks.onComplete();
+      callbacks.onComplete();
     } catch (error) {
       if (error instanceof Error && error.message === 'Research cancelled') {
         return;
@@ -455,30 +399,14 @@ export class ResearchPipeline {
         // If we have any findings, try to salvage the research
         if (context.findings || context.grounding.getTotalSourceCount() > 0) {
           console.log('[Pipeline] Attempting to salvage partial research...');
-          safeCallbacks.onThinking(STAGE_LABELS.writing, 'Rate limits reached. Wrapping up with collected data...');
+          callbacks.onThinking(STAGE_LABELS.writing, 'Rate limits reached. Wrapping up with collected data...');
           try {
             // Try to complete with what we have
-            await this.salvagePartialResearch(context, safeCallbacks, abortSignal);
-            safeCallbacks.onComplete();
+            await this.salvagePartialResearch(context, callbacks, abortSignal);
+            callbacks.onComplete();
             return;
           } catch (salvageError) {
             console.error('[Pipeline] Salvage failed:', salvageError);
-          }
-        }
-      }
-      
-      // Handle timeout errors
-      if (error instanceof Error && error.message.includes('timeout')) {
-        console.warn('[Pipeline] Stage timed out:', error.message);
-        // Try to salvage if we have data
-        if (context.findings || context.grounding.getTotalSourceCount() > 0) {
-          safeCallbacks.onThinking(STAGE_LABELS.writing, 'Stage timed out. Completing with available data...');
-          try {
-            await this.salvagePartialResearch(context, safeCallbacks, abortSignal);
-            safeCallbacks.onComplete();
-            return;
-          } catch (salvageError) {
-            console.error('[Pipeline] Salvage after timeout failed:', salvageError);
           }
         }
       }
@@ -488,44 +416,6 @@ export class ResearchPipeline {
       // Clear cache after each research run to free memory
       setTimeout(() => this.clearCache(), 1000);
     }
-  }
-  
-  /**
-   * Run a stage with timeout protection
-   */
-  private async runWithTimeout<T>(
-    stageName: string,
-    runner: () => Promise<T>,
-    timeoutMs: number
-  ): Promise<T> {
-    return new Promise<T>((resolve, reject) => {
-      let timeoutId: NodeJS.Timeout | null = null;
-      let completed = false;
-      
-      timeoutId = setTimeout(() => {
-        if (!completed) {
-          completed = true;
-          console.warn(`[Pipeline] Stage "${stageName}" timed out after ${timeoutMs}ms`);
-          reject(new Error(`Stage "${stageName}" timeout after ${timeoutMs / 1000}s`));
-        }
-      }, timeoutMs);
-      
-      runner()
-        .then((result) => {
-          if (!completed) {
-            completed = true;
-            if (timeoutId) clearTimeout(timeoutId);
-            resolve(result);
-          }
-        })
-        .catch((error) => {
-          if (!completed) {
-            completed = true;
-            if (timeoutId) clearTimeout(timeoutId);
-            reject(error);
-          }
-        });
-    });
   }
   
   /**
