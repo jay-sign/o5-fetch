@@ -877,23 +877,48 @@ Find verified sources and cite URLs.`;
     agent.responseFormat = null;
     
     const sourcesContext = context.grounding.formatForContext();
-    const subQuestions = context.plan.subQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n');
+    const sourceCount = context.grounding.getTotalSourceCount();
     
+    // Build structured sub-questions prompt
+    const subQuestions = context.plan.subQuestions.length > 0
+      ? context.plan.subQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n')
+      : '(derive from core question)';
+    
+    // Build follow-up specific instructions
     const iterNote = isFollowUp
-      ? `\nFOCUS: Address the specific gaps identified. Do not repeat prior findings.\n`
+      ? `\n⚠️ FOLLOW-UP RESEARCH (Iteration ${context.iteration})
+Focus on addressing gaps identified in previous critique. Do NOT repeat prior findings.
+Target these specific gaps:
+${context.critique?.additionalQueries?.map((q, i) => `${i + 1}. ${q}`).join('\n') || '(address remaining gaps)'}\n`
       : '';
     
-    const prompt = `Research: "${context.query}"
+    const prompt = `Conduct deep research for: "${context.query}"
 ${iterNote}
-Core question: ${context.plan.coreQuestion}
+CORE QUESTION: ${context.plan.coreQuestion}
 
-Sub-questions:
-${subQuestions || '(none)'}
+SUB-QUESTIONS TO ADDRESS:
+${subQuestions}
 
-Prior sources:
-${sourcesContext || '(none yet)'}
+${sourceCount > 0 ? `SOURCES ALREADY FOUND (${sourceCount}):
+${sourcesContext}
 
-Find verified information. Cite using [text](url) format.`;
+Build on these sources. Find additional information to fill gaps.` : 'No sources collected yet. Begin comprehensive research.'}
+
+RESEARCH INSTRUCTIONS:
+1. Use web search actively to find current, verified information
+2. Cite EVERY factual claim with [Source](url) format
+3. Cross-reference important claims across multiple sources
+4. Note contradictions or disagreements between sources
+5. Distinguish facts from opinions from speculation
+6. Prioritize authoritative sources (.gov, .edu, major news)
+
+STRUCTURE YOUR FINDINGS:
+- Group by sub-question or theme
+- Lead with most important discoveries
+- Note confidence level for each finding
+- Identify remaining gaps
+
+Be thorough but efficient. Quality over quantity.`;
 
     let findings = '';
     
@@ -910,6 +935,8 @@ Find verified information. Cite using [text](url) format.`;
         }
         if (chunk.text) {
           findings += chunk.text;
+          // Extract any URLs mentioned in the text
+          this.extractAndAddUrls(chunk.text, context.grounding);
         }
         if (chunk.error) {
           throw new Error(chunk.error);
@@ -919,7 +946,15 @@ Find verified information. Cite using [text](url) format.`;
       throw error;
     }
     
-    return `${context.grounding.formatForContext()}\n\n=== FINDINGS ===\n\n${findings}`;
+    // Build comprehensive findings package for analysis
+    const finalSourceContext = context.grounding.formatForContext();
+    const finalSourceCount = context.grounding.getTotalSourceCount();
+    
+    return `=== SOURCE INVENTORY (${finalSourceCount} total) ===
+${finalSourceContext}
+
+=== RESEARCH FINDINGS ===
+${findings}`;
   }
   
   // ==========================================================================
@@ -937,12 +972,28 @@ Find verified information. Cite using [text](url) format.`;
     agent.responseFormat = ANALYSIS_SCHEMA;
     
     const iterNote = context.iteration > 1
-      ? `\nIteration ${context.iteration} - incorporate new findings with prior analysis.\n`
+      ? `\nIteration ${context.iteration} - incorporate new findings with prior analysis. Focus on what's NEW.\n`
       : '';
     
-    const prompt = `Analyze: "${context.query}"
+    // Build structured context for the analyst
+    const subQuestions = context.plan?.subQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n') || '';
+    const sourceCount = context.grounding.getTotalSourceCount();
+    const counts = context.grounding.getSourceCounts();
+    
+    const prompt = `Analyze research for: "${context.query}"
 ${iterNote}
-${context.findings}`;
+CORE QUESTION: ${context.plan?.coreQuestion || context.query}
+
+SUB-QUESTIONS TO ADDRESS:
+${subQuestions || '(derive from core question)'}
+
+SOURCES COLLECTED: ${sourceCount} total (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} from search)
+
+=== RESEARCH FINDINGS ===
+${context.findings}
+
+Analyze these findings to identify patterns, insights, agreements, contradictions, and gaps.
+Focus on what the evidence ACTUALLY SHOWS, not speculation.`;
 
     let responseText = '';
     
@@ -986,24 +1037,57 @@ ${context.findings}`;
     const agent = await this.getAgent('critiquing', SYSTEM_PROMPTS.critic);
     agent.responseFormat = CRITIQUE_SCHEMA;
     
-    const analysis = `
-PATTERNS: ${context.analysis.patterns.map(p => p.name).join(', ') || 'none'}
-INSIGHTS: ${context.analysis.keyInsights.map(i => `[${i.confidence}] ${i.insight}`).join('; ') || 'none'}
-AGREEMENTS: ${context.analysis.agreements.join('; ') || 'none'}
-CONTRADICTIONS: ${context.analysis.contradictions.map(c => c.claim).join('; ') || 'none'}
-GAPS: ${context.analysis.knowledgeGaps.join('; ') || 'none'}`;
+    // Build comprehensive analysis summary for critique
+    const patternsSummary = context.analysis.patterns.length > 0
+      ? context.analysis.patterns.map(p => `• ${p.name}: ${p.description}`).join('\n')
+      : '(none identified)';
+    
+    const insightsSummary = context.analysis.keyInsights.length > 0
+      ? context.analysis.keyInsights.map(i => 
+          `• [${i.confidence.toUpperCase()}] ${i.insight}${i.implications?.length ? ` → ${i.implications[0]}` : ''}`
+        ).join('\n')
+      : '(none identified)';
+    
+    const gapsSummary = context.analysis.knowledgeGaps.length > 0
+      ? context.analysis.knowledgeGaps.map(g => `• ${g}`).join('\n')
+      : '(none identified)';
 
     const counts = context.grounding.getSourceCounts();
     const totalSources = context.grounding.getTotalSourceCount();
     
     const iterNote = context.iteration > 1
-      ? `\nIteration ${context.iteration}/${MAX_RESEARCH_ITERATIONS}. This is the FINAL critique. Set needsMoreResearch=false.\n`
-      : `\nIteration 1/${MAX_RESEARCH_ITERATIONS}. Only request more research for CRITICAL gaps.\n`;
+      ? `\n⚠️ FINAL ITERATION (${context.iteration}/${MAX_RESEARCH_ITERATIONS}). You MUST set needsMoreResearch=false.\n`
+      : `\nIteration ${context.iteration}/${MAX_RESEARCH_ITERATIONS}. Only request more research for CRITICAL, BLOCKING gaps.\n`;
 
-    const prompt = `Critique: "${context.query}"
+    const prompt = `Critique research quality for: "${context.query}"
 ${iterNote}
-Analysis: ${analysis}
-Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
+CORE QUESTION: ${context.plan?.coreQuestion || context.query}
+
+=== SOURCE COVERAGE ===
+Total: ${totalSources} sources
+• Verified (Gemini grounding): ${counts['gemini-grounding'] || 0}
+• Web search: ${counts['custom-search'] || 0}
+• Extracted from text: ${counts['url-extraction'] || 0}
+
+=== ANALYSIS RESULTS ===
+
+PATTERNS IDENTIFIED:
+${patternsSummary}
+
+KEY INSIGHTS:
+${insightsSummary}
+
+AREAS OF AGREEMENT:
+${context.analysis.agreements.length > 0 ? context.analysis.agreements.map(a => `• ${a}`).join('\n') : '(none noted)'}
+
+CONTRADICTIONS:
+${context.analysis.contradictions.length > 0 ? context.analysis.contradictions.map(c => `• ${c.claim}`).join('\n') : '(none noted)'}
+
+KNOWLEDGE GAPS:
+${gapsSummary}
+
+Evaluate whether this research adequately answers the core question.
+Remember: 80% coverage with good sources beats 100% coverage with weak sources.`;
 
     let responseText = '';
     
@@ -1034,8 +1118,13 @@ Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
       additionalQueries: [],
     });
     
-    // Override if we have enough
+    // Override if we have enough sources and confidence
     if (totalSources >= MIN_SOURCE_THRESHOLD && result.overallConfidence >= CONFIDENCE_THRESHOLD) {
+      result.needsMoreResearch = false;
+    }
+    
+    // Force false on final iteration
+    if (context.iteration >= MAX_RESEARCH_ITERATIONS) {
       result.needsMoreResearch = false;
     }
     
@@ -1060,13 +1149,66 @@ Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
     const agent = await this.getAgent('synthesizing', SYSTEM_PROMPTS.synthesizer);
     agent.responseFormat = SYNTHESIS_SCHEMA;
     
-    const prompt = `Synthesize: "${context.query}"
+    // Build comprehensive context for synthesis
+    const insightsSection = context.analysis.keyInsights.length > 0
+      ? context.analysis.keyInsights.map((i, idx) => 
+          `${idx + 1}. [${i.confidence.toUpperCase()}] ${i.insight}${i.implications?.length ? `\n   Implications: ${i.implications.join('; ')}` : ''}`
+        ).join('\n')
+      : '(none identified)';
+    
+    const patternsSection = context.analysis.patterns.length > 0
+      ? context.analysis.patterns.map((p, idx) => 
+          `${idx + 1}. ${p.name}: ${p.description}\n   Evidence: ${p.evidence.slice(0, 2).join('; ')}`
+        ).join('\n')
+      : '(none identified)';
+    
+    const contradictionsSection = context.analysis.contradictions.length > 0
+      ? context.analysis.contradictions.map(c => 
+          `• ${c.claim}${c.resolution ? ` → Resolution: ${c.resolution}` : ''}`
+        ).join('\n')
+      : '(none)';
+    
+    const strengthsSection = context.critique.strengths.length > 0
+      ? context.critique.strengths.map(s => `• ${s}`).join('\n')
+      : '(none noted)';
+    
+    const weaknessesSection = context.critique.weaknesses.length > 0
+      ? context.critique.weaknesses.map(w => `• [${w.severity}] ${w.issue}`).join('\n')
+      : '(none noted)';
+    
+    const prompt = `Synthesize research for: "${context.query}"
 
-Insights: ${context.analysis.keyInsights.map(i => i.insight).join('; ') || 'none'}
-Patterns: ${context.analysis.patterns.map(p => p.name).join(', ') || 'none'}
-Gaps: ${context.analysis.knowledgeGaps.join(', ') || 'none'}
+CORE QUESTION: ${context.plan?.coreQuestion || context.query}
+
+=== ANALYSIS RESULTS ===
+
+KEY INSIGHTS (organize document around these):
+${insightsSection}
+
+PATTERNS FOUND:
+${patternsSection}
+
+POINTS OF AGREEMENT:
+${context.analysis.agreements.length > 0 ? context.analysis.agreements.map(a => `• ${a}`).join('\n') : '(none)'}
+
+CONTRADICTIONS TO ADDRESS:
+${contradictionsSection}
+
+KNOWLEDGE GAPS (acknowledge in limitations):
+${context.analysis.knowledgeGaps.length > 0 ? context.analysis.knowledgeGaps.map(g => `• ${g}`).join('\n') : '(none)'}
+
+=== QUALITY ASSESSMENT ===
 Confidence: ${Math.round(context.critique.overallConfidence * 100)}%
-Sources: ${context.grounding.getTotalSourceCount()}`;
+Strengths: 
+${strengthsSection}
+Weaknesses:
+${weaknessesSection}
+
+=== SOURCES ===
+Total: ${context.grounding.getTotalSourceCount()} sources collected
+
+Create a comprehensive synthesis that organizes all insights into a clear narrative structure.
+The writer will use your output to create the final artifact.`;
 
     let responseText = '';
     
@@ -1152,93 +1294,144 @@ Sources: ${context.grounding.getTotalSourceCount()}`;
     const totalSources = context.grounding.getTotalSourceCount();
     const currentYear = new Date().getFullYear();
     
+    // === SEARCH QUERIES (for transparency) ===
+    const searchQueries = context.grounding.toGroundingMetadata().webSearchQueries;
+    const queriesSection = searchQueries.length > 0
+      ? searchQueries.map((q, i) => `${i + 1}. "${q}"`).join('\n')
+      : '(none recorded)';
+    
     // === SOURCES SECTION ===
     const allSources = context.grounding.getSources();
     const verifiedSources = allSources
       .filter(s => s.origin === 'gemini-grounding')
-      .slice(0, 10)
-      .map((s, i) => `${i + 1}. [${s.title}](${s.url}) - ${s.domain} ✓${s.snippet ? `\n   "${s.snippet.slice(0, 150)}..."` : ''}`)
+      .slice(0, 12)
+      .map((s, i) => `${i + 1}. [${s.title}](${s.url}) - ${s.domain} ✓${s.snippet ? `\n   "${s.snippet.slice(0, 180)}..."` : ''}`)
       .join('\n');
     
     const additionalSources = allSources
       .filter(s => s.origin !== 'gemini-grounding')
-      .slice(0, 8)
-      .map((s, i) => `${i + 1}. [${s.title}](${s.url}) - ${s.domain}${s.snippet ? `\n   "${s.snippet.slice(0, 150)}..."` : ''}`)
+      .slice(0, 10)
+      .map((s, i) => `${i + 1}. [${s.title}](${s.url}) - ${s.domain}${s.snippet ? `\n   "${s.snippet.slice(0, 180)}..."` : ''}`)
       .join('\n');
     
     // === ANALYSIS SECTION ===
     const analysisSection = context.analysis ? `
-KEY INSIGHTS FROM ANALYSIS:
-${context.analysis.keyInsights.map((i, idx) => `${idx + 1}. [${i.confidence.toUpperCase()}] ${i.insight}${i.implications?.length ? `\n   Implications: ${i.implications.join('; ')}` : ''}`).join('\n') || '(none identified)'}
+KEY INSIGHTS (include ALL in your document):
+${context.analysis.keyInsights.map((i, idx) => `${idx + 1}. [${i.confidence.toUpperCase()}] ${i.insight}${i.implications?.length ? `\n   → Implications: ${i.implications.join('; ')}` : ''}`).join('\n') || '(none identified)'}
 
-PATTERNS IDENTIFIED:
-${context.analysis.patterns.map((p, idx) => `${idx + 1}. ${p.name}: ${p.description}\n   Evidence: ${p.evidence.slice(0, 2).join('; ')}`).join('\n') || '(none identified)'}
+PATTERNS DISCOVERED:
+${context.analysis.patterns.map((p, idx) => `${idx + 1}. ${p.name}: ${p.description}\n   Evidence: ${p.evidence.slice(0, 3).join('; ')}`).join('\n') || '(none identified)'}
 
-POINTS OF AGREEMENT:
+POINTS OF AGREEMENT ACROSS SOURCES:
 ${context.analysis.agreements.map((a, idx) => `${idx + 1}. ${a}`).join('\n') || '(none identified)'}
 
-CONTRADICTIONS FOUND:
+CONTRADICTIONS TO ADDRESS:
 ${context.analysis.contradictions.map((c, idx) => `${idx + 1}. ${c.claim}\n   Sources: ${c.sources.join(', ')}${c.resolution ? `\n   Resolution: ${c.resolution}` : ''}`).join('\n') || '(none identified)'}
 
-KNOWLEDGE GAPS:
+KNOWLEDGE GAPS (acknowledge these as limitations):
 ${context.analysis.knowledgeGaps.map((g, idx) => `${idx + 1}. ${g}`).join('\n') || '(none identified)'}
 ` : '';
 
     // === CRITIQUE SECTION ===
     const critiqueSection = context.critique ? `
-RESEARCH QUALITY ASSESSMENT:
+RESEARCH QUALITY:
 - Overall Confidence: ${Math.round(context.critique.overallConfidence * 100)}%
-- Strengths: ${context.critique.strengths.join('; ') || 'None noted'}
-- Weaknesses: ${context.critique.weaknesses.map(w => `[${w.severity}] ${w.issue}`).join('; ') || 'None noted'}
-- Missing Perspectives: ${context.critique.missingPerspectives.join('; ') || 'None noted'}
+- Strengths: ${context.critique.strengths.slice(0, 3).join('; ') || 'None noted'}
+- Weaknesses: ${context.critique.weaknesses.slice(0, 3).map(w => `[${w.severity}] ${w.issue}`).join('; ') || 'None noted'}
+- Missing Perspectives: ${context.critique.missingPerspectives.slice(0, 3).join('; ') || 'None noted'}
 ` : '';
 
-    // === SYNTHESIS SECTION ===
-    const sections = context.synthesis.sections
-      .map(s => `### ${s.title}\n${s.content}${s.keyTakeaways?.length ? `\n\n**Key Takeaways:**\n${s.keyTakeaways.map(t => `- ${t}`).join('\n')}` : ''}`)
-      .join('\n\n');
+    // === SYNTHESIS SECTION (document structure) ===
+    const sections = context.synthesis.sections.length > 0
+      ? context.synthesis.sections.map(s => 
+          `### ${s.title}\n${s.content}${s.keyTakeaways?.length ? `\n\n**Key Takeaways:**\n${s.keyTakeaways.map(t => `- ${t}`).join('\n')}` : ''}`
+        ).join('\n\n')
+      : '(create sections based on the key insights and patterns above)';
     
     // === IMAGES ===
-    const images = context.imageSources.slice(0, 4)
-      .map(img => `- ![${img.title}](${img.url})`)
+    const images = context.imageSources.slice(0, 5)
+      .map(img => `- ![${img.title || 'Research image'}](${img.url})`)
       .join('\n');
     
-    return `Write a comprehensive research document for: "${context.query}"
+    return `Write a comprehensive, publication-quality research document for:
 
-Year: ${currentYear}
-Confidence: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 'N/A'}%
+"${context.query}"
 
-## EXECUTIVE SUMMARY (use as your opening)
+CORE QUESTION: ${context.plan?.coreQuestion || context.query}
+
+Current Year: ${currentYear}
+Research Confidence: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 'N/A'}%
+Total Sources: ${totalSources} (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} from search)
+
+================================================================================
+EXECUTIVE SUMMARY (use as your opening paragraph)
+================================================================================
 ${context.synthesis.executiveSummary}
 
-## VERIFIED SOURCES (prioritize these for citations)
-${verifiedSources || '(none)'}
+================================================================================
+SEARCH QUERIES USED (for context)
+================================================================================
+${queriesSection}
 
-## ADDITIONAL SOURCES
-${additionalSources || '(none)'}
+================================================================================
+VERIFIED SOURCES - HIGH PRIORITY (cite these first)
+================================================================================
+${verifiedSources || '(none available)'}
 
-## ANALYSIS FINDINGS
+================================================================================
+ADDITIONAL SOURCES
+================================================================================
+${additionalSources || '(none available)'}
+
+================================================================================
+ANALYSIS FINDINGS - MUST INCLUDE ALL
+================================================================================
 ${analysisSection}
 
-## QUALITY NOTES
+================================================================================
+QUALITY ASSESSMENT
+================================================================================
 ${critiqueSection}
 
-## DOCUMENT STRUCTURE (follow this outline)
-${sections || '(create your own sections based on the analysis)'}
+================================================================================
+DOCUMENT STRUCTURE - FOLLOW THIS OUTLINE
+================================================================================
+${sections}
 
-## LIMITATIONS (acknowledge these)
-${context.synthesis.limitations.map((l, i) => `${i + 1}. ${l}`).join('\n') || 'None'}
+================================================================================
+CONCLUSIONS (include at end)
+================================================================================
+${context.synthesis.conclusions.length > 0 ? context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') : '(derive from key insights)'}
 
-## CONCLUSIONS (end with these)
-${context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') || '(derive from analysis)'}
+================================================================================
+LIMITATIONS (acknowledge honestly)
+================================================================================
+${context.synthesis.limitations.length > 0 ? context.synthesis.limitations.map((l, i) => `${i + 1}. ${l}`).join('\n') : '(note any gaps in coverage)'}
 
-## RECOMMENDATIONS (if applicable)
-${context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n') || '(none)'}
+================================================================================
+RECOMMENDATIONS (if applicable)
+================================================================================
+${context.synthesis.recommendations.length > 0 ? context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n') : '(optional)'}
 
-${images ? `## IMAGES (include where relevant)\n${images}` : ''}
+${images ? `================================================================================
+IMAGES - INTEGRATE WHERE RELEVANT
+================================================================================
+${images}` : ''}
 
-Write a publication-quality document. Use the DOCUMENT STRUCTURE as your outline.
-Total sources: ${totalSources}. Cite using [text](url) format.`;
+================================================================================
+WRITING INSTRUCTIONS
+================================================================================
+1. Start with the executive summary as your opening
+2. Follow the DOCUMENT STRUCTURE outline above
+3. Include ALL key insights from the analysis
+4. Cite sources using [text](url) format for every claim
+5. Use clear headings (##, ###) for sections
+6. Keep paragraphs short (3-4 sentences)
+7. Bold key findings and conclusions
+8. Acknowledge limitations honestly
+9. End with conclusions and recommendations
+
+Make this publication-ready. The user sees ONLY this artifact.`;
   }
   
   // ==========================================================================
