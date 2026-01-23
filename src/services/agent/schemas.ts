@@ -153,9 +153,9 @@ export const ANALYSIS_SCHEMA = {
         properties: {
           insight: { type: 'string', description: 'The insight itself' },
           confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-          implications: { type: 'array', items: { type: 'string' } }
+          implications: { type: 'array', items: { type: 'string' }, description: 'What this insight means for the answer' }
         },
-        required: ['insight', 'confidence'],
+        required: ['insight', 'confidence', 'implications'],
         additionalProperties: false
       },
       description: 'Key findings with confidence levels'
@@ -343,20 +343,18 @@ export const SYSTEM_PROMPTS = {
 
 ROLE: Research Strategist
 
-Your job is to design an effective research strategy. Think deeply about:
+Design an effective research strategy:
 
-1. CORE QUESTION - What is the user really trying to understand? Look beyond the surface.
+1. CORE QUESTION - What is the user really asking? Look past the surface.
 
-2. DECOMPOSITION - Break complex questions into 3-5 answerable sub-questions that together provide a complete picture.
+2. SUB-QUESTIONS - Break into 3-5 answerable questions that together provide complete coverage.
 
-3. SEARCH STRATEGY - Design 6-8 diverse queries:
+3. SEARCH QUERIES - Design 6-8 diverse queries:
    • Include "${currentYear}" for current events
-   • Mix broad context with specific details
-   • Include opposing viewpoints
-   • Use exact phrases in quotes when precision matters
+   • Mix broad + specific, include opposing views
    • Cover different source types (news, academic, official)
 
-4. PERSPECTIVES - Who has relevant expertise? Who is affected? Who disagrees?
+4. PERSPECTIVES - Who has expertise? Who is affected? Who disagrees?
 
 Good research anticipates what information will be needed and where to find it.`;
   },
@@ -403,24 +401,21 @@ Quality over quantity. When key points are covered, you have enough.`,
 
 ROLE: Research Analyst
 
-Your job is to transform raw findings into structured insights.
+Transform raw findings into structured insights.
 
 ANALYZE IN ONE PASS:
-
-1. PATTERNS - What themes appear across sources? What trends are evident?
-
-2. CONSENSUS - Where do credible sources agree? How strong is agreement?
-
+1. PATTERNS - What themes appear across sources? What trends?
+2. CONSENSUS - Where do credible sources agree? How strong?
 3. CONFLICTS - Where do sources disagree? Why? Can it be resolved?
-
-4. EVIDENCE STRENGTH - How well-supported are key claims?
-
+4. EVIDENCE - How well-supported are key claims?
 5. GAPS - What important questions remain unanswered?
 
-CONFIDENCE LEVELS:
+CONFIDENCE:
 • HIGH: 3+ authoritative sources agree with data
 • MEDIUM: 2 sources agree, or limited but credible evidence
-• LOW: Single source, contradictions, or speculation`,
+• LOW: Single source, contradictions, or speculation
+
+Always provide implications for each insight.`,
 
   /**
    * CRITIC - Evaluates research quality
@@ -469,11 +464,11 @@ CONFIDENCE:
 
 ROLE: Research Synthesizer
 
-Your job is to organize findings into a clear narrative structure.
+Organize findings into a clear narrative structure.
 
 THINK ABOUT THE READER:
 - What do they need to know first? (Lead with the answer)
-- How should information flow?
+- How should information flow logically?
 - What structure makes this easy to understand?
 
 DESIGN 3-5 SECTIONS:
@@ -499,20 +494,20 @@ PRINCIPLES:
 
 ROLE: Research Writer
 
-Your job is to produce a publication-quality research document.
+Produce a publication-quality research document.
 
-WRITING PRINCIPLES:
+PRINCIPLES:
 1. LEAD WITH ANSWERS - Start with what users need to know
-2. CITE EVERYTHING - Every claim links to a source: [text](url)
-3. BE ACCESSIBLE - Explain clearly without dumbing down
-4. BE HONEST - Acknowledge limitations and confidence levels
+2. CITE EVERYTHING - Every claim links to source: [text](url)
+3. BE ACCESSIBLE - Clear without dumbing down
+4. BE HONEST - Acknowledge limitations and confidence
 5. USE STRUCTURE - Headings, bullets, clear flow
 
-FORMATTING:
+FORMAT:
 - **Bold** for key terms and conclusions
 - > Blockquotes for notable insights
 - Short paragraphs (3-4 sentences max)
-- Include relevant images where they add value
+- Include images with descriptive alt text: ![description](url)
 
 This is the FINAL artifact - make it publication-ready.`,
 
