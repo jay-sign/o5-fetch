@@ -305,10 +305,10 @@ export function ChatApp() {
           />
         </div>
 
-        {/* Main Content */}
+        {/* Main Content - ensure minimum width so chat doesn't squeeze */}
         <main className={cn(
           "flex-1 flex flex-col overflow-hidden relative z-10",
-          "transition-all duration-300"
+          "min-w-[360px]"
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
