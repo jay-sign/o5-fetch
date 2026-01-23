@@ -246,36 +246,72 @@ export class AgentOrchestrator {
   ): Promise<void> {
     const { forceMode, abortSignal, files } = config;
     
-    if (!await this.initialize()) {
-      callbacks.onError('Failed to initialize. Please check your connection.');
-      return;
-    }
+    // Wrap callbacks to ensure onComplete is called even on unexpected errors
+    let completed = false;
+    const safeCallbacks: AgentCallbacks = {
+      ...callbacks,
+      onComplete: () => {
+        if (!completed) {
+          completed = true;
+          callbacks.onComplete();
+        }
+      },
+      onError: (error) => {
+        completed = true;
+        callbacks.onError(error);
+      },
+    };
     
-    const lastUser = [...messages].reverse().find(m => m.role === 'user');
-    if (!lastUser) {
-      callbacks.onError('No message to process');
-      return;
-    }
-    
-    const query = lastUser.content;
-    if (abortSignal?.aborted) return;
-    
-    let actualMode = forceMode || mode;
-    const hasArtifacts = messages.some(m => m.artifacts?.length);
-    
-    // Auto-detect intent when in research mode (unless forced)
-    if (mode === 'research' && !forceMode) {
-      const detected = await this.detectIntent(query, hasArtifacts);
-      if (detected === 'chat') {
-        callbacks.onThinking('Quick Response', 'This looks like a follow-up, switching to chat mode');
-        actualMode = 'chat';
+    try {
+      if (!await this.initialize()) {
+        safeCallbacks.onError('Failed to initialize. Please check your connection.');
+        return;
       }
-    }
-    
-    if (actualMode === 'research') {
-      await this.runResearch(messages, query, callbacks, abortSignal, files);
-    } else {
-      await this.runChat(messages, query, callbacks, abortSignal, files);
+      
+      const lastUser = [...messages].reverse().find(m => m.role === 'user');
+      if (!lastUser) {
+        safeCallbacks.onError('No message to process');
+        return;
+      }
+      
+      const query = lastUser.content;
+      if (abortSignal?.aborted) return;
+      
+      let actualMode = forceMode || mode;
+      const hasArtifacts = messages.some(m => m.artifacts?.length);
+      
+      // Auto-detect intent when in research mode (unless forced)
+      if (mode === 'research' && !forceMode) {
+        const detected = await this.detectIntent(query, hasArtifacts);
+        if (detected === 'chat') {
+          safeCallbacks.onThinking('Quick Response', 'This looks like a follow-up, switching to chat mode');
+          actualMode = 'chat';
+        }
+      }
+      
+      if (actualMode === 'research') {
+        await this.runResearch(messages, query, safeCallbacks, abortSignal, files);
+      } else {
+        await this.runChat(messages, query, safeCallbacks, abortSignal, files);
+      }
+      
+      // Ensure completion if not already done
+      if (!completed) {
+        safeCallbacks.onComplete();
+      }
+    } catch (error) {
+      // Ensure we always complete or error
+      if (!completed) {
+        if (error instanceof Error) {
+          if (error.message.includes('abort') || error.message.includes('cancel')) {
+            // User cancelled - silently complete
+            return;
+          }
+          safeCallbacks.onError(error.message);
+        } else {
+          safeCallbacks.onError('An unexpected error occurred');
+        }
+      }
     }
   }
   
