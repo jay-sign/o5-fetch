@@ -116,9 +116,9 @@
   .text-sans {
     font-family: var(--font-sans);
   }
-}
+  }
 
-/* Research button plasma orb animations */
+  /* Research button plasma orb animations */
   @keyframes plasma-orb-1 {
     0%, 100% {
       transform: translateX(0%) scale(1);
@@ -599,67 +599,5 @@
   /* Better link styling in context */
   .prose-article a:visited {
     color: hsl(260 50% 60% / 0.9);
-  }
-
-  /* =============================================
-     FOCUS STYLES - Accessibility
-     ============================================= */
-  
-  /* Custom focus ring for interactive elements */
-  .focus-ring {
-    @apply outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
-  }
-
-  /* Remove default focus outline and add custom for buttons */
-  button:focus-visible,
-  a:focus-visible,
-  input:focus-visible,
-  textarea:focus-visible,
-  select:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--ring) / 0.5);
-  }
-
-  /* Skip link for screen readers */
-  .skip-link {
-    @apply sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:bg-background focus:px-4 focus:py-2 focus:text-foreground;
-  }
-
-  /* =============================================
-     LOADING SKELETON
-     ============================================= */
-  
-  @keyframes skeleton-shimmer {
-    0% {
-      background-position: -200% 0;
-    }
-    100% {
-      background-position: 200% 0;
-    }
-  }
-
-  .skeleton {
-    background: linear-gradient(
-      90deg,
-      hsl(var(--muted) / 0.3) 0%,
-      hsl(var(--muted) / 0.5) 50%,
-      hsl(var(--muted) / 0.3) 100%
-    );
-    background-size: 200% 100%;
-    animation: skeleton-shimmer 1.5s ease-in-out infinite;
-  }
-
-  /* =============================================
-     REDUCED MOTION
-     ============================================= */
-  
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    ::before,
-    ::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
   }
 }

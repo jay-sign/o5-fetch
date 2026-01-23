@@ -4,7 +4,29 @@ import { useState, useMemo } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
-import { guessSourceType } from '@/lib/sourceUtils';
+
+// Helper to guess source type from URL
+function guessSourceType(url: string): Source['type'] {
+  const lowerUrl = url.toLowerCase();
+  
+  if (lowerUrl.includes('arxiv') || lowerUrl.includes('scholar') || 
+      lowerUrl.includes('.edu') || lowerUrl.includes('pubmed')) {
+    return 'academic';
+  }
+  if (lowerUrl.includes('news') || lowerUrl.includes('cnn') || 
+      lowerUrl.includes('bbc') || lowerUrl.includes('reuters')) {
+    return 'news';
+  }
+  if (lowerUrl.includes('.gov') || lowerUrl.includes('report')) {
+    return 'report';
+  }
+  if (lowerUrl.includes('twitter') || lowerUrl.includes('reddit') || 
+      lowerUrl.includes('x.com')) {
+    return 'social';
+  }
+  
+  return 'article';
+}
 
 interface LiveThinkingProps {
   thinking: ThinkingStep[];

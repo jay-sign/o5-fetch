@@ -282,15 +282,9 @@ export function ChatSidebar({
         </div>
 
         {conversations.length === 0 && !isCollapsed && (
-          <div className="text-center py-12 px-4">
-            <div className="w-10 h-10 rounded-xl bg-foreground/[0.03] border border-white/[0.04] flex items-center justify-center mx-auto mb-3">
-              <Clock className="w-4 h-4 text-foreground/20" />
-            </div>
-            <p className="text-[13px] text-foreground/40 font-medium mb-1">
-              No conversations
-            </p>
-            <p className="text-[11px] text-foreground/25 leading-relaxed">
-              Start a new research to begin
+          <div className="text-center py-10 px-3">
+            <p className="text-[12px] text-muted-foreground/30 tracking-[-0.01em]">
+              No conversations yet
             </p>
           </div>
         )}

@@ -7,8 +7,35 @@ import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/compon
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import { guessSourceType } from '@/lib/sourceUtils';
 import type { Source, ImageSource } from '@/types/conversation';
+
+// Helper to guess source type from URL
+function guessSourceType(url: string): Source['type'] {
+  const lowerUrl = url.toLowerCase();
+  
+  if (lowerUrl.includes('arxiv') || lowerUrl.includes('scholar') || 
+      lowerUrl.includes('.edu') || lowerUrl.includes('pubmed') ||
+      lowerUrl.includes('researchgate') || lowerUrl.includes('ieee')) {
+    return 'academic';
+  }
+  if (lowerUrl.includes('news') || lowerUrl.includes('cnn') || 
+      lowerUrl.includes('bbc') || lowerUrl.includes('reuters') ||
+      lowerUrl.includes('nytimes') || lowerUrl.includes('theguardian') ||
+      lowerUrl.includes('aljazeera') || lowerUrl.includes('washingtonpost')) {
+    return 'news';
+  }
+  if (lowerUrl.includes('.gov') || lowerUrl.includes('who.int') ||
+      lowerUrl.includes('statista') || lowerUrl.includes('report')) {
+    return 'report';
+  }
+  if (lowerUrl.includes('twitter') || lowerUrl.includes('reddit') || 
+      lowerUrl.includes('linkedin') || lowerUrl.includes('facebook') ||
+      lowerUrl.includes('x.com')) {
+    return 'social';
+  }
+  
+  return 'article';
+}
 
 export function ChatApp() {
   const {
