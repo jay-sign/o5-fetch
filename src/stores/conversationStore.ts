@@ -10,7 +10,8 @@ import type {
   QueuedMessage,
   ConversationStatus,
   FileAttachment,
-  GroundingMetadata
+  GroundingMetadata,
+  StreamMetadata
 } from '@/types/conversation';
 
 const STORAGE_KEY = 'o5-fetch-conversations';
@@ -108,11 +109,17 @@ function loadConversations(): Conversation[] {
             : mIdx === 0 ? null : arr[mIdx - 1]?.id ?? null;
           
           // If message was streaming when page closed, mark as failed
+          // Use streamMetadata.verified to detect proper completion
           if (m.role === 'assistant' && m.isStreaming && !m.isComplete) {
             let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
             if (m.artifacts && m.artifacts.length > 0) failedAt = 'synthesizing';
             else if (m.content && m.content.length > 0) failedAt = 'writing';
             else if (m.sources && m.sources.length > 0) failedAt = 'searching';
+            
+            // Check if we have partial stream metadata for better error info
+            const interruptedAt = m.streamMetadata?.startTime 
+              ? `after ${Math.round((Date.now() - m.streamMetadata.startTime) / 1000)}s` 
+              : '';
             
             return {
               ...m,
@@ -121,9 +128,27 @@ function loadConversations(): Conversation[] {
               isComplete: true,
               isFailed: true,
               failedAt,
-              errorMessage: 'Generation was interrupted',
+              errorMessage: `Generation was interrupted${interruptedAt ? ` ${interruptedAt}` : ''}`,
+              streamMetadata: {
+                ...m.streamMetadata,
+                verified: false,
+              },
             };
           }
+          
+          // Also mark messages without verified completion as potentially incomplete
+          if (m.role === 'assistant' && m.isComplete && m.streamMetadata && !m.streamMetadata.verified) {
+            // Has content but wasn't verified - likely interrupted during finalization
+            if ((m.content && m.content.length > 100) || (m.artifacts && m.artifacts.length > 0)) {
+              // Significant content exists - don't mark as failed but note it
+              return { 
+                ...m, 
+                parentMessageId: inferredParent,
+                streamMetadata: { ...m.streamMetadata, verified: false },
+              };
+            }
+          }
+          
           return { ...m, parentMessageId: inferredParent };
         }),
       }));
@@ -370,6 +395,11 @@ export function useConversationStore() {
       isStreaming: true,
       isComplete: false,
       parentMessageId: userMessage.id,
+      // Initialize stream metadata for tracking
+      streamMetadata: {
+        startTime: Date.now(),
+        chunkCount: 0,
+      },
     };
 
     // LLM context = visible thread + new user message
@@ -658,7 +688,7 @@ export function useConversationStore() {
     }));
   }, []);
 
-  const completeMessage = useCallback((conversationId: string, messageId: string) => {
+  const completeMessage = useCallback((conversationId: string, messageId: string, metadata?: StreamMetadata) => {
     abortControllerRef.current = null;
     setIsProcessing(false);
     setGeneratingConversationId(null);
@@ -673,10 +703,20 @@ export function useConversationStore() {
         status: 'idle' as ConversationStatus,
         messages: c.messages.map(m => {
           if (m.id !== messageId) return m;
+          
+          // Build complete stream metadata
+          const streamMetadata: StreamMetadata = {
+            ...m.streamMetadata,
+            ...metadata,
+            endTime: Date.now(),
+            verified: !!(metadata?.finishReason && metadata.finishReason !== 'MAX_TOKENS'),
+          };
+          
           return { 
             ...m, 
             isStreaming: false, 
             isComplete: true,
+            streamMetadata,
             artifacts: (m.artifacts || []).map(a => ({ ...a, isStreaming: false })),
           };
         }),

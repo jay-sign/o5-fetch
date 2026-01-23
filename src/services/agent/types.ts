@@ -6,7 +6,7 @@
  * IMPORTANT: Field names use camelCase to match agent.js output.
  */
 
-import type { Message, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
+import type { Message, ResponseMode, Source, ImageSource, GroundingMetadata, StreamMetadata } from '@/types/conversation';
 
 /**
  * Stream chunk from LLM
@@ -27,6 +27,8 @@ export interface StreamChunk {
   error?: string;
   /** Grounding metadata (sources, citations) */
   grounding?: GroundingMetadata;
+  /** Request ID for tracking this generation */
+  requestId?: string;
 }
 
 /**
@@ -61,8 +63,8 @@ export interface AgentCallbacks {
   /** Called when artifact completes */
   onArtifactComplete: (artifactId: string) => void;
   
-  /** Called when response is complete */
-  onComplete: () => void;
+  /** Called when response is complete (with optional stream metadata) */
+  onComplete: (metadata?: StreamMetadata) => void;
   
   /** Called on error */
   onError: (error: string) => void;
@@ -96,15 +98,26 @@ export interface AgentService {
 }
 
 /**
+ * Result from processing a stream chunk
+ */
+export interface ProcessChunkResult {
+  done: boolean;
+  finishReason?: string;
+  requestId?: string;
+}
+
+/**
  * Process stream chunk and route to callbacks
  * 
  * IMPORTANT: Emits thought even if only topic is present (topic-only chunks).
  * This ensures stage transitions are visible in the UI.
+ * 
+ * Returns completion status and metadata for tracking.
  */
 export function processStreamChunk(
   chunk: StreamChunk,
   callbacks: AgentCallbacks
-): { done: boolean } {
+): ProcessChunkResult {
   if (chunk.error) {
     callbacks.onError(chunk.error);
     return { done: true };
@@ -124,7 +137,11 @@ export function processStreamChunk(
   }
 
   if (chunk.finishReason) {
-    return { done: true };
+    return { 
+      done: true, 
+      finishReason: chunk.finishReason,
+      requestId: chunk.requestId,
+    };
   }
 
   return { done: false };
