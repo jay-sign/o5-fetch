@@ -172,17 +172,18 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       );
     }
 
-    // Desktop: Side panel - responsive width, shrinks on smaller screens
+    // Desktop: Overlay panel anchored to right side
     return (
       <div
         ref={ref}
         className={cn(
-          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-          "bg-[#0a0a0a]",
-          "flex-shrink-0",
+          "fixed top-0 right-0 h-full flex flex-col overflow-hidden z-40",
+          "bg-[#0a0a0a]/95 backdrop-blur-xl",
+          "border-l border-white/[0.08]",
+          "shadow-[-8px_0_32px_rgba(0,0,0,0.5)]",
           isExpanded 
-            ? "w-full absolute inset-0 z-50 border-l-0" 
-            : "w-[400px] lg:w-[480px] xl:w-[540px] 2xl:w-[580px]"
+            ? "w-full z-50 border-l-0 bg-[#0a0a0a]" 
+            : "w-[520px] xl:w-[580px] 2xl:w-[640px]"
         )}
       >
         {content}
