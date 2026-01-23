@@ -333,17 +333,16 @@ export function SourcesPanel({
     );
   }
 
-  // Desktop: Overlay panel anchored to right side (stacks behind artifact if both open)
+  // Desktop: Side panel - responsive width, shrinks on smaller screens
   return (
     <div
       className={cn(
-        "fixed top-0 right-0 h-full flex flex-col overflow-hidden z-30",
-        "bg-[#0a0a0a]/95 backdrop-blur-xl",
-        "border-l border-white/[0.08]",
-        "shadow-[-8px_0_32px_rgba(0,0,0,0.5)]",
+        "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+        "bg-[#0a0a0a]",
+        "flex-shrink-0",
         isExpanded 
-          ? "w-full z-50 border-l-0 bg-[#0a0a0a]" 
-          : "w-[420px] xl:w-[480px] 2xl:w-[520px]"
+          ? "w-full absolute inset-0 z-50 border-l-0" 
+          : "w-[320px] lg:w-[380px] xl:w-[420px] 2xl:w-[480px]"
       )}
     >
       {panelContent}

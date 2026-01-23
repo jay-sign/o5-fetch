@@ -4,10 +4,9 @@ import { useChat } from '@/hooks/useChat';
 import { useArtifactViewer } from '@/hooks/useArtifactViewer';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { ChatSidebar, MessageInput, MessageList } from '@/components/chat';
+import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
-import { RightPanelBar } from '@/components/chat/RightPanelBar';
-import { PanelContainer } from '@/components/chat/PanelContainer';
+import { SourcesPanel } from '@/components/chat/SourcesPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
 import type { Source, ImageSource } from '@/types/conversation';
@@ -306,10 +305,10 @@ export function ChatApp() {
           />
         </div>
 
-        {/* Main Content - flex-1 with min-width to prevent over-squeeze */}
+        {/* Main Content - ensure minimum width so chat doesn't squeeze */}
         <main className={cn(
           "flex-1 flex flex-col overflow-hidden relative z-10",
-          "min-w-0" // Allow shrinking but content handles its own min-width
+          "min-w-[360px]"
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
@@ -380,90 +379,38 @@ export function ChatApp() {
           </div>
         </main>
 
-        {/* Right Panel Section - Responsive design */}
-        {!isMobile && (() => {
+        {/* Artifact Panel - Use streamingArtifact directly when it matches the viewed artifact */}
+        {(() => {
+          // Derive the most up-to-date artifact for real-time streaming
           const viewedId = artifactViewer.activeArtifact?.id;
           const displayArtifact = 
             (streamingArtifact && streamingArtifact.id === viewedId)
-              ? streamingArtifact
-              : artifactViewer.activeArtifact;
-          
-          const hasArtifact = !!displayArtifact;
-          const hasSources = viewingSources.length > 0 || viewingImages.length > 0 || isSourcesLive;
-          const activePanel = artifactViewer.isOpen ? 'artifact' : isSourcesPanelOpen ? 'sources' : null;
-          
-          // Check if we need the fallback bar (when there's closed content to show)
-          const hasClosedContent = (hasArtifact && !artifactViewer.isOpen) || (hasSources && !isSourcesPanelOpen);
+              ? streamingArtifact  // Use streaming state (freshest content)
+              : artifactViewer.activeArtifact;  // Fallback to stored state
           
           return (
-            <>
-              {/* Panel Content - inline, pushes chat */}
-              <PanelContainer
-                artifact={displayArtifact}
-                sources={viewingSources}
-                images={viewingImages}
-                isSourcesLive={isSourcesLive}
-                activePanel={activePanel}
-                onClose={() => {
-                  if (artifactViewer.isOpen) artifactViewer.closeArtifact();
-                  if (isSourcesPanelOpen) closeSourcesPanel();
-                }}
-                isExpanded={artifactViewer.isOpen ? artifactViewer.isExpanded : isSourcesPanelExpanded}
-                onToggleExpand={artifactViewer.isOpen ? artifactViewer.toggleExpand : () => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
-                isMobile={false}
-              />
-              
-              {/* Right Bar - only shows when there's closed panel content */}
-              {hasClosedContent && (
-                <RightPanelBar
-                  hasArtifact={hasArtifact}
-                  hasSources={hasSources}
-                  isArtifactOpen={artifactViewer.isOpen}
-                  isSourcesOpen={isSourcesPanelOpen}
-                  onOpenArtifact={() => {
-                    if (displayArtifact) {
-                      artifactViewer.openArtifact(displayArtifact);
-                    }
-                  }}
-                  onOpenSources={() => {
-                    setIsSourcesPanelOpen(true);
-                  }}
-                  artifactStreaming={displayArtifact?.isStreaming}
-                  sourcesLive={isSourcesLive}
-                  sourcesCount={viewingSources.length}
-                />
-              )}
-            </>
-          );
-        })()}
-
-        {/* Mobile: Use sheet-based panel */}
-        {isMobile && (() => {
-          const viewedId = artifactViewer.activeArtifact?.id;
-          const displayArtifact = 
-            (streamingArtifact && streamingArtifact.id === viewedId)
-              ? streamingArtifact
-              : artifactViewer.activeArtifact;
-          
-          const activePanel = artifactViewer.isOpen ? 'artifact' : isSourcesPanelOpen ? 'sources' : null;
-          
-          return (
-            <PanelContainer
+            <ArtifactViewer
               artifact={displayArtifact}
-              sources={viewingSources}
-              images={viewingImages}
-              isSourcesLive={isSourcesLive}
-              activePanel={activePanel}
-              onClose={() => {
-                if (artifactViewer.isOpen) artifactViewer.closeArtifact();
-                if (isSourcesPanelOpen) closeSourcesPanel();
-              }}
-              isExpanded={false}
-              onToggleExpand={() => {}}
-              isMobile={true}
+              isOpen={artifactViewer.isOpen}
+              onClose={artifactViewer.closeArtifact}
+              isExpanded={artifactViewer.isExpanded}
+              onToggleExpand={artifactViewer.toggleExpand}
+              isMobile={isMobile}
             />
           );
         })()}
+
+        {/* Sources Panel */}
+        <SourcesPanel
+          sources={viewingSources}
+          images={viewingImages}
+          isOpen={isSourcesPanelOpen}
+          onClose={closeSourcesPanel}
+          isExpanded={isSourcesPanelExpanded}
+          onToggleExpand={() => setIsSourcesPanelExpanded(!isSourcesPanelExpanded)}
+          isLive={isSourcesLive}
+          isMobile={isMobile}
+        />
 
         {/* Search Modal */}
         <ConversationSearch
