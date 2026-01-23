@@ -331,16 +331,16 @@ export function ChatApp() {
           <div className="flex-1 overflow-y-auto">
             {/* Empty state */}
             {isEmpty && (
-              <div className="h-full flex flex-col items-center justify-center px-8 animate-ink-in">
+              <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
                 <h1 className={cn(
-                  "font-serif text-foreground/90 mb-5 tracking-tight",
-                  isMobile ? "text-4xl" : "text-6xl"
+                  "font-serif text-foreground/90 mb-4 tracking-tight",
+                  isMobile ? "text-3xl" : "text-5xl"
                 )}>
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/45 text-center max-w-md leading-relaxed",
-                  isMobile ? "text-[15px]" : "text-base"
+                  "text-foreground/40 text-center max-w-sm leading-relaxed",
+                  isMobile ? "text-[14px]" : "text-[15px]"
                 )}>
                   A workspace for deep, structured research
                 </p>
@@ -364,8 +364,8 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-foreground/[0.04] bg-background/95 backdrop-blur-sm relative z-20",
-            isMobile ? "py-4" : "py-6",
+            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm relative z-20",
+            isMobile ? "py-3" : "py-5",
             isEmpty && "border-t-0"
           )}>
             <MessageInput

@@ -132,15 +132,15 @@ export function MessageInput({
   const isImage = (type: string) => type.startsWith('image/');
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4 sm:px-6">
+    <div className="w-full max-w-3xl mx-auto px-3 sm:px-4">
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(
             "relative rounded-2xl overflow-hidden",
-            "bg-card/60",
-            "border border-foreground/[0.06]",
+            "bg-[#0d0d0d]",
+            "border border-white/[0.05]",
             "shadow-xl shadow-black/40",
-            "focus-within:border-foreground/[0.1]",
+            "focus-within:border-white/[0.08]",
             "transition-all duration-300"
           )}
         >
@@ -202,11 +202,11 @@ export function MessageInput({
             placeholder={placeholder}
             rows={1}
             className={cn(
-              "w-full bg-transparent px-5 py-5 pr-14",
-              "text-foreground/90 placeholder:text-foreground/30",
+              "w-full bg-transparent px-5 py-4 pr-14",
+              "text-foreground/90 placeholder:text-foreground/25",
               "focus:outline-none resize-none",
-              "text-base leading-relaxed tracking-[-0.01em]",
-              "min-h-[60px] max-h-[180px]"
+              "text-[15px] leading-relaxed tracking-[-0.01em]",
+              "min-h-[56px] max-h-[160px]"
             )}
           />
 
@@ -368,10 +368,10 @@ export function MessageInput({
           </div>
         </div>
 
-        <p className="text-center text-foreground/25 text-[12px] mt-4 tracking-wide font-light">
+        <p className="text-center text-foreground/20 text-[11px] mt-3.5 tracking-wide font-light">
           {queueCount > 0
             ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
-            : <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
+            : <><span className="text-foreground/30">Enter</span> to send · <span className="text-foreground/30">Shift + Enter</span> for new line</>
           }
         </p>
       </form>
