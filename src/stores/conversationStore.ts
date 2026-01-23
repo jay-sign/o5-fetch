@@ -990,9 +990,12 @@ export function useConversationStore() {
     };
   }, [activeConversationId, conversations]);
 
+  // Track which branch is active at each branch point (messageId -> active sibling index)
+  const [activeBranches, setActiveBranches] = useState<Record<string, number>>({});
+
   /**
    * Navigate to a specific branch at a message point.
-   * Updates the visible message thread to follow the selected branch.
+   * Updates which branch is active at that point.
    */
   const navigateToBranch = useCallback((
     messageId: string,
@@ -1007,45 +1010,13 @@ export function useConversationStore() {
     const message = conversation.messages.find(m => m.id === messageId);
     if (!message || !message.siblingIds || branchIndex >= message.siblingIds.length) return;
     
-    const targetSiblingId = message.siblingIds[branchIndex];
-    if (targetSiblingId === messageId) return; // Already viewing this branch
+    // Get the first sibling ID as the "branch point" key
+    const branchPointKey = message.siblingIds[0];
     
-    // Find the target sibling message
-    const targetMessage = conversation.messages.find(m => m.id === targetSiblingId);
-    if (!targetMessage) return;
-    
-    // We need to reorder messages to show the selected branch as the "active" one
-    // Get the parent message index to understand where in the tree we are
-    const parentId = message.parentMessageId;
-    
-    setConversations(prev => prev.map(c => {
-      if (c.id !== activeConversationId) return c;
-      
-      // Find all messages at this branch point
-      const siblingMessages = c.messages.filter(m => 
-        message.siblingIds?.includes(m.id)
-      );
-      
-      // Update sibling indices to reflect the new active branch
-      const updatedMessages = c.messages.map(m => {
-        if (message.siblingIds?.includes(m.id)) {
-          const newIndex = message.siblingIds.indexOf(m.id);
-          return {
-            ...m,
-            siblingIndex: newIndex,
-          };
-        }
-        return m;
-      });
-      
-      // For now, we keep all messages but update the indices
-      // A more sophisticated implementation would filter to show only the active branch path
-      
-      return {
-        ...c,
-        messages: updatedMessages,
-        updatedAt: Date.now(),
-      };
+    // Update active branch for this branch point
+    setActiveBranches(prev => ({
+      ...prev,
+      [branchPointKey]: branchIndex,
     }));
   }, [activeConversationId, conversations]);
 
@@ -1058,20 +1029,29 @@ export function useConversationStore() {
     
     const messages = activeConversation.messages;
     const visible: Message[] = [];
-    const seenParents = new Set<string>();
-    
-    // For now, show messages that are either:
-    // 1. The first in their sibling group (index 0)
-    // 2. Or the most recently active branch
-    // This is a simplified implementation - full implementation would track active branch per node
+    const processedBranchPoints = new Set<string>();
     
     for (const message of messages) {
-      // If message has siblings, only show if it's the active one (highest index for now)
+      // If message has siblings
       if (message.siblingIds && message.siblingIds.length > 1) {
-        const maxIndex = message.siblingIds.length - 1;
-        // Show the latest branch (most recently created)
-        if (message.siblingIndex === maxIndex) {
-          visible.push(message);
+        const branchPointKey = message.siblingIds[0];
+        
+        // Skip if we already processed this branch point
+        if (processedBranchPoints.has(branchPointKey)) continue;
+        processedBranchPoints.add(branchPointKey);
+        
+        // Get active index for this branch point (default to latest)
+        const activeIndex = activeBranches[branchPointKey] ?? (message.siblingIds.length - 1);
+        const activeSiblingId = message.siblingIds[activeIndex];
+        
+        // Find and add the active sibling
+        const activeSibling = messages.find(m => m.id === activeSiblingId);
+        if (activeSibling) {
+          // Update the sibling index to reflect current position for UI
+          visible.push({
+            ...activeSibling,
+            siblingIndex: activeIndex,
+          });
         }
       } else {
         visible.push(message);
@@ -1079,7 +1059,7 @@ export function useConversationStore() {
     }
     
     return visible;
-  }, [activeConversation]);
+  }, [activeConversation, activeBranches]);
 
   return {
     // State
