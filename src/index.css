@@ -522,36 +522,82 @@
 
   /* =============================================
      PROSE ARTICLE STYLES
-     Premium reading experience for artifacts
+     Premium reading experience for research artifacts
      ============================================= */
   
   .prose-article {
-    /* Optimized reading width */
-    max-width: 680px;
+    /* Optimized reading width - slightly wider for research docs */
+    max-width: 720px;
+    
+    /* Smooth font rendering */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
-  .prose-article h1:first-child {
-    margin-top: 0;
-  }
-
+  /* First element should have no top margin */
   .prose-article > *:first-child {
-    margin-top: 0;
+    margin-top: 0 !important;
   }
 
+  /* Last element should have no bottom margin */
   .prose-article > *:last-child {
+    margin-bottom: 0 !important;
+  }
+
+  /* Hanging punctuation for quotes */
+  .prose-article blockquote {
+    hanging-punctuation: first last;
+  }
+
+  /* Better word spacing for readability */
+  .prose-article p {
+    word-spacing: 0.02em;
+    hyphens: auto;
+  }
+
+  /* Prevent orphans in paragraphs */
+  .prose-article p {
+    text-wrap: pretty;
+  }
+
+  /* List marker alignment */
+  .prose-article ul > li,
+  .prose-article ol > li {
+    align-items: baseline;
+  }
+
+  /* Nested list spacing */
+  .prose-article ul ul,
+  .prose-article ol ol,
+  .prose-article ul ol,
+  .prose-article ol ul {
+    margin-top: 0.5rem;
     margin-bottom: 0;
   }
 
-  /* Counter for ordered lists */
-  .prose-article ol {
-    counter-reset: item;
+  /* Ensure consistent spacing after headings */
+  .prose-article h1 + *,
+  .prose-article h2 + *,
+  .prose-article h3 + *,
+  .prose-article h4 + * {
+    margin-top: 0;
   }
 
-  .prose-article ol > li {
-    counter-increment: item;
+  /* Enhanced table styling */
+  .prose-article table {
+    font-feature-settings: "tnum" 1;
   }
 
-  .prose-article ol > li::before {
-    content: counter(item) ".";
+  /* Code in headings should match heading size */
+  .prose-article h1 code,
+  .prose-article h2 code,
+  .prose-article h3 code {
+    font-size: 0.9em;
+  }
+
+  /* Better link styling in context */
+  .prose-article a:visited {
+    color: hsl(260 50% 60% / 0.9);
   }
 }
