@@ -333,13 +333,12 @@ export function SourcesPanel({
     );
   }
 
-  // Desktop: Side panel with fast expand transition
+  // Desktop: Side panel - no animation, instant switch
   return (
     <div
       className={cn(
         "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
         "bg-[#0a0a0a]",
-        "transition-[width] duration-150 ease-out",
         isExpanded 
           ? "w-full absolute inset-0 z-50 border-l-0" 
           : "w-[400px] lg:w-[440px] xl:w-[480px]"
