@@ -32,12 +32,15 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
     }
   }, []);
 
-  // Auto-resize textarea height
+  // Auto-resize textarea height - reset to 0 first for accurate measurement
   useEffect(() => {
     const textarea = textareaRef.current;
     if (textarea) {
-      textarea.style.height = 'auto';
-      textarea.style.height = `${textarea.scrollHeight}px`;
+      // Reset to 0 to get accurate scrollHeight measurement
+      textarea.style.height = '0px';
+      // Use the actual content height, with a minimum of 44px (single line)
+      const contentHeight = Math.max(44, textarea.scrollHeight);
+      textarea.style.height = `${contentHeight}px`;
     }
   }, [editedContent]);
 
