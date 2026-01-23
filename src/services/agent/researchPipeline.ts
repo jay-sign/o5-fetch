@@ -860,7 +860,7 @@ Find verified sources and cite URLs.`;
   }
   
   // ==========================================================================
-  // STAGE 3: RESEARCHING
+  // STAGE 3: RESEARCHING - Deep analysis of gathered sources (NO new search)
   // ==========================================================================
   
   private async runResearching(
@@ -873,8 +873,10 @@ Find verified sources and cite URLs.`;
     const isFollowUp = context.iteration > 1;
     callbacks.onThinking(STAGE_LABELS.investigating, '');
     
+    // Use researcher prompt but disable tools - we're synthesizing existing sources
     const agent = await this.getAgent('researching', SYSTEM_PROMPTS.researcher);
     agent.responseFormat = null;
+    agent.tools = []; // No new searches - work with gathered sources
     
     const sourcesContext = context.grounding.formatForContext();
     const subQuestions = context.plan.subQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n');
@@ -883,15 +885,18 @@ Find verified sources and cite URLs.`;
       ? `\nFOCUS: Address the specific gaps identified. Do not repeat prior findings.\n`
       : '';
     
-    const prompt = `Research: "${context.query}"
+    // Clearer prompt: synthesize from EXISTING sources, don't search
+    const prompt = `Synthesize findings from the collected sources for: "${context.query}"
 ${iterNote}
 Core question: ${context.plan.coreQuestion}
 
-Sub-questions:
+Sub-questions to address:
 ${subQuestions || '(none)'}
 
-SOURCES COLLECTED:
-${sourcesContext || '(Use your search tools)'}`;
+COLLECTED SOURCES (use these - do not search for more):
+${sourcesContext || '(no sources collected)'}
+
+Extract key information from these sources. Cite them using [text](url) format.`;
 
     let findings = '';
     
@@ -902,14 +907,10 @@ ${sourcesContext || '(Use your search tools)'}`;
         if (chunk.thought || chunk.thoughtTopic) {
           const topic = chunk.thoughtTopic || STAGE_LABELS.investigating;
           callbacks.onThinking(topic, chunk.thought ?? '');
-          if (chunk.thought) this.extractAndAddUrls(chunk.thought, context.grounding);
         }
-        if (chunk.grounding) {
-          context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
-        }
+        // No grounding expected since tools are disabled
         if (chunk.text) {
           findings += chunk.text;
-          this.extractAndAddUrls(chunk.text, context.grounding);
         }
         if (chunk.error) {
           throw new Error(chunk.error);
@@ -935,6 +936,7 @@ ${sourcesContext || '(Use your search tools)'}`;
     
     const agent = await this.getAgent('analyzing', SYSTEM_PROMPTS.analyst);
     agent.responseFormat = ANALYSIS_SCHEMA;
+    agent.tools = []; // Analysis doesn't need search - it works on findings
     
     const iterNote = context.iteration > 1
       ? `\nIteration ${context.iteration} - incorporate new findings with prior analysis.\n`
@@ -951,9 +953,6 @@ ${context.findings}`;
       if (chunk.thought || chunk.thoughtTopic) {
         const topic = chunk.thoughtTopic || STAGE_LABELS.analyzing;
         callbacks.onThinking(topic, chunk.thought ?? '');
-      }
-      if (chunk.grounding) {
-        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
       }
       if (chunk.text) {
         responseText += chunk.text;
@@ -985,6 +984,7 @@ ${context.findings}`;
     
     const agent = await this.getAgent('critiquing', SYSTEM_PROMPTS.critic);
     agent.responseFormat = CRITIQUE_SCHEMA;
+    agent.tools = []; // Critique doesn't need search - it evaluates existing work
     
     const analysis = `
 PATTERNS: ${context.analysis.patterns.map(p => p.name).join(', ') || 'none'}
@@ -993,8 +993,8 @@ AGREEMENTS: ${context.analysis.agreements.join('; ') || 'none'}
 CONTRADICTIONS: ${context.analysis.contradictions.map(c => c.claim).join('; ') || 'none'}
 GAPS: ${context.analysis.knowledgeGaps.join('; ') || 'none'}`;
 
-    const counts = context.grounding.getSourceCounts();
     const totalSources = context.grounding.getTotalSourceCount();
+    const verifiedCount = context.grounding.getSourceCounts()['gemini-grounding'] || 0;
     
     const iterNote = context.iteration > 1
       ? `\nIteration ${context.iteration}/${MAX_RESEARCH_ITERATIONS}. This is the FINAL critique. Set needsMoreResearch=false.\n`
@@ -1003,7 +1003,7 @@ GAPS: ${context.analysis.knowledgeGaps.join('; ') || 'none'}`;
     const prompt = `Critique: "${context.query}"
 ${iterNote}
 Analysis: ${analysis}
-Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
+Sources: ${totalSources} total (${verifiedCount} verified)`;
 
     let responseText = '';
     
@@ -1013,9 +1013,6 @@ Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
       if (chunk.thought || chunk.thoughtTopic) {
         const topic = chunk.thoughtTopic || STAGE_LABELS.critiquing;
         callbacks.onThinking(topic, chunk.thought ?? '');
-      }
-      if (chunk.grounding) {
-        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
       }
       if (chunk.text) {
         responseText += chunk.text;
@@ -1059,8 +1056,7 @@ Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
     
     const agent = await this.getAgent('synthesizing', SYSTEM_PROMPTS.synthesizer);
     agent.responseFormat = SYNTHESIS_SCHEMA;
-    
-    const counts = context.grounding.getSourceCounts();
+    agent.tools = []; // Synthesis doesn't need search - it structures existing analysis
     
     const prompt = `Synthesize: "${context.query}"
 
@@ -1202,40 +1198,41 @@ RESEARCH QUALITY ASSESSMENT:
       .map(img => `- ![${img.title}](${img.url})`)
       .join('\n');
     
-    return `Write a research document for: "${context.query}"
+    return `Write a comprehensive research document for: "${context.query}"
 
 Year: ${currentYear}
 Confidence: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 'N/A'}%
 
-## EXECUTIVE SUMMARY
+## EXECUTIVE SUMMARY (use as your opening)
 ${context.synthesis.executiveSummary}
 
-## VERIFIED SOURCES (most authoritative)
+## VERIFIED SOURCES (prioritize these for citations)
 ${verifiedSources || '(none)'}
 
 ## ADDITIONAL SOURCES
 ${additionalSources || '(none)'}
 
-## ANALYSIS
+## ANALYSIS FINDINGS
 ${analysisSection}
 
-## QUALITY ASSESSMENT
+## QUALITY NOTES
 ${critiqueSection}
 
-## SECTIONS
-${sections || '(none)'}
+## DOCUMENT STRUCTURE (follow this outline)
+${sections || '(create your own sections based on the analysis)'}
 
-## LIMITATIONS
+## LIMITATIONS (acknowledge these)
 ${context.synthesis.limitations.map((l, i) => `${i + 1}. ${l}`).join('\n') || 'None'}
 
-## CONCLUSIONS
-${context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') || '(none)'}
+## CONCLUSIONS (end with these)
+${context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') || '(derive from analysis)'}
 
-## RECOMMENDATIONS
+## RECOMMENDATIONS (if applicable)
 ${context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n') || '(none)'}
 
-${images ? `## IMAGES\n${images}` : ''}
+${images ? `## IMAGES (include where relevant)\n${images}` : ''}
 
+Write a publication-quality document. Use the DOCUMENT STRUCTURE as your outline.
 Total sources: ${totalSources}. Cite using [text](url) format.`;
   }
   
