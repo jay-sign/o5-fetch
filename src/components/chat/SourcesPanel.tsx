@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { X, Globe, Image, ExternalLink, Maximize2, Minimize2, ChevronRight, Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
+import { SOURCE_TYPE_LABELS } from '@/lib/sourceUtils';
 
 interface SourcesPanelProps {
   sources: Source[];
@@ -32,14 +33,7 @@ export function SourcesPanel({
 
   if (!isOpen) return null;
 
-  const typeLabels: Record<string, string> = {
-    article: 'Articles',
-    news: 'News',
-    academic: 'Academic',
-    report: 'Reports',
-    social: 'Social',
-    other: 'Other',
-  };
+  // Use shared type labels
 
   // Group sources by type
   const groupedSources = sources.reduce((acc, source) => {
@@ -164,7 +158,7 @@ export function SourcesPanel({
               sortedTypes.map(type => (
                 <div key={type}>
                   <h4 className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/50 font-medium mb-3">
-                    {typeLabels[type] || type}
+                    {SOURCE_TYPE_LABELS[type as keyof typeof SOURCE_TYPE_LABELS] || type}
                     <span className="text-foreground/20">({groupedSources[type].length})</span>
                   </h4>
                   <div className="space-y-2">
