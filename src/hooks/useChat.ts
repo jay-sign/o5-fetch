@@ -367,7 +367,7 @@ export function useChat() {
   }, [store.messageQueue, store.activeConversationId]);
 
   // Retry a message - creates a new branch instead of replacing
-  const retry = useCallback((messageId: string) => {
+  const retry = useCallback(async (messageId: string) => {
     const activeId = store.activeConversationId;
     if (!activeId) return;
     
@@ -388,11 +388,14 @@ export function useChat() {
     isRunningRef.current = true;
     setStreamingArtifact(null);
     
-    const { conversationId, assistantMessageId, abortSignal, messages } = result;
+    const { conversationId, assistantMessageId, abortSignal, messages, attachments } = result;
+    
+    // Convert attachments to base64 for the agent
+    const files = await convertAttachments(attachments);
     
     // Run the agent with the context
     agentService.run(
-      { messages, mode: currentMode, abortSignal },
+      { messages, mode: currentMode, abortSignal, files },
       {
         onThinking: (topic, thought) => {
           if (abortSignal.aborted) return;
@@ -471,10 +474,13 @@ export function useChat() {
     isRunningRef.current = true;
     setStreamingArtifact(null);
     
-    const { conversationId, assistantMessageId, abortSignal, messages } = result;
+    const { conversationId, assistantMessageId, abortSignal, messages, attachments } = result;
+    
+    // Convert attachments to base64 for the agent
+    const files = await convertAttachments(attachments);
     
     agentService.run(
-      { messages, mode: currentMode, abortSignal },
+      { messages, mode: currentMode, abortSignal, files },
       {
         onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
         onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },

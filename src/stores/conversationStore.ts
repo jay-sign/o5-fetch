@@ -747,12 +747,15 @@ export function useConversationStore() {
     const newUserMessageId = crypto.randomUUID();
     const newAssistantMessageId = crypto.randomUUID();
     
+    // Use provided attachments, or preserve original attachments if none provided
+    const finalAttachments = attachments ?? originalMessage.attachments;
+    
     const editedUserMessage: Message = {
       id: newUserMessageId,
       role: 'user',
       content: newContent,
       timestamp: Date.now(),
-      attachments,
+      attachments: finalAttachments,
       branchId,
       parentMessageId: parentId,
     };
@@ -815,6 +818,8 @@ export function useConversationStore() {
       assistantMessageId: newAssistantMessageId,
       abortSignal: abortControllerRef.current.signal,
       messages: contextMessages,
+      // Include attachments for agent processing
+      attachments,
     };
   }, [activeConversationId, conversations, branchSelections]);
 
@@ -897,6 +902,8 @@ export function useConversationStore() {
       assistantMessageId: newAssistantMessageId,
       abortSignal: abortControllerRef.current.signal,
       messages: historyMessages,
+      // Include user message attachments for agent processing
+      attachments: userMessage.attachments,
     };
   }, [activeConversationId, conversations, branchSelections]);
 
