@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, GitBranch } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface BranchNavigatorProps {
@@ -24,8 +24,6 @@ export function BranchNavigator({
       "flex items-center gap-1 text-[12px]",
       className
     )}>
-      <GitBranch className="w-3 h-3 text-foreground/30 mr-0.5" />
-      
       <button
         onClick={() => canGoPrev && onNavigate(currentIndex - 1)}
         disabled={!canGoPrev}
