@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, forwardRef } from 'react';
-import { X, Copy, Check, Download, FileText, Maximize2, Minimize2, ChevronDown } from 'lucide-react';
+import { X, Copy, Check, Download, FileText, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Artifact } from '@/types/conversation';
 import { AuroraGradient } from '../AuroraGradient';
@@ -48,202 +48,129 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       URL.revokeObjectURL(url);
     };
 
-    const handleClose = (e: React.MouseEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      onClose();
-    };
-
     if (!isOpen || !artifact) return null;
 
-    // Header component - shared between mobile and desktop
-    const header = (
-      <div className={cn(
-        "flex items-center justify-between border-b border-white/[0.08] relative z-20 bg-[#0d0d0d]",
-        isMobile ? "px-4 py-4" : "px-5 lg:px-6 py-5"
-      )}>
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          {/* Mobile drag indicator */}
-          {isMobile && (
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 w-10 h-1 rounded-full bg-white/20" />
-          )}
-          <div className={cn(
-            "rounded-xl flex items-center justify-center flex-shrink-0 border border-white/[0.08]",
-            "bg-gradient-to-br from-emerald-500/15 to-teal-500/10",
-            isMobile ? "w-9 h-9" : "w-11 h-11"
-          )}>
-            <FileText className={cn(
-              "text-emerald-400/80",
-              isMobile ? "w-4 h-4" : "w-5 h-5"
-            )} strokeWidth={1.5} />
+    // Content component shared between mobile and desktop
+    const content = (
+      <>
+        {/* Plasma effect when writing */}
+        <AuroraGradient 
+          state={artifact.isStreaming ? 'writing' : 'idle'} 
+          className="rounded-none" 
+        />
+        
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
+              <FileText className="w-4 h-4 text-foreground/60" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate">
+                {artifact.name}
+              </h3>
+              {artifact.isStreaming && (
+                <span className="text-xs text-foreground/50">
+                  Generating...
+                </span>
+              )}
+            </div>
           </div>
-          <div className="min-w-0 flex-1">
-            <h3 className={cn(
-              "font-sans font-medium text-foreground/90 truncate pr-2",
-              isMobile ? "text-[14px]" : "text-[15px]"
-            )}>
-              {artifact.name}
-            </h3>
-            {artifact.isStreaming ? (
-              <span className={cn(
-                "text-emerald-400/70",
-                isMobile ? "text-[11px]" : "text-[12px]"
-              )}>
-                Generating...
-              </span>
-            ) : (
-              <span className={cn(
-                "text-foreground/40",
-                isMobile ? "text-[11px]" : "text-[12px]"
-              )}>
-                Research Document
-              </span>
-            )}
-          </div>
-        </div>
 
-        {/* Actions */}
-        <div className={cn(
-          "flex items-center flex-shrink-0",
-          isMobile ? "gap-1" : "gap-1.5"
-        )}>
-          <button
-            type="button"
-            onClick={handleCopy}
-            className={cn(
-              "rounded-xl hover:bg-white/[0.08] text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95",
-              isMobile ? "p-2" : "p-2.5"
-            )}
-            title="Copy to clipboard"
-          >
-            {copied ? (
-              <Check className={cn("text-emerald-400", isMobile ? "w-4 h-4" : "w-[18px] h-[18px]")} />
-            ) : (
-              <Copy className={isMobile ? "w-4 h-4" : "w-[18px] h-[18px]"} strokeWidth={1.5} />
-            )}
-          </button>
-          <button
-            type="button"
-            onClick={handleDownload}
-            className={cn(
-              "rounded-xl hover:bg-white/[0.08] text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95",
-              isMobile ? "p-2" : "p-2.5"
-            )}
-            title="Download as Markdown"
-          >
-            <Download className={isMobile ? "w-4 h-4" : "w-[18px] h-[18px]"} strokeWidth={1.5} />
-          </button>
-          
-          {/* Desktop-only expand/minimize */}
-          {!isMobile && (
+          <div className="flex items-center gap-1 flex-shrink-0">
             <button
-              type="button"
-              onClick={onToggleExpand}
-              className="p-2.5 rounded-xl hover:bg-white/[0.08] text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95"
-              title={isExpanded ? "Minimize" : "Expand"}
+              onClick={handleCopy}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              title="Copy to clipboard"
             >
-              {isExpanded ? (
-                <Minimize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
+              {copied ? (
+                <Check className="w-4 h-4 text-emerald-400" />
               ) : (
-                <Maximize2 className="w-[18px] h-[18px]" strokeWidth={1.5} />
+                <Copy className="w-4 h-4" />
               )}
             </button>
-          )}
-          
-          {/* Close button - ALWAYS visible */}
-          <button
-            type="button"
-            onClick={handleClose}
-            className={cn(
-              "rounded-xl text-foreground/50 hover:text-foreground transition-all duration-200 active:scale-95",
-              "hover:bg-red-500/10 hover:text-red-400",
-              isMobile ? "p-2 ml-1" : "p-2.5"
+            <button
+              onClick={handleDownload}
+              className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+              title="Download as Markdown"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+            {!isMobile && (
+              <button
+                onClick={onToggleExpand}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title={isExpanded ? "Minimize" : "Expand"}
+              >
+                {isExpanded ? (
+                  <Minimize2 className="w-4 h-4" />
+                ) : (
+                  <Maximize2 className="w-4 h-4" />
+                )}
+              </button>
             )}
-            title="Close"
-          >
-            {isMobile ? (
-              <ChevronDown className="w-5 h-5" strokeWidth={2} />
-            ) : (
-              <X className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            {!isMobile && (
+              <button
+                onClick={onClose}
+                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
+                title="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
             )}
-          </button>
+          </div>
         </div>
-      </div>
-    );
 
-    // Content body
-    const body = (
-      <div
-        ref={contentRef}
-        className="flex-1 overflow-y-auto relative z-10"
-      >
-        <div className={cn(
-          isMobile ? "py-6 px-5" : "py-10 md:py-12 px-6 md:px-10 lg:px-14"
-        )}>
-          <article className={cn(
-            "mx-auto",
-            isMobile ? "max-w-full" : "max-w-[720px]"
+        {/* Content - Premium document reading experience */}
+        <div
+          ref={contentRef}
+          className="flex-1 overflow-y-auto relative z-10"
+        >
+          <div className={cn(
+            "py-8 sm:py-12",
+            isMobile ? "px-4" : "px-8 md:px-12 lg:px-16"
           )}>
-            <MarkdownRenderer 
-              content={artifact.content} 
-              variant="artifact"
-              className="prose-article"
-            />
-            {artifact.isStreaming && (
-              <span className="inline-block w-0.5 h-5 bg-emerald-400/60 animate-pulse ml-0.5 align-middle" />
-            )}
-          </article>
+            <article className="max-w-[720px] mx-auto">
+              <MarkdownRenderer 
+                content={artifact.content} 
+                variant="artifact"
+                className="prose-article"
+              />
+              {artifact.isStreaming && (
+                <span className="inline-block w-0.5 h-5 bg-foreground/40 animate-pulse ml-0.5 align-middle" />
+              )}
+            </article>
+          </div>
         </div>
-      </div>
+      </>
     );
 
-    // Mobile: Use Sheet component with improved styling
+    // Mobile: Use Sheet component
     if (isMobile) {
       return (
         <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
           <SheetContent 
             side="bottom" 
-            className={cn(
-              "h-[92vh] p-0 flex flex-col",
-              "bg-[#0c0c0c] border-t border-white/[0.1]",
-              "rounded-t-[20px] overflow-hidden",
-              "shadow-2xl shadow-black/80"
-            )}
+            className="h-[90vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
           >
-            {/* Subtle aurora when streaming */}
-            <AuroraGradient 
-              state={artifact.isStreaming ? 'writing' : 'idle'} 
-              className="rounded-t-[20px]" 
-            />
-            {header}
-            {body}
+            {content}
           </SheetContent>
         </Sheet>
       );
     }
 
-    // Desktop: Side panel with improved aesthetics
+    // Desktop: Side panel
     return (
       <div
         ref={ref}
         className={cn(
-          "h-full flex flex-col relative overflow-hidden",
-          "bg-[#0b0b0b]",
-          "border-l border-white/[0.1]",
+          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
+          "bg-[#0c0c0c]",
           "transition-all duration-500 ease-out",
-          "shadow-[-8px_0_30px_-10px_rgba(0,0,0,0.5)]",
-          isExpanded 
-            ? "w-full absolute inset-0 z-50" 
-            : "w-[480px] md:w-[520px] lg:w-[560px] xl:w-[600px] relative z-30"
+          isExpanded ? "w-full absolute inset-0 z-50" : "w-[480px] lg:w-[520px] relative z-30"
         )}
       >
-        {/* Subtle aurora when streaming */}
-        <AuroraGradient 
-          state={artifact.isStreaming ? 'writing' : 'idle'} 
-          className="rounded-none" 
-        />
-        {header}
-        {body}
+        {content}
       </div>
     );
   }

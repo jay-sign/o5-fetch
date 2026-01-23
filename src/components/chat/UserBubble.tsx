@@ -85,23 +85,20 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
         
         {/* Text content or edit mode */}
         {isEditing ? (
-          <div className="w-full flex flex-col items-end">
-            <EditableMessage
-              content={content}
-              onSave={handleEditSave}
-              onCancel={() => setIsEditing(false)}
-            />
-          </div>
+          <EditableMessage
+            content={content}
+            onSave={handleEditSave}
+            onCancel={() => setIsEditing(false)}
+          />
         ) : (
           <>
             {content && (
               <div className={cn(
-                "px-5 py-4 rounded-2xl",
-                "bg-foreground/[0.07]",
-                "backdrop-blur-sm",
-                "border border-foreground/[0.04]"
+                "px-4 py-3 rounded-2xl",
+                "bg-foreground/[0.06]",
+                "backdrop-blur-sm"
               )}>
-                <p className="text-foreground text-[16px] leading-relaxed whitespace-pre-wrap break-words">
+                <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
                   {content}
                 </p>
               </div>

@@ -250,19 +250,6 @@ export function ChatApp() {
     }
   }, [isSourcesLive]);
 
-  // Calculate if panels would squeeze the chat too much
-  const bothPanelsOpen = artifactViewer.isOpen && isSourcesPanelOpen;
-  
-  // Auto-close sources panel when artifact opens on smaller screens to prevent squeeze
-  useEffect(() => {
-    if (!isMobile && artifactViewer.isOpen && isSourcesPanelOpen) {
-      // On screens smaller than 2xl, close sources panel when artifact opens
-      if (window.innerWidth < 1536) {
-        setIsSourcesPanelOpen(false);
-      }
-    }
-  }, [artifactViewer.isOpen]);
-
   return (
     <ErrorBoundary>
       <div className="h-full w-full flex bg-background overflow-hidden relative fixed inset-0">
@@ -301,13 +288,10 @@ export function ChatApp() {
           />
         </div>
 
-        {/* Main Content - Minimum width to prevent squeeze */}
+        {/* Main Content */}
         <main className={cn(
           "flex-1 flex flex-col overflow-hidden relative z-10",
-          "transition-all duration-300",
-          "bg-[#0a0a0a]",
-          // Ensure minimum width when panels are open
-          !isMobile && "min-w-[380px]"
+          "transition-all duration-300"
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
@@ -330,14 +314,14 @@ export function ChatApp() {
             {isEmpty && (
               <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
                 <h1 className={cn(
-                  "font-serif text-foreground/90 mb-5 tracking-tight",
-                  isMobile ? "text-3xl" : "text-6xl"
+                  "font-serif text-foreground/90 mb-4 tracking-tight",
+                  isMobile ? "text-3xl" : "text-5xl"
                 )}>
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/45 text-center max-w-md leading-relaxed",
-                  isMobile ? "text-[14px]" : "text-[16px]"
+                  "text-foreground/40 text-center max-w-sm leading-relaxed",
+                  isMobile ? "text-[14px]" : "text-[15px]"
                 )}>
                   A workspace for deep, structured research
                 </p>
@@ -361,8 +345,8 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-white/[0.05] bg-[#0a0a0a]/95 backdrop-blur-sm relative z-20",
-            isMobile ? "py-3" : "py-6",
+            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm relative z-20",
+            isMobile ? "py-3" : "py-5",
             isEmpty && "border-t-0"
           )}>
             <MessageInput
