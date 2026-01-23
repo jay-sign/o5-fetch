@@ -38,6 +38,7 @@ class StreamChunk {
     finishReason = null,
     error = null,
     grounding = null,
+    requestId = null,
   } = {}) {
     this.text = text;
     this.thought = thought;
@@ -45,6 +46,7 @@ class StreamChunk {
     this.finishReason = finishReason;
     this.error = error;
     this.grounding = grounding;
+    this.requestId = requestId;
   }
 
   toString() {
@@ -531,6 +533,9 @@ class Agent {
       contents = [{ role: "user", parts }];
     }
 
+    // Generate unique request ID for tracking
+    const requestId = `agent-${crypto.randomUUID?.() || Date.now()}`;
+    
     const payload = {
       project: creds.projectId,
       model: this.model,
@@ -547,8 +552,11 @@ class Agent {
       },
       userAgent: "antigravity",
       requestType: "agent",
-      requestId: `agent-${crypto.randomUUID?.() || Date.now()}`,
+      requestId,
     };
+    
+    // Store requestId for access during streaming
+    this._currentRequestId = requestId;
 
     // Add response schema if set
     if (this.responseFormat) {
@@ -662,8 +670,11 @@ class Agent {
             yield new StreamChunk({ grounding });
           }
 
+          // Include requestId with finishReason for tracking completion
           const finish = data.candidates?.[0]?.finishReason;
-          if (finish) yield new StreamChunk({ finishReason: finish });
+          if (finish) {
+            yield new StreamChunk({ finishReason: finish, requestId: this._currentRequestId });
+          }
         } catch {
           yield new StreamChunk({ text: json });
         }
