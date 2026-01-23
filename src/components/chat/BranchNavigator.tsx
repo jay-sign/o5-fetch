@@ -29,11 +29,11 @@ export function BranchNavigator({
         disabled={!canGoPrev}
         className={cn(
           "p-1 rounded transition-colors",
-          canGoPrev 
-            ? "text-foreground/50 hover:text-foreground/70 hover:bg-foreground/[0.05]" 
-            : "text-foreground/20 cursor-not-allowed"
-        )}
-        aria-label="Previous version"
+        canGoPrev 
+          ? "text-foreground/50 hover:text-foreground/70 hover:bg-foreground/[0.05]" 
+          : "text-foreground/20"
+      )}
+      aria-label="Previous version"
       >
         <ChevronLeft className="w-3.5 h-3.5" />
       </button>
@@ -47,9 +47,9 @@ export function BranchNavigator({
         disabled={!canGoNext}
         className={cn(
           "p-1 rounded transition-colors",
-          canGoNext 
-            ? "text-foreground/50 hover:text-foreground/70 hover:bg-foreground/[0.05]" 
-            : "text-foreground/20 cursor-not-allowed"
+        canGoNext 
+          ? "text-foreground/50 hover:text-foreground/70 hover:bg-foreground/[0.05]" 
+          : "text-foreground/20"
         )}
         aria-label="Next version"
       >

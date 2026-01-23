@@ -85,9 +85,9 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
           className={cn(
             "p-1.5 rounded-md",
             "transition-all duration-200",
-            editedContent.trim() && editedContent.trim() !== content
+          editedContent.trim() && editedContent.trim() !== content
               ? "text-primary hover:bg-primary/10"
-              : "text-foreground/20 cursor-not-allowed"
+              : "text-foreground/20"
           )}
           title="Save (⌘+Enter)"
         >
