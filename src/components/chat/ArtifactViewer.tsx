@@ -151,8 +151,12 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
           <SheetContent 
             side="bottom" 
-            className="h-[90vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+            className="h-[92dvh] p-0 bg-[#0a0a0a] border-t border-white/[0.08] rounded-t-2xl flex flex-col safe-area-inset-bottom"
           >
+            {/* Drag indicator */}
+            <div className="flex justify-center py-2.5 flex-shrink-0">
+              <div className="w-10 h-1 rounded-full bg-white/[0.15]" />
+            </div>
             {content}
           </SheetContent>
         </Sheet>
@@ -164,10 +168,10 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       <div
         ref={ref}
         className={cn(
-          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-          "bg-[#0c0c0c]",
-          "transition-all duration-500 ease-out",
-          isExpanded ? "w-full absolute inset-0 z-50" : "w-[480px] lg:w-[520px] relative z-30"
+          "h-full border-l border-white/[0.05] flex flex-col relative overflow-hidden",
+          "bg-[#0a0a0a]",
+          "transition-all duration-400 ease-out",
+          isExpanded ? "w-full absolute inset-0 z-50" : "w-[440px] lg:w-[500px] xl:w-[520px] relative z-30"
         )}
       >
         {content}
