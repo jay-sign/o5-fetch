@@ -87,21 +87,25 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 {children}
               </ul>
             ),
-            ol: ({ children }) => (
-              <ol className={cn(
-                "mb-5 last:mb-0 pl-0 list-none",
-                isArtifact ? "space-y-3 mb-7" : "space-y-2"
-              )}>
-                {React.Children.map(children, (child, index) => {
-                  if (React.isValidElement(child)) {
-                    return React.cloneElement(child as React.ReactElement<any>, { 
-                      'data-index': index + 1 
-                    });
-                  }
-                  return child;
-                })}
-              </ol>
-            ),
+            ol: ({ children }) => {
+              let itemIndex = 0;
+              return (
+                <ol className={cn(
+                  "mb-5 last:mb-0 pl-0 list-none",
+                  isArtifact ? "space-y-3 mb-7" : "space-y-2"
+                )}>
+                  {React.Children.map(children, (child) => {
+                    if (React.isValidElement(child)) {
+                      itemIndex++;
+                      return React.cloneElement(child as React.ReactElement<any>, { 
+                        'data-index': itemIndex 
+                      });
+                    }
+                    return child;
+                  })}
+                </ol>
+              );
+            },
             li: ({ children, ...props }) => {
               const index = (props as any)['data-index'];
               const isOrdered = typeof index === 'number';
