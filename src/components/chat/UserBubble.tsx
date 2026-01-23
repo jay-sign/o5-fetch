@@ -45,28 +45,28 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   };
   
   return (
-    <div className="flex justify-start animate-ink-in group">
-      <div className="flex items-start gap-4 max-w-[85%]">
+    <div className="flex justify-end animate-ink-in group">
+      <div className="flex items-start gap-4 max-w-[85%] flex-row-reverse">
         {/* Avatar */}
-        <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-1 bg-gradient-to-br from-foreground/10 to-foreground/5 border border-foreground/[0.06]">
-          <span className="text-[11px] font-medium text-foreground/50 tracking-wide uppercase">You</span>
+        <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-1 bg-gradient-to-br from-primary/20 to-primary/10 border border-primary/20">
+          <span className="text-[11px] font-medium text-primary/70 tracking-wide uppercase">You</span>
         </div>
 
         {/* Message content */}
-        <div className="pt-1 space-y-3 flex-1">
+        <div className="pt-1 space-y-3 flex-1 text-right">
           {/* Branch navigator */}
           {hasBranches && onNavigateBranch && (
             <BranchNavigator
               currentIndex={currentIndex}
               totalBranches={totalBranches}
               onNavigate={onNavigateBranch}
-              className="mb-2"
+              className="mb-2 justify-end"
             />
           )}
           
           {/* Attachments */}
           {attachments && attachments.length > 0 && !isEditing && (
-            <div className="flex gap-2 flex-wrap">
+            <div className="flex gap-2 flex-wrap justify-end">
               {attachments.map(attachment => (
                 <div
                   key={attachment.id}
@@ -110,7 +110,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           ) : (
             <>
               {content && (
-                <p className="font-sans text-foreground text-[15px] leading-[1.75] tracking-[-0.008em]">
+                <p className="font-sans text-foreground text-[15px] leading-[1.75] tracking-[-0.008em] text-left">
                   {content}
                 </p>
               )}
@@ -118,7 +118,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
               {/* Message actions */}
               {content && (
                 <div className={cn(
-                  "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04]",
+                  "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04] justify-end",
                   "opacity-0 group-hover:opacity-100 transition-opacity duration-200"
                 )}>
                   {/* Edit button */}
