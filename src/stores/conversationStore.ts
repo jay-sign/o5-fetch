@@ -223,70 +223,14 @@ export function useConversationStore() {
     
     const parentKey = getParentKey(message.parentMessageId);
     
-    // Build children map to find the new branch message
-    const childrenMap = buildChildrenMap(activeConversation.messages);
-    const siblings = childrenMap[parentKey] || [];
-    const clampedIndex = Math.max(0, Math.min(branchIndex, siblings.length - 1));
-    const newBranchMessage = siblings[clampedIndex];
-    
-    if (!newBranchMessage) return;
-    
-    // When switching branches, clear all downstream selections.
-    // Collect all message IDs that are descendants of the NEW branch so we know which
-    // parent keys should be preserved (or rather, which old selections to clear).
-    // Simply: set only the parent key selection and remove any selections for keys
-    // that were downstream of the OLD selected message but are NOT part of new branch path.
-    
-    // For simplicity and correctness: set the new selection at parentKey,
-    // then walk the new branch path and keep/set those selections,
-    // and clear any selections for parent keys that are NOT in the new visible path.
-    
-    const newSelections: Record<string, number> = {
-      [parentKey]: clampedIndex,
-    };
-    
-    // Walk down from the new branch message following existing selections or defaults
-    const existingSelections = branchSelections[activeConversationId] || {};
-    let currentKey = newBranchMessage.id;
-    
-    while (true) {
-      const children = childrenMap[currentKey];
-      if (!children || children.length === 0) break;
-      
-      // Keep existing selection if valid, otherwise default to last
-      const existingIdx = existingSelections[currentKey];
-      const validIdx = existingIdx !== undefined && existingIdx < children.length 
-        ? existingIdx 
-        : children.length - 1;
-      
-      newSelections[currentKey] = validIdx;
-      currentKey = children[validIdx].id;
-    }
-    
-    // Also preserve ROOT_KEY selection if it exists and we're not changing it
-    if (parentKey !== ROOT_KEY && existingSelections[ROOT_KEY] !== undefined) {
-      newSelections[ROOT_KEY] = existingSelections[ROOT_KEY];
-    }
-    
-    // Preserve any selections on the path from root TO the parent (ancestors)
-    // Walk up from the message to root
-    let ancestorId = message.parentMessageId;
-    while (ancestorId) {
-      const ancestorParentKey = getParentKey(
-        activeConversation.messages.find(m => m.id === ancestorId)?.parentMessageId
-      );
-      if (existingSelections[ancestorParentKey] !== undefined) {
-        newSelections[ancestorParentKey] = existingSelections[ancestorParentKey];
-      }
-      const ancestor = activeConversation.messages.find(m => m.id === ancestorId);
-      ancestorId = ancestor?.parentMessageId ?? null;
-    }
-    
     setBranchSelections(prev => ({
       ...prev,
-      [activeConversationId]: newSelections,
+      [activeConversationId]: {
+        ...(prev[activeConversationId] || {}),
+        [parentKey]: branchIndex,
+      },
     }));
-  }, [activeConversationId, activeConversation, branchSelections]);
+  }, [activeConversationId, activeConversation]);
 
   // ============================================================================
   // CONVERSATION CRUD
