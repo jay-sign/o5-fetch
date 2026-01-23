@@ -567,8 +567,7 @@ export class ResearchPipeline {
     
     const prompt = `Create a research plan for: "${context.query}"
 ${contextNote}
-Design 6-8 specific search queries covering different angles.
-Include current year (${currentYear}) for timely topics.
+Current year: ${currentYear}. Include this year for timely topics.
 Consider multiple perspectives and viewpoints.`;
 
     let responseText = '';
@@ -631,16 +630,14 @@ Consider multiple perspectives and viewpoints.`;
       .map(sq => `- ${sq.query}`)
       .join('\n');
     
-    const prompt = `Research this topic using your web search:
+    const prompt = `Research: "${context.query}"
 
-TOPIC: "${context.query}"
-Core: ${context.plan!.coreQuestion}
+Core question: ${context.plan!.coreQuestion}
 
 Search angles:
 ${queries}
 
-Find verified, current information. Cite URLs for all claims.
-STOP when you have 5+ quality sources.`;
+Find verified, current information. Cite URLs for all claims.`;
 
     try {
       for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
@@ -780,11 +777,11 @@ STOP when you have 5+ quality sources.`;
     const agent = await this.getAgent('gathering', SYSTEM_PROMPTS.researcher);
     agent.responseFormat = null;
     
-    const prompt = `Search for additional information on these SPECIFIC gaps:
+    const prompt = `Address these specific gaps:
 
 ${limitedQueries.map((q, i) => `${i + 1}. ${q}`).join('\n')}
 
-Find verified sources. Cite URLs. STOP when gaps are addressed.`;
+Find verified sources and cite URLs.`;
 
     try {
       for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
@@ -888,13 +885,15 @@ Find verified sources. Cite URLs. STOP when gaps are addressed.`;
     
     const prompt = `Research: "${context.query}"
 ${iterNote}
-Core: ${context.plan.coreQuestion}
+Core question: ${context.plan.coreQuestion}
 
 Sub-questions:
 ${subQuestions || '(none)'}
 
-COLLECTED SOURCES:
-${sourcesContext || '(Use your search tools)'}`;
+Prior sources:
+${sourcesContext || '(none yet)'}
+
+Find verified information. Cite using [text](url) format.`;
 
     let findings = '';
     
@@ -905,21 +904,19 @@ ${sourcesContext || '(Use your search tools)'}`;
         if (chunk.thought || chunk.thoughtTopic) {
           const topic = chunk.thoughtTopic || STAGE_LABELS.investigating;
           callbacks.onThinking(topic, chunk.thought ?? '');
-          if (chunk.thought) this.extractAndAddUrls(chunk.thought, context.grounding);
         }
         if (chunk.grounding) {
           context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
         }
         if (chunk.text) {
           findings += chunk.text;
-          this.extractAndAddUrls(chunk.text, context.grounding);
         }
         if (chunk.error) {
           throw new Error(chunk.error);
         }
       }
     } catch (error) {
-      throw error; // Let runStageWithFallback handle it
+      throw error;
     }
     
     return `${context.grounding.formatForContext()}\n\n=== FINDINGS ===\n\n${findings}`;
@@ -943,9 +940,8 @@ ${sourcesContext || '(Use your search tools)'}`;
       ? `\nIteration ${context.iteration} - incorporate new findings with prior analysis.\n`
       : '';
     
-    const prompt = `Analyze findings for: "${context.query}"
+    const prompt = `Analyze: "${context.query}"
 ${iterNote}
-FINDINGS:
 ${context.findings}`;
 
     let responseText = '';
@@ -1004,12 +1000,10 @@ GAPS: ${context.analysis.knowledgeGaps.join('; ') || 'none'}`;
       ? `\nIteration ${context.iteration}/${MAX_RESEARCH_ITERATIONS}. This is the FINAL critique. Set needsMoreResearch=false.\n`
       : `\nIteration 1/${MAX_RESEARCH_ITERATIONS}. Only request more research for CRITICAL gaps.\n`;
 
-    const prompt = `Critique research for: "${context.query}"
+    const prompt = `Critique: "${context.query}"
 ${iterNote}
-${analysis}
-
-SOURCES: ${totalSources} total (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} web)
-IMAGES: ${context.imageSources.length}`;
+Analysis: ${analysis}
+Sources: ${totalSources} total (${counts['gemini-grounding'] || 0} verified)`;
 
     let responseText = '';
     
@@ -1066,21 +1060,13 @@ IMAGES: ${context.imageSources.length}`;
     const agent = await this.getAgent('synthesizing', SYSTEM_PROMPTS.synthesizer);
     agent.responseFormat = SYNTHESIS_SCHEMA;
     
-    const counts = context.grounding.getSourceCounts();
-    
-    const prompt = `Synthesize research for: "${context.query}"
+    const prompt = `Synthesize: "${context.query}"
 
-KEY INSIGHTS: ${context.analysis.keyInsights.map(i => i.insight).join('; ') || 'none'}
-PATTERNS: ${context.analysis.patterns.map(p => p.name).join(', ') || 'none'}
-GAPS: ${context.analysis.knowledgeGaps.join(', ') || 'none'}
-
-CRITIQUE:
-- Strengths: ${context.critique.strengths.join('; ') || 'none'}
-- Weaknesses: ${context.critique.weaknesses.map(w => w.issue).join('; ') || 'none'}
-- Confidence: ${Math.round(context.critique.overallConfidence * 100)}%
-
-SOURCES: ${context.grounding.getTotalSourceCount()} (${counts['gemini-grounding'] || 0} verified)
-IMAGES: ${context.imageSources.length}`;
+Insights: ${context.analysis.keyInsights.map(i => i.insight).join('; ') || 'none'}
+Patterns: ${context.analysis.patterns.map(p => p.name).join(', ') || 'none'}
+Gaps: ${context.analysis.knowledgeGaps.join(', ') || 'none'}
+Confidence: ${Math.round(context.critique.overallConfidence * 100)}%
+Sources: ${context.grounding.getTotalSourceCount()}`;
 
     let responseText = '';
     
@@ -1090,6 +1076,9 @@ IMAGES: ${context.imageSources.length}`;
       if (chunk.thought || chunk.thoughtTopic) {
         const topic = chunk.thoughtTopic || STAGE_LABELS.synthesizing;
         callbacks.onThinking(topic, chunk.thought ?? '');
+      }
+      if (chunk.grounding) {
+        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
       }
       if (chunk.text) {
         responseText += chunk.text;
@@ -1216,66 +1205,40 @@ RESEARCH QUALITY ASSESSMENT:
     
     return `Write a comprehensive research document for: "${context.query}"
 
-CURRENT YEAR: ${currentYear}
-RESEARCH CONFIDENCE: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 'N/A'}%
+Year: ${currentYear}
+Confidence: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 'N/A'}%
 
-================================================================================
-EXECUTIVE SUMMARY (from synthesis):
-================================================================================
+## EXECUTIVE SUMMARY (use as your opening)
 ${context.synthesis.executiveSummary}
 
-================================================================================
-VERIFIED SOURCES (✓ = model-verified, most authoritative):
-================================================================================
-${verifiedSources || '(no verified sources)'}
+## VERIFIED SOURCES (prioritize these for citations)
+${verifiedSources || '(none)'}
 
-================================================================================
-ADDITIONAL SOURCES:
-================================================================================
-${additionalSources || '(no additional sources)'}
+## ADDITIONAL SOURCES
+${additionalSources || '(none)'}
 
-================================================================================
-DETAILED ANALYSIS:
-================================================================================
+## ANALYSIS FINDINGS
 ${analysisSection}
 
-================================================================================
-QUALITY ASSESSMENT:
-================================================================================
+## QUALITY NOTES
 ${critiqueSection}
 
-================================================================================
-SYNTHESIZED SECTIONS:
-================================================================================
-${sections || '(no sections)'}
+## DOCUMENT STRUCTURE (follow this outline)
+${sections || '(create your own sections based on the analysis)'}
 
-================================================================================
-LIMITATIONS ACKNOWLEDGED:
-================================================================================
-${context.synthesis.limitations.map((l, i) => `${i + 1}. ${l}`).join('\n') || 'None noted'}
+## LIMITATIONS (acknowledge these)
+${context.synthesis.limitations.map((l, i) => `${i + 1}. ${l}`).join('\n') || 'None'}
 
-================================================================================
-CONCLUSIONS:
-================================================================================
-${context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') || '(none)'}
+## CONCLUSIONS (end with these)
+${context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') || '(derive from analysis)'}
 
-================================================================================
-RECOMMENDATIONS:
-================================================================================
+## RECOMMENDATIONS (if applicable)
 ${context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n') || '(none)'}
 
-${images ? `================================================================================
-AVAILABLE IMAGES:
-================================================================================
-${images}` : ''}
+${images ? `## IMAGES (include where relevant)\n${images}` : ''}
 
-================================================================================
-SOURCE STATISTICS:
-================================================================================
-- Total Sources: ${totalSources} (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} web search)
-- Images Available: ${context.imageSources.length}
-
-Use ALL the above context to write a publication-quality document. Cite sources using [text](url) format.`;
+Write a publication-quality document. Use the DOCUMENT STRUCTURE as your outline.
+Total sources: ${totalSources}. Cite using [text](url) format.`;
   }
   
   // ==========================================================================
