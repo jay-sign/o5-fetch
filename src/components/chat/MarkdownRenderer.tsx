@@ -84,24 +84,43 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 {children}
               </ul>
             ),
-            ol: ({ children }) => (
-              <ol className={cn(
-                "mb-4 last:mb-0 space-y-2 pl-0",
-                "list-none"
-              )}>
-                {React.Children.map(children, (child, index) => {
-                  if (React.isValidElement(child)) {
-                    return React.cloneElement(child as React.ReactElement<any>, { 
-                      'data-index': index + 1 
-                    });
-                  }
-                  return child;
-                })}
-              </ol>
-            ),
+            ol: ({ children }) => {
+              // Filter to only count actual list item elements for proper numbering
+              let itemIndex = 0;
+              return (
+                <ol className={cn(
+                  "mb-4 last:mb-0 space-y-2 pl-0",
+                  "list-none"
+                )}>
+                  {React.Children.map(children, (child) => {
+                    if (React.isValidElement(child) && child.type === 'li') {
+                      itemIndex++;
+                      return React.cloneElement(child as React.ReactElement<any>, { 
+                        'data-index': itemIndex 
+                      });
+                    }
+                    // Skip whitespace/text nodes that aren't list items
+                    if (React.isValidElement(child)) {
+                      return child;
+                    }
+                    return null;
+                  })}
+                </ol>
+              );
+            },
             li: ({ children, ...props }) => {
               const index = (props as any)['data-index'];
               const isOrdered = typeof index === 'number';
+              
+              // Clean children: strip leading number patterns like "1.", "2.", etc.
+              // This prevents duplication when markdown source includes numbers
+              const cleanChildren = React.Children.map(children, (child) => {
+                if (typeof child === 'string' && isOrdered) {
+                  // Remove leading number pattern (e.g., "1. ", "2. ", "10. ")
+                  return child.replace(/^\d+\.\s*/, '');
+                }
+                return child;
+              });
               
               return (
                 <li className={cn(
@@ -116,7 +135,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   )}>
                     {isOrdered ? `${index}.` : '•'}
                   </span>
-                  <span className="flex-1">{children}</span>
+                  <span className="flex-1">{cleanChildren}</span>
                 </li>
               );
             },
