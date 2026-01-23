@@ -1,9 +1,8 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { FileText, Pencil, Copy, Check } from 'lucide-react';
+import { FileText, Pencil, Copy, Check, X } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
-import { EditableMessage } from './EditableMessage';
 import { copyToClipboard } from '@/lib/export';
 
 interface UserBubbleProps {
@@ -22,18 +21,59 @@ function formatFileSize(bytes: number): string {
 export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProps) {
   const { content, attachments, siblingIds, siblingIndex } = message;
   const [isEditing, setIsEditing] = useState(false);
+  const [editedContent, setEditedContent] = useState(content);
   const [copied, setCopied] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   
   const isImage = (type: string) => type.startsWith('image/');
   const hasBranches = siblingIds && siblingIds.length > 1;
   const totalBranches = siblingIds?.length || 1;
   const currentIndex = siblingIndex ?? 0;
-  
-  const handleEditSave = (newContent: string) => {
-    setIsEditing(false);
-    if (newContent !== content && onEdit) {
-      onEdit(newContent);
+
+  // Auto-focus and auto-resize on edit mode
+  useEffect(() => {
+    if (isEditing && textareaRef.current) {
+      textareaRef.current.focus();
+      textareaRef.current.select();
+      // Auto-resize
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
     }
+  }, [isEditing]);
+
+  // Auto-resize on content change
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
+    }
+  }, [editedContent]);
+
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      handleSave();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      handleCancel();
+    }
+  }, [editedContent, content]);
+
+  const handleSave = () => {
+    if (editedContent.trim() && editedContent.trim() !== content && onEdit) {
+      onEdit(editedContent.trim());
+    }
+    setIsEditing(false);
+  };
+
+  const handleCancel = () => {
+    setEditedContent(content);
+    setIsEditing(false);
+  };
+
+  const handleStartEdit = () => {
+    setEditedContent(content);
+    setIsEditing(true);
   };
 
   const handleCopy = async () => {
@@ -43,11 +83,13 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
       setTimeout(() => setCopied(false), 2000);
     }
   };
+
+  const canSave = editedContent.trim() && editedContent.trim() !== content;
   
   return (
     <div className="flex justify-end animate-fade-in">
       <div className="max-w-[85%] min-w-0 flex flex-col items-end">
-        {/* Attachments - always show, even when editing */}
+        {/* Attachments */}
         {attachments && attachments.length > 0 && (
           <div className="flex gap-2 flex-wrap justify-end mb-2">
             {attachments.map(attachment => (
@@ -83,44 +125,85 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           </div>
         )}
         
-        {/* Text content or edit mode */}
-        {isEditing ? (
-          <EditableMessage
-            content={content}
-            onSave={handleEditSave}
-            onCancel={() => setIsEditing(false)}
-          />
-        ) : (
-          <>
-            {content && (
-              <div className={cn(
-                "px-4 py-3 rounded-2xl",
-                "bg-foreground/[0.06]",
-                "backdrop-blur-sm"
-              )}>
-                <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                  {content}
-                </p>
-              </div>
+        {/* Message bubble - same container whether editing or not */}
+        {content && (
+          <div className={cn(
+            "px-4 py-3 rounded-2xl",
+            "bg-foreground/[0.06]",
+            "backdrop-blur-sm",
+            "w-full"
+          )}>
+            {isEditing ? (
+              <textarea
+                ref={textareaRef}
+                value={editedContent}
+                onChange={(e) => setEditedContent(e.target.value)}
+                onKeyDown={handleKeyDown}
+                className={cn(
+                  "w-full resize-none bg-transparent",
+                  "text-foreground text-[15px] leading-relaxed",
+                  "whitespace-pre-wrap break-words",
+                  "focus:outline-none",
+                  "placeholder:text-foreground/30",
+                  "min-h-[24px]"
+                )}
+                placeholder="Edit your message..."
+              />
+            ) : (
+              <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                {content}
+              </p>
+            )}
+          </div>
+        )}
+        
+        {/* Action buttons */}
+        {content && (
+          <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
+            {/* Branch navigator */}
+            {hasBranches && onNavigateBranch && (
+              <BranchNavigator
+                currentIndex={currentIndex}
+                totalBranches={totalBranches}
+                onNavigate={onNavigateBranch}
+                className="mr-auto"
+              />
             )}
             
-            {/* Message actions - always visible */}
-            {content && (
-              <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
-                {/* Branch navigator */}
-                {hasBranches && onNavigateBranch && (
-                  <BranchNavigator
-                    currentIndex={currentIndex}
-                    totalBranches={totalBranches}
-                    onNavigate={onNavigateBranch}
-                    className="mr-auto"
-                  />
-                )}
+            {isEditing ? (
+              <>
+                <button
+                  onClick={handleCancel}
+                  className={cn(
+                    "p-1.5 rounded-md",
+                    "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
+                    "transition-all duration-200"
+                  )}
+                  title="Cancel (Esc)"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
                 
-                {/* Edit button */}
+                <button
+                  onClick={handleSave}
+                  disabled={!canSave}
+                  className={cn(
+                    "p-1.5 rounded-md",
+                    "transition-all duration-200",
+                    canSave
+                      ? "text-primary hover:bg-primary/10"
+                      : "text-foreground/20"
+                  )}
+                  title="Save (⌘+Enter)"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+              </>
+            ) : (
+              <>
                 {onEdit && (
                   <button
-                    onClick={() => setIsEditing(true)}
+                    onClick={handleStartEdit}
                     className={cn(
                       "p-1.5 rounded-md",
                       "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
@@ -132,7 +215,6 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   </button>
                 )}
                 
-                {/* Copy button */}
                 <button
                   onClick={handleCopy}
                   className={cn(
@@ -146,9 +228,9 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
-              </div>
+              </>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>
