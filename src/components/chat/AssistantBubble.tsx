@@ -66,16 +66,16 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
   return (
     <div className="flex justify-start animate-ink-in">
       <div className={cn(
-        "relative w-full max-w-2xl rounded-2xl overflow-hidden",
+        "relative w-full rounded-2xl overflow-hidden",
         "transition-all duration-500 ease-out",
-        isActive && "bg-card/15"
+        isActive && "bg-card/10"
       )}>
         {/* Aurora gradient during active states */}
         <AuroraGradient state={gradientState} className="rounded-2xl" />
 
         <div className={cn(
           "relative z-10",
-          isActive ? "p-5" : "p-0"
+          isActive ? "p-4 sm:p-5" : "p-0"
         )}>
           {/* ========== ACTIVE STATE: Thinking/Researching ========== */}
           {isActive && !hasContent && (
@@ -173,7 +173,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
           )}
 
           {isComplete && !isFailed && (
-            <div className="p-5 space-y-5 group">
+            <div className="p-4 sm:p-5 space-y-4 sm:space-y-5 group">
               {/* Expandable thinking with integrated sources preview */}
               {thinking.length > 0 && (
                 <ThinkingDisplay 

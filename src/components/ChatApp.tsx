@@ -252,11 +252,11 @@ export function ChatApp() {
 
   return (
     <ErrorBoundary>
-      <div className="h-full w-full flex bg-background overflow-hidden relative fixed inset-0">
+      <div className="h-dvh w-full flex bg-background overflow-hidden fixed inset-0">
         {/* Mobile overlay backdrop */}
         {isMobile && sidebarOpen && (
           <div 
-            className="fixed inset-0 bg-black/60 z-30 animate-in fade-in duration-200"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-30 animate-in fade-in duration-200"
             onClick={() => setSidebarOpen(false)}
           />
         )}
@@ -295,33 +295,33 @@ export function ChatApp() {
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
-            <div className="flex items-center h-14 px-4 border-b border-white/[0.05] bg-[#0a0a0a]">
+            <div className="flex items-center h-12 px-3 border-b border-white/[0.04] bg-background/95 backdrop-blur-md safe-area-inset-top">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 -ml-2 rounded-lg text-foreground/60 hover:text-foreground hover:bg-white/[0.05] transition-colors"
+                className="p-2.5 -ml-1 rounded-xl text-foreground/50 hover:text-foreground active:bg-white/[0.06] transition-colors"
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <span className="ml-2 font-serif text-base tracking-tight text-foreground/70">
-                o5 <span className="text-foreground/40">Fetch</span>
+              <span className="ml-2 font-serif text-[15px] tracking-tight text-foreground/60">
+                o5 <span className="text-foreground/30">Fetch</span>
               </span>
             </div>
           )}
 
           {/* Chat area */}
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-auto overscroll-contain">
             {/* Empty state */}
             {isEmpty && (
-              <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
+              <div className="h-full flex flex-col items-center justify-center px-5 animate-ink-in">
                 <h1 className={cn(
-                  "font-serif text-foreground/90 mb-4 tracking-tight",
-                  isMobile ? "text-3xl" : "text-5xl"
+                  "font-serif text-foreground/85 mb-3 tracking-tight",
+                  isMobile ? "text-2xl" : "text-4xl"
                 )}>
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/40 text-center max-w-sm leading-relaxed",
-                  isMobile ? "text-[14px]" : "text-[15px]"
+                  "text-foreground/35 text-center max-w-xs leading-relaxed",
+                  isMobile ? "text-[13px]" : "text-[14px]"
                 )}>
                   A workspace for deep, structured research
                 </p>
@@ -345,8 +345,8 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm relative z-20",
-            isMobile ? "py-3" : "py-5",
+            "border-t border-white/[0.03] bg-background/95 backdrop-blur-md relative z-20 safe-area-inset-bottom",
+            isMobile ? "py-2.5 px-2" : "py-4",
             isEmpty && "border-t-0"
           )}>
             <MessageInput
