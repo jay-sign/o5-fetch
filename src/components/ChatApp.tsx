@@ -314,15 +314,15 @@ export function ChatApp() {
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
-            <div className="flex items-center h-14 px-4 border-b border-white/[0.05] bg-[#0a0a0a]">
+            <div className="flex items-center h-14 px-4 border-b border-white/[0.06] bg-[#0a0a0a]">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 -ml-2 rounded-lg text-foreground/60 hover:text-foreground hover:bg-white/[0.05] transition-colors"
+                className="p-2 -ml-2 rounded-xl text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.06] transition-colors"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-5 h-5" strokeWidth={1.5} />
               </button>
-              <span className="ml-2 font-serif text-base tracking-tight text-foreground/70">
-                o5 <span className="text-foreground/40">Fetch</span>
+              <span className="ml-3 font-serif text-base tracking-tight text-foreground/80">
+                o5 <span className="text-foreground/45">Fetch</span>
               </span>
             </div>
           )}
@@ -331,16 +331,16 @@ export function ChatApp() {
           <div className="flex-1 overflow-y-auto">
             {/* Empty state */}
             {isEmpty && (
-              <div className="h-full flex flex-col items-center justify-center px-6 animate-ink-in">
+              <div className="h-full flex flex-col items-center justify-center px-6 pb-20 animate-ink-in">
                 <h1 className={cn(
-                  "font-serif text-foreground/90 mb-4 tracking-tight",
-                  isMobile ? "text-3xl" : "text-5xl"
+                  "font-serif text-foreground/95 mb-3 tracking-tight",
+                  isMobile ? "text-4xl" : "text-5xl"
                 )}>
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/40 text-center max-w-sm leading-relaxed",
-                  isMobile ? "text-[14px]" : "text-[15px]"
+                  "text-foreground/45 text-center max-w-md leading-relaxed",
+                  isMobile ? "text-[14px]" : "text-[16px]"
                 )}>
                   A workspace for deep, structured research
                 </p>
@@ -364,9 +364,9 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-white/[0.04] bg-[#0a0a0a]/90 backdrop-blur-sm relative z-20",
+            "border-t border-white/[0.05] bg-[#0a0a0a] relative z-20",
             isMobile ? "py-3" : "py-5",
-            isEmpty && "border-t-0"
+            isEmpty && "border-t-0 bg-transparent"
           )}>
             <MessageInput
               onSubmit={send}
