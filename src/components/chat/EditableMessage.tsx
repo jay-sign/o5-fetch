@@ -48,7 +48,8 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
   };
 
   return (
-    <div className="space-y-2">
+    <div className="relative">
+      {/* Textarea styled exactly like the message bubble */}
       <textarea
         ref={textareaRef}
         value={editedContent}
@@ -57,16 +58,18 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
         className={cn(
           "w-full resize-none rounded-2xl px-4 py-3",
           "bg-foreground/[0.06]",
+          "backdrop-blur-sm",
           "text-foreground text-[15px] leading-relaxed",
-          "focus:outline-none focus:ring-1 focus:ring-foreground/10",
+          "whitespace-pre-wrap break-words",
+          "focus:outline-none focus:ring-1 focus:ring-primary/20",
           "placeholder:text-foreground/30",
-          "transition-all duration-200"
+          "min-h-[44px]"
         )}
         placeholder="Edit your message..."
-        rows={1}
       />
       
-      <div className="flex items-center gap-0.5 justify-end">
+      {/* Action buttons - positioned below like normal message actions */}
+      <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
         <button
           onClick={onCancel}
           className={cn(
@@ -85,7 +88,7 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
           className={cn(
             "p-1.5 rounded-md",
             "transition-all duration-200",
-          editedContent.trim() && editedContent.trim() !== content
+            editedContent.trim() && editedContent.trim() !== content
               ? "text-primary hover:bg-primary/10"
               : "text-foreground/20"
           )}
