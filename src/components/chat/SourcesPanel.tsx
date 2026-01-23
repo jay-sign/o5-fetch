@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { X, Globe, Image, ExternalLink, Maximize2, Minimize2, Link2 } from 'lucide-react';
+import { X, Globe, Image, ExternalLink, Link2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
 import {
@@ -27,8 +27,6 @@ export function SourcesPanel({
   images,
   isOpen,
   onClose,
-  isExpanded,
-  onToggleExpand,
   isLive = false,
   isMobile = false,
 }: SourcesPanelProps) {
@@ -37,6 +35,10 @@ export function SourcesPanel({
   const [selectedImage, setSelectedImage] = useState<ImageSource | null>(null);
 
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    onClose();
+  };
 
   const typeLabels: Record<string, string> = {
     article: 'Articles',
@@ -62,7 +64,7 @@ export function SourcesPanel({
   const panelContent = (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10 bg-[#0a0a0a]/80 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
             <Link2 className="w-4 h-4 text-emerald-400/70" />
@@ -86,32 +88,19 @@ export function SourcesPanel({
 
         <div className="flex items-center gap-1">
           {!isMobile && (
-            <>
-              <button
-                onClick={onToggleExpand}
-                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-                title={isExpanded ? "Minimize" : "Expand"}
-              >
-                {isExpanded ? (
-                  <Minimize2 className="w-4 h-4" />
-                ) : (
-                  <Maximize2 className="w-4 h-4" />
-                )}
-              </button>
-              <button
-                onClick={onClose}
-                className="p-2 rounded-lg hover:bg-accent/60 text-muted-foreground hover:text-foreground transition-colors"
-                title="Close"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </>
+            <button
+              onClick={handleClose}
+              className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+              title="Close panel"
+            >
+              <X className="w-4 h-4" />
+            </button>
           )}
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 px-4 py-3 border-b border-white/[0.04]">
+      <div className="flex items-center gap-1 px-4 py-3 border-b border-white/[0.04] bg-[#0a0a0a]/60">
         <button
           onClick={() => setActiveTab('sources')}
           className={cn(
@@ -182,10 +171,8 @@ export function SourcesPanel({
                           "flex items-start gap-3 p-3 sm:p-4 rounded-xl",
                           "bg-white/[0.02] hover:bg-white/[0.05]",
                           "border border-white/[0.04] hover:border-white/[0.1]",
-                          "transition-all duration-200 group",
-                          isLive && "animate-in fade-in slide-in-from-bottom-2"
+                          "transition-all duration-200 group"
                         )}
-                        style={{ animationDelay: isLive ? `${i * 50}ms` : undefined }}
                       >
                         <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0">
                           {source.favicon ? (
@@ -230,11 +217,8 @@ export function SourcesPanel({
                 <p className="text-sm">No images collected yet</p>
               </div>
             ) : (
-              <div className={cn(
-                "grid gap-3",
-                isMobile ? "grid-cols-2" : "grid-cols-2"
-              )}>
-                {images.map((img, i) => (
+              <div className="grid grid-cols-2 gap-3">
+                {images.map((img) => (
                   <button
                     key={img.id}
                     onClick={() => setSelectedImage(img)}
@@ -242,10 +226,8 @@ export function SourcesPanel({
                       "relative aspect-[4/3] rounded-xl overflow-hidden",
                       "bg-white/[0.02] border border-white/[0.06]",
                       "hover:border-white/[0.15] hover:scale-[1.02]",
-                      "transition-all duration-200 group",
-                      isLive && "animate-in fade-in zoom-in-95"
+                      "transition-all duration-200 group"
                     )}
-                    style={{ animationDelay: isLive ? `${i * 60}ms` : undefined }}
                   >
                     <img
                       src={img.thumbnailUrl}
@@ -270,7 +252,7 @@ export function SourcesPanel({
       {selectedImage && (
         <div
           className={cn(
-            "fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-sm animate-in fade-in duration-200",
+            "fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-sm",
             isMobile ? "p-4" : "p-8"
           )}
           onClick={() => setSelectedImage(null)}
@@ -313,28 +295,36 @@ export function SourcesPanel({
     </>
   );
 
-  // Mobile: Use Sheet component
+  // Mobile: Use Sheet component with custom styling
   if (isMobile) {
     return (
-      <Sheet open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <Sheet open={isOpen} onOpenChange={(open) => !open && handleClose()}>
         <SheetContent 
           side="bottom" 
-          className="h-[85vh] p-0 bg-[#0c0c0c] border-t border-white/[0.06] flex flex-col"
+          hideCloseButton
+          className={cn(
+            "h-[85vh] p-0 flex flex-col",
+            "bg-[#0a0a0a] border-t border-white/[0.08]",
+            "rounded-t-2xl"
+          )}
         >
+          {/* Mobile drag handle */}
+          <div className="flex justify-center pt-3 pb-1">
+            <div className="w-10 h-1 rounded-full bg-white/20" />
+          </div>
           {panelContent}
         </SheetContent>
       </Sheet>
     );
   }
 
-  // Desktop: Side panel
+  // Desktop: Side panel - clean, no animations
   return (
     <div
       className={cn(
         "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-        "bg-[#0c0c0c]",
-        "transition-all duration-500 ease-out",
-        isExpanded ? "w-full absolute inset-0 z-50" : "w-[420px] lg:w-[480px] relative z-30"
+        "bg-[#0a0a0a]",
+        "w-[400px] lg:w-[440px] xl:w-[480px]"
       )}
     >
       {panelContent}
