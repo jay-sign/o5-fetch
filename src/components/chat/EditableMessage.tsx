@@ -16,7 +16,9 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.focus();
-      textareaRef.current.select();
+      // Move cursor to end
+      textareaRef.current.selectionStart = textareaRef.current.value.length;
+      textareaRef.current.selectionEnd = textareaRef.current.value.length;
     }
   }, []);
 
@@ -25,7 +27,7 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
     const textarea = textareaRef.current;
     if (textarea) {
       textarea.style.height = 'auto';
-      textarea.style.height = `${textarea.scrollHeight}px`;
+      textarea.style.height = `${Math.max(textarea.scrollHeight, 60)}px`;
     }
   }, [editedContent]);
 
@@ -47,51 +49,73 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
     }
   };
 
+  const hasChanges = editedContent.trim() !== content.trim();
+  const canSave = editedContent.trim() && hasChanges;
+
   return (
-    <div className="space-y-2">
-      <textarea
-        ref={textareaRef}
-        value={editedContent}
-        onChange={(e) => setEditedContent(e.target.value)}
-        onKeyDown={handleKeyDown}
-        className={cn(
-          "w-full resize-none rounded-2xl px-4 py-3",
-          "bg-foreground/[0.06]",
-          "text-foreground text-[15px] leading-relaxed",
-          "focus:outline-none focus:ring-1 focus:ring-foreground/10",
-          "placeholder:text-foreground/30",
-          "transition-all duration-200"
-        )}
-        placeholder="Edit your message..."
-        rows={1}
-      />
+    <div className="w-full max-w-[85%] space-y-2">
+      {/* Textarea styled to match the displayed message bubble */}
+      <div className={cn(
+        "rounded-2xl overflow-hidden",
+        "bg-foreground/[0.07]",
+        "border border-foreground/[0.08]",
+        "ring-2 ring-foreground/[0.12]",
+        "transition-all duration-200"
+      )}>
+        <textarea
+          ref={textareaRef}
+          value={editedContent}
+          onChange={(e) => setEditedContent(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className={cn(
+            "w-full resize-none bg-transparent",
+            "px-5 py-4",
+            "text-foreground text-[16px] leading-relaxed",
+            "focus:outline-none",
+            "placeholder:text-foreground/30",
+            "whitespace-pre-wrap break-words"
+          )}
+          placeholder="Edit your message..."
+          rows={1}
+        />
+      </div>
       
-      <div className="flex items-center gap-0.5 justify-end">
+      {/* Actions row */}
+      <div className="flex items-center gap-1 justify-end pr-1">
+        <span className="text-[11px] text-foreground/30 mr-2">
+          ⌘+Enter to save · Esc to cancel
+        </span>
+        
         <button
+          type="button"
           onClick={onCancel}
           className={cn(
-            "p-1.5 rounded-md",
-            "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
-            "transition-all duration-200"
+            "p-2 rounded-lg",
+            "text-foreground/40 hover:text-foreground/70",
+            "hover:bg-foreground/[0.06]",
+            "transition-all duration-200",
+            "active:scale-95"
           )}
           title="Cancel (Esc)"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-4 h-4" strokeWidth={1.75} />
         </button>
         
         <button
+          type="button"
           onClick={handleSave}
-          disabled={!editedContent.trim() || editedContent.trim() === content}
+          disabled={!canSave}
           className={cn(
-            "p-1.5 rounded-md",
+            "p-2 rounded-lg",
             "transition-all duration-200",
-          editedContent.trim() && editedContent.trim() !== content
-              ? "text-primary hover:bg-primary/10"
+            "active:scale-95",
+            canSave
+              ? "text-emerald-400 hover:bg-emerald-500/15"
               : "text-foreground/20"
           )}
           title="Save (⌘+Enter)"
         >
-          <Check className="w-3.5 h-3.5" />
+          <Check className="w-4 h-4" strokeWidth={2} />
         </button>
       </div>
     </div>

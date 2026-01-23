@@ -250,6 +250,19 @@ export function ChatApp() {
     }
   }, [isSourcesLive]);
 
+  // Calculate if panels would squeeze the chat too much
+  const bothPanelsOpen = artifactViewer.isOpen && isSourcesPanelOpen;
+  
+  // Auto-close sources panel when artifact opens on smaller screens to prevent squeeze
+  useEffect(() => {
+    if (!isMobile && artifactViewer.isOpen && isSourcesPanelOpen) {
+      // On screens smaller than 2xl, close sources panel when artifact opens
+      if (window.innerWidth < 1536) {
+        setIsSourcesPanelOpen(false);
+      }
+    }
+  }, [artifactViewer.isOpen]);
+
   return (
     <ErrorBoundary>
       <div className="h-full w-full flex bg-background overflow-hidden relative fixed inset-0">
@@ -288,11 +301,13 @@ export function ChatApp() {
           />
         </div>
 
-        {/* Main Content */}
+        {/* Main Content - Minimum width to prevent squeeze */}
         <main className={cn(
           "flex-1 flex flex-col overflow-hidden relative z-10",
           "transition-all duration-300",
-          "bg-[#0a0a0a]"
+          "bg-[#0a0a0a]",
+          // Ensure minimum width when panels are open
+          !isMobile && "min-w-[380px]"
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
