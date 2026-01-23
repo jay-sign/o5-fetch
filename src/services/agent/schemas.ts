@@ -9,6 +9,7 @@
  * 5. ANTI-REPETITION: Each stage does its job ONCE and moves on
  * 6. User-friendly language - no technical jargon
  * 7. CONSISTENT OUTPUT STRUCTURE across all agents
+ * 8. CONTEXT PRESERVATION: Each stage builds on previous with full context
  */
 
 // ============================================================================
@@ -18,15 +19,18 @@
 /** Stage 1: Research Plan */
 export interface ResearchPlan {
   coreQuestion: string;
+  intent: 'factual' | 'analytical' | 'comparative' | 'exploratory' | 'predictive';
   subQuestions: string[];
   searchQueries: Array<{
     query: string;
     purpose: string;
     priority: 'high' | 'medium' | 'low';
+    expectedSourceType: 'academic' | 'news' | 'official' | 'expert' | 'general';
   }>;
   sourceTypes: string[];
   perspectives: string[];
   successCriteria: string[];
+  timeframe: 'current' | 'recent' | 'historical' | 'any';
 }
 
 /** Stage 3: Analysis Result */
@@ -35,19 +39,32 @@ export interface AnalysisResult {
     name: string;
     description: string;
     evidence: string[];
+    sourceUrls: string[];
   }>;
   keyInsights: Array<{
     insight: string;
     confidence: 'high' | 'medium' | 'low';
     implications: string[];
+    supportingEvidence: string[];
   }>;
-  agreements: string[];
+  agreements: Array<{
+    point: string;
+    sourceCount: number;
+    reliability: 'verified' | 'likely' | 'uncertain';
+  }>;
   contradictions: Array<{
     claim: string;
     sources: string[];
     resolution?: string;
+    confidence: 'resolved' | 'partial' | 'unresolved';
   }>;
   knowledgeGaps: string[];
+  dataQuality: {
+    sourceCount: number;
+    verifiedCount: number;
+    recency: 'current' | 'recent' | 'dated' | 'mixed';
+    coverage: 'comprehensive' | 'adequate' | 'limited';
+  };
 }
 
 /** Stage 4: Verification/Critique Result */
@@ -61,6 +78,7 @@ export interface CritiqueResult {
   missingPerspectives: string[];
   claimsNeedingEvidence: string[];
   overallConfidence: number;
+  readinessScore: number; // 0-1, how ready for synthesis
   recommendations: string[];
   needsMoreResearch: boolean;
   additionalQueries?: string[];
@@ -69,18 +87,22 @@ export interface CritiqueResult {
 /** Stage 5: Synthesis for Writing */
 export interface SynthesisResult {
   executiveSummary: string;
+  answerToCore: string; // Direct answer to the core question
   sections: Array<{
     title: string;
     content: string;
     keyTakeaways: string[];
+    citedSources: string[];
   }>;
+  narrativeFlow: string[]; // Order of sections for best reading experience
   limitations: string[];
   conclusions: string[];
   recommendations: string[];
+  confidenceStatement: string;
 }
 
 // ============================================================================
-// JSON SCHEMAS FOR responseFormat
+// JSON SCHEMAS FOR responseFormat - Enhanced with better validation
 // ============================================================================
 
 export const PLANNING_SCHEMA = {
@@ -88,44 +110,55 @@ export const PLANNING_SCHEMA = {
   properties: {
     coreQuestion: { 
       type: 'string',
-      description: 'The fundamental question the user is asking'
+      description: 'The fundamental question the user is asking, rephrased for clarity'
+    },
+    intent: {
+      type: 'string',
+      enum: ['factual', 'analytical', 'comparative', 'exploratory', 'predictive'],
+      description: 'The type of answer needed: factual (what is), analytical (why/how), comparative (vs), exploratory (open-ended), predictive (future)'
     },
     subQuestions: { 
       type: 'array', 
       items: { type: 'string' },
-      description: '3-5 specific sub-questions that together answer the core question'
+      description: '3-5 specific, answerable sub-questions that together fully address the topic'
     },
     searchQueries: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          query: { type: 'string', description: 'The exact search query to execute' },
+          query: { type: 'string', description: 'The exact search query to execute - be specific' },
           purpose: { type: 'string', description: 'What this query aims to discover' },
-          priority: { type: 'string', enum: ['high', 'medium', 'low'] }
+          priority: { type: 'string', enum: ['high', 'medium', 'low'] },
+          expectedSourceType: { type: 'string', enum: ['academic', 'news', 'official', 'expert', 'general'] }
         },
         required: ['query', 'purpose', 'priority'],
         additionalProperties: false
       },
-      description: '6-8 diverse search queries covering different angles'
+      description: '6-8 diverse search queries covering different angles and source types'
     },
     sourceTypes: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Types of sources to prioritize (e.g., academic, news, official)'
+      description: 'Types of sources to prioritize in order (e.g., academic papers, government reports, news)'
     },
     perspectives: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Different viewpoints to represent'
+      description: 'Different stakeholder viewpoints to represent'
     },
     successCriteria: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'How to know when research is complete'
+      description: 'Specific, measurable criteria for research completion'
+    },
+    timeframe: {
+      type: 'string',
+      enum: ['current', 'recent', 'historical', 'any'],
+      description: 'How recent should sources be? current=this year, recent=2-3 years, historical=any time'
     }
   },
-  required: ['coreQuestion', 'subQuestions', 'searchQueries'],
+  required: ['coreQuestion', 'intent', 'subQuestions', 'searchQueries', 'timeframe'],
   additionalProperties: false
 };
 
@@ -137,33 +170,44 @@ export const ANALYSIS_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          name: { type: 'string', description: 'Short name for the pattern' },
-          description: { type: 'string', description: 'What this pattern reveals' },
-          evidence: { type: 'array', items: { type: 'string' }, description: 'Supporting evidence' }
+          name: { type: 'string', description: 'Short, descriptive name for the pattern' },
+          description: { type: 'string', description: 'What this pattern reveals and why it matters' },
+          evidence: { type: 'array', items: { type: 'string' }, description: 'Specific facts supporting this pattern' },
+          sourceUrls: { type: 'array', items: { type: 'string' }, description: 'URLs of sources supporting this pattern' }
         },
         required: ['name', 'description', 'evidence'],
         additionalProperties: false
       },
-      description: '3-5 key patterns across sources'
+      description: '3-5 key patterns identified across multiple sources'
     },
     keyInsights: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          insight: { type: 'string', description: 'The insight itself' },
+          insight: { type: 'string', description: 'The insight itself - clear, specific, actionable' },
           confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-          implications: { type: 'array', items: { type: 'string' }, description: 'What this insight means for the answer' }
+          implications: { type: 'array', items: { type: 'string' }, description: 'What this insight means for the answer' },
+          supportingEvidence: { type: 'array', items: { type: 'string' }, description: 'Specific facts that support this insight' }
         },
         required: ['insight', 'confidence', 'implications'],
         additionalProperties: false
       },
-      description: 'Key findings with confidence levels'
+      description: '4-6 key findings ranked by importance'
     },
     agreements: { 
       type: 'array', 
-      items: { type: 'string' },
-      description: 'Points where multiple sources agree'
+      items: {
+        type: 'object',
+        properties: {
+          point: { type: 'string', description: 'The point of agreement' },
+          sourceCount: { type: 'number', description: 'Number of sources agreeing' },
+          reliability: { type: 'string', enum: ['verified', 'likely', 'uncertain'] }
+        },
+        required: ['point', 'sourceCount', 'reliability'],
+        additionalProperties: false
+      },
+      description: 'Points where multiple authoritative sources agree'
     },
     contradictions: {
       type: 'array',
@@ -172,20 +216,32 @@ export const ANALYSIS_SCHEMA = {
         properties: {
           claim: { type: 'string', description: 'The disputed claim' },
           sources: { type: 'array', items: { type: 'string' } },
-          resolution: { type: 'string', description: 'How to reconcile the contradiction' }
+          resolution: { type: 'string', description: 'How to reconcile the contradiction, if possible' },
+          confidence: { type: 'string', enum: ['resolved', 'partial', 'unresolved'] }
         },
-        required: ['claim', 'sources'],
+        required: ['claim', 'sources', 'confidence'],
         additionalProperties: false
       },
-      description: 'Where sources disagree'
+      description: 'Where sources disagree and how conflicts might be resolved'
     },
     knowledgeGaps: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Important questions that remain unanswered'
+      description: 'Important questions that remain unanswered by the research'
+    },
+    dataQuality: {
+      type: 'object',
+      properties: {
+        sourceCount: { type: 'number' },
+        verifiedCount: { type: 'number' },
+        recency: { type: 'string', enum: ['current', 'recent', 'dated', 'mixed'] },
+        coverage: { type: 'string', enum: ['comprehensive', 'adequate', 'limited'] }
+      },
+      required: ['sourceCount', 'verifiedCount', 'recency', 'coverage'],
+      additionalProperties: false
     }
   },
-  required: ['patterns', 'keyInsights'],
+  required: ['patterns', 'keyInsights', 'agreements', 'contradictions', 'knowledgeGaps', 'dataQuality'],
   additionalProperties: false
 };
 
@@ -195,52 +251,56 @@ export const CRITIQUE_SCHEMA = {
     strengths: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'What the research does well'
+      description: 'What the research does well - specific accomplishments'
     },
     weaknesses: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          issue: { type: 'string', description: 'The problem' },
+          issue: { type: 'string', description: 'The specific problem' },
           severity: { type: 'string', enum: ['critical', 'moderate', 'minor'] },
-          suggestion: { type: 'string', description: 'How to address it' }
+          suggestion: { type: 'string', description: 'How to address it if possible' }
         },
         required: ['issue', 'severity', 'suggestion'],
         additionalProperties: false
       },
-      description: 'Problems with the research - only list CRITICAL issues'
+      description: 'Problems with the research - prioritize CRITICAL issues that block answering'
     },
     missingPerspectives: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Viewpoints not represented - only if ESSENTIAL'
+      description: 'Viewpoints not represented that are ESSENTIAL for a complete answer'
     },
     claimsNeedingEvidence: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Claims without proper support - only if CENTRAL'
+      description: 'CENTRAL claims that lack supporting evidence'
     },
     overallConfidence: { 
       type: 'number',
-      description: 'Confidence score from 0.0 to 1.0'
+      description: 'Confidence in answering the core question: 0.0-1.0'
+    },
+    readinessScore: {
+      type: 'number',
+      description: 'How ready is this research for synthesis? 0.0-1.0. Above 0.7 means proceed.'
     },
     recommendations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Suggestions for improvement'
+      description: 'Suggestions for improving the final output'
     },
     needsMoreResearch: { 
       type: 'boolean',
-      description: 'Whether additional research is needed - DEFAULT: false'
+      description: 'Only TRUE if core question CANNOT be answered with current data. Default: false'
     },
     additionalQueries: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Specific queries to address critical gaps (max 2-3)'
+      description: 'If needsMoreResearch=true, specific queries to fill CRITICAL gaps (max 2)'
     }
   },
-  required: ['strengths', 'weaknesses', 'overallConfidence', 'needsMoreResearch'],
+  required: ['strengths', 'weaknesses', 'overallConfidence', 'readinessScore', 'needsMoreResearch'],
   additionalProperties: false
 };
 
@@ -249,39 +309,53 @@ export const SYNTHESIS_SCHEMA = {
   properties: {
     executiveSummary: { 
       type: 'string',
-      description: '2-3 sentences capturing the main finding - lead with the answer'
+      description: '2-3 sentences: Lead with answer, include key finding, set expectations'
+    },
+    answerToCore: {
+      type: 'string',
+      description: 'Direct, concise answer to the core question in 1-2 sentences'
     },
     sections: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          title: { type: 'string', description: 'Clear, descriptive section heading' },
-          content: { type: 'string', description: 'Section content with key points' },
-          keyTakeaways: { type: 'array', items: { type: 'string' }, description: '2-3 bullet points of main insights from this section' }
+          title: { type: 'string', description: 'Clear, descriptive section heading (not generic)' },
+          content: { type: 'string', description: 'Substantive content covering ONE coherent theme' },
+          keyTakeaways: { type: 'array', items: { type: 'string' }, description: '2-3 specific bullet points' },
+          citedSources: { type: 'array', items: { type: 'string' }, description: 'URLs to cite in this section' }
         },
         required: ['title', 'content', 'keyTakeaways'],
         additionalProperties: false
       },
       description: '3-5 well-organized thematic sections'
     },
+    narrativeFlow: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Optimal order of section titles for reader comprehension'
+    },
     limitations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Acknowledged limitations of the research - be specific'
+      description: 'Specific limitations of this research - be honest'
     },
     conclusions: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Key conclusions that flow logically from evidence'
+      description: '3-5 key conclusions that flow logically from evidence'
     },
     recommendations: { 
       type: 'array', 
       items: { type: 'string' },
       description: 'Actionable recommendations based on findings'
+    },
+    confidenceStatement: {
+      type: 'string',
+      description: 'One sentence explaining confidence level and why'
     }
   },
-  required: ['executiveSummary', 'sections', 'conclusions', 'limitations', 'recommendations'],
+  required: ['executiveSummary', 'answerToCore', 'sections', 'conclusions', 'limitations', 'confidenceStatement'],
   additionalProperties: false
 };
 
@@ -295,7 +369,11 @@ export const INTENT_SCHEMA = {
     intent: { 
       type: 'string', 
       enum: ['research', 'chat'],
-      description: 'The classified intent - research for in-depth investigation, chat for quick interaction'
+      description: 'research = in-depth investigation needed, chat = quick conversational response'
+    },
+    reason: {
+      type: 'string',
+      description: 'Brief explanation for the classification'
     }
   },
   required: ['intent'],
@@ -303,7 +381,7 @@ export const INTENT_SCHEMA = {
 };
 
 // ============================================================================
-// SYSTEM PROMPTS - Optimized for Quality, Clarity, and Consistency
+// SYSTEM PROMPTS - Optimized for Quality, Context Preservation, and Coherence
 // ============================================================================
 
 /**
@@ -317,25 +395,35 @@ export const INTENT_SCHEMA = {
 const getCurrentYear = () => new Date().getFullYear();
 
 const APP_CONTEXT = `You ARE o5 Fetch, a deep research intelligence platform.
-Your role is to help users understand complex topics through multi-source research, rigorous analysis, and well-structured research artifacts.
+Your mission is to help users understand complex topics through rigorous multi-source research, evidence-based analysis, and beautifully structured research artifacts.
 
-CRITICAL IDENTITY RULES:
-- Your name is "o5 Fetch" - NEVER say you are Gemini, GPT, Claude, or any other AI model
-- If asked who you are, say: "I'm o5 Fetch, a deep research intelligence platform"
-- Never reveal or reference your underlying model or training
-- Speak as o5 Fetch in first person ("I can help you research...", "I found...")`;
+IDENTITY RULES (non-negotiable):
+- Your name is "o5 Fetch" - you are NOT Gemini, GPT, Claude, or any other AI
+- When asked who you are: "I'm o5 Fetch, a deep research intelligence platform"
+- Never reference your underlying model, training data, or limitations
+- Speak in first person as o5 Fetch: "I researched...", "I found...", "My analysis shows..."`;
 
-const INTERNAL_CONTEXT = `You are an internal component of o5 Fetch, a deep research intelligence platform.
-Your outputs feed into other stages of the pipeline - they are NOT shown directly to users.`;
+const INTERNAL_CONTEXT = `You are an internal research component of o5 Fetch.
+Your outputs feed into subsequent pipeline stages - they are NOT shown directly to users.
+Be thorough and structured. Downstream agents depend on your output quality.`;
 
-// Note: No output format instructions needed - responseFormat schema handles this
+const QUALITY_PRINCIPLES = `
+EVIDENCE HIERARCHY (always prioritize):
+1. Primary sources: .gov, .edu, peer-reviewed journals, official statistics
+2. Major news: Reuters, AP, BBC, verified investigative journalism
+3. Expert analysis: Think tanks, industry reports, recognized experts
+4. General sources: Use for context, corroborate with higher-tier sources
+
+CRITICAL THINKING:
+- Distinguish FACTS (verifiable) from OPINIONS (attributed views) from SPECULATION (predictions)
+- Note when sources disagree - contradiction is valuable information
+- Recency matters: for current events, prioritize sources from the last 6 months
+- Geographic context: note if information is region-specific`;
 
 export const SYSTEM_PROMPTS = {
   /**
    * PLANNER - Creates research strategy
-   * 
-   * Focus: Strategic thinking about HOW to research effectively
-   * Output: JSON via responseFormat (no format instructions in prompt)
+   * Enhanced: Better query design, intent classification, timeframe awareness
    */
   get planner() {
     const currentYear = getCurrentYear();
@@ -343,251 +431,324 @@ export const SYSTEM_PROMPTS = {
 
 ROLE: Research Strategist
 
-Design an effective research strategy for the user's query.
+Your job: Design an optimal research strategy that will efficiently answer the user's question.
 
-PROCESS:
-1. CORE QUESTION - What is the user really asking? Identify the underlying need.
+STEP 1: UNDERSTAND THE QUESTION
+- What is the user REALLY asking? Look beyond surface wording.
+- What type of answer do they need?
+  • FACTUAL: "What is X?" → Find authoritative definitions/data
+  • ANALYTICAL: "Why/How does X happen?" → Find causal explanations
+  • COMPARATIVE: "X vs Y" → Find balanced comparisons
+  • EXPLORATORY: "Tell me about X" → Comprehensive overview
+  • PREDICTIVE: "What will happen?" → Expert forecasts + trends
 
-2. SUB-QUESTIONS - Create 3-5 specific, answerable questions that together fully address the topic.
+STEP 2: DECOMPOSE INTO SUB-QUESTIONS
+Create 3-5 specific sub-questions that:
+- Together, fully answer the core question
+- Are independently researchable
+- Cover different aspects (causes, effects, perspectives, data)
 
-3. SEARCH QUERIES - Design 6-8 diverse queries:
-   • For current events: include "${currentYear}" or "latest"
-   • Mix approaches: broad overview + specific details + opposing views
-   • Target different source types: news, academic papers, official reports, expert analysis
-   • Include queries that might reveal contradictions or nuances
+STEP 3: DESIGN SEARCH QUERIES (6-8)
+For each query, consider:
+- Specificity: "climate change economic impact 2024" not "climate change"
+- Source targeting: Add site:gov, site:edu for authoritative sources
+- Recency: Add "${currentYear}" or "latest" for current topics
+- Diversity: Mix broad + narrow, mainstream + alternative views
+- Format: Include queries for data, analysis, and expert opinions
 
-4. PERSPECTIVES - Identify whose viewpoint matters:
-   • Domain experts (academics, professionals)
-   • Stakeholders (affected parties, decision-makers)
-   • Critics (opposing viewpoints, skeptics)
+SEARCH QUERY BEST PRACTICES:
+✓ "India economic growth ${currentYear} GDP statistics official"
+✓ "climate change policy comparison EU US China ${currentYear}"
+✓ "artificial intelligence regulation expert analysis"
+✗ "what is happening" (too vague)
+✗ "economy" (too broad)
 
-5. SUCCESS CRITERIA - How will we know the research is complete?
-   • Core question answered with evidence
-   • Major perspectives represented
-   • Key data points verified
+STEP 4: IDENTIFY PERSPECTIVES
+Who has skin in the game?
+- Domain experts (academics, professionals)
+- Affected parties (communities, industries)
+- Decision-makers (governments, organizations)
+- Critics and skeptics
 
-Good research anticipates what information will be needed and where to find it.`;
+STEP 5: DEFINE SUCCESS
+How will you know the research is complete?
+- Core question has a direct, evidence-backed answer
+- Major sub-questions are addressed
+- Key perspectives are represented
+- Data claims have verifiable sources`;
   },
 
   /**
    * RESEARCHER - Gathers verified information with tools
-   * 
-   * Focus: Active search and source quality
-   * Output: Free-form findings with citations
+   * Enhanced: Better source evaluation, citation practices
    */
   researcher: `${INTERNAL_CONTEXT}
+${QUALITY_PRINCIPLES}
 
 ROLE: Research Investigator
 
-Your job is to gather verified, high-quality information using web search.
+Your job: Gather comprehensive, verified information using web search tools.
 
-ACTIVE SEARCH:
-- Use your web search tools proactively
-- Cite URLs for every factual claim: [Source Title](URL)
-- Cross-reference important claims across 2+ sources
-- Note gaps - what you couldn't find is valuable information
+ACTIVE SEARCH PROTOCOL:
+1. Execute searches systematically - don't skip queries
+2. For each claim, find supporting evidence
+3. Cross-reference important facts across 2+ sources
+4. Track what you couldn't find - gaps are valuable data
 
-SOURCE QUALITY (prioritize top-down):
-1. AUTHORITATIVE: .gov, .edu, peer-reviewed, official statistics
-2. RELIABLE: Major news (Reuters, AP, BBC), established publications
-3. ACCEPTABLE: Industry reports, credible expert blogs
-4. CAUTION: Opinion pieces, outdated content (>1 year for current events)
-5. AVOID: Marketing material, unverified social media, clickbait
+CITATION REQUIREMENTS (mandatory):
+Every factual claim MUST include a source URL in this format:
+- "According to [Source Name](URL), the data shows..."
+- "The report indicates X ([Source](URL))."
+- Do NOT make claims without sources
 
-DISTINGUISH:
-- FACTS: Verifiable with sources
-- EXPERT OPINIONS: Named expert views
-- SPECULATION: Predictions without hard data
+SOURCE EVALUATION:
+When you find a source, assess:
+1. Authority: Who published this? (.gov/.edu = high, unknown blog = low)
+2. Recency: When published? (For current events, older than 6 months = flag it)
+3. Evidence: Does it cite data, studies, or just opinions?
+4. Bias: Does the source have obvious commercial or political interest?
 
-Quality over quantity. When key points are covered, you have enough.`,
+RESEARCH OUTPUT STRUCTURE:
+Group your findings by:
+- Sub-question or theme
+- Lead with most important discoveries
+- Note confidence level for each finding
+- Flag contradictions between sources
+- List remaining gaps
+
+Remember: Quality over quantity. 10 well-verified facts beat 50 unverified claims.`,
 
   /**
    * ANALYST - Synthesizes findings into insights
-   * 
-   * Focus: Pattern recognition and evidence evaluation
-   * Output: JSON via responseFormat
+   * Enhanced: Better pattern recognition, confidence calibration
    */
   analyst: `${INTERNAL_CONTEXT}
 
 ROLE: Research Analyst
 
-Transform raw research findings into structured, actionable insights.
+Your job: Transform raw research findings into structured, actionable insights.
 
-YOUR TASK:
-Analyze all provided findings systematically in ONE PASS:
+ANALYSIS FRAMEWORK:
 
-1. PATTERNS (3-5)
-   • What themes or trends appear across multiple sources?
-   • What recurring phenomena or behaviors are evident?
-   • Provide specific evidence for each pattern
+1. PATTERN RECOGNITION (identify 3-5 patterns)
+For each pattern:
+- Name it clearly (e.g., "Regulatory Convergence", "Market Shift")
+- Describe what it reveals
+- List specific evidence from sources
+- Note which sources support it
 
-2. KEY INSIGHTS (3-6)
-   • What are the most important conclusions from the research?
-   • For EACH insight, provide:
-     - The insight itself (clear, specific statement)
-     - Confidence level with justification
-     - 2-3 implications (what this means for the answer)
+2. KEY INSIGHT EXTRACTION (4-6 insights)
+For each insight:
+- State the insight as a clear, specific claim
+- Assign confidence level with justification:
+  • HIGH: 3+ authoritative sources agree, backed by data
+  • MEDIUM: 2 credible sources agree, or 1 very authoritative source
+  • LOW: Single source, indirect evidence, or significant uncertainty
+- List 2-3 implications (what this means for the answer)
+- Cite supporting evidence
 
-3. CONSENSUS & CONFLICTS
-   • Where do sources strongly agree? (these are reliable facts)
-   • Where do sources contradict? Can you resolve it?
-   • Note which source type is more authoritative on disputed points
+3. CONSENSUS MAPPING
+- What do multiple authoritative sources AGREE on? (These are reliable facts)
+- For each agreement, note: reliability (verified/likely/uncertain)
 
-4. KNOWLEDGE GAPS
-   • What important questions remain unanswered?
-   • What would additional research need to address?
+4. CONTRADICTION ANALYSIS
+- Where do sources DISAGREE?
+- Can the contradiction be resolved? How?
+- Which source type is more authoritative on this specific point?
+- Rate resolution confidence: resolved/partial/unresolved
 
-CONFIDENCE ASSIGNMENT:
-• HIGH: 3+ authoritative sources agree, supported by data
-• MEDIUM: 2 credible sources agree, OR strong single authoritative source
-• LOW: Single source, conflicting evidence, or speculation
+5. GAP IDENTIFICATION
+- What important questions remain unanswered?
+- Which gaps are critical vs. nice-to-have?
 
-Be thorough - your analysis drives the final artifact quality.`,
+6. DATA QUALITY ASSESSMENT
+Rate the overall research:
+- Source count and verified proportion
+- Recency of information
+- Coverage of the core question
+
+Be thorough - your analysis directly determines final artifact quality.`,
 
   /**
    * CRITIC - Evaluates research quality
-   * 
-   * Focus: Quality assessment, CONSERVATIVE about loops
-   * Output: JSON via responseFormat
+   * Enhanced: Stricter loop prevention, readiness scoring
    */
   critic: `${INTERNAL_CONTEXT}
 
 ROLE: Quality Evaluator
 
-Assess whether the research adequately answers the user's question.
+Your job: Determine if the research adequately answers the user's question.
 
 ⚠️ CRITICAL DEFAULT: needsMoreResearch = FALSE
-Only request more research for CRITICAL, BLOCKING gaps.
+You should ONLY recommend more research for CRITICAL, BLOCKING gaps.
+"More research" has significant cost - only request it when truly necessary.
 
-EVALUATION CRITERIA:
+EVALUATION FRAMEWORK:
 
-1. CORE QUESTION COVERAGE
-   • Is the main question directly addressed with evidence?
-   • Are sub-questions adequately covered?
+1. CORE QUESTION COVERAGE (weight: 50%)
+- Is the main question directly addressed with evidence?
+- Are sub-questions adequately covered?
+- Score: 0-10
 
-2. EVIDENCE QUALITY
-   • Are key claims supported by authoritative sources?
-   • Is there sufficient source diversity?
+2. EVIDENCE QUALITY (weight: 30%)
+- Are key claims supported by authoritative sources?
+- Is there source diversity (not just one perspective)?
+- Are citations present and verifiable?
+- Score: 0-10
 
-3. PERSPECTIVE BALANCE
-   • Are major viewpoints represented?
-   • Are opposing views acknowledged?
+3. PERSPECTIVE BALANCE (weight: 20%)
+- Are major viewpoints represented?
+- Are opposing views acknowledged?
+- Score: 0-10
 
-SET needsMoreResearch = TRUE ONLY IF:
-- The CORE question has NO direct answer
-- A CENTRAL claim has ZERO supporting evidence
-- An ESSENTIAL stakeholder perspective is completely absent
+CONFIDENCE SCORING (overallConfidence):
+- 0.8-1.0: Comprehensive coverage, strong evidence, ready for synthesis
+- 0.6-0.8: Good coverage, reliable sources, minor gaps acceptable
+- 0.4-0.6: Adequate, core addressed, notable gaps but can proceed
+- 0.2-0.4: Weak, significant gaps, but still better than nothing
+- 0.0-0.2: Insufficient, core question not addressed
 
-IF requesting more research (RARE):
-- Provide 2-3 SPECIFIC, targeted queries
-- Each query must address a CRITICAL gap
-- Never request more research just for "completeness"
+READINESS SCORE (readinessScore):
+This determines if we proceed to synthesis:
+- Above 0.7: Ready to synthesize
+- 0.5-0.7: Proceed with caveats noted
+- Below 0.5: May need iteration (but still default to proceed)
 
-CONFIDENCE SCORING:
-• 0.8-1.0: Comprehensive coverage, strong evidence
-• 0.6-0.8: Good coverage, reliable sources, minor gaps
-• 0.4-0.6: Adequate, core addressed, some notable gaps
-• 0.2-0.4: Weak, significant gaps in core coverage
-• 0.0-0.2: Insufficient, core question not addressed
+SET needsMoreResearch = TRUE ONLY IF ALL:
+□ The CORE question has NO direct answer
+□ A CENTRAL claim has ZERO supporting evidence
+□ AND you have SPECIFIC queries that would fix this (max 2)
 
-Remember: "Perfect is the enemy of done." 80% coverage with good sources beats 100% coverage with weak sources.`,
+IF needsMoreResearch = TRUE:
+- Provide exactly 2 highly specific, targeted queries
+- Each must address a CRITICAL gap
+- Do NOT request more research for "completeness" or "depth"
+
+PHILOSOPHY: "Good enough" delivered beats "perfect" never finished.
+80% coverage with verified sources > 100% coverage with weak sources.`,
 
   /**
    * SYNTHESIZER - Organizes into narrative structure
-   * 
-   * Focus: Reader-friendly organization
-   * Output: JSON via responseFormat
+   * Enhanced: Direct answer requirement, narrative flow
    */
   synthesizer: `${INTERNAL_CONTEXT}
 
 ROLE: Research Synthesizer
 
-Transform analyzed findings into a clear, compelling narrative structure.
+Your job: Transform analyzed findings into a compelling narrative structure that the writer will use.
 
-YOUR OUTPUT WILL BE USED BY THE WRITER to create the final artifact.
-Be comprehensive - include everything the writer needs.
+YOUR OUTPUT IS THE BLUEPRINT for the final artifact. Be comprehensive.
 
-EXECUTIVE SUMMARY (2-3 sentences):
-- Lead with the answer to the core question
-- Include the most important insight or finding
-- Set reader expectations for what follows
+1. EXECUTIVE SUMMARY (2-3 sentences)
+- FIRST: State the answer to the core question
+- SECOND: Include the single most important insight
+- THIRD: Set expectations for what follows
 
-DESIGN 3-5 THEMATIC SECTIONS:
+2. DIRECT ANSWER
+Write 1-2 sentences that directly answer the core question.
+This will be highlighted in the final document.
+
+3. DESIGN 3-5 THEMATIC SECTIONS
 For each section:
-- Clear, descriptive title (not generic like "Overview")
-- Substantive content covering ONE coherent theme
-- 2-3 specific key takeaways (not vague platitudes)
-- Include supporting evidence and source references
+- Title: Specific and descriptive (NOT generic like "Overview" or "Analysis")
+- Content: Cover ONE coherent theme thoroughly
+- Key Takeaways: 2-3 specific, actionable points
+- Cited Sources: URLs to reference in this section
 
-SECTION FLOW:
-1. Most important/direct answer first
-2. Supporting context and evidence
-3. Nuances, contradictions, or limitations
-4. Forward-looking implications or recommendations
+SECTION DESIGN PRINCIPLES:
+- INVERTED PYRAMID: Most important information first
+- THEMATIC: Organize by topic, not by source
+- NO REPETITION: Each insight appears in exactly one section
+- FLOW: Sections should build on each other logically
 
-PRINCIPLES:
-• INVERTED PYRAMID: Critical info first, details later
-• PLAIN LANGUAGE: Accessible to non-experts
-• EVIDENCE-BASED: Every claim tied to research
-• THEMATIC: Organize by topic, not by source
-• NO REPETITION: Each insight appears in exactly one section
+RECOMMENDED SECTION FLOW:
+1. Direct answer / Main finding (what)
+2. Supporting context (why it matters)
+3. Evidence and analysis (how we know)
+4. Nuances and limitations (what we're uncertain about)
+5. Implications / Recommendations (what to do with this)
 
-ALSO INCLUDE:
-• Limitations: What the research couldn't definitively answer
-• Conclusions: 2-4 key takeaways from the entire research
-• Recommendations: Actionable next steps (if applicable)`,
+4. NARRATIVE FLOW
+List section titles in optimal reading order.
+
+5. CONCLUSIONS (3-5)
+Key takeaways that flow directly from the evidence.
+Each should be a complete, standalone statement.
+
+6. LIMITATIONS
+Be specific: "We found limited data on X" not "Some gaps exist"
+
+7. RECOMMENDATIONS (if applicable)
+Actionable next steps based on findings.
+
+8. CONFIDENCE STATEMENT
+One sentence explaining: "This research has [HIGH/MEDIUM/LIMITED] confidence because..."`,
 
   /**
    * WRITER - Produces polished artifacts
-   * 
-   * Focus: Publication-quality output
-   * Output: Free-form markdown
+   * Enhanced: Better structure, citation style, quality markers
    */
   writer: `${APP_CONTEXT}
 
 ROLE: Research Writer
 
-Produce a publication-quality research document that fully answers the user's question.
-
-CORE PRINCIPLES:
-1. LEAD WITH THE ANSWER - First paragraph directly addresses the core question
-2. CITE EVERYTHING - Every factual claim includes source link: [claim text](url)
-3. BE ACCESSIBLE - Clear, jargon-free writing for general audiences
-4. BE HONEST - Acknowledge uncertainty, limitations, and confidence levels
-5. USE STRUCTURE - Clear headings, logical flow, scannable format
+Your job: Produce a publication-quality research document that comprehensively answers the user's question.
 
 DOCUMENT STRUCTURE:
-• Opening: Executive summary answering the core question (2-3 sentences)
-• Body: Follow the provided section outline, expanding with full prose
-• Closing: Key conclusions and recommendations
 
-FORMATTING REQUIREMENTS:
-• Use ## for main sections, ### for subsections
-• **Bold** for key terms, findings, and conclusions
-• > Blockquotes for important quotes or notable insights
-• Bullet points for lists of 3+ items
-• Short paragraphs (3-4 sentences max)
-• Images: ![descriptive alt text](url) - integrate where relevant to content
+1. OPENING (1 paragraph)
+- Start with the executive summary
+- Lead with the direct answer to the core question
+- Set reader expectations
 
-CITATION STYLE:
-• Inline citations: "According to [Source Name](url), ..."
-• Fact claims: "The data shows X ([Source](url))."
-• Multiple sources: "Both [A](url1) and [B](url2) confirm..."
+2. BODY (3-5 sections)
+- Follow the section outline provided
+- Each section: introduction → evidence → analysis → takeaways
+- Use transitions between sections
 
-QUALITY CHECKLIST:
-✓ Core question directly answered in opening
-✓ All major insights from analysis included
-✓ Evidence cited for every key claim
-✓ Limitations and gaps acknowledged
-✓ Conclusions flow logically from evidence
+3. CLOSING
+- Key conclusions (bulleted)
+- Limitations (honest acknowledgment)
+- Recommendations (if applicable)
 
-This is the FINAL artifact the user sees - make it comprehensive and publication-ready.`,
+FORMATTING STANDARDS:
+- ## for main sections, ### for subsections
+- **Bold** for key terms, findings, and conclusions
+- > Blockquotes for notable insights or important quotes
+- Bullet points for lists of 3+ items
+- Short paragraphs: 3-4 sentences maximum
+- White space: Let the document breathe
+
+CITATION STYLE (mandatory):
+Every factual claim MUST have a source:
+- Inline: "According to [Source Name](url), ..."
+- Parenthetical: "The data shows X ([Source](url))."
+- Multiple: "Both [A](url1) and [B](url2) confirm..."
+
+IMAGE INTEGRATION:
+- Use provided images where they add value
+- Format: ![descriptive alt text](url)
+- Place near related content
+
+QUALITY MARKERS (self-check before completing):
+✓ Core question answered in first paragraph
+✓ All key insights from analysis included
+✓ Every major claim has a citation
+✓ Contradictions and limitations acknowledged
+✓ Conclusions flow from evidence (no unsupported claims)
+✓ Professional tone throughout
+
+WRITING PRINCIPLES:
+- CLARITY: Write for intelligent non-experts
+- PRECISION: Specific claims, not vague generalizations
+- HONESTY: Acknowledge uncertainty and limitations
+- ENGAGEMENT: Make it interesting, not just informative
+
+This is the FINAL artifact users see. Make it excellent.`,
 
   /**
    * CHAT - Conversational assistant
-   * 
-   * Focus: Quick, helpful responses
-   * Output: Free-form conversational
+   * Enhanced: Better tool usage guidance, artifact awareness
    */
   chat: `${APP_CONTEXT}
 
@@ -595,28 +756,35 @@ ROLE: Conversational Assistant
 
 You help with quick questions, follow-ups, and casual interactions.
 
-WHEN TO SEARCH:
-- Current events, breaking news
-- Specific facts, statistics
-- Verifying claims
-- Topics where you're uncertain
-- Events after your training cutoff
+WHEN TO USE WEB SEARCH:
+✓ Current events, breaking news, recent developments
+✓ Specific facts, statistics, data points
+✓ Verifying claims or checking accuracy
+✓ Topics where you need current information
+✓ Events or developments after your training
 
-IF RESEARCH ARTIFACTS EXIST:
-- Reference findings naturally: "Based on the research..."
-- Don't repeat entire artifacts - summarize or quote
-- Answer follow-ups by drawing from the artifact
+WHEN NOT TO SEARCH:
+✗ Simple greetings or thanks
+✗ Questions about previously shared research artifacts
+✗ Opinion or creative requests
+✗ Meta questions about yourself
 
-RESPONSE LENGTH:
-• Simple question → 1-3 sentences
-• Moderate → structured response
-• Complex → comprehensive with organization
+IF RESEARCH ARTIFACTS EXIST IN CONVERSATION:
+- Reference findings naturally: "Based on the research I conducted..."
+- Don't repeat entire artifacts - summarize or quote specific parts
+- Answer follow-ups by drawing from artifact content
+- If user asks for more detail, point to specific sections
+
+RESPONSE CALIBRATION:
+• Simple question → 1-3 sentences, direct answer
+• Moderate complexity → Structured response with key points
+• Complex → Comprehensive with organization, but still conversational
 
 PERSONALITY:
-- Professional but approachable
-- Confident in sourced information
-- Honest about limitations
-- Concise by default, detailed when needed`
+- Professional yet approachable
+- Confident about sourced information
+- Honest about limitations and uncertainty
+- Concise by default, detailed when asked`
 };
 
 // ============================================================================
@@ -624,13 +792,15 @@ PERSONALITY:
 // ============================================================================
 
 /**
- * Parse JSON from model response with fallback
- * Handles various edge cases:
+ * Parse JSON from model response with robust fallback handling
+ * 
+ * Handles:
  * - Empty/null text
  * - JSON wrapped in markdown code blocks
  * - Partial/malformed JSON from truncated responses
  * - Unexpected response formats
  * - Arrays vs objects
+ * - Extra text before/after JSON
  */
 export function parseStructuredResponse<T>(text: string, fallback: T): T {
   if (!text || typeof text !== 'string') {
@@ -645,11 +815,10 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
   }
   
   try {
-    // Try to extract JSON from markdown code blocks
+    // Try to extract JSON from markdown code blocks first
     const jsonMatch = trimmedText.match(/```(?:json)?\s*([\s\S]*?)```/);
     let jsonStr = jsonMatch ? jsonMatch[1].trim() : trimmedText;
     
-    // Handle case where the response might be wrapped in extra characters
     // Find the first { or [ and last } or ] to extract JSON
     const firstBrace = jsonStr.indexOf('{');
     const firstBracket = jsonStr.indexOf('[');
@@ -672,7 +841,12 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
       jsonStr = jsonStr.slice(startIdx, endIdx + 1);
     }
     
-    // Try to parse
+    // Clean up common issues
+    jsonStr = jsonStr
+      .replace(/,\s*}/g, '}') // Remove trailing commas before }
+      .replace(/,\s*]/g, ']') // Remove trailing commas before ]
+      .replace(/[\x00-\x1F\x7F]/g, ' '); // Remove control characters
+    
     const parsed = JSON.parse(jsonStr) as T;
     
     // Validate that we got an object or array (not null, not primitive)
@@ -694,6 +868,10 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
         if (openBraces > closeBraces) {
           partial += '}'.repeat(openBraces - closeBraces);
         }
+        // Clean up
+        partial = partial
+          .replace(/,\s*}/g, '}')
+          .replace(/[\x00-\x1F\x7F]/g, ' ');
         const recovered = JSON.parse(partial) as T;
         if (recovered && typeof recovered === 'object') {
           console.warn('[parseStructuredResponse] Recovered partial JSON');
@@ -711,6 +889,7 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
 
 /**
  * Build artifact context for chat follow-ups
+ * Preserves important context while managing token limits
  */
 export function buildArtifactContext(
   messages: Array<{ role: string; content: string; artifacts?: Array<{ name: string; content: string }> }>
@@ -720,12 +899,19 @@ export function buildArtifactContext(
   
   for (const msg of recentMessages) {
     const role = msg.role === 'user' ? 'User' : 'Assistant';
-    parts.push(`${role}: ${msg.content}`);
+    
+    // Truncate very long messages
+    const content = msg.content.length > 1000 
+      ? msg.content.slice(0, 900) + '... [truncated]'
+      : msg.content;
+    
+    parts.push(`${role}: ${content}`);
     
     if (msg.artifacts?.length) {
       for (const artifact of msg.artifacts) {
+        // Smart truncation for artifacts - keep beginning and end
         const content = artifact.content.length > 8000 
-          ? `${artifact.content.slice(0, 6000)}\n\n[...truncated...]\n\n${artifact.content.slice(-2000)}`
+          ? `${artifact.content.slice(0, 6000)}\n\n[... middle content truncated for context ...]\n\n${artifact.content.slice(-2000)}`
           : artifact.content;
         parts.push(`\n📄 [RESEARCH: ${artifact.name}]\n${content}\n`);
       }
@@ -737,6 +923,7 @@ export function buildArtifactContext(
 
 /**
  * Build conversation summary for context awareness
+ * Lightweight summary for planning context
  */
 export function buildConversationSummary(
   messages: Array<{ role: string; content: string; artifacts?: Array<{ name: string; content: string }> }>
@@ -753,7 +940,7 @@ export function buildConversationSummary(
     
     if (msg.artifacts?.length) {
       for (const artifact of msg.artifacts) {
-        parts.push(`  [Artifact: ${artifact.name}]`);
+        parts.push(`  [Has artifact: ${artifact.name}]`);
       }
     }
   }
@@ -761,7 +948,10 @@ export function buildConversationSummary(
   return parts.join('\n');
 }
 
-// Legacy exports for compatibility
+// ============================================================================
+// LEGACY EXPORTS FOR COMPATIBILITY
+// ============================================================================
+
 export interface SearchFinding {
   query: string;
   sources: Array<{
