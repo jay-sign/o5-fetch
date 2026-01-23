@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, forwardRef } from 'react';
-import { X, Copy, Check, Download, FileText, ChevronDown } from 'lucide-react';
+import { X, Copy, Check, Download, FileText, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Artifact } from '@/types/conversation';
 import { AuroraGradient } from '../AuroraGradient';
@@ -19,7 +19,7 @@ interface ArtifactViewerProps {
 }
 
 export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
-  ({ artifact, isOpen, onClose, isMobile = false }, ref) => {
+  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false }, ref) => {
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
@@ -101,13 +101,26 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               <Download className="w-4 h-4" />
             </button>
             {!isMobile && (
-              <button
-                onClick={handleClose}
-                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors ml-1"
-                title="Close panel"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <>
+                <button
+                  onClick={onToggleExpand}
+                  className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+                  title={isExpanded ? "Minimize" : "Expand"}
+                >
+                  {isExpanded ? (
+                    <Minimize2 className="w-4 h-4" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4" />
+                  )}
+                </button>
+                <button
+                  onClick={handleClose}
+                  className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+                  title="Close panel"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -159,14 +172,17 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       );
     }
 
-    // Desktop: Side panel - clean, no expand animation
+    // Desktop: Side panel with fast expand transition
     return (
       <div
         ref={ref}
         className={cn(
           "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
           "bg-[#0a0a0a]",
-          "w-[480px] lg:w-[540px] xl:w-[580px]"
+          "transition-[width] duration-150 ease-out",
+          isExpanded 
+            ? "w-full absolute inset-0 z-50 border-l-0" 
+            : "w-[480px] lg:w-[540px] xl:w-[580px]"
         )}
       >
         {content}
