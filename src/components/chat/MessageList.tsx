@@ -11,6 +11,7 @@ interface MessageListProps {
   onRetry?: (messageId: string) => void;
   onEditMessage?: (messageId: string, newContent: string) => void;
   onNavigateBranch?: (messageId: string, branchIndex: number) => void;
+  onSelectFollowUp?: (prompt: string) => void;
 }
 
 // Memoized message component to prevent re-renders
@@ -21,6 +22,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
   onRetry,
   onEdit,
   onNavigateBranch,
+  onSelectFollowUp,
 }: {
   message: Message;
   onOpenArtifact: (artifact: Artifact) => void;
@@ -28,6 +30,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
   onRetry?: () => void;
   onEdit?: (newContent: string) => void;
   onNavigateBranch?: (index: number) => void;
+  onSelectFollowUp?: (prompt: string) => void;
 }) {
   if (message.role === 'user') {
     return (
@@ -45,6 +48,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
       onOpenSources={onOpenSources}
       onRetry={onRetry}
       onNavigateBranch={onNavigateBranch}
+      onSelectFollowUp={onSelectFollowUp}
     />
   );
 }, (prev, next) => {
@@ -84,6 +88,7 @@ export function MessageList({
   onRetry,
   onEditMessage,
   onNavigateBranch,
+  onSelectFollowUp,
 }: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -127,7 +132,7 @@ export function MessageList({
         "max-w-3xl mx-auto py-6 sm:py-10 space-y-6 sm:space-y-8",
         "px-4 sm:px-6"
       )}>
-        {messages.map((message) => (
+        {messages.map((message, index) => (
           <MemoizedMessage
             key={message.id}
             message={message}
@@ -136,6 +141,7 @@ export function MessageList({
             onRetry={onRetry ? () => onRetry(message.id) : undefined}
             onEdit={onEditMessage ? (content) => onEditMessage(message.id, content) : undefined}
             onNavigateBranch={onNavigateBranch ? (index) => onNavigateBranch(message.id, index) : undefined}
+            onSelectFollowUp={index === messages.length - 1 ? onSelectFollowUp : undefined}
           />
         ))}
         <div ref={endRef} />
