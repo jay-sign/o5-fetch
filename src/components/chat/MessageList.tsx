@@ -9,6 +9,8 @@ interface MessageListProps {
   onOpenArtifact: (artifact: Artifact) => void;
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: (messageId: string) => void;
+  onEditMessage?: (messageId: string, newContent: string) => void;
+  onNavigateBranch?: (messageId: string, branchIndex: number) => void;
 }
 
 // Memoized message component to prevent re-renders
@@ -17,14 +19,24 @@ const MemoizedMessage = memo(function MemoizedMessage({
   onOpenArtifact,
   onOpenSources,
   onRetry,
+  onEdit,
+  onNavigateBranch,
 }: {
   message: Message;
   onOpenArtifact: (artifact: Artifact) => void;
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: () => void;
+  onEdit?: (newContent: string) => void;
+  onNavigateBranch?: (index: number) => void;
 }) {
   if (message.role === 'user') {
-    return <UserBubble message={message} onRetry={onRetry} />;
+    return (
+      <UserBubble 
+        message={message} 
+        onEdit={onEdit}
+        onNavigateBranch={onNavigateBranch}
+      />
+    );
   }
   return (
     <AssistantBubble 
@@ -32,6 +44,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
       onOpenArtifact={onOpenArtifact}
       onOpenSources={onOpenSources}
       onRetry={onRetry}
+      onNavigateBranch={onNavigateBranch}
     />
   );
 }, (prev, next) => {
@@ -44,6 +57,10 @@ const MemoizedMessage = memo(function MemoizedMessage({
   
   // Re-render if completion state just changed (transition from incomplete to complete)
   if (!pMsg.isComplete && nMsg.isComplete) return false;
+  
+  // Re-render if branching state changed
+  if (pMsg.siblingIndex !== nMsg.siblingIndex) return false;
+  if (pMsg.siblingIds?.length !== nMsg.siblingIds?.length) return false;
   
   // For completed messages, shallow compare key fields including artifacts
   const pArtifacts = pMsg.artifacts || [];
@@ -60,7 +77,14 @@ const MemoizedMessage = memo(function MemoizedMessage({
   );
 });
 
-export function MessageList({ messages, onOpenArtifact, onOpenSources, onRetry }: MessageListProps) {
+export function MessageList({ 
+  messages, 
+  onOpenArtifact, 
+  onOpenSources, 
+  onRetry,
+  onEditMessage,
+  onNavigateBranch,
+}: MessageListProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true);
@@ -102,13 +126,15 @@ export function MessageList({ messages, onOpenArtifact, onOpenSources, onRetry }
       <div className={cn(
         "max-w-3xl mx-auto px-6 py-10 space-y-8"
       )}>
-        {messages.map((message, index) => (
+        {messages.map((message) => (
           <MemoizedMessage
             key={message.id}
             message={message}
             onOpenArtifact={onOpenArtifact}
             onOpenSources={onOpenSources}
             onRetry={onRetry ? () => onRetry(message.id) : undefined}
+            onEdit={onEditMessage ? (content) => onEditMessage(message.id, content) : undefined}
+            onNavigateBranch={onNavigateBranch ? (index) => onNavigateBranch(message.id, index) : undefined}
           />
         ))}
         <div ref={endRef} />

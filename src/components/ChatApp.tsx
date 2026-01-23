@@ -51,6 +51,8 @@ export function ChatApp() {
     getQueueCount,
     send,
     retry,
+    editMessage,
+    navigateBranch,
     stop,
     createConversation,
     selectConversation,
@@ -59,6 +61,7 @@ export function ChatApp() {
     pauseQueuedMessage,
     resumeQueuedMessage,
     cancelQueuedMessage,
+    getVisibleMessages,
   } = useChat();
 
   const artifactViewer = useArtifactViewer();
@@ -75,8 +78,8 @@ export function ChatApp() {
   // Track if user manually closed the panel during this generation session
   const [userClosedDuringSession, setUserClosedDuringSession] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-
-  const messages = activeConversation?.messages || [];
+  // Use visible messages (filtered for active branch) instead of all messages
+  const messages = getVisibleMessages();
   const isEmpty = messages.length === 0;
 
   // Keyboard shortcuts
@@ -276,6 +279,8 @@ export function ChatApp() {
                   onOpenArtifact={artifactViewer.openArtifact}
                   onOpenSources={openSourcesPanel}
                   onRetry={retry}
+                  onEditMessage={editMessage}
+                  onNavigateBranch={navigateBranch}
                 />
               </ErrorBoundary>
             )}

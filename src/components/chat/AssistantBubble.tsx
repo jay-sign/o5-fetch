@@ -6,12 +6,14 @@ import { ThinkingDisplay } from './ThinkingDisplay';
 import { LiveThinking } from './LiveThinking';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { MessageActions } from './MessageActions';
+import { BranchNavigator } from './BranchNavigator';
 
 interface AssistantBubbleProps {
   message: Message;
   onOpenArtifact: (artifact: Artifact) => void;
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: () => void;
+  onNavigateBranch?: (index: number) => void;
 }
 
 const STAGE_LABELS: Record<string, string> = {
@@ -21,7 +23,7 @@ const STAGE_LABELS: Record<string, string> = {
   synthesizing: 'Synthesizing',
 };
 
-export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetry }: AssistantBubbleProps) {
+export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetry, onNavigateBranch }: AssistantBubbleProps) {
   const { 
     mode = 'chat', 
     thinking = [], 
@@ -34,11 +36,16 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
     isFailed,
     failedAt,
     grounding,
+    siblingIds,
+    siblingIndex,
   } = message;
   
   const hasArtifacts = artifacts.length > 0;
   const hasContent = content && content.length > 0;
   const isActive = !isComplete;
+  const hasBranches = siblingIds && siblingIds.length > 1;
+  const totalBranches = siblingIds?.length || 1;
+  const currentIndex = siblingIndex ?? 0;
   
   // Determine gradient state
   const hasStreamingArtifact = artifacts.some(a => a.isStreaming);
@@ -138,6 +145,16 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
 
           {isComplete && !isFailed && (
             <div className="p-5 space-y-5 group">
+              {/* Branch navigator for completed messages */}
+              {hasBranches && onNavigateBranch && (
+                <BranchNavigator
+                  currentIndex={currentIndex}
+                  totalBranches={totalBranches}
+                  onNavigate={onNavigateBranch}
+                  className="mb-2"
+                />
+              )}
+              
               {/* Expandable thinking with integrated sources preview */}
               {thinking.length > 0 && (
                 <ThinkingDisplay 
