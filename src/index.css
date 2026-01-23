@@ -78,13 +78,18 @@
     @apply border-border;
   }
 
-  html {
+  html, body, #root {
+    @apply h-full overflow-hidden;
     scroll-behavior: smooth;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    position: fixed;
+    width: 100%;
+    top: 0;
+    left: 0;
   }
 
   /* Headings use sans by default - serif only for branding via .font-serif class */

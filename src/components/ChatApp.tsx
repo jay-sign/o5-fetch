@@ -252,7 +252,7 @@ export function ChatApp() {
 
   return (
     <ErrorBoundary>
-      <div className="h-screen flex bg-[#0a0a0a] overflow-hidden relative">
+      <div className="h-full w-full flex bg-background overflow-hidden relative fixed inset-0">
         {/* Mobile overlay backdrop */}
         {isMobile && sidebarOpen && (
           <div 
