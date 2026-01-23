@@ -819,7 +819,7 @@ export function useConversationStore() {
       abortSignal: abortControllerRef.current.signal,
       messages: contextMessages,
       // Include attachments for agent processing
-      attachments,
+      attachments: finalAttachments,
     };
   }, [activeConversationId, conversations, branchSelections]);
 
