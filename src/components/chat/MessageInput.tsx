@@ -132,7 +132,7 @@ export function MessageInput({
   const isImage = (type: string) => type.startsWith('image/');
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-4">
+    <div className="w-full max-w-3xl mx-auto px-3 sm:px-4">
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(

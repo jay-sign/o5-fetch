@@ -124,7 +124,8 @@ export function MessageList({
       className="h-full overflow-y-auto"
     >
       <div className={cn(
-        "max-w-3xl mx-auto px-6 py-10 space-y-8"
+        "max-w-3xl mx-auto py-6 sm:py-10 space-y-6 sm:space-y-8",
+        "px-4 sm:px-6"
       )}>
         {messages.map((message) => (
           <MemoizedMessage

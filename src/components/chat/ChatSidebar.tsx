@@ -17,6 +17,7 @@ interface ChatSidebarProps {
   onResumeQueued?: (queueId: string) => void;
   onCancelQueued?: (queueId: string) => void;
   onOpenSearch?: () => void;
+  isMobile?: boolean;
 }
 
 export function ChatSidebar({
@@ -34,6 +35,7 @@ export function ChatSidebar({
   onResumeQueued,
   onCancelQueued,
   onOpenSearch,
+  isMobile = false,
 }: ChatSidebarProps) {
   const formatTime = (timestamp: number) => {
     const now = Date.now();
@@ -87,7 +89,7 @@ export function ChatSidebar({
       className={cn(
         "h-full border-r border-white/[0.06] flex flex-col transition-all duration-300 ease-out",
         "bg-[#0a0a0a] z-20 relative",
-        isCollapsed ? "w-14" : "w-60"
+        isMobile ? "w-72" : isCollapsed ? "w-14" : "w-60"
       )}
     >
       {/* Header */}
