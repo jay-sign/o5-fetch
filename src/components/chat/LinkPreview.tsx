@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Play, Globe, Newspaper, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { ExternalLink, Globe, Image as ImageIcon, Loader2, Play } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface LinkMetadata {
@@ -45,33 +45,13 @@ function getDomain(url: string): string {
   }
 }
 
-// Platform brand colors
-const PLATFORM_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  'youtube.com': { bg: 'bg-red-500/8', text: 'text-red-400', border: 'border-red-500/15' },
-  'github.com': { bg: 'bg-foreground/[0.04]', text: 'text-foreground/70', border: 'border-foreground/[0.08]' },
-  'twitter.com': { bg: 'bg-foreground/[0.04]', text: 'text-foreground/70', border: 'border-foreground/[0.08]' },
-  'x.com': { bg: 'bg-foreground/[0.04]', text: 'text-foreground/70', border: 'border-foreground/[0.08]' },
-  'medium.com': { bg: 'bg-foreground/[0.04]', text: 'text-foreground/70', border: 'border-foreground/[0.08]' },
-  'reddit.com': { bg: 'bg-orange-500/8', text: 'text-orange-400', border: 'border-orange-500/15' },
-  'spotify.com': { bg: 'bg-green-500/8', text: 'text-green-400', border: 'border-green-500/15' },
-  'linkedin.com': { bg: 'bg-blue-500/8', text: 'text-blue-400', border: 'border-blue-500/15' },
-  'instagram.com': { bg: 'bg-pink-500/8', text: 'text-pink-400', border: 'border-pink-500/15' },
-  'tiktok.com': { bg: 'bg-foreground/[0.04]', text: 'text-foreground/70', border: 'border-foreground/[0.08]' },
-  'twitch.tv': { bg: 'bg-purple-500/8', text: 'text-purple-400', border: 'border-purple-500/15' },
-  'vimeo.com': { bg: 'bg-cyan-500/8', text: 'text-cyan-400', border: 'border-cyan-500/15' },
-  'notion.so': { bg: 'bg-foreground/[0.04]', text: 'text-foreground/70', border: 'border-foreground/[0.08]' },
-  'figma.com': { bg: 'bg-purple-500/8', text: 'text-purple-400', border: 'border-purple-500/15' },
-  'dribbble.com': { bg: 'bg-pink-500/8', text: 'text-pink-400', border: 'border-pink-500/15' },
-  'producthunt.com': { bg: 'bg-orange-500/8', text: 'text-orange-400', border: 'border-orange-500/15' },
-};
+function getFaviconFallback(domain: string) {
+  // Google S2 is fast and reliable; keep this as a fallback only.
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+}
 
-function getPlatformColors(domain: string) {
-  for (const [platform, colors] of Object.entries(PLATFORM_COLORS)) {
-    if (domain.includes(platform.replace('.com', '').replace('.tv', ''))) {
-      return colors;
-    }
-  }
-  return { bg: 'bg-foreground/[0.03]', text: 'text-foreground/60', border: 'border-foreground/[0.06]' };
+function resolveAspect(type: LinkMetadata['type']) {
+  return type === 'video' ? 'aspect-video' : 'aspect-[1.91/1]';
 }
 
 // YouTube Preview - Special treatment
@@ -85,15 +65,15 @@ function YouTubePreview({ videoId, url, variant }: { videoId: string; url: strin
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "block rounded-xl overflow-hidden group",
-        "bg-black/20 border border-white/[0.06]",
-        "hover:border-white/[0.12] transition-all duration-300",
+        "block rounded-2xl overflow-hidden group",
+        "bg-card/55 border border-border/55",
+        "hover:bg-card/70 hover:border-border transition-colors duration-200",
         variant === 'compact' ? "max-w-[260px]" : "max-w-[300px]"
       )}
     >
       {/* Thumbnail */}
       <div className={cn(
-        "relative bg-black/40",
+        "relative bg-muted/20",
         variant === 'compact' ? "aspect-[16/9]" : "aspect-video"
       )}>
         {!imgLoaded && (
@@ -109,21 +89,23 @@ function YouTubePreview({ videoId, url, variant }: { videoId: string; url: strin
             imgLoaded ? "opacity-100" : "opacity-0"
           )}
           loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
           onLoad={() => setImgLoaded(true)}
         />
         {/* Gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/20 to-transparent" />
         {/* Play button */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className={cn(
             "rounded-full flex items-center justify-center",
-            "bg-red-600 shadow-xl shadow-black/40",
-            "group-hover:bg-red-500 group-hover:scale-110",
+            "bg-background/60 backdrop-blur-md ring-1 ring-border/60",
+            "group-hover:bg-background/70 group-hover:scale-[1.04]",
             "transition-all duration-300 ease-out",
             variant === 'compact' ? "w-10 h-10" : "w-12 h-12"
           )}>
             <Play className={cn(
-              "text-white fill-white ml-0.5",
+              "text-foreground/90 fill-foreground/90 ml-0.5",
               variant === 'compact' ? "w-4 h-4" : "w-5 h-5"
             )} />
           </div>
@@ -131,45 +113,66 @@ function YouTubePreview({ videoId, url, variant }: { videoId: string; url: strin
       </div>
       
       {/* Footer */}
-      <div className="px-3 py-2.5 flex items-center gap-2.5 bg-black/30">
-        <div className="w-5 h-5 rounded flex items-center justify-center bg-red-600 shrink-0">
-          <Play className="w-2.5 h-2.5 text-white fill-white ml-px" />
+      <div className="px-3 py-2.5 flex items-center gap-2.5 bg-card/50">
+        <div className="w-5 h-5 rounded flex items-center justify-center bg-muted/30 border border-border/50 shrink-0">
+          <Play className="w-2.5 h-2.5 text-foreground/70 fill-foreground/70 ml-px" />
         </div>
-        <span className="text-[11px] text-white/50 font-medium">YouTube</span>
+        <span className="text-[11px] text-muted-foreground font-medium">YouTube</span>
       </div>
     </a>
   );
 }
 
-// Rich Link Card - For links with images
-function RichLinkCard({ metadata, variant }: { metadata: LinkMetadata; variant: string }) {
+
+function Favicon({ src, domain }: { src: string | null; domain: string }) {
+  const [failed, setFailed] = useState(false);
+  const resolved = src || getFaviconFallback(domain);
+
+  return (
+    <div className="w-9 h-9 rounded-xl bg-muted/25 border border-border/50 flex items-center justify-center shrink-0 overflow-hidden">
+      {!failed ? (
+        <img
+          src={resolved}
+          alt=""
+          className="w-5 h-5 object-contain"
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        <Globe className="w-4 h-4 text-muted-foreground" />
+      )}
+    </div>
+  );
+}
+
+function LinkCard({ metadata, variant }: { metadata: LinkMetadata; variant: LinkPreviewProps['variant'] }) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
-  const colors = getPlatformColors(metadata.domain);
-  const hasImage = metadata.image && !imgError;
-  
+
+  const hasImage = Boolean(metadata.image) && !imgError;
+  const isVideo = metadata.type === 'video';
+  const title = metadata.title || metadata.siteName || metadata.domain;
+
   return (
     <a
       href={metadata.url}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "block rounded-xl overflow-hidden group",
-        colors.bg, colors.border,
-        "border hover:border-foreground/[0.12]",
-        "transition-all duration-300",
-        variant === 'compact' ? "max-w-[280px]" : "max-w-[320px]"
+        "block rounded-2xl overflow-hidden group",
+        "bg-card/55 border border-border/55",
+        "hover:bg-card/70 hover:border-border transition-colors duration-200",
+        variant === 'compact' ? "max-w-[320px]" : "max-w-[420px]"
       )}
     >
-      {/* Image */}
+      {/* Media */}
       {hasImage && (
-        <div className={cn(
-          "relative bg-foreground/[0.03] overflow-hidden",
-          variant === 'compact' ? "aspect-[2/1]" : "aspect-[1.91/1]"
-        )}>
+        <div className={cn("relative overflow-hidden bg-muted/20", resolveAspect(metadata.type))}>
           {!imgLoaded && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <ImageIcon className="w-6 h-6 text-foreground/10" />
+              <ImageIcon className="w-6 h-6 text-muted-foreground/40" />
             </div>
           )}
           <img
@@ -177,122 +180,62 @@ function RichLinkCard({ metadata, variant }: { metadata: LinkMetadata; variant: 
             alt=""
             className={cn(
               "w-full h-full object-cover",
-              "group-hover:scale-[1.02] transition-transform duration-500",
+              "transition-transform duration-500 group-hover:scale-[1.02]",
               imgLoaded ? "opacity-100" : "opacity-0"
             )}
             loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
             onLoad={() => setImgLoaded(true)}
             onError={() => setImgError(true)}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-background/15 to-transparent" />
+          {isVideo && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className={cn(
+                "w-12 h-12 rounded-full",
+                "bg-background/60 backdrop-blur-md ring-1 ring-border/60",
+                "flex items-center justify-center",
+                "transition-transform duration-300 group-hover:scale-[1.05]"
+              )}>
+                <Play className="w-5 h-5 ml-0.5 text-foreground/90 fill-foreground/90" />
+              </div>
+            </div>
+          )}
         </div>
       )}
-      
-      {/* Content */}
-      <div className={cn(
-        "flex items-start gap-3",
-        variant === 'compact' ? "px-3 py-2.5" : "px-4 py-3"
-      )}>
-        {/* Favicon */}
-        {metadata.favicon && (
-          <div className="w-5 h-5 rounded shrink-0 mt-0.5 overflow-hidden bg-foreground/[0.05]">
-            <img 
-              src={metadata.favicon} 
-              alt="" 
-              className="w-full h-full object-contain"
-              loading="lazy"
-              onError={(e) => e.currentTarget.style.display = 'none'}
-            />
-          </div>
-        )}
-        
-        {/* Text content */}
+
+      {/* Body */}
+      <div className={cn("flex items-start gap-3", variant === 'compact' ? "px-3 py-2.5" : "px-4 py-3.5")}>
+        <Favicon src={metadata.favicon} domain={metadata.domain} />
+
         <div className="min-w-0 flex-1">
-          {metadata.title && (
+          <p className={cn(
+            "font-medium text-foreground/90 leading-snug",
+            variant === 'compact' ? "text-[12.5px] line-clamp-2" : "text-[13.5px] line-clamp-2"
+          )}>
+            {title}
+          </p>
+
+          {metadata.description && (
             <p className={cn(
-              "font-medium text-foreground/80 line-clamp-2 leading-snug",
-              "group-hover:text-foreground transition-colors",
-              variant === 'compact' ? "text-[12px]" : "text-[13px]"
-            )}>
-              {metadata.title}
-            </p>
-          )}
-          {metadata.description && !hasImage && (
-            <p className={cn(
-              "text-foreground/40 line-clamp-2 mt-1",
-              variant === 'compact' ? "text-[10px]" : "text-[11px]"
+              "mt-1 text-muted-foreground/90 line-clamp-2",
+              variant === 'compact' ? "text-[10.5px]" : "text-[11.5px]"
             )}>
               {metadata.description}
             </p>
           )}
+
           <p className={cn(
-            colors.text,
-            "mt-1 truncate",
+            "mt-1 truncate text-muted-foreground",
             variant === 'compact' ? "text-[10px]" : "text-[11px]"
           )}>
-            {metadata.siteName || metadata.domain}
+            {metadata.siteName || metadata.domain} · {metadata.domain}
           </p>
         </div>
-        
-        <ExternalLink className="w-3.5 h-3.5 text-foreground/20 shrink-0 mt-0.5 group-hover:text-foreground/40 transition-colors" />
-      </div>
-    </a>
-  );
-}
 
-// Minimal Link Card - For links without rich metadata
-function MinimalLinkCard({ metadata, variant }: { metadata: LinkMetadata; variant: string }) {
-  const colors = getPlatformColors(metadata.domain);
-  
-  return (
-    <a
-      href={metadata.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        "flex items-center gap-3 rounded-xl",
-        colors.bg, colors.border,
-        "border hover:border-foreground/[0.12] hover:bg-foreground/[0.04]",
-        "transition-all duration-200 group",
-        variant === 'compact' ? "px-3 py-2 max-w-[260px]" : "px-3.5 py-2.5 max-w-[300px]"
-      )}
-    >
-      {/* Favicon */}
-      <div className="w-8 h-8 rounded-lg bg-foreground/[0.04] flex items-center justify-center shrink-0 overflow-hidden">
-        {metadata.favicon ? (
-          <img 
-            src={metadata.favicon} 
-            alt="" 
-            className="w-5 h-5 object-contain"
-            loading="lazy"
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-              const fallback = e.currentTarget.parentElement?.querySelector('.fallback');
-              if (fallback) fallback.classList.remove('hidden');
-            }}
-          />
-        ) : null}
-        <Globe className={cn("w-4 h-4 text-foreground/30 fallback", metadata.favicon && "hidden")} />
+        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0 mt-1" />
       </div>
-      
-      {/* Content */}
-      <div className="min-w-0 flex-1">
-        <p className={cn(
-          "font-medium text-foreground/70 truncate",
-          "group-hover:text-foreground/90 transition-colors",
-          variant === 'compact' ? "text-[11px]" : "text-[12px]"
-        )}>
-          {metadata.title || metadata.domain}
-        </p>
-        <p className={cn(
-          "text-foreground/35 truncate",
-          variant === 'compact' ? "text-[9px]" : "text-[10px]"
-        )}>
-          {metadata.domain}
-        </p>
-      </div>
-      
-      <ExternalLink className="w-3 h-3 text-foreground/20 shrink-0 group-hover:text-foreground/40 transition-colors" />
     </a>
   );
 }
@@ -316,10 +259,13 @@ function LinkPreviewSkeleton({ variant }: { variant: string }) {
   );
 }
 
-export function LinkPreview({ url, className, variant = 'default' }: LinkPreviewProps) {
+export const LinkPreview = forwardRef<HTMLDivElement, LinkPreviewProps>(function LinkPreview(
+  { url, className, variant = 'default' },
+  ref
+) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [_error, setError] = useState(false);
 
   // Check for YouTube first (no API needed)
   const youtubeId = extractYouTubeId(url);
@@ -345,8 +291,14 @@ export function LinkPreview({ url, className, variant = 'default' }: LinkPreview
       if (fetchError) throw fetchError;
       
       if (data?.success && data?.data) {
-        metadataCache.set(url, data.data);
-        setMetadata(data.data);
+        const domain = data.data.domain || getDomain(url);
+        const hydrated: LinkMetadata = {
+          ...data.data,
+          domain,
+          favicon: data.data.favicon || getFaviconFallback(domain),
+        };
+        metadataCache.set(url, hydrated);
+        setMetadata(hydrated);
       } else {
         throw new Error('No data');
       }
@@ -360,7 +312,7 @@ export function LinkPreview({ url, className, variant = 'default' }: LinkPreview
         description: null,
         image: null,
         siteName: domain,
-        favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
+        favicon: getFaviconFallback(domain),
         domain,
         type: 'website',
       };
@@ -378,7 +330,7 @@ export function LinkPreview({ url, className, variant = 'default' }: LinkPreview
   // YouTube gets special treatment
   if (youtubeId) {
     return (
-      <div className={className}>
+      <div ref={ref} className={className}>
         <YouTubePreview videoId={youtubeId} url={url} variant={variant} />
       </div>
     );
@@ -387,7 +339,7 @@ export function LinkPreview({ url, className, variant = 'default' }: LinkPreview
   // Loading state
   if (loading) {
     return (
-      <div className={className}>
+      <div ref={ref} className={className}>
         <LinkPreviewSkeleton variant={variant} />
       </div>
     );
@@ -395,29 +347,116 @@ export function LinkPreview({ url, className, variant = 'default' }: LinkPreview
 
   // Render based on metadata richness
   if (metadata) {
-    const hasRichContent = metadata.image || (metadata.title && metadata.title.length > 20);
-    
     return (
-      <div className={className}>
-        {hasRichContent ? (
-          <RichLinkCard metadata={metadata} variant={variant} />
-        ) : (
-          <MinimalLinkCard metadata={metadata} variant={variant} />
-        )}
+      <div ref={ref} className={className}>
+        <LinkCard metadata={metadata} variant={variant} />
       </div>
     );
   }
 
   return null;
-}
+});
 
 // Parse message content and extract URLs
 export function extractUrls(text: string): string[] {
-  // More robust URL regex
-  const urlRegex = /https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9()@:%_\+.~#?&//=]*)/gi;
-  const matches = text.match(urlRegex) || [];
-  // Clean up and deduplicate
-  return [...new Set(matches.map(url => url.replace(/[.,;:!?)]+$/, '')))];
+  if (!text) return [];
+
+  // Capture a few common formats:
+  // 1) full urls: https://...
+  // 2) www urls:  www.example.com/...
+  // 3) bare domains: example.com/path
+  const patterns: RegExp[] = [
+    /https?:\/\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
+    /\bwww\.[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
+    /\b(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]*)?/g,
+  ];
+
+  const candidates: string[] = [];
+  for (const re of patterns) {
+    const matches = text.match(re);
+    if (matches?.length) candidates.push(...matches);
+  }
+
+  const cleaned: string[] = [];
+  for (const raw of candidates) {
+    let u = raw.trim();
+
+    // Trim surrounding markdown/autolink wrappers.
+    u = u.replace(/^[<([{]+/, '').replace(/[>\])}]+$/, '');
+
+    // Remove common trailing punctuation.
+    // e.g. "https://a.com)." -> "https://a.com"
+    while (/[.,;:!?]+$/.test(u)) u = u.replace(/[.,;:!?]+$/, '');
+    while (/[)\]}]+$/.test(u) && !u.includes('(')) u = u.replace(/[)\]}]+$/, '');
+
+    // Normalize scheme.
+    if (u.startsWith('www.')) u = `https://${u}`;
+    if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
+
+    try {
+      const parsed = new URL(u);
+      // Skip mailto and other schemes (shouldn't happen after normalization, but safe)
+      if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+      cleaned.push(parsed.toString());
+    } catch {
+      // ignore
+    }
+  }
+
+  // Deduplicate while preserving order.
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const u of cleaned) {
+    if (seen.has(u)) continue;
+    seen.add(u);
+    out.push(u);
+  }
+  return out;
+}
+
+export function LinkPreviewsList({
+  urls,
+  variant = 'default',
+  className,
+  initialCount,
+  maxCount = 10,
+}: {
+  urls: string[];
+  variant?: LinkPreviewProps['variant'];
+  className?: string;
+  initialCount?: number;
+  maxCount?: number;
+}) {
+  const [expanded, setExpanded] = useState(false);
+
+  const startCount = initialCount ?? (variant === 'compact' ? 3 : 5);
+  const safeUrls = urls.slice(0, maxCount);
+  const visible = expanded ? safeUrls : safeUrls.slice(0, startCount);
+  const hiddenCount = Math.max(0, safeUrls.length - visible.length);
+
+  if (!urls.length) return null;
+
+  return (
+    <div className={cn('flex flex-col gap-2', className)}>
+      {visible.map((url, idx) => (
+        <LinkPreview key={`${url}-${idx}`} url={url} variant={variant} />
+      ))}
+
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className={cn(
+            'text-left text-[12px] font-medium',
+            'text-muted-foreground hover:text-foreground transition-colors',
+            'px-1'
+          )}
+        >
+          {expanded ? 'Show fewer link previews' : `Show ${hiddenCount} more link preview${hiddenCount === 1 ? '' : 's'}`}
+        </button>
+      )}
+    </div>
+  );
 }
 
 // Component to render message with link previews
@@ -429,9 +468,8 @@ interface MessageWithLinksProps {
 
 export function MessageWithLinks({ content, className, variant = 'default' }: MessageWithLinksProps) {
   const urls = useMemo(() => extractUrls(content), [content]);
-  const previewUrls = urls.slice(0, 3);
-  
-  if (previewUrls.length === 0) {
+ 
+  if (urls.length === 0) {
     return (
       <p className={cn("whitespace-pre-wrap break-words", className)}>
         {content}
@@ -444,15 +482,7 @@ export function MessageWithLinks({ content, className, variant = 'default' }: Me
       <p className={cn("whitespace-pre-wrap break-words", className)}>
         {content}
       </p>
-      <div className="flex flex-col gap-2 pt-1">
-        {previewUrls.map((url, idx) => (
-          <LinkPreview 
-            key={`${url}-${idx}`} 
-            url={url} 
-            variant={variant === 'compact' ? 'compact' : 'default'}
-          />
-        ))}
-      </div>
+      <LinkPreviewsList urls={urls} variant={variant} className="pt-1" />
     </div>
   );
 }
