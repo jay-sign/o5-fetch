@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CodeBlock } from './CodeBlock';
 import { LinkPreviewsList, extractUrls } from './LinkPreview';
+import { InlineLink } from './InlineLink';
 
 interface MarkdownRendererProps {
   content: string;
@@ -269,29 +270,14 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             
             // ============ LINKS ============
-            a: ({ href, children }) => (
-              <a 
-                href={href} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className={cn(
-                  "transition-colors duration-150",
-                  isArtifact
-                    ? cn(
-                        "text-blue-400/95 hover:text-blue-300",
-                        "underline decoration-blue-400/25 underline-offset-[3px] decoration-[1.5px]",
-                        "hover:decoration-blue-300/50"
-                      )
-                    : cn(
-                        "text-blue-400/90 hover:text-blue-300",
-                        "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
-                        "hover:decoration-blue-300/50"
-                      )
-                )}
-              >
-                {children}
-              </a>
-            ),
+            a: ({ href, children }) => {
+              if (!href) return <>{children}</>;
+              return (
+                <InlineLink href={href} variant={isArtifact ? 'artifact' : 'default'}>
+                  {children}
+                </InlineLink>
+              );
+            },
             
             // ============ IMAGES ============
             img: ({ src, alt }) => (
