@@ -1,6 +1,8 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
 import { useConversationStore } from '@/contexts/ConversationContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { agentService } from '@/services/agent';
+import { uploadFile } from '@/services/firebase/storageService';
 import type { ResponseMode, Artifact, FileAttachment } from '@/types/conversation';
 import type { FileData } from '@/services/agent/types';
 import { toast } from 'sonner';
@@ -28,22 +30,77 @@ async function fileToBase64(file: File): Promise<FileData> {
 
 /**
  * Convert FileAttachments to FileData for the agent
+ * Works with both local files (with File object) and persisted attachments (with URLs)
  */
 async function convertAttachments(attachments?: FileAttachment[]): Promise<FileData[] | undefined> {
   if (!attachments || attachments.length === 0) return undefined;
   
   const fileDataPromises = attachments.map(async (att) => {
-    // Check if the File object exists and is valid (it may be lost after page refresh)
+    // First try: use the File object if available
     if (att.file && att.file instanceof Blob) {
       return fileToBase64(att.file);
     }
-    // Skip attachments without valid File objects (e.g., from persisted conversations)
-    console.warn(`Skipping attachment "${att.name}" - File object not available`);
+    
+    // Second try: fetch from URL if it's a Firebase Storage URL
+    if (att.url && att.url.startsWith('http')) {
+      try {
+        const response = await fetch(att.url);
+        const blob = await response.blob();
+        const file = new File([blob], att.name, { type: att.type });
+        return fileToBase64(file);
+      } catch (error) {
+        console.warn(`Failed to fetch attachment "${att.name}" from URL:`, error);
+        return null;
+      }
+    }
+    
+    // Skip attachments that can't be converted
+    console.warn(`Skipping attachment "${att.name}" - no valid source available`);
     return null;
   });
   
   const results = await Promise.all(fileDataPromises);
   return results.filter((f): f is FileData => f !== null);
+}
+
+/**
+ * Upload attachments to Firebase Storage
+ * Returns updated attachments with persistent URLs
+ */
+async function uploadAttachmentsToStorage(
+  attachments: FileAttachment[],
+  userId: string,
+  conversationId: string
+): Promise<FileAttachment[]> {
+  const uploadPromises = attachments.map(async (attachment) => {
+    // Skip if already uploaded or no file object available
+    if (attachment.isUploaded || !attachment.file) {
+      return attachment;
+    }
+
+    try {
+      const path = `chats/${conversationId}/attachments`;
+      const result = await uploadFile(userId, attachment.file, path);
+      
+      // Revoke the old ObjectURL to prevent memory leaks
+      if (attachment.url.startsWith('blob:')) {
+        URL.revokeObjectURL(attachment.url);
+      }
+
+      return {
+        ...attachment,
+        url: result.url,
+        storagePath: result.path,
+        isUploaded: true,
+        file: undefined, // Remove File object (can't be serialized)
+      };
+    } catch (error) {
+      console.error(`Failed to upload attachment ${attachment.name}:`, error);
+      return attachment;
+    }
+  });
+
+  return Promise.all(uploadPromises);
 }
 
 /**
@@ -60,6 +117,7 @@ async function convertAttachments(attachments?: FileAttachment[]): Promise<FileD
  */
 export function useChat() {
   const store = useConversationStore();
+  const { user } = useAuth();
   const isRunningRef = useRef(false);
   const processingQueueRef = useRef(false);
   
@@ -89,6 +147,13 @@ export function useChat() {
     let assistantMessageId = '';
     
     try {
+      // Upload attachments to Firebase Storage if user is authenticated
+      let processedAttachments = attachments;
+      if (user && attachments && attachments.length > 0) {
+        // We need the conversation ID first, so we'll get it from the send result
+        // and update attachments afterward
+      }
+      
       // Convert attachments to base64 for the agent
       const files = await convertAttachments(attachments);
       
@@ -100,6 +165,23 @@ export function useChat() {
       convoId = result.conversationId;
       assistantMessageId = result.assistantMessageId;
       const { abortSignal, messages } = result;
+      
+      // Upload attachments to Firebase Storage after we have the conversation ID
+      if (user && attachments && attachments.length > 0) {
+        const uploadedAttachments = await uploadAttachmentsToStorage(
+          attachments,
+          user.uid,
+          convoId
+        );
+        
+        // Update the user message with uploaded attachment URLs
+        const userMessageId = messages[messages.length - 1]?.id;
+        if (userMessageId) {
+          store.updateAssistantMessage(convoId, userMessageId, {
+            attachments: uploadedAttachments,
+          });
+        }
+      }
 
       await agentService.run(
         { messages, mode, abortSignal, files },

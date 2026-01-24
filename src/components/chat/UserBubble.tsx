@@ -1,6 +1,6 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { FileText, Pencil, Copy, Check } from 'lucide-react';
+import { FileText, Pencil, Copy, Check, ImageOff } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
@@ -19,20 +19,51 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Get display URL for an attachment
+function getDisplayUrl(attachment: FileAttachment): string | null {
+  // Uploaded to Firebase - use the persistent URL
+  if (attachment.isUploaded && attachment.url?.startsWith('http')) {
+    return attachment.url;
+  }
+  // Has file object - can create/use ObjectURL
+  if (attachment.file) {
+    if (attachment.url?.startsWith('blob:')) {
+      return attachment.url;
+    }
+    return URL.createObjectURL(attachment.file);
+  }
+  // HTTP URL (from Firebase) is valid
+  if (attachment.url?.startsWith('http')) {
+    return attachment.url;
+  }
+  return null;
+}
+
+const isImage = (type: string) => type.startsWith('image/');
+
 export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProps) {
   const { content, attachments, siblingIds, siblingIndex } = message;
   const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [editDimensions, setEditDimensions] = useState<{ width: number; height: number } | null>(null);
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   
-  const isImage = (type: string) => type.startsWith('image/');
   const hasBranches = siblingIds && siblingIds.length > 1;
   const totalBranches = siblingIds?.length || 1;
   const currentIndex = siblingIndex ?? 0;
   
+  // Compute display URLs for attachments
+  const attachmentDisplayUrls = useMemo(() => {
+    if (!attachments) return {};
+    const urls: Record<string, string | null> = {};
+    for (const att of attachments) {
+      urls[att.id] = getDisplayUrl(att);
+    }
+    return urls;
+  }, [attachments]);
+  
   const handleStartEdit = () => {
-    // Capture bubble dimensions before switching to edit mode
     if (bubbleRef.current) {
       const rect = bubbleRef.current.getBoundingClientRect();
       setEditDimensions({ width: rect.width, height: rect.height });
@@ -60,43 +91,62 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
       setTimeout(() => setCopied(false), 2000);
     }
   };
+
+  const handleImageError = (attachmentId: string) => {
+    setFailedImages(prev => new Set(prev).add(attachmentId));
+  };
   
   return (
     <div className="flex justify-end animate-fade-in">
       <div className="max-w-[85%] min-w-0 flex flex-col items-end">
-        {/* Attachments - always show, even when editing */}
+        {/* Attachments */}
         {attachments && attachments.length > 0 && (
           <div className="flex gap-2 flex-wrap justify-end mb-2">
-            {attachments.map(attachment => (
-              <div
-                key={attachment.id}
-                className={cn(
-                  "rounded-lg overflow-hidden",
-                  "bg-foreground/[0.04] border border-foreground/[0.08]",
-                  isImage(attachment.type) ? "w-32 h-32" : "px-2.5 py-2 flex items-center gap-2"
-                )}
-              >
-                {isImage(attachment.type) ? (
-                  <img 
-                    src={attachment.url} 
-                    alt={attachment.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <>
-                    <FileText className="w-3.5 h-3.5 text-foreground/40 shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-[12px] text-foreground/60 truncate max-w-[140px]">
+            {attachments.map(attachment => {
+              const displayUrl = attachmentDisplayUrls[attachment.id];
+              const imageLoadFailed = failedImages.has(attachment.id);
+              const showAsImage = isImage(attachment.type) && displayUrl && !imageLoadFailed;
+              
+              return (
+                <div
+                  key={attachment.id}
+                  className={cn(
+                    "rounded-lg overflow-hidden",
+                    "bg-foreground/[0.04] border border-foreground/[0.08]",
+                    showAsImage ? "w-32 h-32" : "px-2.5 py-2 flex items-center gap-2"
+                  )}
+                >
+                  {showAsImage ? (
+                    <img 
+                      src={displayUrl} 
+                      alt={attachment.name}
+                      className="w-full h-full object-cover"
+                      onError={() => handleImageError(attachment.id)}
+                    />
+                  ) : isImage(attachment.type) && !displayUrl ? (
+                    // Image that couldn't be loaded (expired ObjectURL or missing file)
+                    <div className="w-32 h-32 flex flex-col items-center justify-center gap-1.5 text-foreground/30">
+                      <ImageOff className="w-6 h-6" strokeWidth={1.5} />
+                      <span className="text-[10px] text-center px-2 truncate max-w-full">
                         {attachment.name}
-                      </p>
-                      <p className="text-[10px] text-foreground/30">
-                        {formatFileSize(attachment.size)}
-                      </p>
+                      </span>
                     </div>
-                  </>
-                )}
-              </div>
-            ))}
+                  ) : (
+                    <>
+                      <FileText className="w-3.5 h-3.5 text-foreground/40 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[12px] text-foreground/60 truncate max-w-[140px]">
+                          {attachment.name}
+                        </p>
+                        <p className="text-[10px] text-foreground/30">
+                          {formatFileSize(attachment.size)}
+                        </p>
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
         
@@ -125,7 +175,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
               </div>
             )}
             
-            {/* Message actions - always visible */}
+            {/* Message actions */}
             {content && (
               <div className="flex items-center gap-1 mt-2 px-1 justify-end">
                 {/* Branch navigator */}

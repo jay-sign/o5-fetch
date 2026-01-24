@@ -41,13 +41,16 @@ export interface ThinkingStep {
 }
 
 // File attachment for messages
+// Supports both local (fresh upload) and persisted (from Firebase) states
 export interface FileAttachment {
   id: string;
   name: string;
   type: string;
   size: number;
-  url: string; // Object URL for preview
-  file: File; // Original file for upload
+  url: string; // Display URL - either ObjectURL (local) or Firebase Storage URL (persisted)
+  storagePath?: string; // Firebase Storage path (set after upload)
+  isUploaded?: boolean; // True if uploaded to Firebase Storage
+  file?: File; // Original file for upload (only available in current session)
 }
 
 // ============================================================================

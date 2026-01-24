@@ -1,8 +1,70 @@
 import { ref, set, get, onValue, off, update, remove } from 'firebase/database';
 import { database } from '@/lib/firebase';
-import type { Conversation } from '@/types/conversation';
+import type { Conversation, Message, FileAttachment } from '@/types/conversation';
 
 const CONVERSATIONS_PATH = (uid: string) => `users/${uid}/conversations`;
+
+/**
+ * Deep clean an object to remove undefined values (Firebase doesn't accept them)
+ * Also removes File objects and other non-serializable data
+ */
+function cleanForFirebase<T>(obj: T): T {
+  if (obj === null || obj === undefined) {
+    return null as T;
+  }
+  
+  if (Array.isArray(obj)) {
+    return obj.map(item => cleanForFirebase(item)) as T;
+  }
+  
+  if (typeof obj === 'object') {
+    // Skip File objects and other browser-specific types
+    if (obj instanceof File || obj instanceof Blob || obj instanceof ArrayBuffer) {
+      return undefined as T;
+    }
+    
+    const cleaned: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj as Record<string, unknown>)) {
+      // Skip undefined values and File objects
+      if (value === undefined) continue;
+      if (value instanceof File || value instanceof Blob) continue;
+      
+      const cleanedValue = cleanForFirebase(value);
+      if (cleanedValue !== undefined) {
+        cleaned[key] = cleanedValue;
+      }
+    }
+    return cleaned as T;
+  }
+  
+  return obj;
+}
+
+// Serialize attachments for Firebase (remove File objects which can't be serialized)
+function serializeAttachment(attachment: FileAttachment): Omit<FileAttachment, 'file'> {
+  const { file, ...rest } = attachment;
+  return cleanForFirebase(rest);
+}
+
+// Serialize a message for Firebase storage
+function serializeMessage(message: Message): Message {
+  const cleaned = cleanForFirebase(message);
+  if (cleaned.attachments && cleaned.attachments.length > 0) {
+    return {
+      ...cleaned,
+      attachments: cleaned.attachments.map(serializeAttachment) as FileAttachment[],
+    };
+  }
+  return cleaned;
+}
+
+// Serialize a conversation for Firebase storage
+function serializeConversation(conv: Conversation): Conversation {
+  return cleanForFirebase({
+    ...conv,
+    messages: conv.messages.map(serializeMessage),
+  });
+}
 
 // Save all conversations to Firebase
 export async function saveConversationsToFirebase(
@@ -14,7 +76,7 @@ export async function saveConversationsToFirebase(
     const conversationsMap: Record<string, Conversation> = {};
     
     conversations.forEach(conv => {
-      conversationsMap[conv.id] = conv;
+      conversationsMap[conv.id] = serializeConversation(conv);
     });
     
     await set(conversationsRef, conversationsMap);
@@ -31,7 +93,7 @@ export async function saveConversationToFirebase(
 ): Promise<void> {
   try {
     const convRef = ref(database, `${CONVERSATIONS_PATH(uid)}/${conversation.id}`);
-    await set(convRef, conversation);
+    await set(convRef, serializeConversation(conversation));
   } catch (error) {
     console.error('Error saving conversation:', error);
     throw error;
