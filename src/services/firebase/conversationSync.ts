@@ -100,6 +100,43 @@ export async function saveConversationToFirebase(
   }
 }
 
+/**
+ * Recover interrupted streaming messages - mark them as failed
+ * This handles the case where page was refreshed during generation
+ */
+function recoverInterruptedMessages(conv: Conversation): Conversation {
+  const hasInterrupted = conv.messages.some(
+    m => m.role === 'assistant' && m.isStreaming && !m.isComplete
+  );
+  
+  if (!hasInterrupted) return conv;
+  
+  return {
+    ...conv,
+    status: 'idle',
+    messages: conv.messages.map(m => {
+      if (m.role === 'assistant' && m.isStreaming && !m.isComplete) {
+        // Determine what stage the message failed at
+        let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
+        if (m.artifacts && m.artifacts.length > 0) failedAt = 'synthesizing';
+        else if (m.content && m.content.length > 0) failedAt = 'writing';
+        else if (m.sources && m.sources.length > 0) failedAt = 'searching';
+        else if (m.thinking && m.thinking.length > 0) failedAt = 'thinking';
+        
+        return {
+          ...m,
+          isStreaming: false,
+          isComplete: true,
+          isFailed: true,
+          failedAt,
+          errorMessage: 'Generation was interrupted',
+        };
+      }
+      return m;
+    }),
+  };
+}
+
 // Load all conversations from Firebase
 export async function loadConversationsFromFirebase(uid: string): Promise<Conversation[]> {
   try {
@@ -111,7 +148,10 @@ export async function loadConversationsFromFirebase(uid: string): Promise<Conver
     }
     
     const data = snapshot.val() as Record<string, Conversation>;
-    return Object.values(data).sort((a, b) => b.updatedAt - a.updatedAt);
+    // Apply recovery for interrupted streaming messages
+    return Object.values(data)
+      .map(recoverInterruptedMessages)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   } catch (error) {
     console.error('Error loading conversations from Firebase:', error);
     return [];
@@ -142,7 +182,10 @@ export function subscribeToConversations(
   const callback = onValue(conversationsRef, (snapshot) => {
     if (snapshot.exists()) {
       const data = snapshot.val() as Record<string, Conversation>;
-      const conversations = Object.values(data).sort((a, b) => b.updatedAt - a.updatedAt);
+      // Apply recovery for interrupted streaming messages
+      const conversations = Object.values(data)
+        .map(recoverInterruptedMessages)
+        .sort((a, b) => b.updatedAt - a.updatedAt);
       onUpdate(conversations);
     } else {
       onUpdate([]);
