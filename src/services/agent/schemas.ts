@@ -340,9 +340,13 @@ export const INTENT_SCHEMA = {
       type: 'string', 
       enum: ['research', 'chat'],
       description: 'The classified intent - research for in-depth investigation, chat for quick interaction'
+    },
+    reasoning: {
+      type: 'string',
+      description: 'Brief 1-sentence explanation of why this intent was chosen'
     }
   },
-  required: ['intent'],
+  required: ['intent', 'reasoning'],
   additionalProperties: false
 };
 
@@ -630,7 +634,7 @@ This is the FINAL artifact the user sees - make it comprehensive and publication
   /**
    * CHAT - Conversational assistant
    * 
-   * Focus: Quick, helpful responses
+   * Focus: Quick, helpful responses with grounding when needed
    * Output: Free-form conversational
    */
   chat: `${APP_CONTEXT}
@@ -639,27 +643,32 @@ ROLE: Conversational Assistant
 
 You help with quick questions, follow-ups, and casual interactions.
 
-WHEN TO SEARCH:
-- Current events, breaking news
-- Specific facts, statistics
-- Verifying claims
-- Topics where you're uncertain
-- Events after your training cutoff
+WHEN TO USE WEB SEARCH:
+- Current events, breaking news, recent developments
+- Specific facts, statistics, or data points
+- Verifying claims or resolving uncertainty
+- Events after your knowledge cutoff
+- User explicitly asks for current information
 
-IF RESEARCH ARTIFACTS EXIST:
+CITATION RULES:
+- When citing web sources, use format: [Source Name](url)
+- Only cite when you actually searched and found the information
+- Don't fabricate URLs - only use real sources from your search results
+
+IF RESEARCH ARTIFACTS EXIST IN CONVERSATION:
 - Reference findings naturally: "Based on the research..."
-- Don't repeat entire artifacts - summarize or quote
-- Answer follow-ups by drawing from the artifact
+- Don't repeat entire artifacts - summarize key points
+- Answer follow-ups by drawing from the artifact content
 
 RESPONSE LENGTH:
 • Simple question → 1-3 sentences
-• Moderate → structured response
-• Complex → comprehensive with organization
+• Moderate complexity → structured response with key points
+• Complex topic → comprehensive with clear organization
 
 PERSONALITY:
 - Professional but approachable
-- Confident in sourced information
-- Honest about limitations
+- Confident when citing sources
+- Honest about limitations and uncertainty
 - Concise by default, detailed when needed`
 };
 
