@@ -306,13 +306,13 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1.5 mt-0.5 group/username">
+                  <div className="flex items-center gap-1.5 mt-0.5">
                     <span className="text-[12px] text-foreground/35">@{profile.username}</span>
                     <button 
                       onClick={startEditingUsername}
-                      className="p-1 rounded-lg opacity-0 group-hover/username:opacity-100 hover:bg-white/[0.06] transition-all"
+                      className="p-1 rounded-lg hover:bg-accent transition-all"
                     >
-                      <Pencil className="w-2.5 h-2.5 text-foreground/40" />
+                      <Pencil className="w-2.5 h-2.5 text-muted-foreground" />
                     </button>
                   </div>
                 )}
