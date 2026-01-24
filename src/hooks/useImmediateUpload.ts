@@ -1,11 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { 
-  ref as storageRef, 
-  uploadBytesResumable,
-  getDownloadURL 
-} from 'firebase/storage';
-import { storage, STORAGE_BUCKET_PATH } from '@/lib/firebase';
+import { uploadFileToSupabase, type UploadProgress } from '@/services/supabase/storageService';
 import type { FileAttachment } from '@/types/conversation';
 
 export type UploadStatus = 'pending' | 'uploading' | 'uploaded' | 'failed';
@@ -16,11 +11,8 @@ export interface UploadingAttachment extends FileAttachment {
   uploadError?: string;
 }
 
-// Get user's storage path
-const getUserPath = (uid: string) => `${STORAGE_BUCKET_PATH}/users/${uid}`;
-
 /**
- * Hook for immediate file uploads to Firebase Storage with progress tracking
+ * Hook for immediate file uploads to Supabase Storage with progress tracking
  * 
  * Uploads start immediately when files are added, not when message is sent.
  * This ensures attachments persist even if user refreshes before sending.
@@ -28,10 +20,10 @@ const getUserPath = (uid: string) => `${STORAGE_BUCKET_PATH}/users/${uid}`;
 export function useImmediateUpload() {
   const { user } = useAuth();
   const [attachments, setAttachments] = useState<UploadingAttachment[]>([]);
-  const uploadTasksRef = useRef<Map<string, { cancel: () => void }>>(new Map());
+  const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
 
   /**
-   * Add files and immediately start uploading to Firebase
+   * Add files and immediately start uploading to Supabase
    */
   const addFiles = useCallback((files: File[]) => {
     if (files.length === 0) return;
@@ -59,10 +51,13 @@ export function useImmediateUpload() {
   }, [user]);
 
   /**
-   * Upload a single file to Firebase Storage with progress tracking
+   * Upload a single file to Supabase Storage with progress tracking
    */
-  const uploadSingleFile = useCallback(async (attachment: UploadingAttachment, uid: string) => {
+  const uploadSingleFile = useCallback(async (attachment: UploadingAttachment, userId: string) => {
     if (!attachment.file) return;
+
+    const controller = new AbortController();
+    abortControllersRef.current.set(attachment.id, controller);
 
     // Mark as uploading
     setAttachments(prev => prev.map(a => 
@@ -70,78 +65,48 @@ export function useImmediateUpload() {
     ));
 
     try {
-      const fileName = `${Date.now()}_${attachment.file.name}`;
-      const path = `pending-attachments/${Date.now()}`;
-      const fullPath = `${getUserPath(uid)}/${path}/${fileName}`;
-      const fileRef = storageRef(storage, fullPath);
-      
-      // Use resumable upload for progress tracking
-      const uploadTask = uploadBytesResumable(fileRef, attachment.file);
-      
-      // Store cancel function
-      uploadTasksRef.current.set(attachment.id, {
-        cancel: () => uploadTask.cancel()
-      });
-
-      // Track progress
-      uploadTask.on('state_changed',
-        (snapshot) => {
-          const progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+      const result = await uploadFileToSupabase(
+        userId,
+        attachment.file,
+        (progress: UploadProgress) => {
           setAttachments(prev => prev.map(a => 
-            a.id === attachment.id ? { ...a, uploadProgress: progress } : a
+            a.id === attachment.id ? { ...a, uploadProgress: progress.percent } : a
           ));
-        },
-        (error) => {
-          // Handle error
-          console.error(`Failed to upload ${attachment.name}:`, error);
-          setAttachments(prev => prev.map(a => 
-            a.id === attachment.id 
-              ? { ...a, uploadStatus: 'failed' as UploadStatus, uploadError: error.message } 
-              : a
-          ));
-          uploadTasksRef.current.delete(attachment.id);
-        },
-        async () => {
-          // Upload completed successfully
-          try {
-            const url = await getDownloadURL(uploadTask.snapshot.ref);
-            
-            // Revoke old blob URL
-            if (attachment.url.startsWith('blob:')) {
-              URL.revokeObjectURL(attachment.url);
-            }
-
-            setAttachments(prev => prev.map(a => 
-              a.id === attachment.id 
-                ? { 
-                    ...a, 
-                    url,
-                    storagePath: fullPath,
-                    uploadStatus: 'uploaded' as UploadStatus,
-                    uploadProgress: 100,
-                    isUploaded: true,
-                    file: undefined,
-                  } 
-                : a
-            ));
-          } catch (error) {
-            console.error(`Failed to get download URL for ${attachment.name}:`, error);
-            setAttachments(prev => prev.map(a => 
-              a.id === attachment.id 
-                ? { ...a, uploadStatus: 'failed' as UploadStatus, uploadError: 'Failed to get URL' } 
-                : a
-            ));
-          }
-          uploadTasksRef.current.delete(attachment.id);
         }
       );
-    } catch (error) {
-      console.error(`Failed to start upload for ${attachment.name}:`, error);
+
+      // Revoke old blob URL
+      if (attachment.url.startsWith('blob:')) {
+        URL.revokeObjectURL(attachment.url);
+      }
+
+      // Update with Supabase URL
       setAttachments(prev => prev.map(a => 
         a.id === attachment.id 
-          ? { ...a, uploadStatus: 'failed' as UploadStatus, uploadError: String(error) } 
+          ? { 
+              ...a, 
+              url: result.url,
+              storagePath: result.path,
+              uploadStatus: 'uploaded' as UploadStatus,
+              uploadProgress: 100,
+              isUploaded: true,
+              file: undefined, // Clear File object
+            } 
           : a
       ));
+    } catch (error) {
+      console.error(`Failed to upload ${attachment.name}:`, error);
+      setAttachments(prev => prev.map(a => 
+        a.id === attachment.id 
+          ? { 
+              ...a, 
+              uploadStatus: 'failed' as UploadStatus, 
+              uploadError: error instanceof Error ? error.message : 'Upload failed' 
+            } 
+          : a
+      ));
+    } finally {
+      abortControllersRef.current.delete(attachment.id);
     }
   }, []);
 
@@ -161,10 +126,10 @@ export function useImmediateUpload() {
    * Remove an attachment and cancel any pending upload
    */
   const removeAttachment = useCallback((id: string) => {
-    const task = uploadTasksRef.current.get(id);
-    if (task) {
-      task.cancel();
-      uploadTasksRef.current.delete(id);
+    const controller = abortControllersRef.current.get(id);
+    if (controller) {
+      controller.abort();
+      abortControllersRef.current.delete(id);
     }
 
     setAttachments(prev => {
@@ -181,8 +146,8 @@ export function useImmediateUpload() {
    */
   const clearAttachments = useCallback(() => {
     // Cancel any pending uploads
-    uploadTasksRef.current.forEach(task => task.cancel());
-    uploadTasksRef.current.clear();
+    abortControllersRef.current.forEach(controller => controller.abort());
+    abortControllersRef.current.clear();
 
     // Revoke blob URLs
     attachments.forEach(a => {
