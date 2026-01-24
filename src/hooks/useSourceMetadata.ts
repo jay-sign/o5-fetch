@@ -10,9 +10,19 @@ interface SourceMetadata {
   image: string | null;
 }
 
+type CachedEntry = {
+  data: SourceMetadata;
+  fetchedAt: number;
+  quality: 'rich' | 'fallback';
+};
+
 // Global cache shared across all hook instances
-const metadataCache = new Map<string, SourceMetadata>();
+const metadataCache = new Map<string, CachedEntry>();
 const pendingFetches = new Map<string, Promise<SourceMetadata | null>>();
+
+// If we only have fallback data, allow revalidation after a short period so
+// a transient fetch failure doesn't permanently "lock in" the fallback.
+const FALLBACK_REVALIDATE_MS = 60_000;
 
 function getDomain(url: string): string {
   try {
@@ -22,8 +32,61 @@ function getDomain(url: string): string {
   }
 }
 
-function getFaviconUrl(domain: string): string {
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
+function getFaviconUrl(domain: string, size: number = 32): string {
+  // domain_url is more reliable than domain for some edge cases
+  const domainUrl = `https://${domain}`;
+  return `https://www.google.com/s2/favicons?sz=${size}&domain_url=${encodeURIComponent(domainUrl)}`;
+}
+
+function isGoogleFavicon(url: string | null | undefined): boolean {
+  return !!url && url.includes('google.com/s2/favicons');
+}
+
+function isGoodFavicon(url: string | null | undefined): boolean {
+  return !!url && url.length > 0 && !isGoogleFavicon(url);
+}
+
+function pickBestFavicon(
+  ...candidates: Array<string | null | undefined>
+): string | null {
+  const good = candidates.find((c) => isGoodFavicon(c));
+  if (good) return good;
+  return candidates.find((c) => !!c && c.length > 0) ?? null;
+}
+
+function getCached(url: string): CachedEntry | null {
+  return metadataCache.get(url) ?? null;
+}
+
+function isStaleFallback(entry: CachedEntry | null): boolean {
+  if (!entry) return false;
+  if (entry.quality !== 'fallback') return false;
+  return Date.now() - entry.fetchedAt > FALLBACK_REVALIDATE_MS;
+}
+
+function upsertCache(url: string, incoming: SourceMetadata, qualityHint?: CachedEntry['quality']) {
+  const existing = metadataCache.get(url);
+
+  const merged: SourceMetadata = {
+    title: incoming.title ?? existing?.data.title ?? null,
+    description: incoming.description ?? existing?.data.description ?? null,
+    image: incoming.image ?? existing?.data.image ?? null,
+    siteName: incoming.siteName ?? existing?.data.siteName ?? null,
+    // Never downgrade a good favicon to the Google fallback.
+    favicon: pickBestFavicon(existing?.data.favicon, incoming.favicon) ?? null,
+  };
+
+  const computedQuality: CachedEntry['quality'] =
+    qualityHint ??
+    (merged.title || merged.description || merged.image || isGoodFavicon(merged.favicon)
+      ? 'rich'
+      : 'fallback');
+
+  metadataCache.set(url, {
+    data: merged,
+    fetchedAt: Date.now(),
+    quality: computedQuality,
+  });
 }
 
 /**
@@ -35,9 +98,10 @@ export function useSourceMetadata(sources: Source[]): Source[] {
   const fetchedUrls = useRef<Set<string>>(new Set());
 
   const fetchMetadata = useCallback(async (url: string): Promise<SourceMetadata | null> => {
-    // Check cache first
-    if (metadataCache.has(url)) {
-      return metadataCache.get(url)!;
+    // Check cache first (but don't let stale fallback lock us in)
+    const cached = getCached(url);
+    if (cached && !isStaleFallback(cached)) {
+      return cached.data;
     }
 
     // Check if already fetching
@@ -55,16 +119,14 @@ export function useSourceMetadata(sources: Source[]): Source[] {
         if (!error && data?.success && data?.data) {
           const metadata: SourceMetadata = {
             title: data.data.title,
-            favicon: data.data.favicon || getFaviconUrl(data.data.domain || getDomain(url)),
+            favicon: data.data.favicon || getFaviconUrl(data.data.domain || getDomain(url), 64),
             siteName: data.data.siteName,
             description: data.data.description,
             image: data.data.image,
           };
-          
-          // Only cache if we got useful data
-          if (metadata.title || metadata.favicon) {
-            metadataCache.set(url, metadata);
-          }
+
+          // Cache, but never downgrade an existing better favicon
+          upsertCache(url, metadata);
           return metadata;
         }
       } catch (err) {
@@ -77,12 +139,14 @@ export function useSourceMetadata(sources: Source[]): Source[] {
       const domain = getDomain(url);
       const fallback: SourceMetadata = {
         title: null,
-        favicon: getFaviconUrl(domain),
+        favicon: getFaviconUrl(domain, 64),
         siteName: domain,
         description: null,
         image: null,
       };
-      metadataCache.set(url, fallback);
+
+      // Mark fallback explicitly (so we can revalidate it later)
+      upsertCache(url, fallback, 'fallback');
       return fallback;
     })();
 
@@ -102,35 +166,60 @@ export function useSourceMetadata(sources: Source[]): Source[] {
     const enrichSources = async () => {
       const enriched = await Promise.all(
         sources.map(async (source) => {
+          // Prime cache from any metadata already present on the source object.
+          // This prevents a failed network fetch from overwriting a perfectly-good favicon.
+          const domain = getDomain(source.url);
+          const prime: SourceMetadata = {
+            title: source.title ?? null,
+            siteName: source.siteName ?? null,
+            description: null,
+            image: null,
+            favicon: source.favicon ?? null,
+          };
+          if (prime.title || isGoodFavicon(prime.favicon)) {
+            upsertCache(source.url, prime, 'rich');
+          }
+
+          const cachedNow = getCached(source.url);
+
           // Skip if already fetched this session
           if (fetchedUrls.current.has(source.url)) {
-            // Still check cache for updates
-            const cached = metadataCache.get(source.url);
-            if (cached) {
+            // Still allow revalidation if we only have a stale fallback cached
+            if (cachedNow && isStaleFallback(cachedNow)) {
+              // fall through to fetch below
+            } else if (cachedNow) {
               return {
                 ...source,
-                favicon: cached.favicon || source.favicon,
-                title: cached.title || source.title,
-                siteName: cached.siteName || source.siteName,
+                favicon:
+                  pickBestFavicon(source.favicon, cachedNow.data.favicon, getFaviconUrl(domain, 32)) ??
+                  undefined,
+                title: cachedNow.data.title || source.title,
+                siteName: cachedNow.data.siteName || source.siteName,
+              };
+            } else {
+              return {
+                ...source,
+                favicon:
+                  pickBestFavicon(source.favicon, getFaviconUrl(domain, 32)) ?? undefined,
               };
             }
-            return source;
           }
 
           // Check if source already has good favicon
           const hasGoodFavicon = source.favicon && 
             !source.favicon.includes('google.com/s2/favicons') &&
             source.favicon.length > 0;
-          
-          // Check cache
-          const cached = metadataCache.get(source.url);
-          if (cached) {
+
+          // Check cache (prefer existing good favicon over cached fallback)
+          if (cachedNow && !isStaleFallback(cachedNow)) {
             fetchedUrls.current.add(source.url);
             return {
               ...source,
-              favicon: cached.favicon || source.favicon,
-              title: cached.title || source.title,
-              siteName: cached.siteName || source.siteName,
+              favicon:
+                pickBestFavicon(source.favicon, cachedNow.data.favicon, getFaviconUrl(domain, 32)) ??
+                undefined,
+              title: cachedNow.data.title || source.title,
+              siteName: cachedNow.data.siteName || source.siteName,
             };
           }
 
@@ -141,14 +230,20 @@ export function useSourceMetadata(sources: Source[]): Source[] {
             if (metadata) {
               return {
                 ...source,
-                favicon: metadata.favicon || source.favicon || getFaviconUrl(getDomain(source.url)),
+                favicon:
+                  pickBestFavicon(source.favicon, metadata.favicon, getFaviconUrl(domain, 32)) ??
+                  undefined,
                 title: metadata.title || source.title,
                 siteName: metadata.siteName || source.siteName,
               };
             }
           }
 
-          return source;
+          // Ensure we at least return a stable Google favicon instead of an empty/no-icon state
+          return {
+            ...source,
+            favicon: pickBestFavicon(source.favicon, getFaviconUrl(domain, 32)) ?? undefined,
+          };
         })
       );
 
@@ -178,9 +273,9 @@ export function preloadSourceMetadata(urls: string[]) {
       supabase.functions.invoke('fetch-link-preview', { body: { url } })
         .then(({ data, error }) => {
           if (!error && data?.success && data?.data) {
-            metadataCache.set(url, {
+            upsertCache(url, {
               title: data.data.title,
-              favicon: data.data.favicon || getFaviconUrl(data.data.domain || getDomain(url)),
+              favicon: data.data.favicon || getFaviconUrl(data.data.domain || getDomain(url), 64),
               siteName: data.data.siteName,
               description: data.data.description,
               image: data.data.image,
