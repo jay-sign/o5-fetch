@@ -4,8 +4,6 @@ import { useConversationStore } from '@/stores/conversationStore';
 import {
   saveConversationsToFirebase,
   loadConversationsFromFirebase,
-  subscribeToConversations,
-  deleteConversationFromFirebase
 } from '@/services/firebase/conversationSync';
 import type { Conversation } from '@/types/conversation';
 
@@ -14,39 +12,40 @@ const SAVE_DEBOUNCE = 2000;
 
 export function useFirebaseSync() {
   const { user } = useAuth();
-  const store = useConversationStore();
+  const { conversations, replaceConversations } = useConversationStore();
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSavedRef = useRef<string>('');
   const isInitialLoadRef = useRef(true);
-  const unsubscribeRef = useRef<(() => void) | null>(null);
+  const hasLoadedRef = useRef(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSynced, setLastSynced] = useState<number | null>(null);
 
-  // Load and subscribe to Firebase conversations on sign in
+  // Load conversations from Firebase on sign in
   useEffect(() => {
     if (!user) {
       isInitialLoadRef.current = true;
-      // Unsubscribe from Firebase when signing out
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
-      }
+      hasLoadedRef.current = false;
       return;
     }
+
+    // Prevent duplicate loads
+    if (hasLoadedRef.current) return;
+    hasLoadedRef.current = true;
+
+    let isMounted = true;
 
     const initSync = async () => {
       setIsSyncing(true);
       try {
-        // Load initial data
         const remoteConversations = await loadConversationsFromFirebase(user.uid);
         
+        if (!isMounted) return;
+        
         if (remoteConversations.length > 0) {
-          // Replace local with remote data
-          store.replaceConversations(remoteConversations);
+          replaceConversations(remoteConversations);
           setLastSynced(Date.now());
-        } else if (store.conversations.length > 0) {
-          // No remote data, push local to Firebase
-          await saveConversationsToFirebase(user.uid, store.conversations);
+        } else if (conversations.length > 0) {
+          await saveConversationsToFirebase(user.uid, conversations);
           setLastSynced(Date.now());
         }
         
@@ -55,31 +54,29 @@ export function useFirebaseSync() {
         console.error('Error initializing Firebase sync:', error);
         isInitialLoadRef.current = false;
       } finally {
-        setIsSyncing(false);
+        if (isMounted) {
+          setIsSyncing(false);
+        }
       }
     };
 
     initSync();
 
-    // Cleanup
     return () => {
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
-      }
+      isMounted = false;
     };
-  }, [user]);
+  }, [user?.uid]); // Only depend on user.uid, not the full user object
 
   // Save to Firebase when conversations change
-  const saveToFirebase = useCallback(async (conversations: Conversation[]) => {
-    if (!user || isInitialLoadRef.current) return;
+  const saveToFirebase = useCallback(async (convs: Conversation[], uid: string) => {
+    if (isInitialLoadRef.current) return;
     
-    const serialized = JSON.stringify(conversations.map(c => c.id + c.updatedAt));
+    const serialized = JSON.stringify(convs.map(c => c.id + c.updatedAt));
     if (serialized === lastSavedRef.current) return;
     
     setIsSyncing(true);
     try {
-      await saveConversationsToFirebase(user.uid, conversations);
+      await saveConversationsToFirebase(uid, convs);
       lastSavedRef.current = serialized;
       setLastSynced(Date.now());
     } catch (error) {
@@ -87,7 +84,7 @@ export function useFirebaseSync() {
     } finally {
       setIsSyncing(false);
     }
-  }, [user]);
+  }, []);
 
   // Debounced save effect
   useEffect(() => {
@@ -97,8 +94,9 @@ export function useFirebaseSync() {
       clearTimeout(saveTimeoutRef.current);
     }
 
+    const uid = user.uid;
     saveTimeoutRef.current = setTimeout(() => {
-      saveToFirebase(store.conversations);
+      saveToFirebase(conversations, uid);
     }, SAVE_DEBOUNCE);
 
     return () => {
@@ -106,16 +104,7 @@ export function useFirebaseSync() {
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [user, store.conversations, saveToFirebase]);
-
-  // Save on unmount
-  useEffect(() => {
-    return () => {
-      if (user && !isInitialLoadRef.current) {
-        saveConversationsToFirebase(user.uid, store.conversations).catch(console.error);
-      }
-    };
-  }, [user, store.conversations]);
+  }, [user?.uid, conversations, saveToFirebase]);
 
   return {
     isSyncing,
