@@ -190,6 +190,14 @@ export function useConversationStore() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [conversations]);
 
+  // Method to replace all conversations (used by Firebase sync)
+  const replaceConversations = useCallback((newConversations: Conversation[]) => {
+    setConversations(newConversations);
+    if (newConversations.length > 0 && !newConversations.find(c => c.id === activeConversationId)) {
+      setActiveConversationId(newConversations[0].id);
+    }
+  }, [activeConversationId]);
+
   // Get current conversation
   const activeConversation = useMemo(() => {
     if (!activeConversationId || activeConversationId.startsWith('temp-')) return null;
@@ -938,6 +946,7 @@ export function useConversationStore() {
     clearCurrentMessages,
     getMessagesForLLM,
     getConversationStatus,
+    replaceConversations,
     
     // Branching
     editMessageAndBranch,
