@@ -68,7 +68,7 @@ function isUrlText(children: ReactNode, href: string): boolean {
   );
 }
 
-// Minimal inline chip (default state)
+// Premium minimal inline chip
 function MinimalChip({ 
   domain, 
   favicon, 
@@ -81,41 +81,83 @@ function MinimalChip({
   isVideo: boolean;
 }) {
   const [faviconError, setFaviconError] = useState(false);
+  const [faviconLoaded, setFaviconLoaded] = useState(false);
   const faviconSrc = favicon || getFaviconUrl(domain);
+
+  // Get a nice shortened domain for display
+  const displayDomain = domain.length > 24 ? domain.slice(0, 22) + '…' : domain;
 
   return (
     <span className={cn(
-      "inline-flex items-center gap-1.5 align-baseline",
-      "px-2 py-0.5 -my-0.5 rounded-lg",
-      "bg-muted/30 hover:bg-muted/50",
-      "border border-border/40 hover:border-border/70",
-      "transition-all duration-200 group cursor-pointer"
+      // Layout
+      "inline-flex items-center gap-2 align-baseline",
+      "pl-1.5 pr-2.5 py-1 -my-0.5",
+      // Shape & background
+      "rounded-full",
+      "bg-gradient-to-r from-muted/50 to-muted/30",
+      "hover:from-muted/70 hover:to-muted/50",
+      // Border with subtle glow
+      "ring-1 ring-inset ring-border/50",
+      "hover:ring-border/80",
+      // Shadow for depth
+      "shadow-sm shadow-black/5",
+      "hover:shadow-md hover:shadow-black/10",
+      // Interaction
+      "transition-all duration-200 ease-out",
+      "cursor-pointer group"
     )}>
-      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center">
+      {/* Icon container - always visible */}
+      <span className={cn(
+        "w-5 h-5 rounded-full shrink-0",
+        "flex items-center justify-center",
+        "bg-background/80 ring-1 ring-border/40",
+        "shadow-sm",
+        "overflow-hidden"
+      )}>
         {!faviconError ? (
-          <img
-            src={faviconSrc}
-            alt=""
-            className="w-3.5 h-3.5 object-contain"
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setFaviconError(true)}
-          />
+          <>
+            {/* Show globe while loading */}
+            {!faviconLoaded && (
+              <Globe className="w-3 h-3 text-muted-foreground/70 absolute" />
+            )}
+            <img
+              src={faviconSrc}
+              alt=""
+              className={cn(
+                "w-3.5 h-3.5 object-contain",
+                "transition-opacity duration-200",
+                faviconLoaded ? "opacity-100" : "opacity-0"
+              )}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onLoad={() => setFaviconLoaded(true)}
+              onError={() => setFaviconError(true)}
+            />
+          </>
         ) : isVideo ? (
-          <Play className="w-3 h-3 text-muted-foreground fill-muted-foreground" />
+          <Play className="w-3 h-3 text-foreground/60 fill-foreground/60" />
         ) : (
-          <Globe className="w-3 h-3 text-muted-foreground" />
+          <Globe className="w-3 h-3 text-foreground/60" />
         )}
       </span>
+
+      {/* Domain text */}
       <span className={cn(
-        "font-medium truncate max-w-[140px]",
-        isArtifact ? "text-[12.5px]" : "text-[11.5px]",
-        "text-foreground/70 group-hover:text-foreground/90"
+        "font-medium tracking-tight",
+        isArtifact ? "text-[13px]" : "text-[12px]",
+        "text-foreground/75 group-hover:text-foreground/95",
+        "transition-colors duration-150"
       )}>
-        {domain}
+        {displayDomain}
       </span>
-      <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/50 shrink-0" />
+
+      {/* External link indicator */}
+      <ExternalLink className={cn(
+        "w-3 h-3 shrink-0",
+        "text-muted-foreground/40 group-hover:text-muted-foreground/70",
+        "transition-colors duration-150"
+      )} />
     </span>
   );
 }
@@ -268,7 +310,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
     }
   }, [href, domain, hasFetched, youtubeId]);
 
-  // For custom anchor text, show elegant underlined text with hover preview
+  // For custom anchor text, show elegant text link with small domain badge
   if (!isRawUrl) {
     return (
       <HoverCard openDelay={300} closeDelay={100}>
@@ -279,14 +321,38 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
             rel="noopener noreferrer"
             onMouseEnter={fetchMetadata}
             className={cn(
-              "inline-flex items-center gap-1 transition-colors duration-150",
-              isArtifact
-                ? "text-foreground/90 hover:text-foreground underline decoration-foreground/20 underline-offset-[3px] decoration-[1.5px] hover:decoration-foreground/40"
-                : "text-foreground/85 hover:text-foreground underline decoration-foreground/15 underline-offset-[3px] decoration-[1px] hover:decoration-foreground/30"
+              "inline-flex items-center gap-1.5",
+              "transition-all duration-150 group/link"
             )}
           >
-            {children}
-            <ExternalLink className="w-3 h-3 text-muted-foreground/60 inline-block" />
+            {/* Link text with animated underline */}
+            <span className={cn(
+              "relative",
+              isArtifact ? "text-[16px]" : "text-inherit",
+              "text-foreground/90 group-hover/link:text-foreground",
+              // Animated underline
+              "after:absolute after:left-0 after:bottom-0",
+              "after:w-full after:h-[1.5px]",
+              "after:bg-gradient-to-r after:from-foreground/30 after:to-foreground/10",
+              "group-hover/link:after:from-foreground/50 group-hover/link:after:to-foreground/30",
+              "after:transition-all after:duration-200"
+            )}>
+              {children}
+            </span>
+            
+            {/* Domain badge */}
+            <span className={cn(
+              "inline-flex items-center gap-1",
+              "px-1.5 py-0.5 rounded-md",
+              "bg-muted/40 group-hover/link:bg-muted/60",
+              "ring-1 ring-inset ring-border/30 group-hover/link:ring-border/50",
+              "transition-all duration-150"
+            )}>
+              <Globe className="w-2.5 h-2.5 text-muted-foreground/60" />
+              <span className="text-[10px] font-medium text-muted-foreground/70 group-hover/link:text-muted-foreground">
+                {domain.length > 16 ? domain.slice(0, 14) + '…' : domain}
+              </span>
+            </span>
           </a>
         </HoverCardTrigger>
         <HoverCardContent 
