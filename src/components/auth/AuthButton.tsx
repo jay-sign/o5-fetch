@@ -14,9 +14,59 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
-// Generate DiceBear Lorelei avatar (beautiful illustrated style with curves)
+// Avatar styles with variety - pick based on seed hash for consistency
+const AVATAR_STYLES = [
+  'notionists',      // Clean, minimal illustrated faces
+  'notionists-neutral', // Neutral expression variants
+  'lorelei',         // Beautiful curved illustrations
+  'lorelei-neutral', // Neutral lorelei variants
+  'avataaars',       // Colorful cartoon style
+  'personas',        // Modern illustrated personas
+  'micah',           // Soft, friendly illustrations
+  'adventurer',      // Adventure-style characters
+  'adventurer-neutral', // Neutral adventure variants
+  'big-ears',        // Cute big-eared characters
+  'big-ears-neutral', // Neutral big ears
+  'bottts',          // Friendly robot avatars
+  'fun-emoji',       // Expressive emoji faces
+];
+
+// Solid background colors - vibrant and aesthetic
+const AVATAR_COLORS = [
+  'b6e3f4', // Soft sky blue
+  'c0aede', // Lavender
+  'ffd5dc', // Soft pink
+  'd1d4f9', // Periwinkle
+  'ffdfbf', // Peach
+  'a3e4db', // Mint
+  'ffeaa7', // Soft yellow
+  'dfe6e9', // Light gray
+  'fab1a0', // Coral
+  'a29bfe', // Purple
+  '81ecec', // Cyan
+  'fdcb6e', // Amber
+  '55efc4', // Emerald
+  'ff7675', // Rose
+  '74b9ff', // Blue
+];
+
+// Generate unique avatar based on seed - provides variety while being consistent
 function getAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/7.x/lorelei/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=128`;
+  // Hash the seed to get consistent but varied selection
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    const char = seed.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash;
+  }
+  
+  const styleIndex = Math.abs(hash) % AVATAR_STYLES.length;
+  const colorIndex = Math.abs(hash >> 4) % AVATAR_COLORS.length;
+  
+  const style = AVATAR_STYLES[styleIndex];
+  const bgColor = AVATAR_COLORS[colorIndex];
+  
+  return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128`;
 }
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
@@ -162,13 +212,13 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             )}
           >
             <div className={cn(
-              "rounded-full bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-0.5 flex-shrink-0",
+              "rounded-full overflow-hidden flex-shrink-0",
               isCollapsed ? "w-7 h-7" : "w-8 h-8"
             )}>
               <img 
                 src={avatarUrl} 
                 alt=""
-                className="w-full h-full rounded-full"
+                className="w-full h-full"
               />
             </div>
             {!isCollapsed && (
@@ -187,16 +237,16 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           align="start" 
           side="top"
           sideOffset={8}
-          className="w-64 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-0 overflow-hidden shadow-2xl shadow-black/50"
+          className="w-64 bg-background border-border/40 rounded-2xl p-0 overflow-hidden shadow-xl"
         >
-          {/* User header with curved aesthetic */}
-          <div className="p-4 bg-gradient-to-b from-white/[0.02] to-transparent">
+          {/* User header - clean, no gradients */}
+          <div className="p-4">
             <div className="flex items-start gap-3">
-              <div className="rounded-full bg-gradient-to-br from-white/[0.1] to-white/[0.02] p-0.5 flex-shrink-0">
+              <div className="rounded-full overflow-hidden flex-shrink-0 w-12 h-12">
                 <img 
                   src={avatarUrl} 
                   alt=""
-                  className="w-12 h-12 rounded-full"
+                  className="w-full h-full"
                 />
               </div>
               <div className="flex-1 min-w-0 pt-1">
@@ -270,12 +320,12 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             </div>
           </div>
 
-          <DropdownMenuSeparator className="bg-white/[0.04] m-0" />
+          <DropdownMenuSeparator className="bg-border/30 m-0" />
           
           <div className="p-1.5">
             <DropdownMenuItem 
               onClick={handleSignOut} 
-              className="text-foreground/40 hover:text-foreground/60 focus:text-foreground/60 focus:bg-white/[0.03] gap-2.5 rounded-xl text-[12px] px-3 py-2"
+              className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.5} />
               Sign out
@@ -315,12 +365,12 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         align="start" 
         side="top"
         sideOffset={8}
-        className="w-52 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-1.5 shadow-2xl shadow-black/50"
+        className="w-52 bg-background border-border/40 rounded-2xl p-1.5 shadow-xl"
       >
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-foreground/60 hover:text-foreground/80 focus:bg-white/[0.04]"
+          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-muted-foreground hover:text-foreground focus:bg-accent"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -333,7 +383,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <DropdownMenuItem 
           onClick={handleGitHubSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-foreground/60 hover:text-foreground/80 focus:bg-white/[0.04]"
+          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-muted-foreground hover:text-foreground focus:bg-accent"
         >
           <Github className="w-4 h-4" />
           Continue with GitHub
