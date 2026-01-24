@@ -125,7 +125,7 @@ export const PLANNING_SCHEMA = {
       description: 'How to know when research is complete'
     }
   },
-  required: ['coreQuestion', 'subQuestions', 'searchQueries'],
+  required: ['coreQuestion', 'subQuestions', 'searchQueries', 'sourceTypes', 'perspectives', 'successCriteria'],
   additionalProperties: false
 };
 
@@ -185,7 +185,7 @@ export const ANALYSIS_SCHEMA = {
       description: 'Important questions that remain unanswered'
     }
   },
-  required: ['patterns', 'keyInsights'],
+  required: ['patterns', 'keyInsights', 'agreements', 'contradictions', 'knowledgeGaps'],
   additionalProperties: false
 };
 
@@ -240,7 +240,7 @@ export const CRITIQUE_SCHEMA = {
       description: 'Specific queries to address critical gaps (max 2-3)'
     }
   },
-  required: ['strengths', 'weaknesses', 'overallConfidence', 'needsMoreResearch'],
+  required: ['strengths', 'weaknesses', 'overallConfidence', 'needsMoreResearch', 'missingPerspectives', 'claimsNeedingEvidence', 'recommendations', 'additionalQueries'],
   additionalProperties: false
 };
 
@@ -283,6 +283,50 @@ export const SYNTHESIS_SCHEMA = {
   },
   required: ['executiveSummary', 'sections', 'conclusions', 'limitations', 'recommendations'],
   additionalProperties: false
+};
+
+// ============================================================================
+// DEFAULT VALUES FOR SAFE PARSING
+// ============================================================================
+
+/** Default values for ResearchPlan */
+export const DEFAULT_PLAN: ResearchPlan = {
+  coreQuestion: '',
+  subQuestions: [],
+  searchQueries: [],
+  sourceTypes: [],
+  perspectives: [],
+  successCriteria: [],
+};
+
+/** Default values for AnalysisResult */
+export const DEFAULT_ANALYSIS: AnalysisResult = {
+  patterns: [],
+  keyInsights: [],
+  agreements: [],
+  contradictions: [],
+  knowledgeGaps: [],
+};
+
+/** Default values for CritiqueResult */
+export const DEFAULT_CRITIQUE: CritiqueResult = {
+  strengths: [],
+  weaknesses: [],
+  missingPerspectives: [],
+  claimsNeedingEvidence: [],
+  overallConfidence: 0.5,
+  recommendations: [],
+  needsMoreResearch: false,
+  additionalQueries: [],
+};
+
+/** Default values for SynthesisResult */
+export const DEFAULT_SYNTHESIS: SynthesisResult = {
+  executiveSummary: '',
+  sections: [],
+  limitations: [],
+  conclusions: [],
+  recommendations: [],
 };
 
 // Legacy alias
@@ -624,13 +668,60 @@ PERSONALITY:
 // ============================================================================
 
 /**
- * Parse JSON from model response with fallback
+ * Deep merge utility to ensure all required fields have values.
+ * Merges parsed response with defaults, preserving parsed values where they exist.
+ */
+function deepMergeWithDefaults<T>(parsed: unknown, defaults: T): T {
+  // If parsed is not an object or is null, return defaults
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return defaults;
+  }
+  
+  // If defaults is not an object, return parsed (or defaults if parsed is invalid)
+  if (!defaults || typeof defaults !== 'object' || Array.isArray(defaults)) {
+    return (parsed as T) ?? defaults;
+  }
+  
+  const result = { ...defaults } as T;
+  const parsedObj = parsed as Record<string, unknown>;
+  const defaultsObj = defaults as Record<string, unknown>;
+  
+  for (const key of Object.keys(defaultsObj)) {
+    const parsedValue = parsedObj[key];
+    const defaultValue = defaultsObj[key];
+    
+    if (parsedValue === undefined || parsedValue === null) {
+      // Use default
+      continue;
+    }
+    
+    if (Array.isArray(defaultValue)) {
+      // For arrays, use parsed if it's an array, otherwise use default
+      (result as Record<string, unknown>)[key] = Array.isArray(parsedValue) ? parsedValue : defaultValue;
+    } else if (typeof defaultValue === 'object' && defaultValue !== null && !Array.isArray(defaultValue)) {
+      // For nested objects, recursively merge
+      (result as Record<string, unknown>)[key] = deepMergeWithDefaults(
+        parsedValue,
+        defaultValue
+      );
+    } else {
+      // For primitives, use parsed value
+      (result as Record<string, unknown>)[key] = parsedValue;
+    }
+  }
+  
+  return result;
+}
+
+/**
+ * Parse JSON from model response with fallback and deep merge.
  * Handles various edge cases:
  * - Empty/null text
  * - JSON wrapped in markdown code blocks
  * - Partial/malformed JSON from truncated responses
  * - Unexpected response formats
  * - Arrays vs objects
+ * - Missing fields filled with defaults
  */
 export function parseStructuredResponse<T>(text: string, fallback: T): T {
   if (!text || typeof text !== 'string') {
@@ -673,11 +764,12 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
     }
     
     // Try to parse
-    const parsed = JSON.parse(jsonStr) as T;
+    const parsed = JSON.parse(jsonStr);
     
     // Validate that we got an object or array (not null, not primitive)
     if (parsed && typeof parsed === 'object') {
-      return parsed;
+      // Deep merge with defaults to ensure all fields exist
+      return deepMergeWithDefaults(parsed as Partial<T>, fallback);
     }
     
     console.warn('[parseStructuredResponse] Parsed result is not an object, using fallback');
@@ -694,10 +786,11 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
         if (openBraces > closeBraces) {
           partial += '}'.repeat(openBraces - closeBraces);
         }
-        const recovered = JSON.parse(partial) as T;
+        const recovered = JSON.parse(partial);
         if (recovered && typeof recovered === 'object') {
           console.warn('[parseStructuredResponse] Recovered partial JSON');
-          return recovered;
+          // Deep merge recovered with defaults
+          return deepMergeWithDefaults(recovered as Partial<T>, fallback);
         }
       }
     } catch {
