@@ -188,10 +188,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     const randomStyle = AVATAR_STYLES[Math.floor(Math.random() * AVATAR_STYLES.length)];
     const newAvatarUrl = getDiceBearAvatar(randomSeed, randomStyle);
     
-    const success = await updateAvatar(newAvatarUrl);
-    if (success) {
-      toast.success('New avatar!');
-    }
+    await updateAvatar(newAvatarUrl);
   };
 
   // Reset to OAuth profile picture
@@ -203,14 +200,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
       // Fall back to default DiceBear based on uid
       const diceBearUrl = getDiceBearAvatar(profile.uid);
       await updateAvatar(diceBearUrl);
-      toast.success('Avatar reset');
       return;
     }
     
-    const success = await updateAvatar(oauthPhotoUrl);
-    if (success) {
-      toast.success('Avatar reset to profile picture');
-    }
+    await updateAvatar(oauthPhotoUrl);
   };
 
   // Fixed height for consistent layout (prevents layout shift)
