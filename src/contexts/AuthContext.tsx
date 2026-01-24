@@ -151,9 +151,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void maybeLinkPending();
   }, [user]);
 
-  // Listen for auth state changes
+  // Listen for auth state changes with timeout fallback
   useEffect(() => {
+    let authResolved = false;
+    
+    // Timeout fallback - if Firebase auth doesn't respond in 5 seconds, stop loading
+    const timeoutId = setTimeout(() => {
+      if (!authResolved) {
+        console.warn('Firebase auth timeout - stopping loading state');
+        setLoading(false);
+      }
+    }, 5000);
+
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      authResolved = true;
+      clearTimeout(timeoutId);
+      
       setUser(firebaseUser);
       
       if (firebaseUser) {
@@ -163,9 +176,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       
       setLoading(false);
+    }, (error) => {
+      // Handle auth state error
+      console.error('Auth state error:', error);
+      authResolved = true;
+      clearTimeout(timeoutId);
+      setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      clearTimeout(timeoutId);
+      unsubscribe();
+    };
   }, [fetchOrCreateProfile]);
 
   const showAuthErrorToast = useCallback((error: any) => {
