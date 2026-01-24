@@ -179,9 +179,9 @@ function getFavicon(html: string, baseUrl: string): string {
     }
   }
   
-  // Fall back to Google's favicon service (use domain_url for better reliability)
+  // Fall back to Google's favicon service
   const domain = getDomain(baseUrl);
-  return `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(`https://${domain}`)}`;
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
 }
 
 // Fetch with better headers to avoid blocks
@@ -300,7 +300,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // YouTube channel/playlist/search: scrape the HTML with better extraction
+    // YouTube channel/playlist/search: scrape the HTML
     const isYouTubeNonVideo = isYouTubeChannelOrPlaylist(formattedUrl);
     
     try {
@@ -320,7 +320,7 @@ Deno.serve(async (req) => {
           description: null,
           image: null,
           siteName: domain,
-          favicon: `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(`https://${domain}`)}`,
+          favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
           domain,
           type: 'website',
         };
@@ -345,44 +345,11 @@ Deno.serve(async (req) => {
         type: detectType(html, formattedUrl),
       };
 
-      // Special handling for YouTube non-video pages - extract channel/search info
+      // Special handling for YouTube non-video pages
       if (isYouTubeNonVideo) {
         metadata.siteName = 'YouTube';
         metadata.favicon = 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico';
         metadata.type = 'video';
-        
-        // Try to extract channel name from title or page content
-        if (!metadata.title) {
-          // Try various YouTube-specific patterns
-          const channelMatch = html.match(/"channelName"\s*:\s*"([^"]+)"/);
-          if (channelMatch) {
-            metadata.title = channelMatch[1];
-          } else {
-            // Try the owner name pattern
-            const ownerMatch = html.match(/"ownerChannelName"\s*:\s*"([^"]+)"/);
-            if (ownerMatch) {
-              metadata.title = ownerMatch[1];
-            }
-          }
-        }
-        
-        // Try to get channel thumbnail/avatar
-        if (!metadata.image) {
-          const thumbMatch = html.match(/"avatar"\s*:\s*\{\s*"thumbnails"\s*:\s*\[\s*\{\s*"url"\s*:\s*"([^"]+)"/);
-          if (thumbMatch) {
-            metadata.image = thumbMatch[1].replace(/\\u0026/g, '&');
-          }
-        }
-        
-        // For search results, extract what was searched
-        if (formattedUrl.includes('results?search_query=')) {
-          const searchQuery = formattedUrl.match(/search_query=([^&]+)/);
-          if (searchQuery) {
-            const query = decodeURIComponent(searchQuery[1].replace(/\+/g, ' '));
-            metadata.title = `Search: ${query}`;
-            metadata.description = `YouTube search results for "${query}"`;
-          }
-        }
       }
 
       console.log('Extracted metadata:', { title: metadata.title, hasImage: !!metadata.image, domain });
