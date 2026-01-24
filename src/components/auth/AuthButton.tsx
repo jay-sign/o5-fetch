@@ -15,25 +15,39 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
-// Curated aesthetic avatar styles
+// Curated diverse avatar styles - best looking from DiceBear
 const AVATAR_STYLES = [
-  'notionists',
-  'lorelei', 
-  'avataaars',
-  'micah',
-  'adventurer',
-  'big-ears',
-  'bottts',
-  'fun-emoji',
-  'thumbs',
-  'shapes',
+  'notionists',        // Clean illustrated faces
+  'lorelei',           // Beautiful artistic portraits
+  'avataaars',         // Colorful cartoon characters
+  'micah',             // Soft friendly illustrations
+  'adventurer',        // Adventure-style characters
+  'big-ears',          // Cute big-eared characters
+  'bottts',            // Friendly colorful robots
+  'fun-emoji',         // Expressive emoji faces
+  'personas',          // Modern illustrated personas
+  'open-peeps',        // Hand-drawn illustrations
+  'pixel-art',         // Retro pixel art style
+  'croodles',          // Hand-drawn doodle characters
+  'dylan',             // Cute illustrated characters
+  'glass',             // Modern glassmorphism style
+  'identicon',         // Unique geometric patterns
+  'rings',             // Abstract colorful rings
+  'initials',          // Letter-based avatars
+  'shapes',            // Geometric shape patterns
+  'thumbs',            // Thumbs up characters
 ];
 
-// Aesthetic background colors
+// Rich diverse background colors - aesthetic palette
 const AVATAR_COLORS = [
-  'b6e3f4', 'c0aede', 'ffd5dc', 'd1d4f9', 'ffdfbf',
-  'a3e4db', 'ffeaa7', 'fab1a0', 'a29bfe', '81ecec',
-  'fdcb6e', '55efc4', 'ff7675', '74b9ff', 'e17055',
+  // Pastels
+  'b6e3f4', 'c0aede', 'ffd5dc', 'd1d4f9', 'ffdfbf', 'a3e4db',
+  // Warm tones
+  'ffeaa7', 'fab1a0', 'ff7675', 'e17055', 'fdcb6e', 'f8b500',
+  // Cool tones  
+  'a29bfe', '81ecec', '74b9ff', '55efc4', '00cec9', '6c5ce7',
+  // Unique
+  'fd79a8', 'e84393', '00b894', '0984e3', 'b2bec3', '636e72',
 ];
 
 // Generate DiceBear avatar URL with style and seed
@@ -48,14 +62,18 @@ function getDiceBearAvatar(seed: string, style?: string): string {
     style = AVATAR_STYLES[Math.abs(hash) % AVATAR_STYLES.length];
   }
   
-  // Pick background color based on seed
+  // Pick background color based on different hash
   let colorHash = 0;
   for (let i = 0; i < seed.length; i++) {
-    colorHash = ((colorHash << 3) - colorHash) + seed.charCodeAt(i);
+    colorHash = ((colorHash << 7) - colorHash) + seed.charCodeAt(i) * (i + 1);
     colorHash = colorHash & colorHash;
   }
   const bgColor = AVATAR_COLORS[Math.abs(colorHash) % AVATAR_COLORS.length];
   
+  // Add extra randomization parameters for more variety
+  const radius = [0, 10, 20, 50][Math.abs(colorHash >> 4) % 4];
+  
+  return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128&radius=${radius}`;
   return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128`;
 }
 
