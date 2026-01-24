@@ -1,24 +1,43 @@
 import { useRef, useState, useEffect } from 'react';
-import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2 } from 'lucide-react';
+import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2, BookOpen, Newspaper, FileText, Building2, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
 import {
   Sheet,
   SheetContent,
 } from '@/components/ui/sheet';
-import { useSourceMetadata } from '@/hooks/useSourceMetadata';
+import { useSourceMetadata, type EnrichedSource } from '@/hooks/useSourceMetadata';
 
-interface SourcesPanelProps {
-  sources: Source[];
-  images: ImageSource[];
-  isOpen: boolean;
-  onClose: () => void;
-  isExpanded: boolean;
-  onToggleExpand: () => void;
-  isLive?: boolean;
-  isMobile?: boolean;
-  /** Render as overlay instead of side panel */
-  isOverlay?: boolean;
+// Get type icon based on source type
+function getTypeIcon(type: Source['type']) {
+  switch (type) {
+    case 'academic':
+      return <BookOpen className="w-3 h-3" strokeWidth={1.5} />;
+    case 'news':
+      return <Newspaper className="w-3 h-3" strokeWidth={1.5} />;
+    case 'report':
+      return <FileText className="w-3 h-3" strokeWidth={1.5} />;
+    case 'social':
+      return <Building2 className="w-3 h-3" strokeWidth={1.5} />;
+    default:
+      return <Globe className="w-3 h-3" strokeWidth={1.5} />;
+  }
+}
+
+// Get type color classes
+function getTypeColor(type: Source['type']) {
+  switch (type) {
+    case 'academic':
+      return 'bg-purple-500/10 text-purple-400/70 border-purple-500/20';
+    case 'news':
+      return 'bg-orange-500/10 text-orange-400/70 border-orange-500/20';
+    case 'report':
+      return 'bg-blue-500/10 text-blue-400/70 border-blue-500/20';
+    case 'social':
+      return 'bg-pink-500/10 text-pink-400/70 border-pink-500/20';
+    default:
+      return 'bg-emerald-500/10 text-emerald-400/70 border-emerald-500/20';
+  }
 }
 
 // Reliable favicon component with fallback
@@ -29,7 +48,7 @@ function SourceFavicon({
 }: { 
   src?: string; 
   domain: string;
-  size?: 'sm' | 'md';
+  size?: 'sm' | 'md' | 'lg';
 }) {
   const [error, setError] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -44,7 +63,7 @@ function SourceFavicon({
   const googleFavicon = `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(`https://${domain}`)}`;
   const preferredSrc = src || lastGoodSrc.current;
   const finalSrc = error ? googleFavicon : (preferredSrc || googleFavicon);
-  const sizeClass = size === 'sm' ? 'w-4 h-4 sm:w-5 sm:h-5' : 'w-5 h-5';
+  const sizeClass = size === 'sm' ? 'w-4 h-4 sm:w-5 sm:h-5' : size === 'lg' ? 'w-6 h-6' : 'w-5 h-5';
 
   // Reset only when the actual requested URL changes
   useEffect(() => {
@@ -75,6 +94,19 @@ function SourceFavicon({
       />
     </>
   );
+}
+
+interface SourcesPanelProps {
+  sources: Source[];
+  images: ImageSource[];
+  isOpen: boolean;
+  onClose: () => void;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  isLive?: boolean;
+  isMobile?: boolean;
+  /** Render as overlay instead of side panel */
+  isOverlay?: boolean;
 }
 
 /**
@@ -120,7 +152,7 @@ export function SourcesPanel({
     if (!acc[type]) acc[type] = [];
     acc[type].push(source);
     return acc;
-  }, {} as Record<string, Source[]>);
+  }, {} as Record<string, EnrichedSource[]>);
 
   const typeOrder = ['article', 'news', 'academic', 'report', 'social', 'other'];
   const sortedTypes = typeOrder.filter(t => groupedSources[t]?.length > 0);
@@ -237,15 +269,21 @@ export function SourcesPanel({
                 return (
                   <div key={type}>
                     <h4 className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/50 font-medium mb-3">
+                      <span className={cn("p-1 rounded", getTypeColor(type as Source['type']))}>
+                        {getTypeIcon(type as Source['type'])}
+                      </span>
                       {typeLabels[type] || type}
                       <span className="text-foreground/20">({typeSources.length})</span>
                     </h4>
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       {typeSources.map((source) => {
                         const domain = (() => {
                           try { return new URL(source.url).hostname.replace('www.', ''); }
                           catch { return source.siteName || 'unknown'; }
                         })();
+                        
+                        const displayDescription = source.description || source.snippet;
+                        const hasImage = !!source.ogImage;
                         
                         return (
                           <a
@@ -254,29 +292,80 @@ export function SourcesPanel({
                             target="_blank"
                             rel="noopener noreferrer"
                             className={cn(
-                              "flex items-start gap-3 p-3 sm:p-4 rounded-xl",
-                              "bg-white/[0.02] hover:bg-white/[0.05]",
+                              "block rounded-xl overflow-hidden",
+                              "bg-white/[0.02] hover:bg-white/[0.04]",
                               "border border-white/[0.04] hover:border-white/[0.1]",
                               "transition-all duration-200 group"
                             )}
                           >
-                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
-                              <SourceFavicon src={source.favicon} domain={domain} size="sm" />
+                            {/* OG Image if available */}
+                            {hasImage && (
+                              <div className="relative w-full h-32 sm:h-36 overflow-hidden bg-white/[0.02]">
+                                <img
+                                  src={source.ogImage}
+                                  alt=""
+                                  className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-[1.02] transition-all duration-300"
+                                  loading="lazy"
+                                  onError={(e) => {
+                                    e.currentTarget.parentElement!.style.display = 'none';
+                                  }}
+                                />
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a]/90 via-transparent to-transparent" />
+                              </div>
+                            )}
+                            
+                            {/* Content */}
+                            <div className={cn("p-3 sm:p-4", hasImage && "-mt-8 relative z-10")}>
+                              <div className="flex items-start gap-3">
+                                {/* Favicon */}
+                                <div className={cn(
+                                  "w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center flex-shrink-0 relative",
+                                  hasImage ? "bg-[#0a0a0a]/80 backdrop-blur-sm border border-white/[0.08]" : "bg-white/[0.04]"
+                                )}>
+                                  <SourceFavicon src={source.favicon} domain={domain} size="md" />
+                                </div>
+                                
+                                {/* Text content */}
+                                <div className="flex-1 min-w-0">
+                                  {/* Type badge */}
+                                  <div className="flex items-center gap-2 mb-1.5">
+                                    <span className={cn(
+                                      "inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] uppercase tracking-wider font-medium border",
+                                      getTypeColor(source.type)
+                                    )}>
+                                      {source.type || 'article'}
+                                    </span>
+                                    {source.timestamp && (
+                                      <span className="flex items-center gap-1 text-[10px] text-muted-foreground/30">
+                                        <Calendar className="w-2.5 h-2.5" />
+                                        {new Date(source.timestamp).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                                      </span>
+                                    )}
+                                  </div>
+                                  
+                                  {/* Title */}
+                                  <p className={cn(
+                                    "text-[13px] sm:text-[14px] font-medium leading-snug line-clamp-2",
+                                    "text-foreground/85 group-hover:text-foreground transition-colors"
+                                  )}>
+                                    {source.title || source.siteName || domain}
+                                  </p>
+                                  
+                                  {/* Site name / domain */}
+                                  <p className="text-[11px] text-emerald-400/50 mt-1 truncate flex items-center gap-1.5">
+                                    <span className="truncate">{source.siteName || domain}</span>
+                                    <ExternalLink className="w-3 h-3 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" strokeWidth={1.5} />
+                                  </p>
+                                  
+                                  {/* Description */}
+                                  {displayDescription && (
+                                    <p className="text-[11px] sm:text-[12px] text-foreground/40 mt-2 line-clamp-2 leading-relaxed">
+                                      {displayDescription}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
-                                {source.title || source.siteName || domain}
-                              </p>
-                              <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
-                                {source.siteName || domain}
-                              </p>
-                              {source.snippet && (
-                                <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
-                                  {source.snippet}
-                                </p>
-                              )}
-                            </div>
-                            <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0 mt-1" strokeWidth={1.5} />
                           </a>
                         );
                       })}

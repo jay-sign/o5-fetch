@@ -90,11 +90,20 @@ function upsertCache(url: string, incoming: SourceMetadata, qualityHint?: Cached
 }
 
 /**
+ * Extended source with fetched metadata
+ */
+export interface EnrichedSource extends Source {
+  description?: string;
+  ogImage?: string;
+}
+
+/**
  * Hook to fetch and cache metadata for sources.
  * Automatically fetches missing metadata and updates sources with favicons/titles.
+ * Now also fetches descriptions and images for richer display.
  */
-export function useSourceMetadata(sources: Source[]): Source[] {
-  const [enrichedSources, setEnrichedSources] = useState<Source[]>(sources);
+export function useSourceMetadata(sources: Source[]): EnrichedSource[] {
+  const [enrichedSources, setEnrichedSources] = useState<EnrichedSource[]>(sources);
   const fetchedUrls = useRef<Set<string>>(new Set());
 
   const fetchMetadata = useCallback(async (url: string): Promise<SourceMetadata | null> => {
@@ -172,8 +181,8 @@ export function useSourceMetadata(sources: Source[]): Source[] {
           const prime: SourceMetadata = {
             title: source.title ?? null,
             siteName: source.siteName ?? null,
-            description: null,
-            image: null,
+            description: source.snippet ?? null,
+            image: source.image ?? null,
             favicon: source.favicon ?? null,
           };
           if (prime.title || isGoodFavicon(prime.favicon)) {
@@ -195,6 +204,8 @@ export function useSourceMetadata(sources: Source[]): Source[] {
                   undefined,
                 title: cachedNow.data.title || source.title,
                 siteName: cachedNow.data.siteName || source.siteName,
+                description: cachedNow.data.description || source.snippet,
+                ogImage: cachedNow.data.image || source.image,
               };
             } else {
               return {
@@ -220,6 +231,8 @@ export function useSourceMetadata(sources: Source[]): Source[] {
                 undefined,
               title: cachedNow.data.title || source.title,
               siteName: cachedNow.data.siteName || source.siteName,
+              description: cachedNow.data.description || source.snippet,
+              ogImage: cachedNow.data.image || source.image,
             };
           }
 
@@ -235,6 +248,8 @@ export function useSourceMetadata(sources: Source[]): Source[] {
                   undefined,
                 title: metadata.title || source.title,
                 siteName: metadata.siteName || source.siteName,
+                description: metadata.description || source.snippet,
+                ogImage: metadata.image || source.image,
               };
             }
           }
