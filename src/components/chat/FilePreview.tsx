@@ -195,9 +195,9 @@ export function FilePreview({
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "relative rounded-xl overflow-hidden group",
-          "bg-foreground/[0.04] border border-foreground/[0.08]",
-          "hover:border-foreground/[0.15] transition-all duration-200",
+          "relative rounded-2xl overflow-hidden group",
+          "bg-black/20 ring-1 ring-white/[0.08]",
+          "hover:ring-white/[0.15] transition-all duration-300",
           config.image
         )}
       >
@@ -208,19 +208,22 @@ export function FilePreview({
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full bg-foreground/[0.06] flex items-center justify-center">
-            <FileVideo className="w-8 h-8 text-foreground/20" strokeWidth={1.5} />
+          <div className="w-full h-full bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.04] flex items-center justify-center">
+            <FileVideo className="w-8 h-8 text-foreground/15" strokeWidth={1.5} />
           </div>
         )}
-        {/* Play button overlay */}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors">
-          <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-            <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" />
+        {/* Subtle gradient overlay for depth */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
+        {/* Play button - elegant glass style */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className={cn(
+            "w-11 h-11 rounded-full flex items-center justify-center",
+            "bg-black/50 backdrop-blur-md ring-1 ring-white/20",
+            "group-hover:bg-black/60 group-hover:ring-white/30 group-hover:scale-105",
+            "transition-all duration-300 ease-out"
+          )}>
+            <Play className="w-4 h-4 text-white/90 fill-white/90 ml-0.5" strokeWidth={1.5} />
           </div>
-        </div>
-        {/* Video badge */}
-        <div className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm">
-          <span className="text-[9px] font-medium text-white uppercase">{ext}</span>
         </div>
       </a>
     );
