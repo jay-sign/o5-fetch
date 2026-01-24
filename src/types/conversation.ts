@@ -20,7 +20,6 @@ export interface Source {
   image?: string;
   type: 'article' | 'academic' | 'news' | 'report' | 'social' | 'other';
   snippet?: string;
-  description?: string;
   timestamp: number;
 }
 
