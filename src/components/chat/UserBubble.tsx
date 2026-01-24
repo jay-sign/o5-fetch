@@ -138,13 +138,14 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
         ) : (
         <>
             {content && (
-              <>
+              <div className="flex flex-col items-end w-full">
                 <div 
                   ref={bubbleRef}
                   className={cn(
                     "px-4 py-3.5 rounded-2xl",
                     "bg-foreground/[0.07]",
-                    "border border-white/[0.04]"
+                    "border border-white/[0.04]",
+                    "min-w-[120px]" // Ensure minimum width for short messages
                   )}
                 >
                   <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
@@ -152,12 +153,12 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   </p>
                 </div>
                 
-                {/* Attached link previews - below the bubble */}
+                {/* Attached link previews - matches bubble width */}
                 {useMemo(() => {
                   const urls = extractUrls(content);
                   return <UserLinkPreviews urls={urls} />;
                 }, [content])}
-              </>
+              </div>
             )}
             
             {/* Message actions */}
