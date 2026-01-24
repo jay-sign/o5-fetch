@@ -464,7 +464,7 @@ export function LinkPreviewsList({
 interface MessageWithLinksProps {
   content: string;
   className?: string;
-  variant?: 'default' | 'compact';
+  variant?: 'default' | 'compact' | 'user';
 }
 
 /**
@@ -515,6 +515,9 @@ export function MessageWithLinks({ content, className, variant = 'default' }: Me
     );
   }
 
+  // Map variant to InlineLink variant
+  const linkVariant = variant === 'user' ? 'user' : variant === 'compact' ? 'default' : 'artifact';
+
   return (
     <p className={cn("whitespace-pre-wrap break-words", className)}>
       {segments.map((segment, idx) => {
@@ -525,7 +528,7 @@ export function MessageWithLinks({ content, className, variant = 'default' }: Me
           <InlineLink 
             key={idx} 
             href={segment.value}
-            variant={variant === 'compact' ? 'default' : 'artifact'}
+            variant={linkVariant}
           >
             {segment.value}
           </InlineLink>

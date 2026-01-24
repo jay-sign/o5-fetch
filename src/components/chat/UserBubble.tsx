@@ -148,6 +148,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 <MessageWithLinks 
                   content={content} 
                   className="text-foreground/95 text-[15px] leading-relaxed"
+                  variant="user"
                 />
               </div>
             )}
