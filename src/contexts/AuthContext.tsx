@@ -2,12 +2,13 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { 
   User, 
   onAuthStateChanged, 
-  signInWithPopup, 
+  signInWithRedirect,
+  getRedirectResult,
   signOut as firebaseSignOut,
   browserLocalPersistence,
   setPersistence
 } from 'firebase/auth';
-import { ref, get, set, update } from 'firebase/database';
+import { ref, get, set, update, query, orderByValue, equalTo } from 'firebase/database';
 import { auth, googleProvider, githubProvider, database } from '@/lib/firebase';
 import type { UserProfile } from '@/types/user';
 
@@ -30,6 +31,11 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
+}
+
+// Generate DiceBear avatar URL
+function generateAvatarUrl(seed: string): string {
+  return `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=256`;
 }
 
 // Generate a unique username from display name
@@ -58,14 +64,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return existingProfile;
       }
 
-      // Create new profile
+      // Create new profile with DiceBear avatar
       const provider = firebaseUser.providerData[0]?.providerId === 'github.com' ? 'github' : 'google';
+      const username = generateUsername(firebaseUser.displayName, firebaseUser.uid);
       const newProfile: UserProfile = {
         uid: firebaseUser.uid,
-        username: generateUsername(firebaseUser.displayName, firebaseUser.uid),
+        username,
         displayName: firebaseUser.displayName || 'Anonymous',
         email: firebaseUser.email,
-        avatarUrl: firebaseUser.photoURL,
+        avatarUrl: generateAvatarUrl(firebaseUser.uid),
         provider,
         createdAt: Date.now(),
         updatedAt: Date.now()
@@ -73,8 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       await set(profileRef, newProfile);
       
-      // Also store username mapping for uniqueness check
-      const usernameRef = ref(database, `usernames/${newProfile.username}`);
+      // Store username mapping for uniqueness check
+      const usernameRef = ref(database, `usernames/${username}`);
       await set(usernameRef, firebaseUser.uid);
 
       setProfile(newProfile);
@@ -84,6 +91,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return null;
     }
   }, []);
+
+  // Handle redirect result on mount
+  useEffect(() => {
+    const handleRedirectResult = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result?.user) {
+          await fetchOrCreateProfile(result.user);
+        }
+      } catch (error) {
+        console.error('Redirect result error:', error);
+      }
+    };
+    handleRedirectResult();
+  }, [fetchOrCreateProfile]);
 
   // Listen for auth state changes
   useEffect(() => {
@@ -102,22 +124,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [fetchOrCreateProfile]);
 
-  // Sign in with Google
+  // Sign in with Google (redirect method - no COOP issues)
   const signInWithGoogle = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, googleProvider);
+      await signInWithRedirect(auth, googleProvider);
     } catch (error: any) {
       console.error('Google sign-in error:', error);
       throw error;
     }
   }, []);
 
-  // Sign in with GitHub
+  // Sign in with GitHub (redirect method - no COOP issues)
   const signInWithGitHub = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, githubProvider);
+      await signInWithRedirect(auth, githubProvider);
     } catch (error: any) {
       console.error('GitHub sign-in error:', error);
       throw error;
@@ -135,12 +157,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Check username availability
+  // Check username availability efficiently
   const isUsernameAvailable = useCallback(async (username: string): Promise<boolean> => {
     if (!username || username.length < 3) return false;
     
+    const normalized = username.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    if (normalized.length < 3) return false;
+    
     try {
-      const usernameRef = ref(database, `usernames/${username.toLowerCase()}`);
+      const usernameRef = ref(database, `usernames/${normalized}`);
       const snapshot = await get(usernameRef);
       
       // Available if doesn't exist or belongs to current user
@@ -156,11 +181,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const updateUsername = useCallback(async (newUsername: string): Promise<boolean> => {
     if (!user || !profile) return false;
     
-    const normalizedUsername = newUsername.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    const normalized = newUsername.toLowerCase().replace(/[^a-z0-9_]/g, '');
     
-    if (!(await isUsernameAvailable(normalizedUsername))) {
-      return false;
-    }
+    if (normalized.length < 3) return false;
+    if (!(await isUsernameAvailable(normalized))) return false;
 
     try {
       // Remove old username mapping
@@ -168,17 +192,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await set(oldUsernameRef, null);
 
       // Add new username mapping
-      const newUsernameRef = ref(database, `usernames/${normalizedUsername}`);
+      const newUsernameRef = ref(database, `usernames/${normalized}`);
       await set(newUsernameRef, user.uid);
 
-      // Update profile
+      // Update profile with new avatar seed based on username
       const profileRef = ref(database, `users/${user.uid}/profile`);
       await update(profileRef, {
-        username: normalizedUsername,
+        username: normalized,
+        avatarUrl: generateAvatarUrl(normalized),
         updatedAt: Date.now()
       });
 
-      setProfile(prev => prev ? { ...prev, username: normalizedUsername, updatedAt: Date.now() } : null);
+      setProfile(prev => prev ? { 
+        ...prev, 
+        username: normalized, 
+        avatarUrl: generateAvatarUrl(normalized),
+        updatedAt: Date.now() 
+      } : null);
+      
       return true;
     } catch (error) {
       console.error('Error updating username:', error);
