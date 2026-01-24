@@ -189,10 +189,50 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     }
   };
 
+  // Loading state - show skeleton
   if (loading) {
     return (
-      <div className={cn("flex items-center justify-center", isCollapsed ? "p-2" : "p-2")}>
-        <Loader2 className="w-4 h-4 animate-spin text-foreground/20" />
+      <div className={cn(
+        "flex items-center gap-2.5 rounded-2xl animate-pulse",
+        isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
+      )}>
+        {/* Avatar skeleton */}
+        <div className={cn(
+          "rounded-full bg-foreground/[0.08] flex-shrink-0",
+          isCollapsed ? "w-7 h-7" : "w-8 h-8"
+        )} />
+        {!isCollapsed && (
+          <div className="flex-1 space-y-1.5 overflow-hidden">
+            {/* Name skeleton */}
+            <div className="h-3 w-24 rounded bg-foreground/[0.08]" />
+            {/* Username skeleton */}
+            <div className="h-2.5 w-16 rounded bg-foreground/[0.05]" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // User exists but profile still loading
+  if (user && !profile) {
+    return (
+      <div className={cn(
+        "flex items-center gap-2.5 rounded-2xl",
+        isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
+      )}>
+        {/* Show placeholder avatar with loader */}
+        <div className={cn(
+          "rounded-full bg-foreground/[0.06] flex-shrink-0 flex items-center justify-center",
+          isCollapsed ? "w-7 h-7" : "w-8 h-8"
+        )}>
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-foreground/30" />
+        </div>
+        {!isCollapsed && (
+          <div className="flex-1 space-y-1.5 overflow-hidden animate-pulse">
+            <div className="h-3 w-20 rounded bg-foreground/[0.08]" />
+            <div className="h-2.5 w-14 rounded bg-foreground/[0.05]" />
+          </div>
+        )}
       </div>
     );
   }
