@@ -184,6 +184,7 @@ interface ConversationStoreType {
   getMessagesForLLM: () => { role: string; content: string }[];
   getConversationStatus: (conversationId: string) => ConversationStatus;
   replaceConversations: (newConversations: Conversation[]) => void;
+  clearConversations: () => void;
   
   // Branching
   editMessageAndBranch: (messageId: string, newContent: string, mode?: ResponseMode, attachments?: FileAttachment[]) => {
@@ -227,6 +228,7 @@ export function useConversationStore(): ConversationStoreType {
 // ============================================================================
 
 export function ConversationProvider({ children }: { children: React.ReactNode }) {
+  // Start with empty conversations - Firebase sync will populate if user is logged in
   const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
   const [activeConversationId, setActiveConversationId] = useState<string | null>(() => {
     const loaded = loadConversations();
@@ -240,7 +242,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   const abortControllerRef = useRef<AbortController | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Debounced persist
+  // Debounced persist to localStorage (backup)
   useEffect(() => {
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = setTimeout(() => saveConversations(conversations), SAVE_DEBOUNCE_MS);
@@ -256,12 +258,35 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [conversations]);
 
+  // Replace all conversations (used by Firebase sync)
   const replaceConversations = useCallback((newConversations: Conversation[]) => {
     setConversations(newConversations);
-    if (newConversations.length > 0 && !newConversations.find(c => c.id === activeConversationId)) {
-      setActiveConversationId(newConversations[0].id);
+    setActiveConversationId(prev => {
+      // Keep current selection if it exists in new data, otherwise select first
+      if (prev && newConversations.find(c => c.id === prev)) {
+        return prev;
+      }
+      return newConversations.length > 0 ? newConversations[0].id : null;
+    });
+    // Also save to localStorage as backup
+    saveConversations(newConversations);
+  }, []);
+
+  // Clear all conversations (used on logout)
+  const clearConversations = useCallback(() => {
+    setConversations([]);
+    setActiveConversationId(null);
+    setBranchSelections({});
+    setMessageQueue([]);
+    setIsProcessing(false);
+    setGeneratingConversationId(null);
+    // Clear localStorage
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+      console.error('Failed to clear localStorage:', e);
     }
-  }, [activeConversationId]);
+  }, []);
 
   const activeConversation = useMemo(() => {
     if (!activeConversationId || activeConversationId.startsWith('temp-')) return null;
@@ -936,6 +961,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     getMessagesForLLM,
     getConversationStatus,
     replaceConversations,
+    clearConversations,
     editMessageAndBranch,
     retryMessageAndBranch,
     navigateToBranch,
@@ -975,6 +1001,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     getMessagesForLLM,
     getConversationStatus,
     replaceConversations,
+    clearConversations,
     editMessageAndBranch,
     retryMessageAndBranch,
     navigateToBranch,
