@@ -1,6 +1,6 @@
-import { ReactNode, useCallback, useMemo, useState } from 'react';
+import { ReactNode, useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Github, Globe, Linkedin, Loader2, Music2, Play, ShoppingBag, Text, Twitter, Video } from 'lucide-react';
+import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
 import {
   HoverCard,
   HoverCardContent,
@@ -27,7 +27,6 @@ interface LinkMetadata {
 
 // Cache for metadata
 const metadataCache = new Map<string, LinkMetadata>();
-const errorCooldownCache = new Map<string, number>();
 
 function getDomain(url: string): string {
   try {
@@ -39,85 +38,6 @@ function getDomain(url: string): string {
 
 function getFaviconUrl(domain: string) {
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
-}
-
-function getFaviconUrlAlt(domain: string) {
-  // Alternate provider. Some domains fail on Google S2.
-  return `https://icons.duckduckgo.com/ip3/${domain}.ico`;
-}
-
-type Platform =
-  | 'youtube'
-  | 'github'
-  | 'twitter'
-  | 'linkedin'
-  | 'spotify'
-  | 'video'
-  | 'article'
-  | 'product'
-  | 'website';
-
-function detectPlatform(domain: string, href: string, typeHint?: LinkMetadata['type']): Platform {
-  const d = domain.toLowerCase();
-  const u = href.toLowerCase();
-
-  if (d.includes('youtube.com') || d.includes('youtu.be') || u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
-  if (d.includes('github.com')) return 'github';
-  if (d.includes('twitter.com') || d.includes('x.com')) return 'twitter';
-  if (d.includes('linkedin.com')) return 'linkedin';
-  if (d.includes('spotify.com')) return 'spotify';
-
-  if (typeHint === 'video') return 'video';
-  if (typeHint === 'article') return 'article';
-  if (typeHint === 'product') return 'product';
-  return 'website';
-}
-
-function platformLabel(p: Platform) {
-  switch (p) {
-    case 'youtube':
-      return 'YouTube';
-    case 'github':
-      return 'GitHub';
-    case 'twitter':
-      return 'X';
-    case 'linkedin':
-      return 'LinkedIn';
-    case 'spotify':
-      return 'Spotify';
-    case 'video':
-      return 'Video';
-    case 'article':
-      return 'Article';
-    case 'product':
-      return 'Product';
-    default:
-      return 'Link';
-  }
-}
-
-function PlatformIcon({ platform }: { platform: Platform }) {
-  const cls = 'w-3.5 h-3.5 text-foreground/70';
-  switch (platform) {
-    case 'youtube':
-      return <Play className={cn(cls, 'fill-foreground/70 ml-0.5')} />;
-    case 'github':
-      return <Github className={cls} />;
-    case 'twitter':
-      return <Twitter className={cls} />;
-    case 'linkedin':
-      return <Linkedin className={cls} />;
-    case 'spotify':
-      return <Music2 className={cls} />;
-    case 'video':
-      return <Video className={cls} />;
-    case 'article':
-      return <Text className={cls} />;
-    case 'product':
-      return <ShoppingBag className={cls} />;
-    default:
-      return <Globe className={cls} />;
-  }
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -148,110 +68,54 @@ function isUrlText(children: ReactNode, href: string): boolean {
   );
 }
 
-// Premium minimal inline chip
+// Minimal inline chip (default state)
 function MinimalChip({ 
   domain, 
   favicon, 
   isArtifact,
-  platform
+  isVideo 
 }: { 
   domain: string; 
   favicon: string | null;
   isArtifact: boolean;
-  platform: Platform;
+  isVideo: boolean;
 }) {
   const [faviconError, setFaviconError] = useState(false);
-  const [faviconLoaded, setFaviconLoaded] = useState(false);
-  const [faviconSrc, setFaviconSrc] = useState(() => favicon || getFaviconUrl(domain));
-
-  // Get a nice shortened domain for display
-  const displayDomain = domain.length > 24 ? domain.slice(0, 22) + '…' : domain;
+  const faviconSrc = favicon || getFaviconUrl(domain);
 
   return (
     <span className={cn(
-      // Layout
-      "inline-flex items-center gap-2 align-baseline",
-      "pl-1.5 pr-2.5 py-1 -my-0.5",
-      // Shape & background
-      "rounded-full",
-      "bg-gradient-to-r from-muted/50 to-muted/30",
-      "hover:from-muted/70 hover:to-muted/50",
-      // Border with subtle glow
-      "ring-1 ring-inset ring-border/50",
-      "hover:ring-border/80",
-      // Shadow for depth
-      "shadow-sm shadow-black/5",
-      "hover:shadow-md hover:shadow-black/10",
-      // Interaction
-      "transition-all duration-200 ease-out",
-      "cursor-pointer group"
+      "inline-flex items-center gap-1.5 align-baseline",
+      "px-2 py-0.5 -my-0.5 rounded-lg",
+      "bg-muted/30 hover:bg-muted/50",
+      "border border-border/40 hover:border-border/70",
+      "transition-all duration-200 group cursor-pointer"
     )}>
-      {/* Icon container - always visible */}
-      <span className={cn(
-        "w-5 h-5 rounded-full shrink-0",
-        "flex items-center justify-center",
-        "bg-background/80 ring-1 ring-border/40",
-        "shadow-sm",
-        "overflow-hidden relative"
-      )}>
-        {/* Always-visible fallback icon until favicon loads */}
-        {(!faviconLoaded || faviconError) && (
-          <span className="absolute inset-0 flex items-center justify-center">
-            <PlatformIcon platform={platform} />
-          </span>
-        )}
-
-        {!faviconError && (
+      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center">
+        {!faviconError ? (
           <img
             src={faviconSrc}
             alt=""
-            className={cn(
-              "w-3.5 h-3.5 object-contain",
-              "transition-opacity duration-200",
-              faviconLoaded ? "opacity-100" : "opacity-0"
-            )}
+            className="w-3.5 h-3.5 object-contain"
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
-            onLoad={() => setFaviconLoaded(true)}
-            onError={() => {
-              // Try alternate favicon provider once
-              if (faviconSrc.includes('google.com/s2/favicons')) {
-                setFaviconSrc(getFaviconUrlAlt(domain));
-                return;
-              }
-              setFaviconError(true);
-            }}
+            onError={() => setFaviconError(true)}
           />
+        ) : isVideo ? (
+          <Play className="w-3 h-3 text-muted-foreground fill-muted-foreground" />
+        ) : (
+          <Globe className="w-3 h-3 text-muted-foreground" />
         )}
       </span>
-
-      {/* Domain text */}
       <span className={cn(
-        "font-medium tracking-tight",
-        isArtifact ? "text-[13px]" : "text-[12px]",
-        "text-foreground/75 group-hover:text-foreground/95",
-        "transition-colors duration-150"
+        "font-medium truncate max-w-[140px]",
+        isArtifact ? "text-[12.5px]" : "text-[11.5px]",
+        "text-foreground/70 group-hover:text-foreground/90"
       )}>
-        {displayDomain}
+        {domain}
       </span>
-
-      <span className={cn(
-        "ml-0.5",
-        "text-[10px] font-medium",
-        "text-muted-foreground/60 group-hover:text-muted-foreground",
-        "transition-colors duration-150",
-        "hidden sm:inline"
-      )}>
-        {platformLabel(platform)}
-      </span>
-
-      {/* External link indicator */}
-      <ExternalLink className={cn(
-        "w-3 h-3 shrink-0",
-        "text-muted-foreground/40 group-hover:text-muted-foreground/70",
-        "transition-colors duration-150"
-      )} />
+      <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/50 shrink-0" />
     </span>
   );
 }
@@ -260,19 +124,11 @@ function MinimalChip({
 function RichPreviewCard({ 
   metadata, 
   isLoading,
-  youtubeId,
-  href,
-  domain,
-  platform,
-  status
+  youtubeId 
 }: { 
   metadata: LinkMetadata | null;
   isLoading: boolean;
   youtubeId: string | null;
-  href: string;
-  domain: string;
-  platform: Platform;
-  status: 'idle' | 'loading' | 'success' | 'error';
 }) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -310,34 +166,7 @@ function RichPreviewCard({
     );
   }
 
-  if (!metadata) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(
-          "block w-[300px]",
-          "rounded-xl p-3",
-          "bg-card/50 border border-border/60",
-          "hover:bg-card/70 hover:border-border transition-colors"
-        )}
-      >
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-xl bg-muted/30 border border-border/50 flex items-center justify-center">
-            <PlatformIcon platform={platform} />
-          </div>
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium text-foreground/90 truncate">{domain}</p>
-            <p className="text-[11px] text-muted-foreground">
-              {status === 'error' ? 'Preview unavailable (open link)' : 'Open link'}
-            </p>
-          </div>
-          <ExternalLink className="w-4 h-4 text-muted-foreground/60 ml-auto" />
-        </div>
-      </a>
-    );
-  }
+  if (!metadata) return null;
 
   const hasImage = metadata.image && !imgError;
   const isVideo = metadata.type === 'video';
@@ -398,35 +227,25 @@ function RichPreviewCard({
  */
 export function InlineLink({ href, children, variant = 'default' }: InlineLinkProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasFetched, setHasFetched] = useState(false);
 
   const domain = getDomain(href);
   const isRawUrl = isUrlText(children, href);
   const isArtifact = variant === 'artifact';
   const youtubeId = extractYouTubeId(href);
 
-  const platform = useMemo(() => {
-    return detectPlatform(domain, href, metadata?.type);
-  }, [domain, href, metadata?.type]);
-
   const fetchMetadata = useCallback(async () => {
-    if (youtubeId) return;
-
-    // If we already have a success, no need to refetch.
-    if (status === 'success' || status === 'loading') return;
-
-    // Cooldown for repeated errors
-    const until = errorCooldownCache.get(href);
-    if (status === 'error' && until && Date.now() < until) return;
+    if (hasFetched || youtubeId) return;
     
     // Check cache
     if (metadataCache.has(href)) {
       setMetadata(metadataCache.get(href)!);
-      setStatus('success');
+      setHasFetched(true);
       return;
     }
 
-    setStatus('loading');
+    setIsLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
         body: { url: href },
@@ -440,21 +259,16 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
         };
         metadataCache.set(href, result);
         setMetadata(result);
-        setStatus('success');
-      } else {
-        setStatus('error');
-        errorCooldownCache.set(href, Date.now() + 10_000);
       }
     } catch (err) {
       console.warn('Preview fetch failed:', err);
-      setStatus('error');
-      errorCooldownCache.set(href, Date.now() + 10_000);
     } finally {
-      // noop
+      setIsLoading(false);
+      setHasFetched(true);
     }
-  }, [href, domain, status, youtubeId]);
+  }, [href, domain, hasFetched, youtubeId]);
 
-  // For custom anchor text, show elegant text link with small domain badge
+  // For custom anchor text, show elegant underlined text with hover preview
   if (!isRawUrl) {
     return (
       <HoverCard openDelay={300} closeDelay={100}>
@@ -463,41 +277,16 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            onPointerEnter={fetchMetadata}
-            onFocus={fetchMetadata}
+            onMouseEnter={fetchMetadata}
             className={cn(
-              "inline-flex items-center gap-1.5",
-              "transition-all duration-150 group/link"
+              "inline-flex items-center gap-1 transition-colors duration-150",
+              isArtifact
+                ? "text-foreground/90 hover:text-foreground underline decoration-foreground/20 underline-offset-[3px] decoration-[1.5px] hover:decoration-foreground/40"
+                : "text-foreground/85 hover:text-foreground underline decoration-foreground/15 underline-offset-[3px] decoration-[1px] hover:decoration-foreground/30"
             )}
           >
-            {/* Link text with animated underline */}
-            <span className={cn(
-              "relative",
-              isArtifact ? "text-[16px]" : "text-inherit",
-              "text-foreground/90 group-hover/link:text-foreground",
-              // Animated underline
-              "after:absolute after:left-0 after:bottom-0",
-              "after:w-full after:h-[1.5px]",
-              "after:bg-gradient-to-r after:from-foreground/30 after:to-foreground/10",
-              "group-hover/link:after:from-foreground/50 group-hover/link:after:to-foreground/30",
-              "after:transition-all after:duration-200"
-            )}>
-              {children}
-            </span>
-            
-            {/* Domain badge */}
-            <span className={cn(
-              "inline-flex items-center gap-1",
-              "px-1.5 py-0.5 rounded-md",
-              "bg-muted/40 group-hover/link:bg-muted/60",
-              "ring-1 ring-inset ring-border/30 group-hover/link:ring-border/50",
-              "transition-all duration-150"
-            )}>
-              <Globe className="w-2.5 h-2.5 text-muted-foreground/60" />
-              <span className="text-[10px] font-medium text-muted-foreground/70 group-hover/link:text-muted-foreground">
-                {domain.length > 16 ? domain.slice(0, 14) + '…' : domain}
-              </span>
-            </span>
+            {children}
+            <ExternalLink className="w-3 h-3 text-muted-foreground/60 inline-block" />
           </a>
         </HoverCardTrigger>
         <HoverCardContent 
@@ -506,15 +295,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
           className="p-3 border-border/60 bg-popover/95 backdrop-blur-lg shadow-xl"
           sideOffset={8}
         >
-          <RichPreviewCard
-            metadata={metadata}
-            isLoading={status === 'loading'}
-            youtubeId={youtubeId}
-            href={href}
-            domain={domain}
-            platform={platform}
-            status={status}
-          />
+          <RichPreviewCard metadata={metadata} isLoading={isLoading} youtubeId={youtubeId} />
         </HoverCardContent>
       </HoverCard>
     );
@@ -528,15 +309,14 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          onPointerEnter={fetchMetadata}
-          onFocus={fetchMetadata}
+          onMouseEnter={fetchMetadata}
           className="no-underline"
         >
           <MinimalChip 
             domain={domain} 
             favicon={metadata?.favicon || null}
             isArtifact={isArtifact}
-            platform={platform}
+            isVideo={!!youtubeId || metadata?.type === 'video'}
           />
         </a>
       </HoverCardTrigger>
@@ -546,15 +326,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
         className="p-3 border-border/60 bg-popover/95 backdrop-blur-lg shadow-xl"
         sideOffset={8}
       >
-        <RichPreviewCard
-          metadata={metadata}
-          isLoading={status === 'loading'}
-          youtubeId={youtubeId}
-          href={href}
-          domain={domain}
-          platform={platform}
-          status={status}
-        />
+        <RichPreviewCard metadata={metadata} isLoading={isLoading} youtubeId={youtubeId} />
       </HoverCardContent>
     </HoverCard>
   );
