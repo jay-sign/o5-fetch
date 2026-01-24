@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { LogIn, LogOut, Github, Loader2, Check, X, Pencil, Shuffle, RotateCcw } from 'lucide-react';
+import { LogIn, LogOut, Github, Loader2, Check, X, Pencil, Dices, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -392,8 +392,8 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
               onSelect={(e) => e.preventDefault()}
               className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
             >
-              <Shuffle className="w-4 h-4" strokeWidth={1.5} />
-              Shuffle avatar
+              <Dices className="w-4 h-4" strokeWidth={1.5} />
+              Randomize avatar
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={resetToOAuthAvatar}
