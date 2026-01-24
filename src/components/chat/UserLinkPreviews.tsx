@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Globe, Loader2 } from 'lucide-react';
+import { ExternalLink, Globe, Play, ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface LinkMetadata {
@@ -26,10 +26,9 @@ function getDomain(url: string): string {
 }
 
 function getFaviconUrl(domain: string) {
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
 }
 
-// Extract YouTube video ID
 function extractYouTubeId(url: string): string | null {
   const patterns = [
     /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/)([^&\s?#]+)/,
@@ -63,20 +62,22 @@ export function extractUrlsFromText(text: string): string[] {
     } catch { /* ignore */ }
   }
   
+  // Deduplicate
   return [...new Set(cleaned)];
 }
 
-// Progressive image with blur-up effect
+// Progressive image with blur-up
 function ProgressiveImage({ 
   src, 
-  className 
+  className,
+  aspectRatio = "video"
 }: { 
   src: string;
   className?: string;
+  aspectRatio?: "video" | "og";
 }) {
   const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'error'>('loading');
   
-  // Generate low-res URL for blur-up
   const getLowResUrl = (url: string) => {
     if (url.includes('img.youtube.com')) {
       return url.replace('maxresdefault', 'default').replace('hqdefault', 'default').replace('mqdefault', 'default');
@@ -87,27 +88,29 @@ function ProgressiveImage({
   const lowResSrc = getLowResUrl(src);
 
   return (
-    <div className={cn("relative overflow-hidden bg-muted/10", className)}>
-      {/* Low-res blurred background */}
+    <div className={cn(
+      "relative overflow-hidden bg-muted/20",
+      aspectRatio === "video" ? "aspect-video" : "aspect-[1.91/1]",
+      className
+    )}>
       <img
         src={lowResSrc}
         alt=""
         className={cn(
-          "absolute inset-0 w-full h-full object-cover scale-110 blur-md",
-          "transition-opacity duration-700 ease-out",
-          loadState === 'loaded' ? "opacity-0" : "opacity-60"
+          "absolute inset-0 w-full h-full object-cover scale-105 blur-sm",
+          "transition-opacity duration-500",
+          loadState === 'loaded' ? "opacity-0" : "opacity-100"
         )}
         loading="eager"
         decoding="async"
         referrerPolicy="no-referrer"
       />
-      {/* High-res image */}
       <img
         src={src}
         alt=""
         className={cn(
           "absolute inset-0 w-full h-full object-cover",
-          "transition-opacity duration-700 ease-out",
+          "transition-opacity duration-500",
           loadState === 'loaded' ? "opacity-100" : "opacity-0"
         )}
         loading="lazy"
@@ -116,61 +119,29 @@ function ProgressiveImage({
         onLoad={() => setLoadState('loaded')}
         onError={() => setLoadState('error')}
       />
-      {/* Fallback on error */}
       {loadState === 'error' && (
-        <div className="absolute inset-0 flex items-center justify-center bg-muted/20">
-          <Globe className="w-6 h-6 text-muted-foreground/30" />
-        </div>
+        <img
+          src={lowResSrc}
+          alt=""
+          className="absolute inset-0 w-full h-full object-cover"
+          referrerPolicy="no-referrer"
+        />
       )}
     </div>
   );
 }
 
-// Favicon component with fallback
-function Favicon({ domain }: { domain: string }) {
-  const [error, setError] = useState(false);
-  
-  if (error) {
-    return (
-      <div className="w-4 h-4 rounded-sm bg-foreground/10 flex items-center justify-center">
-        <Globe className="w-2.5 h-2.5 text-foreground/40" />
-      </div>
-    );
-  }
-  
-  return (
-    <img
-      src={getFaviconUrl(domain)}
-      alt=""
-      className="w-4 h-4 rounded-sm object-contain"
-      onError={() => setError(true)}
-    />
-  );
-}
-
-// Universal link card - works beautifully for any site
-function LinkCard({ url }: { url: string }) {
+// Single full preview card
+function FullPreviewCard({ url }: { url: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [loading, setLoading] = useState(true);
+  const [imgError, setImgError] = useState(false);
   
   const domain = getDomain(url);
   const youtubeId = extractYouTubeId(url);
   
   const fetchMetadata = useCallback(async () => {
-    // For YouTube, we can build metadata client-side
     if (youtubeId) {
-      const ytMetadata: LinkMetadata = {
-        url,
-        title: 'YouTube Video',
-        description: null,
-        image: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
-        siteName: 'YouTube',
-        favicon: getFaviconUrl('youtube.com'),
-        domain: 'youtube.com',
-        type: 'video',
-      };
-      metadataCache.set(url, ytMetadata);
-      setMetadata(ytMetadata);
       setLoading(false);
       return;
     }
@@ -206,28 +177,66 @@ function LinkCard({ url }: { url: string }) {
     fetchMetadata();
   }, [fetchMetadata]);
 
+  // YouTube special treatment
+  if (youtubeId) {
+    const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          "block max-w-[340px] rounded-xl overflow-hidden group",
+          "bg-foreground/[0.03] border border-foreground/[0.06]",
+          "hover:bg-foreground/[0.05] hover:border-foreground/[0.1]",
+          "transition-all duration-200"
+        )}
+      >
+        <div className="relative">
+          <ProgressiveImage src={thumbUrl} aspectRatio="video" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className={cn(
+              "w-11 h-11 rounded-full flex items-center justify-center",
+              "bg-background/70 backdrop-blur-sm",
+              "group-hover:bg-background/80 group-hover:scale-105",
+              "transition-all duration-200"
+            )}>
+              <Play className="w-4.5 h-4.5 text-foreground/90 fill-foreground/90 ml-0.5" />
+            </div>
+          </div>
+        </div>
+        <div className="px-3 py-2 flex items-center gap-2">
+          <div className="w-5 h-5 rounded bg-muted/30 flex items-center justify-center">
+            <Play className="w-2.5 h-2.5 text-foreground/60 fill-foreground/60 ml-px" />
+          </div>
+          <span className="text-[11px] text-muted-foreground font-medium">YouTube</span>
+        </div>
+      </a>
+    );
+  }
+
   // Loading skeleton
   if (loading) {
     return (
       <div className={cn(
-        "block w-full max-w-[320px] rounded-xl overflow-hidden",
-        "bg-background/50 backdrop-blur-sm",
-        "border border-border/30"
+        "flex items-center gap-3 max-w-[300px] rounded-xl",
+        "bg-foreground/[0.03] border border-foreground/[0.06]",
+        "px-3 py-2.5"
       )}>
-        <div className="aspect-[1.91/1] bg-muted/10 flex items-center justify-center">
-          <Loader2 className="w-5 h-5 text-muted-foreground/30 animate-spin" />
+        <div className="w-8 h-8 rounded-lg bg-foreground/[0.06] flex items-center justify-center shrink-0">
+          <Loader2 className="w-4 h-4 text-foreground/30 animate-spin" />
         </div>
-        <div className="p-3 space-y-2">
-          <div className="h-3.5 w-3/4 rounded bg-muted/20 animate-pulse" />
-          <div className="h-2.5 w-1/2 rounded bg-muted/10 animate-pulse" />
+        <div className="flex-1 space-y-1.5">
+          <div className="h-3 w-32 rounded bg-foreground/[0.06] animate-pulse" />
+          <div className="h-2 w-20 rounded bg-foreground/[0.04] animate-pulse" />
         </div>
       </div>
     );
   }
 
+  const hasImage = metadata?.image && !imgError;
   const title = metadata?.title || metadata?.siteName || domain;
-  const description = metadata?.description;
-  const hasImage = metadata?.image;
 
   return (
     <a
@@ -235,50 +244,66 @@ function LinkCard({ url }: { url: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "block w-full max-w-[320px] rounded-xl overflow-hidden group",
-        "bg-background/50 backdrop-blur-sm",
-        "border border-border/30 hover:border-border/50",
-        "hover:shadow-lg hover:shadow-black/5",
-        "transition-all duration-300 ease-out"
+        "block max-w-[340px] rounded-xl overflow-hidden group",
+        "bg-foreground/[0.03] border border-foreground/[0.06]",
+        "hover:bg-foreground/[0.05] hover:border-foreground/[0.1]",
+        "transition-all duration-200"
       )}
     >
-      {/* Image section */}
       {hasImage && (
-        <ProgressiveImage 
-          src={metadata!.image!} 
-          className="aspect-[1.91/1]"
-        />
+        <div className="relative overflow-hidden">
+          <ProgressiveImage 
+            src={metadata!.image!} 
+            aspectRatio={metadata?.type === 'video' ? 'video' : 'og'}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
+          {metadata?.type === 'video' && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-11 h-11 rounded-full bg-background/70 backdrop-blur-sm flex items-center justify-center group-hover:scale-105 transition-transform">
+                <Play className="w-4.5 h-4.5 text-foreground/90 fill-foreground/90 ml-0.5" />
+              </div>
+            </div>
+          )}
+        </div>
       )}
       
-      {/* Content section */}
-      <div className="p-3">
-        {/* Site info row */}
-        <div className="flex items-center gap-2 mb-2">
-          <Favicon domain={domain} />
-          <span className="text-[11px] text-muted-foreground font-medium truncate">
-            {domain}
-          </span>
+      <div className="px-3.5 py-3 flex items-start gap-3">
+        <div className="w-8 h-8 rounded-lg bg-muted/30 border border-border/40 flex items-center justify-center shrink-0 overflow-hidden">
+          <img
+            src={metadata?.favicon || getFaviconUrl(domain)}
+            alt=""
+            className="w-4 h-4 object-contain"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = 'none';
+            }}
+          />
         </div>
         
-        {/* Title */}
-        <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 group-hover:text-foreground transition-colors">
-          {title}
-        </p>
-        
-        {/* Description */}
-        {description && (
-          <p className="mt-1.5 text-[11px] text-muted-foreground/80 leading-relaxed line-clamp-2">
-            {description}
+        <div className="flex-1 min-w-0">
+          <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2">
+            {title}
           </p>
-        )}
+          {metadata?.description && (
+            <p className="mt-1 text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
+              {metadata.description}
+            </p>
+          )}
+          <p className="mt-1.5 text-[10px] text-muted-foreground/70 truncate">
+            {domain}
+          </p>
+        </div>
+        
+        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
       </div>
     </a>
   );
 }
 
-// Compact chip for multiple links
-function LinkChip({ url }: { url: string }) {
+// Compact link chip for multiple URLs
+function CompactLinkChip({ url }: { url: string }) {
+  const [faviconError, setFaviconError] = useState(false);
   const domain = getDomain(url);
+  const youtubeId = extractYouTubeId(url);
   
   return (
     <a
@@ -286,18 +311,30 @@ function LinkChip({ url }: { url: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "inline-flex items-center gap-2 px-3 py-2 rounded-lg group",
-        "bg-background/50 backdrop-blur-sm",
-        "border border-border/30 hover:border-border/50",
-        "hover:shadow-md hover:shadow-black/5",
+        "flex items-center gap-2 px-2.5 py-1.5 rounded-lg group",
+        "bg-foreground/[0.04] border border-foreground/[0.06]",
+        "hover:bg-foreground/[0.07] hover:border-foreground/[0.1]",
         "transition-all duration-200"
       )}
     >
-      <Favicon domain={domain} />
-      <span className="text-[12px] font-medium text-foreground/80 group-hover:text-foreground truncate max-w-[160px] transition-colors">
+      <div className="w-5 h-5 rounded bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden">
+        {!faviconError ? (
+          <img
+            src={getFaviconUrl(domain)}
+            alt=""
+            className="w-3 h-3 object-contain"
+            onError={() => setFaviconError(true)}
+          />
+        ) : youtubeId ? (
+          <Play className="w-2.5 h-2.5 text-muted-foreground fill-muted-foreground" />
+        ) : (
+          <Globe className="w-2.5 h-2.5 text-muted-foreground" />
+        )}
+      </div>
+      <span className="text-[11px] font-medium text-foreground/70 group-hover:text-foreground/90 truncate max-w-[180px]">
         {domain}
       </span>
-      <ExternalLink className="w-3 h-3 text-muted-foreground/40 group-hover:text-muted-foreground/60 shrink-0 transition-colors" />
+      <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/50 group-hover:text-muted-foreground shrink-0" />
     </a>
   );
 }
@@ -317,36 +354,45 @@ export function UserLinkPreviews({ content, className }: UserLinkPreviewsProps) 
   // Single link: show full preview card
   if (urls.length === 1) {
     return (
-      <div className={cn("mt-3", className)}>
-        <LinkCard url={urls[0]} />
+      <div className={cn("mt-2", className)}>
+        <FullPreviewCard url={urls[0]} />
       </div>
     );
   }
   
-  // Multiple links: show as chips
-  const visibleUrls = expanded ? urls.slice(0, 12) : urls.slice(0, 4);
-  const hasMore = urls.length > 4;
-  const hiddenCount = Math.min(urls.length, 12) - visibleUrls.length;
+  // Multiple links: show compact list with expand
+  const visibleUrls = expanded ? urls : urls.slice(0, 3);
+  const hiddenCount = urls.length - visibleUrls.length;
   
   return (
-    <div className={cn("mt-3 flex flex-wrap gap-2", className)}>
-      {visibleUrls.map((url, idx) => (
-        <LinkChip key={`${url}-${idx}`} url={url} />
-      ))}
+    <div className={cn("mt-2 flex flex-col gap-1.5", className)}>
+      <div className="flex flex-wrap gap-1.5">
+        {visibleUrls.map((url, idx) => (
+          <CompactLinkChip key={`${url}-${idx}`} url={url} />
+        ))}
+      </div>
       
-      {hasMore && (
+      {urls.length > 3 && (
         <button
           type="button"
           onClick={() => setExpanded(!expanded)}
           className={cn(
-            "inline-flex items-center gap-1.5 px-3 py-2 rounded-lg",
-            "bg-foreground/[0.03] hover:bg-foreground/[0.06]",
-            "border border-border/20 hover:border-border/40",
-            "text-[11px] font-medium text-muted-foreground hover:text-foreground/70",
-            "transition-all duration-200"
+            "flex items-center gap-1 text-[10px] font-medium",
+            "text-muted-foreground hover:text-foreground/70",
+            "transition-colors px-1"
           )}
         >
-          {expanded ? 'Show less' : `+${hiddenCount} more`}
+          {expanded ? (
+            <>
+              <ChevronUp className="w-3 h-3" />
+              Show less
+            </>
+          ) : (
+            <>
+              <ChevronDown className="w-3 h-3" />
+              +{hiddenCount} more link{hiddenCount > 1 ? 's' : ''}
+            </>
+          )}
         </button>
       )}
     </div>
