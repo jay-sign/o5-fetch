@@ -116,7 +116,8 @@ export function EditableMessage({ content, onSave, onCancel, initialDimensions }
           "focus:outline-none focus:border-primary/40",
           "placeholder:text-foreground/30",
           "min-w-[160px] max-w-[600px]",
-          "transition-[height,border-color] duration-150 ease-out"
+          "transition-[height,border-color] duration-150 ease-out",
+          "overflow-hidden" // Hide scrollbar - height auto-adjusts
         )}
         placeholder="Edit your message..."
       />
