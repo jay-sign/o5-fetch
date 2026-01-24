@@ -33,6 +33,10 @@ import {
   SYSTEM_PROMPTS,
   parseStructuredResponse,
   buildConversationSummary,
+  DEFAULT_PLAN,
+  DEFAULT_ANALYSIS,
+  DEFAULT_CRITIQUE,
+  DEFAULT_SYNTHESIS,
   type ResearchPlan,
   type AnalysisResult,
   type CritiqueResult,
@@ -461,10 +465,9 @@ export class ResearchPipeline {
     // Create minimal synthesis if we don't have one
     if (!context.synthesis) {
       context.synthesis = {
+        ...DEFAULT_SYNTHESIS,
         executiveSummary: `Research on "${context.query}" was partially completed due to API limitations.`,
-        sections: [],
         limitations: ['Research was truncated due to rate limiting'],
-        conclusions: [],
         recommendations: ['Consider retrying later for more comprehensive results'],
       };
     }
@@ -472,10 +475,8 @@ export class ResearchPipeline {
     // Create minimal analysis if we don't have one
     if (!context.analysis) {
       context.analysis = {
-        patterns: [],
+        ...DEFAULT_ANALYSIS,
         keyInsights: [{ insight: 'Partial analysis based on limited sources', confidence: 'low' as const, implications: [] }],
-        agreements: [],
-        contradictions: [],
         knowledgeGaps: ['Additional research needed'],
       };
     }
@@ -483,14 +484,9 @@ export class ResearchPipeline {
     // Create minimal critique if we don't have one
     if (!context.critique) {
       context.critique = {
-        strengths: [],
+        ...DEFAULT_CRITIQUE,
         weaknesses: [{ issue: 'Research incomplete due to rate limiting', severity: 'critical' as const, suggestion: 'Retry later' }],
-        missingPerspectives: [],
-        claimsNeedingEvidence: [],
         overallConfidence: 0.3,
-        recommendations: [],
-        needsMoreResearch: false,
-        additionalQueries: [],
       };
     }
     
@@ -585,13 +581,11 @@ Consider multiple perspectives and viewpoints.`;
       if (chunk.error) throw new Error(chunk.error);
     }
     
-    return parseStructuredResponse(responseText, {
+    return parseStructuredResponse<ResearchPlan>(responseText, {
+      ...DEFAULT_PLAN,
       coreQuestion: context.query,
-      subQuestions: [],
       searchQueries: [{ query: context.query, purpose: 'Main query', priority: 'high' as const }],
       sourceTypes: ['web'],
-      perspectives: [],
-      successCriteria: [],
     });
   }
   
@@ -1012,13 +1006,7 @@ Focus on what the evidence ACTUALLY SHOWS, not speculation.`;
       if (chunk.error) throw new Error(chunk.error);
     }
     
-    return parseStructuredResponse(responseText, {
-      patterns: [],
-      agreements: [],
-      contradictions: [],
-      keyInsights: [{ insight: 'Analysis in progress', confidence: 'medium' as const, implications: [] }],
-      knowledgeGaps: [],
-    });
+    return parseStructuredResponse<AnalysisResult>(responseText, DEFAULT_ANALYSIS);
   }
   
   // ==========================================================================
@@ -1107,16 +1095,7 @@ Remember: 80% coverage with good sources beats 100% coverage with weak sources.`
       if (chunk.error) throw new Error(chunk.error);
     }
     
-    const result = parseStructuredResponse<CritiqueResult>(responseText, {
-      strengths: [],
-      weaknesses: [],
-      missingPerspectives: [],
-      claimsNeedingEvidence: [],
-      overallConfidence: 0.7,
-      recommendations: [],
-      needsMoreResearch: false,
-      additionalQueries: [],
-    });
+    const result = parseStructuredResponse<CritiqueResult>(responseText, DEFAULT_CRITIQUE);
     
     // Override if we have enough sources and confidence
     if (totalSources >= MIN_SOURCE_THRESHOLD && result.overallConfidence >= CONFIDENCE_THRESHOLD) {
@@ -1234,13 +1213,7 @@ The writer will use your output to create the final artifact.`;
       if (chunk.error) throw new Error(chunk.error);
     }
     
-    return parseStructuredResponse(responseText, {
-      executiveSummary: 'Synthesis in progress.',
-      sections: [],
-      limitations: [],
-      conclusions: [],
-      recommendations: [],
-    });
+    return parseStructuredResponse<SynthesisResult>(responseText, DEFAULT_SYNTHESIS);
   }
   
   // ==========================================================================
