@@ -44,6 +44,8 @@ function extractYouTubeId(url: string): string | null {
 interface AttachedLinkCardProps {
   url: string;
   variant?: 'single' | 'compact';
+  /** For single variant: match the message bubble width */
+  matchBubbleWidth?: boolean;
 }
 
 /**
@@ -51,7 +53,7 @@ interface AttachedLinkCardProps {
  * Single variant: Full preview card with image.
  * Compact variant: Smaller card for multi-link display.
  */
-export function AttachedLinkCard({ url, variant = 'single' }: AttachedLinkCardProps) {
+export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: AttachedLinkCardProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [faviconError, setFaviconError] = useState(false);
@@ -120,7 +122,8 @@ export function AttachedLinkCard({ url, variant = 'single' }: AttachedLinkCardPr
             "border border-border/50 hover:border-border/80",
             "bg-background/50 hover:bg-background/70",
             "transition-all duration-200",
-            "w-[340px] max-w-full"
+            // Responsive width: match bubble or use default sizing
+            matchBubbleWidth ? "w-full" : "w-full max-w-[320px]"
           )}
         >
           {hasImage && (
@@ -261,7 +264,9 @@ export function AttachedLinkCard({ url, variant = 'single' }: AttachedLinkCardPr
       <div className={cn(
         "rounded-xl border border-border/40 bg-muted/10",
         "flex items-center gap-3 px-4 py-3",
-        variant === 'single' ? "w-[340px] max-w-full" : "max-w-[280px]"
+        variant === 'single' 
+          ? (matchBubbleWidth ? "w-full" : "w-full max-w-[320px]")
+          : "w-full"
       )}>
         <Loader2 className="w-4 h-4 text-muted-foreground animate-spin shrink-0" />
         <span className="text-[12px] text-muted-foreground truncate">{domain}</span>
@@ -281,7 +286,9 @@ export function AttachedLinkCard({ url, variant = 'single' }: AttachedLinkCardPr
           "border border-border/40 hover:border-border/60",
           "bg-muted/10 hover:bg-muted/20",
           "transition-all duration-200",
-          variant === 'single' ? "w-[340px] max-w-full" : "max-w-[280px]"
+          variant === 'single' 
+            ? (matchBubbleWidth ? "w-full" : "w-full max-w-[320px]")
+            : "w-full"
         )}
       >
         <span className="w-8 h-8 rounded-lg bg-muted/30 flex items-center justify-center shrink-0">
@@ -303,24 +310,24 @@ interface UserLinkPreviewsProps {
 
 /**
  * Smart link previews for user messages.
- * Single link: Shows full attached card.
+ * Single link: Shows full attached card matching parent width.
  * Multiple links: Shows compact row list.
  */
 export function UserLinkPreviews({ urls, className }: UserLinkPreviewsProps) {
   if (!urls.length) return null;
 
-  // Single link: Full preview attached to message
+  // Single link: Full preview attached to message, matching bubble width
   if (urls.length === 1) {
     return (
-      <div className={cn("mt-2.5", className)}>
-        <AttachedLinkCard url={urls[0]} variant="single" />
+      <div className={cn("mt-2.5 w-full", className)}>
+        <AttachedLinkCard url={urls[0]} variant="single" matchBubbleWidth />
       </div>
     );
   }
 
-  // Multiple links: Compact row cards
+  // Multiple links: Compact row cards that fill the width
   return (
-    <div className={cn("mt-2.5 flex flex-col gap-1.5 max-w-[280px]", className)}>
+    <div className={cn("mt-2.5 flex flex-col gap-1.5 w-full", className)}>
       {urls.slice(0, 5).map((url, idx) => (
         <AttachedLinkCard key={`${url}-${idx}`} url={url} variant="compact" />
       ))}
