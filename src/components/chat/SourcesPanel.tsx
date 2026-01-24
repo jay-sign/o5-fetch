@@ -1,12 +1,12 @@
 import { useRef, useState, useEffect } from 'react';
-import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2 } from 'lucide-react';
+import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
 import {
   Sheet,
   SheetContent,
 } from '@/components/ui/sheet';
-import { useSourceMetadata } from '@/hooks/useSourceMetadata';
+import { useSourceMetadata, clearMetadataCache } from '@/hooks/useSourceMetadata';
 
 interface SourcesPanelProps {
   sources: Source[];
@@ -95,9 +95,28 @@ export function SourcesPanel({
   const contentRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<'sources' | 'images'>('sources');
   const [selectedImage, setSelectedImage] = useState<ImageSource | null>(null);
+  const [forceRefresh, setForceRefresh] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   
   // Enrich sources with metadata
-  const enrichedSources = useSourceMetadata(sources);
+  const enrichedSources = useSourceMetadata(sources, forceRefresh);
+
+  // Reset force refresh after it triggers
+  useEffect(() => {
+    if (forceRefresh) {
+      setIsRefreshing(true);
+      const timer = setTimeout(() => {
+        setForceRefresh(false);
+        setIsRefreshing(false);
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [forceRefresh]);
+
+  const handleRefresh = () => {
+    clearMetadataCache();
+    setForceRefresh(true);
+  };
 
   if (!isOpen) return null;
 
@@ -152,6 +171,18 @@ export function SourcesPanel({
         </div>
 
         <div className="flex items-center gap-1">
+          {/* Refresh button */}
+          <button
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            className={cn(
+              "p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors",
+              isRefreshing && "animate-spin text-emerald-400"
+            )}
+            title="Refresh all metadata"
+          >
+            <RefreshCw className="w-4 h-4" strokeWidth={1.5} />
+          </button>
           {/* Expand button - only on desktop non-overlay */}
           {!isMobile && !isOverlay && (
             <button
@@ -247,6 +278,8 @@ export function SourcesPanel({
                           catch { return source.siteName || 'unknown'; }
                         })();
                         
+                        const desc = source.description || source.snippet;
+                        
                         return (
                           <a
                             key={source.id}
@@ -260,19 +293,25 @@ export function SourcesPanel({
                               "transition-all duration-200 group"
                             )}
                           >
-                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
-                              <SourceFavicon src={source.favicon} domain={domain} size="sm" />
+                            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
+                              <SourceFavicon src={source.favicon} domain={domain} size="md" />
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
                                 {source.title || source.siteName || domain}
                               </p>
-                              <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
-                                {source.siteName || domain}
-                              </p>
-                              {source.snippet && (
-                                <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
-                                  {source.snippet}
+                              <div className="flex items-center gap-2 mt-1.5">
+                                <span className="text-[10px] sm:text-[11px] text-emerald-400/60 truncate max-w-[120px]">
+                                  {source.siteName || domain}
+                                </span>
+                                <span className="text-[10px] text-foreground/20">•</span>
+                                <span className="text-[10px] text-foreground/30 truncate">
+                                  {domain}
+                                </span>
+                              </div>
+                              {desc && (
+                                <p className="text-[11px] sm:text-[12px] text-foreground/40 mt-2 line-clamp-2 leading-relaxed">
+                                  {desc}
                                 </p>
                               )}
                             </div>
