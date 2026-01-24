@@ -41,71 +41,6 @@ function extractYouTubeId(url: string): string | null {
   return null;
 }
 
-// Progressive image with blur-up loading
-function ProgressiveImage({ 
-  src, 
-  alt = "",
-  className
-}: { 
-  src: string;
-  alt?: string;
-  className?: string;
-}) {
-  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'error'>('loading');
-  
-  const getLowResUrl = (url: string) => {
-    if (url.includes('img.youtube.com')) {
-      return url.replace('maxresdefault', 'default').replace('hqdefault', 'default').replace('mqdefault', 'default');
-    }
-    return url;
-  };
-
-  const lowResSrc = getLowResUrl(src);
-
-  return (
-    <div className={cn("relative overflow-hidden bg-muted/20", className)}>
-      {/* Low-res placeholder */}
-      <img
-        src={lowResSrc}
-        alt=""
-        className={cn(
-          "absolute inset-0 w-full h-full object-cover scale-105 blur-sm",
-          "transition-opacity duration-500",
-          loadState === 'loaded' ? "opacity-0" : "opacity-100"
-        )}
-        loading="eager"
-        decoding="async"
-        referrerPolicy="no-referrer"
-      />
-      
-      {/* High-res image */}
-      <img
-        src={src}
-        alt={alt}
-        className={cn(
-          "absolute inset-0 w-full h-full object-cover",
-          "transition-opacity duration-500",
-          loadState === 'loaded' ? "opacity-100" : "opacity-0"
-        )}
-        loading="lazy"
-        decoding="async"
-        referrerPolicy="no-referrer"
-        onLoad={() => setLoadState('loaded')}
-        onError={() => setLoadState('error')}
-      />
-      
-      {loadState === 'error' && (
-        <img
-          src={lowResSrc}
-          alt={alt}
-          className="absolute inset-0 w-full h-full object-cover"
-          referrerPolicy="no-referrer"
-        />
-      )}
-    </div>
-  );
-}
-
 interface AttachedLinkCardProps {
   url: string;
   variant?: 'single' | 'compact';
@@ -162,69 +97,171 @@ export function AttachedLinkCard({ url, variant = 'single' }: AttachedLinkCardPr
     fetchMetadata();
   }, [fetchMetadata]);
 
-  // YouTube special card
-  if (youtubeId) {
-    const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
-    
+  // Unified card layout for all link types (including YouTube)
+  const renderCard = () => {
+    const isYouTube = !!youtubeId;
+    const thumbUrl = isYouTube ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : metadata?.image;
+    const hasImage = !!thumbUrl;
+    const isVideo = isYouTube || metadata?.type === 'video';
+    const title = isYouTube ? 'YouTube Video' : metadata?.title;
+    const description = metadata?.description;
+    const siteName = isYouTube ? 'youtube.com' : (metadata?.siteName || domain);
+    const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
+
+    // Single variant: Full card with image
+    if (variant === 'single') {
+      return (
+        <a
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            "block group rounded-xl overflow-hidden",
+            "border border-border/50 hover:border-border/80",
+            "bg-background/50 hover:bg-background/70",
+            "transition-all duration-200",
+            "w-[340px] max-w-full"
+          )}
+        >
+          {hasImage && (
+            <div className="relative aspect-[1.91/1]">
+              <div className={cn("relative overflow-hidden bg-muted/20 w-full h-full")}>
+                <img
+                  src={thumbUrl}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
+              {isVideo && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className={cn(
+                    "w-12 h-12 rounded-full flex items-center justify-center",
+                    "group-hover:scale-105 transition-transform duration-200",
+                    isYouTube ? "bg-red-600/90" : "bg-background/60 backdrop-blur-sm"
+                  )}>
+                    <Play className={cn(
+                      "w-5 h-5 ml-0.5",
+                      isYouTube ? "text-white fill-white" : "text-foreground/90 fill-foreground/90"
+                    )} />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+          <div className="px-3.5 py-3">
+            {title && (
+              <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 mb-1">
+                {title}
+              </p>
+            )}
+            {description && !isYouTube && (
+              <p className="text-[11.5px] text-muted-foreground line-clamp-2 leading-relaxed mb-2">
+                {description}
+              </p>
+            )}
+            <div className="flex items-center gap-2">
+              <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-muted/30 flex items-center justify-center">
+                {!faviconError ? (
+                  <img
+                    src={cardFavicon}
+                    alt=""
+                    className="w-3 h-3 object-contain"
+                    loading="lazy"
+                    onError={() => setFaviconError(true)}
+                  />
+                ) : (
+                  <Globe className="w-2.5 h-2.5 text-muted-foreground" />
+                )}
+              </span>
+              <span className="text-[11px] text-muted-foreground truncate">
+                {siteName}
+              </span>
+              <ExternalLink className="w-3 h-3 text-muted-foreground/50 ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+            </div>
+          </div>
+        </a>
+      );
+    }
+
+    // Compact variant: Row card for multi-link
     return (
       <a
         href={url}
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "block group rounded-xl overflow-hidden",
-          "border border-border/50 hover:border-border/80",
-          "bg-background/50 hover:bg-background/70",
-          "transition-all duration-200",
-          variant === 'single' ? "max-w-[320px]" : "max-w-[240px]"
+          "group flex items-center gap-2.5 rounded-lg px-3 py-2",
+          "border border-border/40 hover:border-border/60",
+          "bg-muted/10 hover:bg-muted/20",
+          "transition-all duration-200"
         )}
       >
-        <div className={cn(
-          "relative",
-          variant === 'single' ? "aspect-video" : "aspect-[16/10]"
+        {/* Thumbnail or favicon */}
+        <span className={cn(
+          "rounded-md overflow-hidden shrink-0 bg-muted/30 flex items-center justify-center relative",
+          hasImage ? "w-10 h-10" : "w-8 h-8"
         )}>
-          <ProgressiveImage src={thumbUrl} alt="" className="w-full h-full" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className={cn(
-              "rounded-full bg-red-600/90 flex items-center justify-center",
-              "group-hover:scale-105 transition-transform duration-200",
-              variant === 'single' ? "w-12 h-12" : "w-10 h-10"
-            )}>
-              <Play className={cn(
-                "text-white fill-white ml-0.5",
-                variant === 'single' ? "w-5 h-5" : "w-4 h-4"
-              )} />
-            </div>
-          </div>
-        </div>
-        <div className="px-3 py-2.5">
-          <div className="flex items-center gap-2">
-            <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-muted/30 flex items-center justify-center">
+          {hasImage ? (
+            <>
               <img
-                src={getFaviconUrl('youtube.com')}
+                src={thumbUrl}
                 alt=""
-                className="w-3 h-3 object-contain"
+                className="w-full h-full object-cover"
                 loading="lazy"
+                referrerPolicy="no-referrer"
               />
-            </span>
-            <span className="text-[11px] text-muted-foreground truncate">
-              YouTube
-            </span>
-            <ExternalLink className="w-3 h-3 text-muted-foreground/50 ml-auto shrink-0" />
-          </div>
+              {isVideo && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                  <Play className={cn(
+                    "w-3.5 h-3.5",
+                    isYouTube ? "text-red-500 fill-red-500" : "text-white fill-white"
+                  )} />
+                </div>
+              )}
+            </>
+          ) : !faviconError ? (
+            <img
+              src={cardFavicon}
+              alt=""
+              className="w-4 h-4 object-contain"
+              loading="lazy"
+              onError={() => setFaviconError(true)}
+            />
+          ) : (
+            <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+          )}
+        </span>
+        
+        <div className="flex-1 min-w-0">
+          <p className="text-[12px] font-medium text-foreground/85 truncate leading-tight">
+            {title || domain}
+          </p>
+          <p className="text-[10px] text-muted-foreground truncate">
+            {siteName}
+          </p>
         </div>
+        
+        <ExternalLink className="w-3 h-3 text-muted-foreground/40 shrink-0" />
       </a>
     );
+  };
+
+  // YouTube can render immediately (no metadata needed)
+  if (youtubeId) {
+    return renderCard();
   }
 
-  // Loading state
+  // Loading state for non-YouTube links
   if (isLoading) {
     return (
       <div className={cn(
         "rounded-xl border border-border/40 bg-muted/10",
         "flex items-center gap-3 px-4 py-3",
-        variant === 'single' ? "max-w-[320px]" : "max-w-[200px]"
+        variant === 'single' ? "w-[340px] max-w-full" : "max-w-[280px]"
       )}>
         <Loader2 className="w-4 h-4 text-muted-foreground animate-spin shrink-0" />
         <span className="text-[12px] text-muted-foreground truncate">{domain}</span>
@@ -244,132 +281,19 @@ export function AttachedLinkCard({ url, variant = 'single' }: AttachedLinkCardPr
           "border border-border/40 hover:border-border/60",
           "bg-muted/10 hover:bg-muted/20",
           "transition-all duration-200",
-          variant === 'single' ? "max-w-[320px]" : "max-w-[200px]"
+          variant === 'single' ? "w-[340px] max-w-full" : "max-w-[280px]"
         )}
       >
         <span className="w-8 h-8 rounded-lg bg-muted/30 flex items-center justify-center shrink-0">
           <Globe className="w-4 h-4 text-muted-foreground" />
         </span>
-        <span className="text-[13px] text-foreground/80 truncate">{domain}</span>
-        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 ml-auto shrink-0" />
+        <span className="text-[13px] text-foreground/80 truncate flex-1">{domain}</span>
+        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
       </a>
     );
   }
 
-  const hasImage = metadata.image;
-  const isVideo = metadata.type === 'video';
-
-  // Single link: Full card with image
-  if (variant === 'single') {
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={cn(
-          "block group rounded-xl overflow-hidden",
-          "border border-border/50 hover:border-border/70",
-          "bg-background/40 hover:bg-background/60",
-          "transition-all duration-200",
-          "max-w-[340px]"
-        )}
-      >
-        {hasImage && (
-          <div className="relative aspect-[1.91/1]">
-            <ProgressiveImage src={metadata.image!} alt="" className="w-full h-full" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
-            {isVideo && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="w-11 h-11 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center">
-                  <Play className="w-4.5 h-4.5 text-foreground/90 fill-foreground/90 ml-0.5" />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-        <div className="px-3.5 py-3">
-          {metadata.title && (
-            <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 mb-1">
-              {metadata.title}
-            </p>
-          )}
-          {metadata.description && (
-            <p className="text-[11.5px] text-muted-foreground line-clamp-2 leading-relaxed mb-2">
-              {metadata.description}
-            </p>
-          )}
-          <div className="flex items-center gap-2">
-            <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-muted/30 flex items-center justify-center">
-              {!faviconError ? (
-                <img
-                  src={faviconSrc}
-                  alt=""
-                  className="w-3 h-3 object-contain"
-                  loading="lazy"
-                  onError={() => setFaviconError(true)}
-                />
-              ) : (
-                <Globe className="w-2.5 h-2.5 text-muted-foreground" />
-              )}
-            </span>
-            <span className="text-[11px] text-muted-foreground truncate">
-              {metadata.siteName || domain}
-            </span>
-            <ExternalLink className="w-3 h-3 text-muted-foreground/50 ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </div>
-        </div>
-      </a>
-    );
-  }
-
-  // Compact: Smaller row card for multi-link
-  return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        "group flex items-center gap-2.5 rounded-lg px-3 py-2",
-        "border border-border/40 hover:border-border/60",
-        "bg-muted/10 hover:bg-muted/20",
-        "transition-all duration-200"
-      )}
-    >
-      {/* Favicon or small image */}
-      <span className="w-6 h-6 rounded-md overflow-hidden shrink-0 bg-muted/30 flex items-center justify-center">
-        {hasImage ? (
-          <img
-            src={metadata.image!}
-            alt=""
-            className="w-full h-full object-cover"
-            loading="lazy"
-            referrerPolicy="no-referrer"
-          />
-        ) : !faviconError ? (
-          <img
-            src={faviconSrc}
-            alt=""
-            className="w-4 h-4 object-contain"
-            loading="lazy"
-            onError={() => setFaviconError(true)}
-          />
-        ) : (
-          <Globe className="w-3 h-3 text-muted-foreground" />
-        )}
-      </span>
-      
-      <div className="flex-1 min-w-0">
-        <p className="text-[12px] font-medium text-foreground/85 truncate leading-tight">
-          {metadata.title || domain}
-        </p>
-        <p className="text-[10px] text-muted-foreground truncate">
-          {domain}
-        </p>
-      </div>
-      
-      <ExternalLink className="w-3 h-3 text-muted-foreground/40 shrink-0" />
-    </a>
-  );
+  return renderCard();
 }
 
 interface UserLinkPreviewsProps {
