@@ -1,6 +1,6 @@
 import { ReactNode, useState, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
+import { ExternalLink, Globe, Play, Loader2, FileText, ShoppingBag, Newspaper } from 'lucide-react';
 import {
   HoverCard,
   HoverCardContent,
@@ -36,6 +36,15 @@ function getDomain(url: string): string {
   }
 }
 
+function getShortDomain(domain: string): string {
+  // Remove common TLDs for cleaner display
+  const parts = domain.split('.');
+  if (parts.length >= 2) {
+    return parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+  }
+  return domain;
+}
+
 function getFaviconUrl(domain: string) {
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
 }
@@ -50,6 +59,18 @@ function extractYouTubeId(url: string): string | null {
     if (match) return match[1];
   }
   return null;
+}
+
+// Detect link type from domain
+function getLinkType(domain: string): 'video' | 'article' | 'product' | 'website' {
+  const videoSites = ['youtube.com', 'youtu.be', 'vimeo.com', 'twitch.tv', 'dailymotion.com'];
+  const newsSites = ['medium.com', 'substack.com', 'nytimes.com', 'theguardian.com', 'bbc.com', 'cnn.com', 'reuters.com', 'bloomberg.com', 'techcrunch.com', 'wired.com', 'theverge.com', 'arstechnica.com'];
+  const shopSites = ['amazon.com', 'ebay.com', 'etsy.com', 'shopify.com', 'aliexpress.com'];
+  
+  if (videoSites.some(s => domain.includes(s))) return 'video';
+  if (newsSites.some(s => domain.includes(s))) return 'article';
+  if (shopSites.some(s => domain.includes(s))) return 'product';
+  return 'website';
 }
 
 // Check if the link text is just a URL (not custom anchor text)
@@ -68,102 +89,142 @@ function isUrlText(children: ReactNode, href: string): boolean {
   );
 }
 
-// Compact inline chip for raw URLs (neutral styling)
+// Enhanced inline chip for raw URLs
 function UrlChip({ 
   domain, 
   favicon,
+  title,
   isArtifact,
-  isVideo 
+  linkType 
 }: { 
   domain: string; 
   favicon: string | null;
+  title: string | null;
   isArtifact: boolean;
-  isVideo: boolean;
+  linkType: 'video' | 'article' | 'product' | 'website';
 }) {
   const [faviconError, setFaviconError] = useState(false);
   const faviconSrc = favicon || getFaviconUrl(domain);
+  const shortDomain = getShortDomain(domain);
+  
+  // Show title if available and short enough, otherwise domain
+  const displayText = title && title.length <= 50 ? title : shortDomain;
+  const showFullDomain = !title || title.length > 50;
+
+  const TypeIcon = linkType === 'video' ? Play 
+    : linkType === 'article' ? Newspaper
+    : linkType === 'product' ? ShoppingBag
+    : FileText;
 
   return (
     <span className={cn(
-      "inline-flex items-center gap-1.5 align-baseline",
-      "px-2 py-0.5 -my-0.5 rounded-lg",
-      "bg-muted/40 hover:bg-muted/60",
-      "border border-border/50 hover:border-border/80",
+      "inline-flex items-center gap-2 align-baseline",
+      "px-2.5 py-1 -my-0.5 rounded-xl",
+      "bg-gradient-to-r from-muted/50 to-muted/30",
+      "hover:from-muted/70 hover:to-muted/50",
+      "border border-border/60 hover:border-border",
+      "shadow-sm hover:shadow",
       "transition-all duration-200 group"
     )}>
-      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center bg-muted/50">
+      {/* Favicon with type indicator */}
+      <span className="relative w-5 h-5 rounded-md shrink-0 overflow-hidden flex items-center justify-center bg-background/80 border border-border/40">
         {!faviconError ? (
           <img
             src={faviconSrc}
             alt=""
-            className="w-3 h-3 object-contain"
+            className="w-4 h-4 object-contain"
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFaviconError(true)}
           />
-        ) : isVideo ? (
-          <Play className="w-2.5 h-2.5 text-muted-foreground fill-muted-foreground" />
         ) : (
-          <Globe className="w-2.5 h-2.5 text-muted-foreground" />
+          <TypeIcon className={cn(
+            "w-3 h-3",
+            linkType === 'video' ? "text-red-500/80 fill-red-500/80" : "text-muted-foreground"
+          )} />
         )}
       </span>
-      <span className={cn(
-        "font-medium truncate max-w-[160px]",
-        isArtifact ? "text-[12px]" : "text-[11px]",
-        "text-foreground/70 group-hover:text-foreground/90"
-      )}>
-        {domain}
+      
+      {/* Content */}
+      <span className="flex flex-col min-w-0">
+        <span className={cn(
+          "font-medium truncate leading-tight",
+          isArtifact ? "text-[12.5px] max-w-[200px]" : "text-[11.5px] max-w-[180px]",
+          "text-foreground/80 group-hover:text-foreground"
+        )}>
+          {displayText}
+        </span>
+        {!showFullDomain && (
+          <span className="text-[9.5px] text-muted-foreground/70 truncate max-w-[180px]">
+            {domain}
+          </span>
+        )}
       </span>
-      <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/50 group-hover:text-muted-foreground shrink-0" />
+      
+      <ExternalLink className="w-3 h-3 text-muted-foreground/40 group-hover:text-muted-foreground/70 shrink-0 ml-auto" />
     </span>
   );
 }
 
-// Polished chip for custom anchor text [Link Text](URL) - primary accent
+// Premium chip for custom anchor text [Link Text](URL)
 function AnchorChip({ 
   children,
   domain, 
+  siteName,
   isArtifact
 }: { 
   children: ReactNode;
-  domain: string; 
+  domain: string;
+  siteName: string | null;
   isArtifact: boolean;
 }) {
   const [faviconError, setFaviconError] = useState(false);
   const faviconSrc = getFaviconUrl(domain);
+  const displaySource = siteName || getShortDomain(domain);
 
   return (
     <span className={cn(
-      "inline-flex items-center gap-1.5 align-baseline",
-      "px-2 py-0.5 -my-0.5 rounded-lg",
-      "bg-primary/[0.08] hover:bg-primary/[0.14]",
-      "border border-primary/20 hover:border-primary/35",
+      "inline-flex items-center gap-2 align-baseline",
+      "pl-2 pr-2.5 py-1 -my-0.5 rounded-xl",
+      "bg-gradient-to-r from-primary/[0.12] to-primary/[0.06]",
+      "hover:from-primary/[0.18] hover:to-primary/[0.10]",
+      "border border-primary/25 hover:border-primary/40",
+      "shadow-sm shadow-primary/5 hover:shadow-md hover:shadow-primary/10",
       "transition-all duration-200 group"
     )}>
-      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center bg-primary/10">
+      {/* Favicon */}
+      <span className="w-5 h-5 rounded-md shrink-0 overflow-hidden flex items-center justify-center bg-primary/10 border border-primary/20">
         {!faviconError ? (
           <img
             src={faviconSrc}
             alt=""
-            className="w-3 h-3 object-contain"
+            className="w-4 h-4 object-contain"
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFaviconError(true)}
           />
         ) : (
-          <Globe className="w-2.5 h-2.5 text-primary/70" />
+          <Globe className="w-3 h-3 text-primary/60" />
         )}
       </span>
-      <span className={cn(
-        "font-medium",
-        isArtifact ? "text-[13px]" : "text-[12px]",
-        "text-primary/90 group-hover:text-primary"
-      )}>
-        {children}
+      
+      {/* Content */}
+      <span className="flex flex-col min-w-0">
+        <span className={cn(
+          "font-semibold leading-tight",
+          isArtifact ? "text-[13px]" : "text-[12px]",
+          "text-primary/90 group-hover:text-primary"
+        )}>
+          {children}
+        </span>
+        <span className="text-[9.5px] text-primary/50 group-hover:text-primary/60 truncate max-w-[160px]">
+          {displaySource}
+        </span>
       </span>
-      <ExternalLink className="w-3 h-3 text-primary/40 group-hover:text-primary/60 shrink-0" />
+      
+      <ExternalLink className="w-3 h-3 text-primary/30 group-hover:text-primary/50 shrink-0 ml-auto" />
     </span>
   );
 }
@@ -271,7 +332,7 @@ function RichPreviewCard({
 
 /**
  * Premium inline link with hover preview.
- * Both raw URLs and anchor text show compact chips inline with rich hover preview.
+ * Both raw URLs and anchor text show enhanced chips inline with rich hover preview.
  */
 export function InlineLink({ href, children, variant = 'default' }: InlineLinkProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
@@ -282,6 +343,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
   const isRawUrl = isUrlText(children, href);
   const isArtifact = variant === 'artifact';
   const youtubeId = extractYouTubeId(href);
+  const linkType = getLinkType(domain);
 
   const fetchMetadata = useCallback(async () => {
     if (hasFetched || youtubeId) return;
@@ -316,7 +378,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
     }
   }, [href, domain, hasFetched, youtubeId]);
 
-  // For custom anchor text [Link Text](URL), show polished chip with hover preview
+  // For custom anchor text [Link Text](URL), show premium chip with source
   if (!isRawUrl) {
     return (
       <HoverCard openDelay={300} closeDelay={100}>
@@ -328,7 +390,11 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
             onMouseEnter={fetchMetadata}
             className="no-underline"
           >
-            <AnchorChip domain={domain} isArtifact={isArtifact}>
+            <AnchorChip 
+              domain={domain} 
+              siteName={metadata?.siteName || null}
+              isArtifact={isArtifact}
+            >
               {children}
             </AnchorChip>
           </a>
@@ -345,7 +411,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
     );
   }
 
-  // For raw URLs, show compact chip with hover preview (same pattern, neutral styling)
+  // For raw URLs, show enhanced chip with title when available
   return (
     <HoverCard openDelay={300} closeDelay={100}>
       <HoverCardTrigger asChild>
@@ -359,8 +425,9 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
           <UrlChip 
             domain={domain} 
             favicon={metadata?.favicon || null}
+            title={metadata?.title || null}
             isArtifact={isArtifact}
-            isVideo={!!youtubeId || metadata?.type === 'video'}
+            linkType={youtubeId ? 'video' : (metadata?.type || linkType)}
           />
         </a>
       </HoverCardTrigger>
