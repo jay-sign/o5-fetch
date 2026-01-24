@@ -1,6 +1,6 @@
-import { ReactNode, useState, useCallback, forwardRef, useEffect, memo } from 'react';
+import { ReactNode, useState, useCallback, forwardRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Globe, Play, FileText, ShoppingBag, Loader2 } from 'lucide-react';
+import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
 import * as HoverCardPrimitive from '@radix-ui/react-hover-card';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -21,12 +21,8 @@ interface LinkMetadata {
   type: 'article' | 'video' | 'product' | 'website';
 }
 
-// Global metadata cache with timestamps for smarter invalidation
-const metadataCache = new Map<string, { data: LinkMetadata; timestamp: number }>();
-const CACHE_TTL = 1000 * 60 * 30; // 30 minutes
-
-// Pending fetch promises to avoid duplicate requests
-const pendingFetches = new Map<string, Promise<LinkMetadata | null>>();
+// Shared cache for metadata
+const metadataCache = new Map<string, LinkMetadata>();
 
 function getDomain(url: string): string {
   try {
@@ -36,8 +32,8 @@ function getDomain(url: string): string {
   }
 }
 
-function getFaviconUrl(domain: string, size = 32) {
-  return `https://www.google.com/s2/favicons?domain=${domain}&sz=${size}`;
+function getFaviconUrl(domain: string) {
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
 }
 
 function extractYouTubeId(url: string): string | null {
@@ -69,16 +65,8 @@ function isUrlText(children: ReactNode, href: string): boolean {
   );
 }
 
-// Get type icon
-function getTypeIcon(type: LinkMetadata['type'], isVideo: boolean) {
-  if (isVideo || type === 'video') return Play;
-  if (type === 'article') return FileText;
-  if (type === 'product') return ShoppingBag;
-  return Globe;
-}
-
-// Sleek inline link chip with glassmorphism
-const LinkChip = memo(function LinkChip({ 
+// Sleek minimal inline link chip
+function LinkChip({ 
   children,
   domain,
   favicon,
@@ -86,9 +74,7 @@ const LinkChip = memo(function LinkChip({
   isVideo,
   isRawUrl,
   title,
-  siteName,
   isLoading,
-  type,
 }: { 
   children?: ReactNode;
   domain: string;
@@ -97,35 +83,31 @@ const LinkChip = memo(function LinkChip({
   isVideo: boolean;
   isRawUrl: boolean;
   title: string | null;
-  siteName: string | null;
   isLoading: boolean;
-  type?: LinkMetadata['type'];
 }) {
   const [faviconError, setFaviconError] = useState(false);
   const faviconSrc = favicon || getFaviconUrl(domain);
   
-  // Display text: custom anchor text > fetched title > site name > domain
+  // Display text: custom anchor text > fetched title > domain
   const displayText = isRawUrl 
-    ? (title || siteName || domain)
+    ? (title || domain)
     : children;
-
-  const TypeIcon = getTypeIcon(type || 'website', isVideo);
 
   return (
     <span className={cn(
       "inline-flex items-center gap-1.5 align-baseline",
-      "px-2 py-0.5 rounded-md",
-      "transition-all duration-200 ease-out group",
-      "bg-foreground/[0.03] hover:bg-foreground/[0.06]",
-      "border border-foreground/[0.08] hover:border-foreground/[0.15]",
-      "shadow-sm hover:shadow-md",
-      isArtifact && "bg-primary/[0.04] hover:bg-primary/[0.08] border-primary/[0.1] hover:border-primary/[0.2]"
+      "px-1.5 py-px rounded-md",
+      "transition-colors duration-150 group",
+      // Minimal underline style that blends in
+      "border-b border-dashed",
+      isRawUrl 
+        ? "border-foreground/20 hover:border-foreground/40 hover:bg-foreground/[0.04]"
+        : "border-primary/30 hover:border-primary/50 hover:bg-primary/[0.05]"
     )}>
-      {/* Favicon with subtle glow */}
+      {/* Favicon */}
       <span className={cn(
-        "w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center",
-        "bg-background/50 shadow-inner",
-        "transition-transform duration-200 group-hover:scale-110"
+        "w-3.5 h-3.5 rounded-sm shrink-0 overflow-hidden flex items-center justify-center",
+        "transition-transform duration-150 group-hover:scale-105"
       )}>
         {isLoading ? (
           <Loader2 className="w-2.5 h-2.5 text-muted-foreground/50 animate-spin" />
@@ -133,42 +115,41 @@ const LinkChip = memo(function LinkChip({
           <img
             src={faviconSrc}
             alt=""
-            className="w-3.5 h-3.5 object-contain"
+            className="w-3 h-3 object-contain"
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFaviconError(true)}
           />
+        ) : isVideo ? (
+          <Play className="w-2.5 h-2.5 text-muted-foreground/60 fill-muted-foreground/60" />
         ) : (
-          <TypeIcon className={cn(
-            "w-2.5 h-2.5",
-            isVideo ? "text-red-500/70 fill-red-500/70" : "text-muted-foreground/60"
-          )} />
+          <Globe className="w-2.5 h-2.5 text-muted-foreground/60" />
         )}
       </span>
       
-      {/* Link text with gradient on hover */}
+      {/* Link text */}
       <span className={cn(
-        "truncate max-w-[220px] font-medium",
-        isArtifact ? "text-[13.5px]" : "text-[12.5px]",
-        "text-foreground/80 group-hover:text-foreground",
-        "transition-colors duration-200"
+        "truncate max-w-[200px]",
+        isArtifact ? "text-[14px]" : "text-[13px]",
+        isRawUrl 
+          ? "text-foreground/75 group-hover:text-foreground/90"
+          : "text-primary/85 group-hover:text-primary"
       )}>
         {displayText}
       </span>
       
-      {/* External indicator - sleek arrow */}
+      {/* External indicator */}
       <ExternalLink className={cn(
-        "w-3 h-3 shrink-0",
-        "text-muted-foreground/40 group-hover:text-muted-foreground/70",
-        "transition-all duration-200",
-        "group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+        "w-3 h-3 shrink-0 transition-opacity duration-150",
+        "opacity-0 group-hover:opacity-60",
+        isRawUrl ? "text-muted-foreground" : "text-primary/60"
       )} />
     </span>
   );
-});
+}
 
-// Rich hover preview card with better design
+// Rich hover preview card
 const RichPreviewCard = forwardRef<
   HTMLDivElement,
   { 
@@ -181,131 +162,80 @@ const RichPreviewCard = forwardRef<
   const [imgError, setImgError] = useState(false);
   const domain = getDomain(href);
 
-  // YouTube special case with premium styling
+  // YouTube special case with thumbnail
   if (youtubeId) {
-    const thumbUrl = metadata?.image || `https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`;
+    const thumbUrl = metadata?.image || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
     const title = metadata?.title || 'YouTube video';
     const channel = metadata?.description?.replace(/^By\s+/i, '') || null;
     
     return (
-      <div ref={ref} className="w-[300px] space-y-3">
-        {/* Video thumbnail with play overlay */}
-        <div className="relative rounded-xl overflow-hidden aspect-video bg-muted/30 group/thumb">
+      <div ref={ref} className="w-[280px]">
+        <div className="relative rounded-lg overflow-hidden aspect-video bg-muted/20">
           <img 
             src={thumbUrl} 
             alt="" 
-            className="w-full h-full object-cover transition-transform duration-300 group-hover/thumb:scale-105"
+            className="w-full h-full object-cover"
             loading="lazy"
             referrerPolicy="no-referrer"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className={cn(
-              "w-12 h-12 rounded-full flex items-center justify-center",
-              "bg-red-600 shadow-lg shadow-red-600/30",
-              "transition-transform duration-200 group-hover/thumb:scale-110"
-            )}>
+            <div className="w-11 h-11 rounded-full bg-red-600/90 flex items-center justify-center shadow-lg">
               <Play className="w-5 h-5 text-white fill-white ml-0.5" />
             </div>
           </div>
-          {/* Duration badge placeholder */}
-          <div className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-medium text-white">
-            Video
-          </div>
         </div>
-        
-        {/* Title */}
-        <p className="text-[13px] font-semibold text-foreground leading-snug line-clamp-2">
+        <p className="mt-2.5 text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2">
           {title}
         </p>
-        
-        {/* Channel info */}
-        <div className="flex items-center gap-2">
-          <img 
-            src="https://www.google.com/s2/favicons?domain=youtube.com&sz=32"
-            alt=""
-            className="w-4 h-4 rounded-full"
-          />
-          <span className="text-[11px] text-muted-foreground truncate">
-            {channel || 'YouTube'}
-          </span>
-        </div>
+        {channel && (
+          <p className="mt-1 text-[11px] text-muted-foreground truncate">
+            {channel} • YouTube
+          </p>
+        )}
       </div>
     );
   }
 
-  // Loading state with skeleton
   if (isLoading) {
     return (
-      <div ref={ref} className="w-[280px] space-y-3 animate-pulse">
-        <div className="h-[140px] rounded-xl bg-muted/40" />
-        <div className="space-y-2">
-          <div className="h-4 rounded bg-muted/40 w-3/4" />
-          <div className="h-3 rounded bg-muted/30 w-full" />
-          <div className="h-3 rounded bg-muted/30 w-2/3" />
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 rounded-full bg-muted/40" />
-          <div className="h-3 rounded bg-muted/30 w-20" />
-        </div>
+      <div ref={ref} className="w-[240px] flex items-center gap-2.5 py-1">
+        <Loader2 className="w-3.5 h-3.5 text-muted-foreground/60 animate-spin" />
+        <span className="text-[12px] text-muted-foreground/70">Loading preview...</span>
       </div>
     );
   }
 
-  // Minimal fallback for no metadata
-  if (!metadata || (!metadata.title && !metadata.description && !metadata.image)) {
+  if (!metadata) {
     return (
-      <div ref={ref} className="w-[240px] p-1">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-muted/30 flex items-center justify-center shrink-0">
-            <img 
-              src={getFaviconUrl(domain, 64)}
-              alt=""
-              className="w-6 h-6"
-              loading="lazy"
-            />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-medium text-foreground truncate">{domain}</p>
-            <p className="text-[11px] text-muted-foreground/70 truncate">{href}</p>
-          </div>
-        </div>
+      <div ref={ref} className="w-[200px] flex items-center gap-2 py-1">
+        <Globe className="w-3.5 h-3.5 text-muted-foreground/50" />
+        <span className="text-[12px] text-muted-foreground/60 truncate">{domain}</span>
       </div>
     );
   }
 
   const hasImage = metadata.image && !imgError;
   const isVideo = metadata.type === 'video';
-  const TypeIcon = getTypeIcon(metadata.type, isVideo);
 
   return (
-    <div ref={ref} className="w-[300px] space-y-3">
-      {/* Image with type overlay */}
+    <div ref={ref} className="w-[280px]">
+      {/* Image */}
       {hasImage && (
-        <div className="relative rounded-xl overflow-hidden aspect-[1.91/1] bg-muted/30 group/img">
+        <div className="relative rounded-lg overflow-hidden aspect-[1.91/1] bg-muted/20 mb-3">
           <img
             src={metadata.image!}
             alt=""
-            className="w-full h-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+            className="w-full h-full object-cover"
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setImgError(true)}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
-          
-          {/* Type badge */}
-          <div className="absolute top-2 left-2 px-2 py-1 rounded-md bg-black/60 backdrop-blur-sm flex items-center gap-1.5">
-            <TypeIcon className="w-3 h-3 text-white/90" />
-            <span className="text-[10px] font-medium text-white/90 capitalize">
-              {metadata.type}
-            </span>
-          </div>
-          
-          {/* Play button for video type */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
           {isVideo && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-11 h-11 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-lg">
-                <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" />
+              <div className="w-10 h-10 rounded-full bg-background/70 backdrop-blur-sm flex items-center justify-center">
+                <Play className="w-4 h-4 text-foreground/90 fill-foreground/90 ml-0.5" />
               </div>
             </div>
           )}
@@ -314,89 +244,40 @@ const RichPreviewCard = forwardRef<
 
       {/* Title */}
       {metadata.title && (
-        <p className="text-[13px] font-semibold text-foreground leading-snug line-clamp-2">
+        <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2">
           {metadata.title}
         </p>
       )}
       
       {/* Description */}
       {metadata.description && (
-        <p className="text-[11px] text-muted-foreground/80 line-clamp-2 leading-relaxed">
+        <p className="mt-1.5 text-[11px] text-muted-foreground/80 line-clamp-2 leading-relaxed">
           {metadata.description}
         </p>
       )}
       
-      {/* Site info footer */}
-      <div className="flex items-center gap-2 pt-1 border-t border-border/30">
+      {/* Site info */}
+      <div className="mt-2 flex items-center gap-1.5">
         <img 
           src={metadata.favicon || getFaviconUrl(metadata.domain)}
           alt=""
-          className="w-4 h-4 rounded"
+          className="w-3 h-3 rounded-sm"
           loading="lazy"
           referrerPolicy="no-referrer"
         />
-        <span className="text-[11px] text-muted-foreground/70 truncate flex-1">
+        <span className="text-[10px] text-muted-foreground/60 truncate">
           {metadata.siteName || metadata.domain}
         </span>
-        <ExternalLink className="w-3 h-3 text-muted-foreground/50" />
       </div>
     </div>
   );
 });
 RichPreviewCard.displayName = 'RichPreviewCard';
 
-// Shared fetch function with deduplication
-async function fetchLinkMetadata(href: string): Promise<LinkMetadata | null> {
-  // Check cache first
-  const cached = metadataCache.get(href);
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    // Only return if has useful data
-    if (cached.data.title || cached.data.description || cached.data.image) {
-      return cached.data;
-    }
-  }
-
-  // Check for pending fetch
-  if (pendingFetches.has(href)) {
-    return pendingFetches.get(href)!;
-  }
-
-  // Create new fetch promise
-  const fetchPromise = (async () => {
-    try {
-      const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
-        body: { url: href },
-      });
-
-      if (!error && data?.success && data?.data) {
-        const result: LinkMetadata = {
-          ...data.data,
-          domain: data.data.domain || getDomain(href),
-          favicon: data.data.favicon || getFaviconUrl(getDomain(href)),
-        };
-        
-        // Cache the result
-        metadataCache.set(href, { data: result, timestamp: Date.now() });
-        return result;
-      }
-      return null;
-    } catch (err) {
-      console.warn('Preview fetch failed:', err);
-      return null;
-    } finally {
-      // Clean up pending fetch
-      pendingFetches.delete(href);
-    }
-  })();
-
-  pendingFetches.set(href, fetchPromise);
-  return fetchPromise;
-}
-
 /**
  * Premium inline link with hover preview.
- * Sleek, minimal design that blends with content.
- * Fetches metadata for all links reliably.
+ * Minimal, sleek design that blends with content.
+ * Fetches metadata for all links including YouTube.
  */
 export function InlineLink({ href, children, variant = 'default' }: InlineLinkProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
@@ -409,13 +290,14 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
   const youtubeId = extractYouTubeId(href);
 
   const fetchMetadata = useCallback(async () => {
-    if (hasFetched || isLoading) return;
+    if (hasFetched) return;
     
-    // Check cache first (fast path)
-    const cached = metadataCache.get(href);
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-      if (cached.data.title || cached.data.description || cached.data.image) {
-        setMetadata(cached.data);
+    // Check cache first
+    if (metadataCache.has(href)) {
+      const cached = metadataCache.get(href)!;
+      // Only use cache if it has useful data
+      if (cached.title || cached.description || cached.image) {
+        setMetadata(cached);
         setHasFetched(true);
         return;
       }
@@ -423,15 +305,30 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
 
     setIsLoading(true);
     try {
-      const result = await fetchLinkMetadata(href);
-      if (result) {
+      const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
+        body: { url: href },
+      });
+
+      if (!error && data?.success && data?.data) {
+        const result: LinkMetadata = {
+          ...data.data,
+          domain: data.data.domain || domain,
+          favicon: data.data.favicon || getFaviconUrl(domain),
+        };
+        
+        // Cache only if has useful data
+        if (result.title || result.description || result.image) {
+          metadataCache.set(href, result);
+        }
         setMetadata(result);
       }
+    } catch (err) {
+      console.warn('Preview fetch failed:', err);
     } finally {
       setIsLoading(false);
       setHasFetched(true);
     }
-  }, [href, hasFetched, isLoading]);
+  }, [href, domain, hasFetched]);
 
   // Prefetch metadata for raw URLs on mount (non-blocking)
   useEffect(() => {
@@ -439,17 +336,10 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
       // Small delay to avoid blocking initial render
       const timer = setTimeout(() => {
         fetchMetadata();
-      }, 50);
+      }, 100);
       return () => clearTimeout(timer);
     }
   }, [isRawUrl, hasFetched, fetchMetadata]);
-
-  // Also trigger fetch on hover for all links
-  const handleMouseEnter = useCallback(() => {
-    if (!hasFetched && !isLoading) {
-      fetchMetadata();
-    }
-  }, [fetchMetadata, hasFetched, isLoading]);
 
   // HoverCard content with portal for proper z-index
   const HoverContent = (
@@ -457,13 +347,12 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
       <HoverCardPrimitive.Content
         side="top"
         align="start"
-        sideOffset={8}
-        collisionPadding={16}
+        sideOffset={6}
+        collisionPadding={12}
         className={cn(
-          "z-[9999] p-4 rounded-2xl",
-          "border border-border/60",
-          "bg-popover/98 backdrop-blur-xl",
-          "shadow-xl shadow-black/10",
+          "z-[9999] p-3 rounded-xl",
+          "border border-border/50",
+          "bg-popover/95 backdrop-blur-xl shadow-xl",
           "data-[state=open]:animate-in data-[state=closed]:animate-out",
           "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
           "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -484,14 +373,14 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
   );
 
   return (
-    <HoverCardPrimitive.Root openDelay={200} closeDelay={150}>
+    <HoverCardPrimitive.Root openDelay={250} closeDelay={100}>
       <HoverCardPrimitive.Trigger asChild>
         <a
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          onMouseEnter={handleMouseEnter}
-          className="no-underline inline"
+          onMouseEnter={fetchMetadata}
+          className="no-underline"
         >
           <LinkChip 
             domain={domain}
@@ -500,9 +389,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
             isVideo={!!youtubeId || metadata?.type === 'video'}
             isRawUrl={isRawUrl}
             title={metadata?.title || null}
-            siteName={metadata?.siteName || null}
             isLoading={isLoading && isRawUrl}
-            type={metadata?.type}
           >
             {children}
           </LinkChip>
