@@ -2,14 +2,20 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { 
   User, 
   onAuthStateChanged, 
-  signInWithPopup, 
+  signInWithRedirect,
   signOut as firebaseSignOut,
   browserLocalPersistence,
-  setPersistence
+  setPersistence,
+  getRedirectResult,
+  linkWithCredential,
+  OAuthCredential,
+  fetchSignInMethodsForEmail,
+  AuthError
 } from 'firebase/auth';
 import { ref, get, set, update } from 'firebase/database';
 import { auth, googleProvider, githubProvider, database } from '@/lib/firebase';
 import type { UserProfile } from '@/types/user';
+import { toast } from '@/hooks/use-toast';
 
 interface AuthContextType {
   user: User | null;
@@ -79,10 +85,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setProfile(newProfile);
       return newProfile;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching/creating profile:', error);
-      return null;
+      // Don't fail auth if profile creation fails - user is still signed in
+      // Just create a local profile
+      const provider = firebaseUser.providerData[0]?.providerId === 'github.com' ? 'github' : 'google';
+      const localProfile: UserProfile = {
+        uid: firebaseUser.uid,
+        username: generateUsername(firebaseUser.displayName, firebaseUser.uid),
+        displayName: firebaseUser.displayName || 'Anonymous',
+        email: firebaseUser.email,
+        avatarUrl: firebaseUser.photoURL,
+        provider,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      setProfile(localProfile);
+      return localProfile;
     }
+  }, []);
+
+  // Handle redirect result on mount
+  useEffect(() => {
+    const handleRedirectResult = async () => {
+      try {
+        const result = await getRedirectResult(auth);
+        if (result) {
+          // User successfully signed in via redirect
+          toast({
+            title: "Welcome!",
+            description: `Signed in as ${result.user.displayName || result.user.email}`,
+          });
+        }
+      } catch (error: any) {
+        console.error('Redirect result error:', error);
+        
+        // Handle account exists with different credential
+        if (error.code === 'auth/account-exists-with-different-credential') {
+          const email = error.customData?.email;
+          if (email) {
+            try {
+              const methods = await fetchSignInMethodsForEmail(auth, email);
+              const providerName = methods.includes('google.com') ? 'Google' : 'another provider';
+              toast({
+                title: "Account exists",
+                description: `An account with this email exists. Please sign in with ${providerName} first.`,
+                variant: "destructive",
+              });
+            } catch {
+              toast({
+                title: "Sign-in failed",
+                description: "An account with this email already exists with a different provider.",
+                variant: "destructive",
+              });
+            }
+          }
+        }
+      }
+    };
+
+    handleRedirectResult();
   }, []);
 
   // Listen for auth state changes
@@ -102,24 +164,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [fetchOrCreateProfile]);
 
-  // Sign in with Google
+  // Sign in with Google (redirect-based for iframe compatibility)
   const signInWithGoogle = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, googleProvider);
+      await signInWithRedirect(auth, googleProvider);
     } catch (error: any) {
       console.error('Google sign-in error:', error);
+      toast({
+        title: "Sign-in failed",
+        description: error.message || "Could not sign in with Google",
+        variant: "destructive",
+      });
       throw error;
     }
   }, []);
 
-  // Sign in with GitHub
+  // Sign in with GitHub (redirect-based for iframe compatibility)
   const signInWithGitHub = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, githubProvider);
+      await signInWithRedirect(auth, githubProvider);
     } catch (error: any) {
       console.error('GitHub sign-in error:', error);
+      toast({
+        title: "Sign-in failed",
+        description: error.message || "Could not sign in with GitHub",
+        variant: "destructive",
+      });
       throw error;
     }
   }, []);
@@ -129,6 +201,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await firebaseSignOut(auth);
       setProfile(null);
+      toast({
+        title: "Signed out",
+        description: "You have been signed out successfully.",
+      });
     } catch (error) {
       console.error('Sign out error:', error);
       throw error;
