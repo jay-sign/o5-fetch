@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { LogIn, LogOut, Github, Loader2, Check, X, Pencil, Sparkles, RotateCcw } from 'lucide-react';
+import { LogIn, LogOut, Github, Loader2, Check, X, Pencil, Shuffle, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
@@ -15,44 +15,46 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
-// Avatar styles with variety - pick based on seed hash for consistency
+// Curated aesthetic avatar styles
 const AVATAR_STYLES = [
   'notionists',
-  'notionists-neutral',
-  'lorelei',
-  'lorelei-neutral',
+  'lorelei', 
   'avataaars',
-  'personas',
   'micah',
   'adventurer',
-  'adventurer-neutral',
   'big-ears',
-  'big-ears-neutral',
   'bottts',
   'fun-emoji',
+  'thumbs',
+  'shapes',
 ];
 
-// Solid background colors
+// Aesthetic background colors
 const AVATAR_COLORS = [
   'b6e3f4', 'c0aede', 'ffd5dc', 'd1d4f9', 'ffdfbf',
-  'a3e4db', 'ffeaa7', 'dfe6e9', 'fab1a0', 'a29bfe',
-  '81ecec', 'fdcb6e', '55efc4', 'ff7675', '74b9ff',
+  'a3e4db', 'ffeaa7', 'fab1a0', 'a29bfe', '81ecec',
+  'fdcb6e', '55efc4', 'ff7675', '74b9ff', 'e17055',
 ];
 
-// Generate DiceBear avatar URL
-function getDiceBearAvatar(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    const char = seed.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash;
+// Generate DiceBear avatar URL with style and seed
+function getDiceBearAvatar(seed: string, style?: string): string {
+  // If no style specified, pick one based on seed hash
+  if (!style) {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+      hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+      hash = hash & hash;
+    }
+    style = AVATAR_STYLES[Math.abs(hash) % AVATAR_STYLES.length];
   }
   
-  const styleIndex = Math.abs(hash) % AVATAR_STYLES.length;
-  const colorIndex = Math.abs(hash >> 4) % AVATAR_COLORS.length;
-  
-  const style = AVATAR_STYLES[styleIndex];
-  const bgColor = AVATAR_COLORS[colorIndex];
+  // Pick background color based on seed
+  let colorHash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    colorHash = ((colorHash << 3) - colorHash) + seed.charCodeAt(i);
+    colorHash = colorHash & colorHash;
+  }
+  const bgColor = AVATAR_COLORS[Math.abs(colorHash) % AVATAR_COLORS.length];
   
   return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128`;
 }
@@ -65,7 +67,6 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
   const [newUsername, setNewUsername] = useState('');
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [isSavingUsername, setIsSavingUsername] = useState(false);
-  const [isGeneratingAvatar, setIsGeneratingAvatar] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const checkTimeoutRef = useRef<NodeJS.Timeout>();
 
@@ -178,46 +179,18 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     }
   };
 
-  // Generate AI avatar via edge function
-  const generateAIAvatar = async () => {
+  // Shuffle to a new random avatar
+  const shuffleAvatar = async () => {
     if (!profile) return;
     
-    setIsGeneratingAvatar(true);
-    try {
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-      
-      const response = await fetch(`${supabaseUrl}/functions/v1/generate-avatar`, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${supabaseKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({})
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to generate avatar');
-      }
-
-      const data = await response.json();
-      
-      if (data.imageUrl) {
-        const success = await updateAvatar(data.imageUrl);
-        if (success) {
-          toast.success('Avatar generated!');
-        } else {
-          toast.error('Failed to save avatar');
-        }
-      } else {
-        toast.error('No image generated');
-      }
-    } catch (error) {
-      console.error('Avatar generation error:', error);
-      toast.error(error instanceof Error ? error.message : 'Failed to generate avatar');
-    } finally {
-      setIsGeneratingAvatar(false);
+    // Generate new random seed
+    const randomSeed = `${profile.uid}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const randomStyle = AVATAR_STYLES[Math.floor(Math.random() * AVATAR_STYLES.length)];
+    const newAvatarUrl = getDiceBearAvatar(randomSeed, randomStyle);
+    
+    const success = await updateAvatar(newAvatarUrl);
+    if (success) {
+      toast.success('New avatar!');
     }
   };
 
@@ -227,7 +200,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     
     const oauthPhotoUrl = user.photoURL;
     if (!oauthPhotoUrl) {
-      // Fall back to DiceBear if no OAuth photo
+      // Fall back to default DiceBear based on uid
       const diceBearUrl = getDiceBearAvatar(profile.uid);
       await updateAvatar(diceBearUrl);
       toast.success('Avatar reset');
@@ -415,16 +388,11 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           
           <div className="p-1.5 space-y-0.5">
             <DropdownMenuItem 
-              onClick={generateAIAvatar}
-              disabled={isGeneratingAvatar}
+              onClick={shuffleAvatar}
               className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
             >
-              {isGeneratingAvatar ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Sparkles className="w-4 h-4" strokeWidth={1.5} />
-              )}
-              {isGeneratingAvatar ? 'Generating...' : 'Generate AI avatar'}
+              <Shuffle className="w-4 h-4" strokeWidth={1.5} />
+              Shuffle avatar
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={resetToOAuthAvatar}
