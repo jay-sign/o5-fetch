@@ -189,13 +189,16 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     }
   };
 
+  // Fixed height for consistent layout (prevents layout shift)
+  const containerClass = cn(
+    "flex items-center gap-2.5 rounded-2xl",
+    isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
+  );
+
   // Loading state - show skeleton
   if (loading) {
     return (
-      <div className={cn(
-        "flex items-center gap-2.5 rounded-2xl animate-pulse",
-        isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
-      )}>
+      <div className={cn(containerClass, "animate-pulse")}>
         {/* Avatar skeleton */}
         <div className={cn(
           "rounded-full bg-foreground/[0.08] flex-shrink-0",
@@ -216,10 +219,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
   // User exists but profile still loading
   if (user && !profile) {
     return (
-      <div className={cn(
-        "flex items-center gap-2.5 rounded-2xl",
-        isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
-      )}>
+      <div className={containerClass}>
         {/* Show placeholder avatar with loader */}
         <div className={cn(
           "rounded-full bg-foreground/[0.06] flex-shrink-0 flex items-center justify-center",
@@ -248,7 +248,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             className={cn(
               "w-full flex items-center gap-2.5 rounded-2xl transition-all duration-200",
               "hover:bg-white/[0.04] active:scale-[0.98]",
-              isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
+              isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
             )}
           >
             <div className={cn(
@@ -383,10 +383,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <button
           disabled={isSigningIn}
           className={cn(
-            "w-full flex items-center gap-2 rounded-2xl transition-all duration-200",
+            "w-full flex items-center gap-2.5 rounded-2xl transition-all duration-200",
             "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]",
             "active:scale-[0.98]",
-            isCollapsed ? "p-2.5 justify-center" : "px-3 py-2"
+            isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
           )}
         >
           {isSigningIn ? (
