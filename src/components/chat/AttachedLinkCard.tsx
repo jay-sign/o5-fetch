@@ -63,11 +63,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   const faviconSrc = metadata?.favicon || getFaviconUrl(domain);
 
   const fetchMetadata = useCallback(async () => {
-    if (youtubeId) {
-      setIsLoading(false);
-      return;
-    }
-    
+    // Always try to fetch metadata for all URLs (including YouTube)
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setIsLoading(false);
@@ -93,7 +89,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     } finally {
       setIsLoading(false);
     }
-  }, [url, domain, youtubeId]);
+  }, [url, domain]);
 
   useEffect(() => {
     fetchMetadata();
@@ -102,12 +98,16 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   // Unified card layout for all link types (including YouTube)
   const renderCard = () => {
     const isYouTube = !!youtubeId;
-    const thumbUrl = isYouTube ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : metadata?.image;
+    // For YouTube, use high-quality thumbnail; for others, use fetched image
+    const thumbUrl = isYouTube 
+      ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` 
+      : metadata?.image;
     const hasImage = !!thumbUrl;
     const isVideo = isYouTube || metadata?.type === 'video';
-    const title = isYouTube ? 'YouTube Video' : metadata?.title;
+    // Use fetched title for all links including YouTube
+    const title = metadata?.title || (isYouTube ? 'YouTube Video' : null);
     const description = metadata?.description;
-    const siteName = isYouTube ? 'youtube.com' : (metadata?.siteName || domain);
+    const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
     const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
 
     // Single variant: Full card with image
@@ -253,8 +253,8 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     );
   };
 
-  // YouTube can render immediately (no metadata needed)
-  if (youtubeId) {
+  // YouTube shows card immediately with thumbnail, but continues loading for title
+  if (youtubeId && !isLoading) {
     return renderCard();
   }
 
