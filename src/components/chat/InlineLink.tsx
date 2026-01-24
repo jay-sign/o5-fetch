@@ -310,27 +310,32 @@ RichPreviewCard.displayName = 'RichPreviewCard';
 export function InlineLink({ href, children, variant = 'default' }: InlineLinkProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [hasFetched, setHasFetched] = useState(false);
+  const [fetchAttempts, setFetchAttempts] = useState(0);
 
   const domain = getDomain(href);
   const isRawUrl = isUrlText(children, href);
   const isArtifact = variant === 'artifact';
   const youtubeId = extractYouTubeId(href);
 
-  const fetchMetadata = useCallback(async () => {
-    if (hasFetched) return;
-    
-    // Check cache first
-    if (metadataCache.has(href)) {
+  const fetchMetadata = useCallback(async (bypassCache = false) => {
+    // Check cache first (unless bypassing)
+    if (!bypassCache && metadataCache.has(href)) {
       const cached = metadataCache.get(href)!;
+      // Only use cache if it has useful data
       if (cached.title || cached.description || cached.image) {
         setMetadata(cached);
-        setHasFetched(true);
         return;
       }
+      // Remove stale cache entry
+      metadataCache.delete(href);
     }
 
+    // Don't retry too many times
+    if (fetchAttempts >= 2) return;
+
     setIsLoading(true);
+    setFetchAttempts(prev => prev + 1);
+    
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
         body: { url: href },
@@ -343,7 +348,9 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
           favicon: data.data.favicon || getFaviconUrl(domain),
         };
         
-        if (result.title || result.description || result.image) {
+        // Only cache if we got useful data
+        const hasUsefulData = !!(result.title || result.description || result.image);
+        if (hasUsefulData) {
           metadataCache.set(href, result);
         }
         setMetadata(result);
@@ -352,17 +359,23 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
       console.warn('Preview fetch failed:', err);
     } finally {
       setIsLoading(false);
-      setHasFetched(true);
     }
-  }, [href, domain, hasFetched]);
+  }, [href, domain, fetchAttempts]);
 
   // Prefetch metadata for raw URLs on mount (non-blocking)
   useEffect(() => {
-    if (isRawUrl && !hasFetched) {
-      const timer = setTimeout(fetchMetadata, 150);
+    if (isRawUrl && fetchAttempts === 0) {
+      const timer = setTimeout(() => fetchMetadata(false), 100);
       return () => clearTimeout(timer);
     }
-  }, [isRawUrl, hasFetched, fetchMetadata]);
+  }, [isRawUrl, fetchAttempts, fetchMetadata]);
+
+  // Fetch on hover if we don't have metadata yet
+  const handleMouseEnter = useCallback(() => {
+    if (!metadata && fetchAttempts < 2) {
+      fetchMetadata(fetchAttempts > 0); // Bypass cache on retry
+    }
+  }, [metadata, fetchAttempts, fetchMetadata]);
 
   return (
     <HoverCardPrimitive.Root openDelay={200} closeDelay={100}>
@@ -371,7 +384,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          onMouseEnter={fetchMetadata}
+          onMouseEnter={handleMouseEnter}
           className="no-underline"
         >
           <LinkChip 
