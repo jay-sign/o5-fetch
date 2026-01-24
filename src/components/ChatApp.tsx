@@ -9,12 +9,10 @@ import { useFirebaseSync } from '@/hooks/useFirebaseSync';
 import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
-import { EmptyState } from '@/components/chat/EmptyState';
-import { MessageListSkeleton } from '@/components/chat/MessageListSkeleton';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
-import type { Source, ImageSource, ResponseMode } from '@/types/conversation';
+import type { Source, ImageSource } from '@/types/conversation';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -92,14 +90,10 @@ export function ChatApp() {
   // Track if user manually closed the panel during this generation session
   const [userClosedDuringSession, setUserClosedDuringSession] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
-  
-  // Loading state for conversation switching
-  const [isConversationLoading, setIsConversationLoading] = useState(false);
-  const [loadingConversationId, setLoadingConversationId] = useState<string | null>(null);
 
   // Use visible messages (filtered for active branch) - memoized via store
   const messages = useMemo(() => getVisibleMessages(), [getVisibleMessages]);
-  const isEmpty = messages.length === 0 && !isConversationLoading;
+  const isEmpty = messages.length === 0;
 
   // Close mobile sidebar when switching to desktop
   useEffect(() => {
@@ -267,25 +261,9 @@ export function ChatApp() {
   };
 
   const handleSelectConversation = (id: string) => {
-    // Show loading state briefly for conversation switch
-    if (id !== activeConversation?.id) {
-      setLoadingConversationId(id);
-      setIsConversationLoading(true);
-      // Clear loading after a short delay (messages load quickly from local state)
-      setTimeout(() => {
-        setIsConversationLoading(false);
-        setLoadingConversationId(null);
-      }, 150);
-    }
     selectConversation(id);
     if (isMobile) setSidebarOpen(false);
   };
-  
-  // Handle suggestion click from empty state
-  const handleSuggestionClick = useCallback((query: string, mode: ResponseMode) => {
-    setCurrentMode(mode);
-    send(query, mode);
-  }, [send, setCurrentMode]);
 
   const openSourcesPanel = useCallback((sources: Source[], images: ImageSource[], isLive = false) => {
     setViewingSources(sources);
@@ -388,21 +366,26 @@ export function ChatApp() {
 
           {/* Chat area */}
           <div className="flex-1 overflow-y-auto">
-            {/* Loading skeleton for conversation switch */}
-            {isConversationLoading && (
-              <MessageListSkeleton />
-            )}
-            
-            {/* Empty state with suggestions */}
-            {isEmpty && !isConversationLoading && (
-              <EmptyState 
-                onSuggestionClick={handleSuggestionClick}
-                isMobile={isMobile}
-              />
+            {/* Empty state */}
+            {isEmpty && (
+              <div className="h-full flex flex-col items-center justify-center px-6 pb-20 animate-ink-in">
+                <h1 className={cn(
+                  "font-serif text-foreground/95 mb-3 tracking-tight",
+                  isMobile ? "text-4xl" : "text-5xl"
+                )}>
+                  o5 Fetch
+                </h1>
+                <p className={cn(
+                  "text-foreground/45 text-center max-w-md leading-relaxed",
+                  isMobile ? "text-[14px]" : "text-[16px]"
+                )}>
+                  A workspace for deep, structured research
+                </p>
+              </div>
             )}
 
             {/* Messages */}
-            {!isEmpty && !isConversationLoading && (
+            {!isEmpty && (
               <ErrorBoundary>
                 <MessageList 
                   messages={messages} 

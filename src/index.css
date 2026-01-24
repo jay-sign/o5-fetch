@@ -121,10 +121,10 @@
   .text-sans {
     font-family: var(--font-sans);
   }
-}
+  }
 
-/* Research button plasma orb animations */
-@keyframes plasma-orb-1 {
+  /* Research button plasma orb animations */
+  @keyframes plasma-orb-1 {
     0%, 100% {
       transform: translateX(0%) scale(1);
       opacity: 0.6;
