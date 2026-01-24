@@ -242,30 +242,27 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     const avatarUrl = getAvatarUrl(profile.uid);
 
     return (
-      <DropdownMenu modal={false}>
+      <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            type="button"
-            onPointerDown={(e) => e.stopPropagation()}
             className={cn(
               "w-full flex items-center gap-2.5 rounded-2xl transition-all duration-200",
-              "hover:bg-white/[0.04] active:scale-[0.98] select-none",
+              "hover:bg-white/[0.04] active:scale-[0.98]",
               isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
             )}
           >
             <div className={cn(
-              "rounded-full overflow-hidden flex-shrink-0 pointer-events-none",
+              "rounded-full overflow-hidden flex-shrink-0",
               isCollapsed ? "w-7 h-7" : "w-8 h-8"
             )}>
               <img 
                 src={avatarUrl} 
                 alt=""
                 className="w-full h-full"
-                draggable={false}
               />
             </div>
             {!isCollapsed && (
-              <div className="flex-1 text-left min-w-0 overflow-hidden pointer-events-none">
+              <div className="flex-1 text-left min-w-0 overflow-hidden">
                 <p className="text-[11px] text-foreground/60 truncate leading-tight font-medium">
                   {profile.displayName}
                 </p>
@@ -381,26 +378,24 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
 
   // Signed out state
   return (
-    <DropdownMenu open={showSignInMenu} onOpenChange={setShowSignInMenu} modal={false}>
+    <DropdownMenu open={showSignInMenu} onOpenChange={setShowSignInMenu}>
       <DropdownMenuTrigger asChild>
         <button
-          type="button"
           disabled={isSigningIn}
-          onPointerDown={(e) => e.stopPropagation()}
           className={cn(
             "w-full flex items-center gap-2.5 rounded-2xl transition-all duration-200",
             "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]",
-            "active:scale-[0.98] select-none",
+            "active:scale-[0.98]",
             isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
           )}
         >
           {isSigningIn ? (
-            <Loader2 className="w-4 h-4 animate-spin pointer-events-none" />
+            <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            <LogIn className="w-4 h-4 pointer-events-none" strokeWidth={1.5} />
+            <LogIn className="w-4 h-4" strokeWidth={1.5} />
           )}
           {!isCollapsed && (
-            <span className="text-[12px] font-medium pointer-events-none">
+            <span className="text-[12px] font-medium">
               {isSigningIn ? 'Signing in...' : 'Sign in'}
             </span>
           )}
