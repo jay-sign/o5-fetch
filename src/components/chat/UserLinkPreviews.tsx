@@ -131,6 +131,16 @@ function ProgressiveImage({
   );
 }
 
+// YouTube logo SVG component
+function YouTubeLogo({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 28 20" className={className} fill="none">
+      <rect width="28" height="20" rx="4" fill="#FF0000"/>
+      <path d="M11.5 14V6L18.5 10L11.5 14Z" fill="white"/>
+    </svg>
+  );
+}
+
 // Single full preview card
 function FullPreviewCard({ url }: { url: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
@@ -141,11 +151,6 @@ function FullPreviewCard({ url }: { url: string }) {
   const youtubeId = extractYouTubeId(url);
   
   const fetchMetadata = useCallback(async () => {
-    if (youtubeId) {
-      setLoading(false);
-      return;
-    }
-    
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setLoading(false);
@@ -171,15 +176,18 @@ function FullPreviewCard({ url }: { url: string }) {
     } finally {
       setLoading(false);
     }
-  }, [url, domain, youtubeId]);
+  }, [url, domain]);
 
   useEffect(() => {
     fetchMetadata();
   }, [fetchMetadata]);
 
-  // YouTube special treatment
+  // YouTube special treatment - now with metadata
   if (youtubeId) {
-    const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
+    const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`;
+    const title = metadata?.title || 'YouTube Video';
+    const channelName = metadata?.siteName || 'YouTube';
+    
     return (
       <a
         href={url}
@@ -194,23 +202,28 @@ function FullPreviewCard({ url }: { url: string }) {
       >
         <div className="relative">
           <ProgressiveImage src={thumbUrl} aspectRatio="video" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/20 to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
             <div className={cn(
-              "w-11 h-11 rounded-full flex items-center justify-center",
-              "bg-background/70 backdrop-blur-sm",
-              "group-hover:bg-background/80 group-hover:scale-105",
+              "w-14 h-10 rounded-lg flex items-center justify-center",
+              "bg-[#FF0000] shadow-lg",
+              "group-hover:scale-105 group-hover:shadow-xl",
               "transition-all duration-200"
             )}>
-              <Play className="w-4.5 h-4.5 text-foreground/90 fill-foreground/90 ml-0.5" />
+              <Play className="w-5 h-5 text-white fill-white ml-0.5" />
             </div>
           </div>
         </div>
-        <div className="px-3 py-2 flex items-center gap-2">
-          <div className="w-5 h-5 rounded bg-muted/30 flex items-center justify-center">
-            <Play className="w-2.5 h-2.5 text-foreground/60 fill-foreground/60 ml-px" />
+        <div className="px-3.5 py-3 space-y-1.5">
+          <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2">
+            {loading ? 'Loading...' : title}
+          </p>
+          <div className="flex items-center gap-2">
+            <YouTubeLogo className="w-5 h-3.5 shrink-0" />
+            <span className="text-[11px] text-muted-foreground font-medium truncate">
+              {loading ? 'YouTube' : channelName}
+            </span>
           </div>
-          <span className="text-[11px] text-muted-foreground font-medium">YouTube</span>
         </div>
       </a>
     );
