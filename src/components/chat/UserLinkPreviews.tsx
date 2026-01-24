@@ -177,7 +177,7 @@ function FullPreviewCard({ url }: { url: string }) {
     fetchMetadata();
   }, [fetchMetadata]);
 
-  // YouTube special treatment
+  // YouTube special treatment - consistent with other previews
   if (youtubeId) {
     const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
     return (
@@ -192,9 +192,9 @@ function FullPreviewCard({ url }: { url: string }) {
           "transition-all duration-200"
         )}
       >
-        <div className="relative">
+        <div className="relative overflow-hidden">
           <ProgressiveImage src={thumbUrl} aspectRatio="video" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
             <div className={cn(
               "w-11 h-11 rounded-full flex items-center justify-center",
@@ -206,11 +206,22 @@ function FullPreviewCard({ url }: { url: string }) {
             </div>
           </div>
         </div>
-        <div className="px-3 py-2 flex items-center gap-2">
-          <div className="w-5 h-5 rounded bg-muted/30 flex items-center justify-center">
-            <Play className="w-2.5 h-2.5 text-foreground/60 fill-foreground/60 ml-px" />
+        
+        <div className="px-3.5 py-3 flex items-start gap-3">
+          <div className="w-8 h-8 rounded-lg bg-muted/30 border border-border/40 flex items-center justify-center shrink-0">
+            <Play className="w-3.5 h-3.5 text-foreground/60 fill-foreground/60 ml-0.5" />
           </div>
-          <span className="text-[11px] text-muted-foreground font-medium">YouTube</span>
+          
+          <div className="flex-1 min-w-0">
+            <p className="text-[13px] font-medium text-foreground/90 leading-snug">
+              YouTube Video
+            </p>
+            <p className="mt-1.5 text-[10px] text-muted-foreground/70 truncate">
+              youtube.com
+            </p>
+          </div>
+          
+          <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
         </div>
       </a>
     );
