@@ -14,9 +14,9 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
-// Generate DiceBear Notionists avatar (clean, modern, cheerful style)
+// Generate DiceBear Lorelei avatar (beautiful illustrated style with curves)
 function getAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/7.x/notionists/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=128`;
+  return `https://api.dicebear.com/7.x/lorelei/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=128`;
 }
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
@@ -162,7 +162,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             )}
           >
             <div className={cn(
-              "rounded-full bg-white/[0.08] p-0.5 flex-shrink-0",
+              "rounded-full bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-0.5 flex-shrink-0",
               isCollapsed ? "w-7 h-7" : "w-8 h-8"
             )}>
               <img 
@@ -187,13 +187,13 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           align="start" 
           side="top"
           sideOffset={8}
-          className="w-64 bg-[#1a1a1a] backdrop-blur-xl border-white/[0.08] rounded-2xl p-0 overflow-hidden shadow-2xl shadow-black/50"
+          className="w-64 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-0 overflow-hidden shadow-2xl shadow-black/50"
         >
           {/* User header with curved aesthetic */}
-          <div className="p-4">
+          <div className="p-4 bg-gradient-to-b from-white/[0.02] to-transparent">
             <div className="flex items-start gap-3">
-              <div className="rounded-full bg-white/[0.1] p-0.5 flex-shrink-0">
-                <img
+              <div className="rounded-full bg-gradient-to-br from-white/[0.1] to-white/[0.02] p-0.5 flex-shrink-0">
+                <img 
                   src={avatarUrl} 
                   alt=""
                   className="w-12 h-12 rounded-full"
@@ -315,7 +315,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         align="start" 
         side="top"
         sideOffset={8}
-        className="w-52 bg-[#1a1a1a] backdrop-blur-xl border-white/[0.08] rounded-2xl p-1.5 shadow-2xl shadow-black/50"
+        className="w-52 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-1.5 shadow-2xl shadow-black/50"
       >
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
