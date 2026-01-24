@@ -1,8 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Play, Globe, X } from 'lucide-react';
-import { Dialog, DialogContent, DialogClose } from '@/components/ui/dialog';
-import { toast } from 'sonner';
+import { ExternalLink, Play, Globe } from 'lucide-react';
 
 interface LinkPreviewProps {
   url: string;
@@ -48,106 +46,56 @@ function getDomain(url: string): string {
   }
 }
 
-// Open URL in new tab with fallback
-function openUrl(url: string) {
-  try {
-    const newWindow = window.open(url, '_blank', 'noopener,noreferrer');
-    if (!newWindow) {
-      // Popup blocked, copy to clipboard instead
-      navigator.clipboard.writeText(url);
-      toast.success('Link copied to clipboard');
-    }
-  } catch {
-    navigator.clipboard.writeText(url);
-    toast.success('Link copied to clipboard');
-  }
-}
-
-// YouTube Preview Component with Dialog Player
+// YouTube Preview Component
 function YouTubePreview({ videoId, url }: { videoId: string; url: string }) {
-  const [isOpen, setIsOpen] = useState(false);
   const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
   const fallbackUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
   const [imgSrc, setImgSrc] = useState(thumbnailUrl);
-  const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
   
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className={cn(
-          "block rounded-xl overflow-hidden group text-left w-full",
-          "bg-foreground/[0.04] border border-foreground/[0.08]",
-          "hover:border-foreground/[0.15] transition-all duration-200",
-          "max-w-sm"
-        )}
-      >
-        {/* Thumbnail with play button overlay */}
-        <div className="relative aspect-video bg-black/20">
-          <img
-            src={imgSrc}
-            alt="YouTube video thumbnail"
-            className="w-full h-full object-cover"
-            onError={() => setImgSrc(fallbackUrl)}
-          />
-          {/* Play button overlay */}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
-            <div className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-              <Play className="w-6 h-6 text-white fill-white ml-1" />
-            </div>
-          </div>
-          {/* YouTube badge */}
-          <div className="absolute top-2 left-2 px-2 py-1 rounded bg-black/60 backdrop-blur-sm">
-            <span className="text-[10px] font-semibold text-white">YouTube</span>
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "block rounded-xl overflow-hidden group",
+        "bg-foreground/[0.04] border border-foreground/[0.08]",
+        "hover:border-foreground/[0.15] transition-all duration-200",
+        "w-full max-w-sm"
+      )}
+    >
+      {/* Thumbnail with play button overlay */}
+      <div className="relative aspect-video bg-black/20">
+        <img
+          src={imgSrc}
+          alt="YouTube video thumbnail"
+          className="w-full h-full object-cover"
+          onError={() => setImgSrc(fallbackUrl)}
+        />
+        {/* Play button overlay */}
+        <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/30 transition-colors">
+          <div className="w-14 h-14 rounded-full bg-red-600 flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
+            <Play className="w-6 h-6 text-white fill-white ml-1" />
           </div>
         </div>
-        
-        {/* URL info */}
-        <div className="px-3 py-2 flex items-center gap-2">
-          <svg className="w-4 h-4 text-red-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/>
-            <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="white"/>
-          </svg>
-          <span className="text-[11px] text-foreground/50 truncate flex-1">
-            youtube.com
-          </span>
-          <Play className="w-3 h-3 text-foreground/30 group-hover:text-foreground/50 transition-colors" />
+        {/* YouTube badge */}
+        <div className="absolute top-2 left-2 px-2 py-1 rounded bg-black/60 backdrop-blur-sm">
+          <span className="text-[10px] font-semibold text-white">YouTube</span>
         </div>
-      </button>
-
-      {/* Video Player Dialog */}
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-4xl w-[90vw] p-0 bg-black border-none overflow-hidden">
-          <div className="relative aspect-video w-full">
-            <iframe
-              src={embedUrl}
-              title="YouTube video player"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              className="absolute inset-0 w-full h-full"
-            />
-          </div>
-          {/* Actions bar */}
-          <div className="absolute top-2 right-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                openUrl(url);
-              }}
-              className="p-2 rounded-full bg-black/60 backdrop-blur-sm hover:bg-black/80 transition-colors"
-              title="Open in YouTube"
-            >
-              <ExternalLink className="w-4 h-4 text-white" />
-            </button>
-            <DialogClose className="p-2 rounded-full bg-black/60 backdrop-blur-sm hover:bg-black/80 transition-colors">
-              <X className="w-4 h-4 text-white" />
-            </DialogClose>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+      </div>
+      
+      {/* URL info */}
+      <div className="px-3 py-2 flex items-center gap-2">
+        <svg className="w-4 h-4 text-red-500 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/>
+          <path d="M9.545 15.568V8.432L15.818 12l-6.273 3.568z" fill="white"/>
+        </svg>
+        <span className="text-[11px] text-foreground/50 truncate flex-1">
+          youtube.com
+        </span>
+        <ExternalLink className="w-3 h-3 text-foreground/30 group-hover:text-foreground/50 transition-colors" />
+      </div>
+    </a>
   );
 }
 
@@ -157,11 +105,12 @@ function GenericLinkPreview({ url }: { url: string }) {
   const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
   
   return (
-    <button
-      type="button"
-      onClick={() => openUrl(url)}
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
       className={cn(
-        "flex items-center gap-3 px-3 py-2.5 rounded-xl text-left w-full",
+        "flex items-center gap-3 px-3 py-2.5 rounded-xl",
         "bg-foreground/[0.04] border border-foreground/[0.08]",
         "hover:border-foreground/[0.15] hover:bg-foreground/[0.06]",
         "transition-all duration-200 group",
@@ -193,7 +142,7 @@ function GenericLinkPreview({ url }: { url: string }) {
       </div>
       
       <ExternalLink className="w-3.5 h-3.5 text-foreground/25 group-hover:text-foreground/50 shrink-0 transition-colors" />
-    </button>
+    </a>
   );
 }
 
@@ -222,15 +171,10 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
 
 // Parse message content and extract URLs
 export function extractUrls(text: string): string[] {
-  const urlRegex = /(https?:\/\/[^\s<>"'\]()]+)/gi;
+  const urlRegex = /(https?:\/\/[^\s<>"\]]+)/gi;
   const matches = text.match(urlRegex) || [];
-  // Clean up URLs - remove trailing punctuation
-  const cleanedUrls = matches.map(url => {
-    // Remove trailing punctuation that's not part of the URL
-    return url.replace(/[.,;:!?)]+$/, '');
-  });
   // Deduplicate
-  return [...new Set(cleanedUrls)];
+  return [...new Set(matches)];
 }
 
 // Component to render message with link previews
