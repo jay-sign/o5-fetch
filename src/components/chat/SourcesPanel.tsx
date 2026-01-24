@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
@@ -6,6 +6,7 @@ import {
   Sheet,
   SheetContent,
 } from '@/components/ui/sheet';
+import { useSourceMetadata } from '@/hooks/useSourceMetadata';
 
 interface SourcesPanelProps {
   sources: Source[];
@@ -18,6 +19,51 @@ interface SourcesPanelProps {
   isMobile?: boolean;
   /** Render as overlay instead of side panel */
   isOverlay?: boolean;
+}
+
+// Reliable favicon component with fallback
+function SourceFavicon({ 
+  src, 
+  domain,
+  size = 'md'
+}: { 
+  src?: string; 
+  domain: string;
+  size?: 'sm' | 'md';
+}) {
+  const [error, setError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  
+  useEffect(() => {
+    setError(false);
+    setLoaded(false);
+  }, [src]);
+  
+  const googleFavicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+  const finalSrc = error ? googleFavicon : (src || googleFavicon);
+  const sizeClass = size === 'sm' ? 'w-4 h-4 sm:w-5 sm:h-5' : 'w-5 h-5';
+  
+  return (
+    <>
+      {!loaded && !error && (
+        <Globe className={cn(sizeClass, "text-muted-foreground/40 absolute")} strokeWidth={1.5} />
+      )}
+      <img
+        src={finalSrc}
+        alt=""
+        className={cn(
+          sizeClass,
+          "object-contain opacity-70 group-hover:opacity-100 transition-opacity",
+          !loaded && "opacity-0"
+        )}
+        onLoad={() => setLoaded(true)}
+        onError={() => {
+          if (!error) setError(true);
+        }}
+        loading="eager"
+      />
+    </>
+  );
 }
 
 /**
@@ -38,6 +84,9 @@ export function SourcesPanel({
   const contentRef = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<'sources' | 'images'>('sources');
   const [selectedImage, setSelectedImage] = useState<ImageSource | null>(null);
+  
+  // Enrich sources with metadata
+  const enrichedSources = useSourceMetadata(sources);
 
   if (!isOpen) return null;
 
@@ -55,7 +104,7 @@ export function SourcesPanel({
   };
 
   // Group sources by type
-  const groupedSources = sources.reduce((acc, source) => {
+  const groupedSources = enrichedSources.reduce((acc, source) => {
     const type = source.type || 'other';
     if (!acc[type]) acc[type] = [];
     acc[type].push(source);
@@ -166,62 +215,64 @@ export function SourcesPanel({
         {/* Sources Tab */}
         {activeTab === 'sources' && (
           <div className="space-y-6">
-            {sources.length === 0 ? (
+            {enrichedSources.length === 0 ? (
               <div className="text-center py-12 text-foreground/30">
                 <Globe className="w-8 h-8 mx-auto mb-3 opacity-40" />
                 <p className="text-sm">No sources collected yet</p>
               </div>
             ) : (
-              sortedTypes.map(type => (
-                <div key={type}>
-                  <h4 className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/50 font-medium mb-3">
-                    {typeLabels[type] || type}
-                    <span className="text-foreground/20">({groupedSources[type].length})</span>
-                  </h4>
-                  <div className="space-y-2">
-                    {groupedSources[type].map((source, i) => (
-                      <a
-                        key={source.id}
-                        href={source.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={cn(
-                          "flex items-start gap-3 p-3 sm:p-4 rounded-xl",
-                          "bg-white/[0.02] hover:bg-white/[0.05]",
-                          "border border-white/[0.04] hover:border-white/[0.1]",
-                          "transition-all duration-200 group"
-                        )}
-                      >
-                        <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0">
-                          {source.favicon ? (
-                            <img
-                              src={source.favicon}
-                              alt=""
-                              className="w-4 h-4 sm:w-5 sm:h-5 object-contain opacity-70 group-hover:opacity-100 transition-opacity"
-                            />
-                          ) : (
-                            <Globe className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground/40" strokeWidth={1.5} />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
-                            {source.title || source.siteName}
-                          </p>
-                          <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
-                            {source.siteName}
-                          </p>
-                          {source.snippet && (
-                            <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
-                              {source.snippet}
-                            </p>
-                          )}
-                        </div>
-                        <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0 mt-1" strokeWidth={1.5} />
-                      </a>
-                    ))}
+              sortedTypes.map(type => {
+                const typeSources = groupedSources[type];
+                return (
+                  <div key={type}>
+                    <h4 className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/50 font-medium mb-3">
+                      {typeLabels[type] || type}
+                      <span className="text-foreground/20">({typeSources.length})</span>
+                    </h4>
+                    <div className="space-y-2">
+                      {typeSources.map((source) => {
+                        const domain = (() => {
+                          try { return new URL(source.url).hostname.replace('www.', ''); }
+                          catch { return source.siteName || 'unknown'; }
+                        })();
+                        
+                        return (
+                          <a
+                            key={source.id}
+                            href={source.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={cn(
+                              "flex items-start gap-3 p-3 sm:p-4 rounded-xl",
+                              "bg-white/[0.02] hover:bg-white/[0.05]",
+                              "border border-white/[0.04] hover:border-white/[0.1]",
+                              "transition-all duration-200 group"
+                            )}
+                          >
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
+                              <SourceFavicon src={source.favicon} domain={domain} size="sm" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
+                                {source.title || source.siteName || domain}
+                              </p>
+                              <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
+                                {source.siteName || domain}
+                              </p>
+                              {source.snippet && (
+                                <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
+                                  {source.snippet}
+                                </p>
+                              )}
+                            </div>
+                            <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0 mt-1" strokeWidth={1.5} />
+                          </a>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         )}
