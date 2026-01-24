@@ -171,10 +171,15 @@ export function LinkPreview({ url, className }: LinkPreviewProps) {
 
 // Parse message content and extract URLs
 export function extractUrls(text: string): string[] {
-  const urlRegex = /(https?:\/\/[^\s<>"\]]+)/gi;
+  const urlRegex = /(https?:\/\/[^\s<>"'\]()]+)/gi;
   const matches = text.match(urlRegex) || [];
+  // Clean up URLs - remove trailing punctuation
+  const cleanedUrls = matches.map(url => {
+    // Remove trailing punctuation that's not part of the URL
+    return url.replace(/[.,;:!?)]+$/, '');
+  });
   // Deduplicate
-  return [...new Set(matches)];
+  return [...new Set(cleanedUrls)];
 }
 
 // Component to render message with link previews
