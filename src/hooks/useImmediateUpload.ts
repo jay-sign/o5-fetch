@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { uploadFileToSupabase, type UploadProgress } from '@/services/supabase/storageService';
 import type { FileAttachment } from '@/types/conversation';
+import { toast } from 'sonner';
 
 export type UploadStatus = 'pending' | 'uploading' | 'uploaded' | 'failed';
 
@@ -9,6 +10,31 @@ export interface UploadingAttachment extends FileAttachment {
   uploadStatus: UploadStatus;
   uploadProgress: number; // 0-100
   uploadError?: string;
+}
+
+// Max file size: 50MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+/**
+ * Get user-friendly error message from upload errors
+ */
+function getUploadErrorMessage(error: unknown, fileName: string): string {
+  const message = error instanceof Error ? error.message : String(error);
+  
+  if (message.includes('exceeded the maximum allowed size')) {
+    return `File "${fileName}" is too large. Maximum size is 50MB.`;
+  }
+  if (message.includes('mime type') || message.includes('not allowed')) {
+    return `File type not supported for "${fileName}".`;
+  }
+  if (message.includes('network') || message.includes('Network')) {
+    return `Network error uploading "${fileName}". Check your connection.`;
+  }
+  if (message.includes('cancelled') || message.includes('aborted')) {
+    return `Upload cancelled for "${fileName}".`;
+  }
+  
+  return `Failed to upload "${fileName}": ${message}`;
 }
 
 /**
@@ -28,7 +54,29 @@ export function useImmediateUpload() {
   const addFiles = useCallback((files: File[]) => {
     if (files.length === 0) return;
 
-    const newAttachments: UploadingAttachment[] = files.map(file => ({
+    // Validate and create attachments
+    const validFiles: File[] = [];
+    const oversizedFiles: string[] = [];
+    
+    for (const file of files) {
+      if (file.size > MAX_FILE_SIZE) {
+        oversizedFiles.push(file.name);
+      } else {
+        validFiles.push(file);
+      }
+    }
+    
+    // Show toast for oversized files
+    if (oversizedFiles.length > 0) {
+      toast.error('Files too large', {
+        description: `${oversizedFiles.join(', ')} exceed the 50MB limit.`,
+        duration: 5000,
+      });
+    }
+    
+    if (validFiles.length === 0) return;
+
+    const newAttachments: UploadingAttachment[] = validFiles.map(file => ({
       id: crypto.randomUUID(),
       name: file.name,
       type: file.type,
@@ -95,13 +143,21 @@ export function useImmediateUpload() {
           : a
       ));
     } catch (error) {
+      const errorMessage = getUploadErrorMessage(error, attachment.name);
       console.error(`Failed to upload ${attachment.name}:`, error);
+      
+      // Show toast with user-friendly error
+      toast.error('Upload failed', {
+        description: errorMessage,
+        duration: 5000,
+      });
+      
       setAttachments(prev => prev.map(a => 
         a.id === attachment.id 
           ? { 
               ...a, 
               uploadStatus: 'failed' as UploadStatus, 
-              uploadError: error instanceof Error ? error.message : 'Upload failed' 
+              uploadError: errorMessage,
             } 
           : a
       ));
