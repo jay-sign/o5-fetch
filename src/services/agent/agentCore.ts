@@ -119,6 +119,10 @@ declare global {
   }
 }
 
+// Model configuration - must match agent.js
+export const PRIMARY_MODEL = 'gemini-3-pro-preview';
+export const FALLBACK_MODEL = 'gemini-3-flash-preview';
+
 // Required tools for GEMINI-CLI - must always be passed
 export const GEMINI_CLI_TOOLS = [{ googleSearch: {} }, { urlContext: {} }];
 
@@ -178,7 +182,7 @@ export async function createAgent(options: AgentOptions): Promise<IAgent> {
   
   // Pass enableTools: true to agent.js - this is ALWAYS required
   const agentConfig = {
-    model: options.model || 'gemini-3-pro-preview',
+    model: options.model || PRIMARY_MODEL,
     clientType: options.clientType || 'GEMINI-CLI',
     systemPrompt: options.systemPrompt || 'You are a helpful assistant.',
     credentials: options.credentials,

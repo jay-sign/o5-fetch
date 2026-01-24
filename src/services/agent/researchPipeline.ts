@@ -21,7 +21,7 @@
 
 import type { Source, Message } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
-import { createAgent, GEMINI_CLI_TOOLS, type IAgent, type AgentGroundingMetadata } from './agentCore';
+import { createAgent, GEMINI_CLI_TOOLS, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent, type AgentGroundingMetadata } from './agentCore';
 import { getCredentials, type TokenData } from './credentials';
 import { getSearchService, type EnrichedSource } from '../search/searchCore';
 import { GroundingAccumulator } from './groundingAccumulator';
@@ -80,11 +80,8 @@ interface StageConfig {
   fallbackModel: string; // All stages now have fallback
 }
 
-// Primary model with fallback for all stages
-const PRIMARY_MODEL = 'gemini-3-pro-preview';
-const FALLBACK_MODEL = 'gemini-3-flash-preview';
-
 // All stages use the same primary model with fallback support
+// Models imported from agentCore to ensure consistency
 const STAGE_CONFIGS: Record<ResearchStage, StageConfig> = {
   planning:     { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
   gathering:    { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
@@ -223,7 +220,7 @@ export class ResearchPipeline {
    */
   private switchToFallbackModel(callbacks: AgentCallbacks): void {
     if (!this.usingFallbackModel) {
-      console.log('[Pipeline] Switching to fallback model (gemini-3-flash-preview) for all stages');
+      console.log(`[Pipeline] Switching to fallback model (${FALLBACK_MODEL}) for all stages`);
       this.usingFallbackModel = true;
       callbacks.onThinking('Switching', 'Using faster model due to rate limits...');
       

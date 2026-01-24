@@ -13,7 +13,7 @@
 
 import type { Message, ResponseMode } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
-import { createAgent, GEMINI_CLI_TOOLS, parseGroundingMetadata, type IAgent } from './agentCore';
+import { createAgent, GEMINI_CLI_TOOLS, parseGroundingMetadata, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent } from './agentCore';
 import { getCredentials, hasCredentials } from './credentials';
 import { ResearchPipeline } from './researchPipeline';
 import { SYSTEM_PROMPTS, INTENT_SCHEMA, buildArtifactContext, parseStructuredResponse } from './schemas';
@@ -112,6 +112,7 @@ export class AgentOrchestrator {
   private chatAgent: IAgent | null = null;
   private researchPipeline: ResearchPipeline | null = null;
   private isInitialized = false;
+  private usingFallbackModel = false;
   
   async initialize(): Promise<boolean> {
     if (this.isInitialized) return true;
@@ -125,7 +126,7 @@ export class AgentOrchestrator {
       const credentials = getCredentials('GEMINI-CLI');
       
       this.chatAgent = await createAgent({
-        model: 'gemini-3-pro-preview',
+        model: PRIMARY_MODEL,
         clientType: 'GEMINI-CLI',
         systemPrompt: SYSTEM_PROMPTS.chat,
         credentials,
@@ -134,12 +135,68 @@ export class AgentOrchestrator {
       this.researchPipeline = new ResearchPipeline();
       this.isInitialized = true;
       
-      console.log('[Orchestrator] Initialized');
+      console.log('[Orchestrator] Initialized with model:', PRIMARY_MODEL);
       return true;
     } catch (error) {
       console.error('[Orchestrator] Init failed:', error);
       return false;
     }
+  }
+  
+  /**
+   * Check if an error indicates all credentials are exhausted
+   */
+  private isAllCredentialsExhausted(error: unknown): boolean {
+    if (error instanceof Error) {
+      const msg = error.message.toLowerCase();
+      return msg.includes('all api credentials exhausted') ||
+             (msg.includes('429') && msg.includes('exhausted'));
+    }
+    return false;
+  }
+  
+  /**
+   * Check if error is a rate limit error
+   */
+  private isRateLimitError(error: unknown): boolean {
+    if (error instanceof Error) {
+      const msg = error.message.toLowerCase();
+      return msg.includes('429') || 
+             msg.includes('rate') || 
+             msg.includes('exhausted') ||
+             msg.includes('quota');
+    }
+    return false;
+  }
+  
+  /**
+   * Switch to fallback model for chat
+   */
+  private async switchToFallbackModel(): Promise<void> {
+    if (this.usingFallbackModel) return;
+    
+    console.log('[Orchestrator] Switching chat to fallback model:', FALLBACK_MODEL);
+    this.usingFallbackModel = true;
+    
+    const credentials = getCredentials('GEMINI-CLI');
+    this.chatAgent = await createAgent({
+      model: FALLBACK_MODEL,
+      clientType: 'GEMINI-CLI',
+      systemPrompt: SYSTEM_PROMPTS.chat,
+      credentials,
+    });
+  }
+  
+  /**
+   * Reset to primary model (for new request cycle)
+   */
+  private resetToPrimaryModel(): void {
+    if (!this.usingFallbackModel) return;
+    
+    console.log('[Orchestrator] Resetting to primary model for new request');
+    this.usingFallbackModel = false;
+    // Will reinitialize on next chat if needed
+    this.chatAgent = null;
   }
   
   /**
@@ -284,15 +341,24 @@ export class AgentOrchestrator {
     query: string,
     callbacks: AgentCallbacks,
     abortSignal?: AbortSignal,
-    files?: Array<{ data: string; mimeType: string }>
+    files?: Array<{ data: string; mimeType: string }>,
+    isRetry: boolean = false
   ): Promise<void> {
+    // Reinitialize chat agent if needed (after fallback reset or first time)
     if (!this.chatAgent) {
-      callbacks.onError('Chat not available');
-      return;
+      const credentials = getCredentials('GEMINI-CLI');
+      const modelToUse = this.usingFallbackModel ? FALLBACK_MODEL : PRIMARY_MODEL;
+      this.chatAgent = await createAgent({
+        model: modelToUse,
+        clientType: 'GEMINI-CLI',
+        systemPrompt: SYSTEM_PROMPTS.chat,
+        credentials,
+      });
     }
     
     try {
-      if (typeof this.chatAgent.resetCredentialPool === 'function') {
+      // Reset credential pool at start of new request (not on retry)
+      if (!isRetry && typeof this.chatAgent.resetCredentialPool === 'function') {
         this.chatAgent.resetCredentialPool();
       }
       
@@ -304,9 +370,12 @@ export class AgentOrchestrator {
 ${context}
 ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings naturally.' : ''}`;
 
+      // Determine which model to use
+      const modelToUse = this.usingFallbackModel ? FALLBACK_MODEL : PRIMARY_MODEL;
+
       // Use base chat agent with conversation context appended to system prompt
       const agent = this.chatAgent.withContext(`${SYSTEM_PROMPTS.chat}\n\n${conversationContext}`, {
-        model: 'gemini-3-pro-preview',
+        model: modelToUse,
         clientType: 'GEMINI-CLI',
       });
       // Tools are ALWAYS enabled - enforced in agentCore
@@ -325,6 +394,16 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
         if (abortSignal?.aborted) return;
         
         if (chunk.error) {
+          // Check if this is a rate limit that we can retry with fallback
+          if (this.isRateLimitError(new Error(chunk.error)) && !this.usingFallbackModel) {
+            console.log('[Orchestrator] Chat rate limited, switching to fallback model...');
+            await this.switchToFallbackModel();
+            callbacks.onThinking('Switching', 'Using faster model due to rate limits...');
+            // Retry with fallback model
+            await this.runChat(messages, query, callbacks, abortSignal, files, true);
+            return;
+          }
+          
           callbacks.onError(chunk.error);
           return;
         }
@@ -362,6 +441,16 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
       callbacks.onComplete();
     } catch (error) {
       console.error('[Orchestrator] Chat error:', error);
+      
+      // Try fallback model if rate limited and not already using it
+      if (this.isRateLimitError(error) && !this.usingFallbackModel && !isRetry) {
+        console.log('[Orchestrator] Chat exception - switching to fallback model...');
+        await this.switchToFallbackModel();
+        callbacks.onThinking('Switching', 'Using faster model due to rate limits...');
+        // Retry with fallback model
+        await this.runChat(messages, query, callbacks, abortSignal, files, true);
+        return;
+      }
       
       // Provide more user-friendly error messages
       if (error instanceof Error) {

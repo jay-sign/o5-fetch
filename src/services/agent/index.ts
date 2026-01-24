@@ -83,6 +83,9 @@ export {
   getAntigravityCredentials,
 } from './credentials';
 
+// Export model configuration
+export { PRIMARY_MODEL, FALLBACK_MODEL, GEMINI_CLI_TOOLS } from './agentCore';
+
 // Export orchestrator for advanced usage
 export { getOrchestrator, AgentOrchestrator, resetOrchestrator } from './orchestrator';
 
