@@ -1,8 +1,6 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
 import { useConversationStore } from '@/contexts/ConversationContext';
-import { useAuth } from '@/contexts/AuthContext';
 import { agentService } from '@/services/agent';
-import { uploadFile } from '@/services/firebase/storageService';
 import type { ResponseMode, Artifact, FileAttachment } from '@/types/conversation';
 import type { FileData } from '@/services/agent/types';
 import { toast } from 'sonner';
@@ -30,18 +28,18 @@ async function fileToBase64(file: File): Promise<FileData> {
 
 /**
  * Convert FileAttachments to FileData for the agent
- * Works with both local files (with File object) and persisted attachments (with URLs)
+ * Attachments are now pre-uploaded to Firebase, so we fetch from URLs
  */
 async function convertAttachments(attachments?: FileAttachment[]): Promise<FileData[] | undefined> {
   if (!attachments || attachments.length === 0) return undefined;
   
   const fileDataPromises = attachments.map(async (att) => {
-    // First try: use the File object if available
+    // If file object still exists (e.g., non-authenticated user), use it directly
     if (att.file && att.file instanceof Blob) {
       return fileToBase64(att.file);
     }
     
-    // Second try: fetch from URL if it's a Firebase Storage URL
+    // Attachments are pre-uploaded to Firebase, fetch from URL
     if (att.url && att.url.startsWith('http')) {
       try {
         const response = await fetch(att.url);
@@ -54,53 +52,13 @@ async function convertAttachments(attachments?: FileAttachment[]): Promise<FileD
       }
     }
     
-    // Skip attachments that can't be converted
+    // Skip attachments that can't be converted (expired blob URLs, etc.)
     console.warn(`Skipping attachment "${att.name}" - no valid source available`);
     return null;
   });
   
   const results = await Promise.all(fileDataPromises);
   return results.filter((f): f is FileData => f !== null);
-}
-
-/**
- * Upload attachments to Firebase Storage
- * Returns updated attachments with persistent URLs
- */
-async function uploadAttachmentsToStorage(
-  attachments: FileAttachment[],
-  userId: string,
-  conversationId: string
-): Promise<FileAttachment[]> {
-  const uploadPromises = attachments.map(async (attachment) => {
-    // Skip if already uploaded or no file object available
-    if (attachment.isUploaded || !attachment.file) {
-      return attachment;
-    }
-
-    try {
-      const path = `chats/${conversationId}/attachments`;
-      const result = await uploadFile(userId, attachment.file, path);
-      
-      // Revoke the old ObjectURL to prevent memory leaks
-      if (attachment.url.startsWith('blob:')) {
-        URL.revokeObjectURL(attachment.url);
-      }
-
-      return {
-        ...attachment,
-        url: result.url,
-        storagePath: result.path,
-        isUploaded: true,
-        file: undefined, // Remove File object (can't be serialized)
-      };
-    } catch (error) {
-      console.error(`Failed to upload attachment ${attachment.name}:`, error);
-      return attachment;
-    }
-  });
-
-  return Promise.all(uploadPromises);
 }
 
 /**
@@ -117,7 +75,6 @@ async function uploadAttachmentsToStorage(
  */
 export function useChat() {
   const store = useConversationStore();
-  const { user } = useAuth();
   const isRunningRef = useRef(false);
   const processingQueueRef = useRef(false);
   
@@ -156,21 +113,8 @@ export function useChat() {
       assistantMessageId = result.assistantMessageId;
       const { abortSignal, messages } = result;
 
-      // Kick off upload in the background so it doesn't delay model response.
-      // Once uploaded, we update the user message attachments to use persistent URLs.
-      const userMessageId = messages[messages.length - 1]?.id;
-      if (user && attachments && attachments.length > 0) {
-        uploadAttachmentsToStorage(attachments, user.uid, convoId)
-          .then((uploadedAttachments) => {
-            if (!userMessageId) return;
-            store.updateAssistantMessage(convoId, userMessageId, {
-              attachments: uploadedAttachments,
-            });
-          })
-          .catch((e) => {
-            console.error('[useChat] Attachment upload failed (non-blocking):', e);
-          });
-      }
+      // Attachments are now pre-uploaded in MessageInput via useImmediateUpload
+      // No need to upload here - they already have Firebase URLs
 
       // Convert attachments to base64 for the agent (required for multimodal input)
       const files = await convertAttachments(attachments);

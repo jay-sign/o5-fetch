@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, FileText, Plus, Paperclip, Search } from 'lucide-react';
+import { Send, Square, X, FileText, Plus, Paperclip, Search, Loader2, AlertCircle, RefreshCw, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
+import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,6 +40,29 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Get upload status icon
+function UploadStatusIcon({ status, onRetry }: { status: UploadingAttachment['uploadStatus']; onRetry?: () => void }) {
+  switch (status) {
+    case 'pending':
+    case 'uploading':
+      return <Loader2 className="w-3 h-3 text-blue-400 animate-spin" />;
+    case 'uploaded':
+      return <Check className="w-3 h-3 text-emerald-400" />;
+    case 'failed':
+      return (
+        <button 
+          onClick={(e) => { e.stopPropagation(); onRetry?.(); }}
+          className="hover:scale-110 transition-transform"
+          title="Retry upload"
+        >
+          <RefreshCw className="w-3 h-3 text-red-400 hover:text-red-300" />
+        </button>
+      );
+    default:
+      return null;
+  }
+}
+
 export function MessageInput({ 
   onSubmit, 
   onStop, 
@@ -51,9 +75,22 @@ export function MessageInput({
 }: MessageInputProps) {
   const [query, setQuery] = useState('');
   const [isDeepResearch, setIsDeepResearch] = useState(defaultMode === 'research');
-  const [attachments, setAttachments] = useState<FileAttachment[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Use immediate upload hook
+  const {
+    attachments,
+    addFiles,
+    removeAttachment,
+    retryUpload,
+    clearAttachments,
+    getReadyAttachments,
+    isUploading,
+    hasFailed,
+    readyCount,
+    totalCount,
+  } = useImmediateUpload();
 
   // Sync with external mode changes
   useEffect(() => {
@@ -62,15 +99,16 @@ export function MessageInput({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (query.trim() || attachments.length > 0) {
+    if ((query.trim() || readyCount > 0) && !isUploading) {
       let finalMode: ResponseMode = isDeepResearch ? 'research' : 'chat';
       if (!isDeepResearch && detectResearchIntent(query)) {
         finalMode = 'research';
       }
       
-      onSubmit(query.trim(), finalMode, attachments.length > 0 ? attachments : undefined);
+      const readyAttachments = getReadyAttachments();
+      onSubmit(query.trim(), finalMode, readyAttachments.length > 0 ? readyAttachments : undefined);
       setQuery('');
-      setAttachments([]);
+      clearAttachments();
     }
   };
 
@@ -93,30 +131,15 @@ export function MessageInput({
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    const newAttachments: FileAttachment[] = files.slice(0, 10 - attachments.length).map(file => ({
-      id: crypto.randomUUID(),
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      url: URL.createObjectURL(file),
-      file,
-    }));
-    setAttachments(prev => [...prev, ...newAttachments].slice(0, 10));
+    const maxNewFiles = 10 - totalCount;
+    addFiles(files.slice(0, maxNewFiles));
     if (fileInputRef.current) fileInputRef.current.value = '';
-  }, [attachments.length]);
-
-  const removeAttachment = useCallback((id: string) => {
-    setAttachments(prev => {
-      const attachment = prev.find(a => a.id === id);
-      if (attachment) URL.revokeObjectURL(attachment.url);
-      return prev.filter(a => a.id !== id);
-    });
-  }, []);
+  }, [totalCount, addFiles]);
 
   // Cleanup URLs on unmount
   useEffect(() => {
     return () => {
-      attachments.forEach(a => URL.revokeObjectURL(a.url));
+      clearAttachments();
     };
   }, []);
 
@@ -130,6 +153,7 @@ export function MessageInput({
 
   const showStopButton = isActiveGenerating;
   const isImage = (type: string) => type.startsWith('image/');
+  const canSubmit = (query.trim() || readyCount > 0) && !isUploading;
 
   return (
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6">
@@ -145,7 +169,7 @@ export function MessageInput({
             "transition-all duration-300"
           )}
         >
-          {/* Attachments preview */}
+          {/* Attachments preview with upload status */}
           {attachments.length > 0 && (
             <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
               {attachments.map(attachment => (
@@ -153,28 +177,54 @@ export function MessageInput({
                   key={attachment.id}
                   className={cn(
                     "relative group rounded-xl overflow-hidden",
-                    "bg-white/[0.03] border border-white/[0.06]",
+                    "bg-white/[0.03] border",
+                    attachment.uploadStatus === 'failed' 
+                      ? "border-red-500/30" 
+                      : attachment.uploadStatus === 'uploaded'
+                        ? "border-emerald-500/20"
+                        : "border-white/[0.06]",
                     "backdrop-blur-sm",
                     isImage(attachment.type) ? "w-16 h-16" : "px-3 py-2 flex items-center gap-2"
                   )}
                 >
                   {isImage(attachment.type) ? (
-                    <img 
-                      src={attachment.url} 
-                      alt={attachment.name}
-                      className="w-full h-full object-cover"
-                    />
+                    <>
+                      <img 
+                        src={attachment.url} 
+                        alt={attachment.name}
+                        className={cn(
+                          "w-full h-full object-cover",
+                          attachment.uploadStatus === 'uploading' && "opacity-60"
+                        )}
+                      />
+                      {/* Upload status overlay for images */}
+                      {attachment.uploadStatus !== 'uploaded' && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+                          <UploadStatusIcon 
+                            status={attachment.uploadStatus} 
+                            onRetry={() => retryUpload(attachment.id)}
+                          />
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <>
                       <FileText className="w-4 h-4 text-foreground/40 shrink-0" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="text-[11px] text-foreground/70 truncate max-w-[120px]">
                           {attachment.name}
                         </p>
-                        <p className="text-[9px] text-foreground/30">
+                        <p className="text-[9px] text-foreground/30 flex items-center gap-1">
                           {formatFileSize(attachment.size)}
+                          {attachment.uploadStatus === 'failed' && (
+                            <span className="text-red-400">• Failed</span>
+                          )}
                         </p>
                       </div>
+                      <UploadStatusIcon 
+                        status={attachment.uploadStatus}
+                        onRetry={() => retryUpload(attachment.id)}
+                      />
                     </>
                   )}
                   <button
@@ -192,6 +242,27 @@ export function MessageInput({
                   </button>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Upload status bar */}
+          {totalCount > 0 && (isUploading || hasFailed) && (
+            <div className="flex items-center gap-2 px-4 pt-2 text-[10px]">
+              {isUploading && (
+                <span className="text-blue-400 flex items-center gap-1">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  Uploading...
+                </span>
+              )}
+              {hasFailed && (
+                <span className="text-red-400 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  Some uploads failed
+                </span>
+              )}
+              <span className="text-foreground/30">
+                {readyCount}/{totalCount} ready
+              </span>
             </div>
           )}
 
@@ -349,20 +420,22 @@ export function MessageInput({
             <button
               type={showStopButton ? "button" : "submit"}
               onClick={showStopButton ? handleStop : undefined}
-              disabled={!showStopButton && !query.trim() && attachments.length === 0}
+              disabled={!showStopButton && !canSubmit}
               className={cn(
                 "w-9 h-9 rounded-xl flex items-center justify-center",
                 "transition-all duration-200",
                 showStopButton
                   ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1] hover:text-foreground"
-                  : (query.trim() || attachments.length > 0)
+                  : canSubmit
                     ? "bg-foreground text-background hover:opacity-90 shadow-lg shadow-white/5"
                     : "bg-white/[0.03] text-foreground/20"
               )}
-              title={showStopButton ? "Stop generation" : "Send message"}
+              title={showStopButton ? "Stop generation" : isUploading ? "Uploading files..." : "Send message"}
             >
               {showStopButton ? (
                 <Square className="w-3.5 h-3.5 fill-current" />
+              ) : isUploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <Send className="w-4 h-4" strokeWidth={1.5} />
               )}
