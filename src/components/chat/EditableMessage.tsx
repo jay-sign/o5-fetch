@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { Check, X } from 'lucide-react';
 
@@ -6,122 +6,154 @@ interface EditableMessageProps {
   content: string;
   onSave: (newContent: string) => void;
   onCancel: () => void;
+  /** Initial dimensions from the original bubble for seamless transition */
+  initialDimensions?: { width: number; height: number };
 }
 
-export function EditableMessage({ content, onSave, onCancel }: EditableMessageProps) {
+export function EditableMessage({ content, onSave, onCancel, initialDimensions }: EditableMessageProps) {
   const [editedContent, setEditedContent] = useState(content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const measureRef = useRef<HTMLSpanElement>(null);
-  const [width, setWidth] = useState<number | undefined>(undefined);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(
+    initialDimensions || null
+  );
+  const [isReady, setIsReady] = useState(false);
 
-  // Measure initial content width
-  useEffect(() => {
-    if (measureRef.current) {
-      // Add padding to match textarea (px-4 = 32px total)
-      const measuredWidth = measureRef.current.offsetWidth + 32;
-      // Clamp between min and max
-      setWidth(Math.max(120, Math.min(measuredWidth, 600)));
+  // Measure and set initial dimensions synchronously to prevent flash
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    // If we have initial dimensions, use them; otherwise calculate
+    if (initialDimensions) {
+      setDimensions(initialDimensions);
+    } else {
+      // Calculate based on content
+      textarea.style.height = 'auto';
+      textarea.style.width = 'auto';
+      const scrollHeight = Math.max(44, textarea.scrollHeight);
+      const scrollWidth = Math.min(600, Math.max(160, textarea.scrollWidth + 32));
+      setDimensions({ width: scrollWidth, height: scrollHeight });
     }
-  }, []);
+    
+    // Small delay for smooth appearance
+    requestAnimationFrame(() => {
+      setIsReady(true);
+    });
+  }, [initialDimensions]);
 
-  // Auto-focus on mount - place cursor at end without selecting text
+  // Auto-focus on mount - place cursor at end
   useEffect(() => {
-    if (textareaRef.current) {
+    if (textareaRef.current && isReady) {
       textareaRef.current.focus();
-      // Move cursor to end of text instead of selecting
       const len = textareaRef.current.value.length;
       textareaRef.current.setSelectionRange(len, len);
     }
-  }, []);
+  }, [isReady]);
 
-  // Auto-resize textarea height - reset to 0 first for accurate measurement
+  // Auto-resize height on content change (smooth transition)
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (textarea) {
-      // Reset to 0 to get accurate scrollHeight measurement
-      textarea.style.height = '0px';
-      // Use the actual content height, with a minimum of 44px (single line)
-      const contentHeight = Math.max(44, textarea.scrollHeight);
-      textarea.style.height = `${contentHeight}px`;
+    if (!textarea || !dimensions) return;
+
+    // Temporarily reset to measure actual content height
+    const currentHeight = textarea.style.height;
+    textarea.style.height = 'auto';
+    const newHeight = Math.max(44, textarea.scrollHeight);
+    textarea.style.height = currentHeight; // Restore for transition
+
+    // Update dimensions with new height (width stays constant during edit)
+    if (newHeight !== dimensions.height) {
+      setDimensions(prev => prev ? { ...prev, height: newHeight } : null);
     }
-  }, [editedContent]);
+  }, [editedContent, dimensions?.height]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      if (editedContent.trim()) {
+      if (editedContent.trim() && editedContent.trim() !== content) {
         onSave(editedContent.trim());
       }
     } else if (e.key === 'Escape') {
       e.preventDefault();
       onCancel();
     }
-  }, [editedContent, onSave, onCancel]);
+  }, [editedContent, content, onSave, onCancel]);
 
   const handleSave = () => {
-    if (editedContent.trim()) {
+    if (editedContent.trim() && editedContent.trim() !== content) {
       onSave(editedContent.trim());
     }
   };
 
+  const canSave = editedContent.trim() && editedContent.trim() !== content;
+
   return (
-    <div className="inline-flex flex-col items-end">
-      {/* Hidden span to measure original content width */}
-      <span
-        ref={measureRef}
-        className="absolute invisible whitespace-pre-wrap break-words text-[15px] leading-relaxed max-w-[600px]"
-        aria-hidden="true"
-      >
-        {content}
-      </span>
-      
+    <div 
+      ref={containerRef}
+      className={cn(
+        "flex flex-col items-end",
+        "transition-opacity duration-150",
+        isReady ? "opacity-100" : "opacity-0"
+      )}
+    >
       {/* Textarea styled exactly like the message bubble */}
       <textarea
         ref={textareaRef}
         value={editedContent}
         onChange={(e) => setEditedContent(e.target.value)}
         onKeyDown={handleKeyDown}
-        style={{ width: width ? `${width}px` : 'auto' }}
+        style={{
+          width: dimensions?.width ? `${dimensions.width}px` : 'auto',
+          height: dimensions?.height ? `${dimensions.height}px` : 'auto',
+        }}
         className={cn(
-          "resize-none rounded-2xl px-4 py-3",
-          "bg-foreground/[0.06]",
-          "backdrop-blur-sm",
-          "text-foreground text-[15px] leading-relaxed",
+          "resize-none rounded-2xl px-4 py-3.5",
+          "bg-foreground/[0.07]",
+          "border border-primary/20",
+          "text-foreground/95 text-[15px] leading-relaxed",
           "whitespace-pre-wrap break-words",
-          "focus:outline-none focus:ring-1 focus:ring-primary/20",
+          "focus:outline-none focus:border-primary/40",
           "placeholder:text-foreground/30",
-          "min-w-[120px] max-w-[600px]"
+          "min-w-[160px] max-w-[600px]",
+          "transition-[height,border-color] duration-150 ease-out"
         )}
         placeholder="Edit your message..."
       />
       
-      {/* Action buttons - positioned below like normal message actions */}
-      <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
+      {/* Action buttons */}
+      <div className={cn(
+        "flex items-center gap-1 mt-2 px-1 justify-end",
+        "transition-opacity duration-150 delay-75",
+        isReady ? "opacity-100" : "opacity-0"
+      )}>
         <button
           onClick={onCancel}
           className={cn(
-            "p-1.5 rounded-md",
-            "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
-            "transition-all duration-200"
+            "p-2 rounded-lg",
+            "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
+            "transition-all duration-200",
+            "active:scale-95"
           )}
           title="Cancel (Esc)"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
         
         <button
           onClick={handleSave}
-          disabled={!editedContent.trim() || editedContent.trim() === content}
+          disabled={!canSave}
           className={cn(
-            "p-1.5 rounded-md",
+            "p-2 rounded-lg",
             "transition-all duration-200",
-            editedContent.trim() && editedContent.trim() !== content
+            "active:scale-95",
+            canSave
               ? "text-primary hover:bg-primary/10"
               : "text-foreground/20"
           )}
           title="Save (⌘+Enter)"
         >
-          <Check className="w-3.5 h-3.5" />
+          <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
       </div>
     </div>

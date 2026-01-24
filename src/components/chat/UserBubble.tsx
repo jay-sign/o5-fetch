@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { FileText, Pencil, Copy, Check } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
@@ -23,17 +23,34 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   const { content, attachments, siblingIds, siblingIndex } = message;
   const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [editDimensions, setEditDimensions] = useState<{ width: number; height: number } | null>(null);
   
   const isImage = (type: string) => type.startsWith('image/');
   const hasBranches = siblingIds && siblingIds.length > 1;
   const totalBranches = siblingIds?.length || 1;
   const currentIndex = siblingIndex ?? 0;
   
+  const handleStartEdit = () => {
+    // Capture bubble dimensions before switching to edit mode
+    if (bubbleRef.current) {
+      const rect = bubbleRef.current.getBoundingClientRect();
+      setEditDimensions({ width: rect.width, height: rect.height });
+    }
+    setIsEditing(true);
+  };
+  
   const handleEditSave = (newContent: string) => {
     setIsEditing(false);
+    setEditDimensions(null);
     if (newContent !== content && onEdit) {
       onEdit(newContent);
     }
+  };
+
+  const handleEditCancel = () => {
+    setIsEditing(false);
+    setEditDimensions(null);
   };
 
   const handleCopy = async () => {
@@ -88,16 +105,20 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           <EditableMessage
             content={content}
             onSave={handleEditSave}
-            onCancel={() => setIsEditing(false)}
+            onCancel={handleEditCancel}
+            initialDimensions={editDimensions || undefined}
           />
         ) : (
           <>
             {content && (
-              <div className={cn(
-                "px-4 py-3.5 rounded-2xl",
-                "bg-foreground/[0.07]",
-                "border border-white/[0.04]"
-              )}>
+              <div 
+                ref={bubbleRef}
+                className={cn(
+                  "px-4 py-3.5 rounded-2xl",
+                  "bg-foreground/[0.07]",
+                  "border border-white/[0.04]"
+                )}
+              >
                 <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
                   {content}
                 </p>
@@ -120,7 +141,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 {/* Edit button */}
                 {onEdit && (
                   <button
-                    onClick={() => setIsEditing(true)}
+                    onClick={handleStartEdit}
                     className={cn(
                       "p-2 rounded-lg",
                       "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
