@@ -1149,31 +1149,37 @@ Remember: 80% coverage with good sources beats 100% coverage with weak sources.`
     const agent = await this.getAgent('synthesizing', SYSTEM_PROMPTS.synthesizer);
     agent.responseFormat = SYNTHESIS_SCHEMA;
     
-    // Build comprehensive context for synthesis
-    const insightsSection = context.analysis.keyInsights.length > 0
-      ? context.analysis.keyInsights.map((i, idx) => 
-          `${idx + 1}. [${i.confidence.toUpperCase()}] ${i.insight}${i.implications?.length ? `\n   Implications: ${i.implications.join('; ')}` : ''}`
+    // Build comprehensive context for synthesis (with defensive checks)
+    const keyInsights = context.analysis?.keyInsights || [];
+    const patterns = context.analysis?.patterns || [];
+    const contradictions = context.analysis?.contradictions || [];
+    const strengths = context.critique?.strengths || [];
+    const weaknesses = context.critique?.weaknesses || [];
+    
+    const insightsSection = keyInsights.length > 0
+      ? keyInsights.map((i, idx) => 
+          `${idx + 1}. [${(i.confidence || 'medium').toUpperCase()}] ${i.insight || ''}${i.implications?.length ? `\n   Implications: ${i.implications.join('; ')}` : ''}`
         ).join('\n')
       : '(none identified)';
     
-    const patternsSection = context.analysis.patterns.length > 0
-      ? context.analysis.patterns.map((p, idx) => 
-          `${idx + 1}. ${p.name}: ${p.description}\n   Evidence: ${p.evidence.slice(0, 2).join('; ')}`
+    const patternsSection = patterns.length > 0
+      ? patterns.map((p, idx) => 
+          `${idx + 1}. ${p.name || 'Pattern'}: ${p.description || ''}\n   Evidence: ${(p.evidence || []).slice(0, 2).join('; ') || 'none'}`
         ).join('\n')
       : '(none identified)';
     
-    const contradictionsSection = context.analysis.contradictions.length > 0
-      ? context.analysis.contradictions.map(c => 
-          `• ${c.claim}${c.resolution ? ` → Resolution: ${c.resolution}` : ''}`
+    const contradictionsSection = contradictions.length > 0
+      ? contradictions.map(c => 
+          `• ${c.claim || ''}${c.resolution ? ` → Resolution: ${c.resolution}` : ''}`
         ).join('\n')
       : '(none)';
     
-    const strengthsSection = context.critique.strengths.length > 0
-      ? context.critique.strengths.map(s => `• ${s}`).join('\n')
+    const strengthsSection = strengths.length > 0
+      ? strengths.map(s => `• ${s}`).join('\n')
       : '(none noted)';
     
-    const weaknessesSection = context.critique.weaknesses.length > 0
-      ? context.critique.weaknesses.map(w => `• [${w.severity}] ${w.issue}`).join('\n')
+    const weaknessesSection = weaknesses.length > 0
+      ? weaknesses.map(w => `• [${w?.severity || 'medium'}] ${w?.issue || ''}`).join('\n')
       : '(none noted)';
     
     const prompt = `Synthesize research for: "${context.query}"
@@ -1317,28 +1323,28 @@ The writer will use your output to create the final artifact.`;
     // === ANALYSIS SECTION ===
     const analysisSection = context.analysis ? `
 KEY INSIGHTS (include ALL in your document):
-${context.analysis.keyInsights.map((i, idx) => `${idx + 1}. [${i.confidence.toUpperCase()}] ${i.insight}${i.implications?.length ? `\n   → Implications: ${i.implications.join('; ')}` : ''}`).join('\n') || '(none identified)'}
+${(context.analysis.keyInsights || []).map((i, idx) => `${idx + 1}. [${(i.confidence || 'medium').toUpperCase()}] ${i.insight || ''}${(i.implications?.length) ? `\n   → Implications: ${i.implications.join('; ')}` : ''}`).join('\n') || '(none identified)'}
 
 PATTERNS DISCOVERED:
-${context.analysis.patterns.map((p, idx) => `${idx + 1}. ${p.name}: ${p.description}\n   Evidence: ${p.evidence.slice(0, 3).join('; ')}`).join('\n') || '(none identified)'}
+${(context.analysis.patterns || []).map((p, idx) => `${idx + 1}. ${p.name || 'Pattern'}: ${p.description || ''}\n   Evidence: ${(p.evidence || []).slice(0, 3).join('; ') || 'none'}`).join('\n') || '(none identified)'}
 
 POINTS OF AGREEMENT ACROSS SOURCES:
-${context.analysis.agreements.map((a, idx) => `${idx + 1}. ${a}`).join('\n') || '(none identified)'}
+${(context.analysis.agreements || []).map((a, idx) => `${idx + 1}. ${a}`).join('\n') || '(none identified)'}
 
 CONTRADICTIONS TO ADDRESS:
-${context.analysis.contradictions.map((c, idx) => `${idx + 1}. ${c.claim}\n   Sources: ${c.sources.join(', ')}${c.resolution ? `\n   Resolution: ${c.resolution}` : ''}`).join('\n') || '(none identified)'}
+${(context.analysis.contradictions || []).map((c, idx) => `${idx + 1}. ${c.claim || ''}\n   Sources: ${(c.sources || []).join(', ')}${c.resolution ? `\n   Resolution: ${c.resolution}` : ''}`).join('\n') || '(none identified)'}
 
 KNOWLEDGE GAPS (acknowledge these as limitations):
-${context.analysis.knowledgeGaps.map((g, idx) => `${idx + 1}. ${g}`).join('\n') || '(none identified)'}
+${(context.analysis.knowledgeGaps || []).map((g, idx) => `${idx + 1}. ${g}`).join('\n') || '(none identified)'}
 ` : '';
 
     // === CRITIQUE SECTION ===
     const critiqueSection = context.critique ? `
 RESEARCH QUALITY:
-- Overall Confidence: ${Math.round(context.critique.overallConfidence * 100)}%
-- Strengths: ${context.critique.strengths.slice(0, 3).join('; ') || 'None noted'}
-- Weaknesses: ${context.critique.weaknesses.slice(0, 3).map(w => `[${w.severity}] ${w.issue}`).join('; ') || 'None noted'}
-- Missing Perspectives: ${context.critique.missingPerspectives.slice(0, 3).join('; ') || 'None noted'}
+- Overall Confidence: ${Math.round((context.critique.overallConfidence || 0.7) * 100)}%
+- Strengths: ${(context.critique.strengths || []).slice(0, 3).join('; ') || 'None noted'}
+- Weaknesses: ${(context.critique.weaknesses || []).slice(0, 3).map(w => `[${w?.severity || 'medium'}] ${w?.issue || ''}`).join('; ') || 'None noted'}
+- Missing Perspectives: ${(context.critique.missingPerspectives || []).slice(0, 3).join('; ') || 'None noted'}
 ` : '';
 
     // === SYNTHESIS SECTION (document structure) ===
