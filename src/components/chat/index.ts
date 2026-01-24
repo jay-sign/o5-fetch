@@ -18,7 +18,6 @@ export { CodeBlock } from './CodeBlock';
 export { MessageActions } from './MessageActions';
 export { FilePreview, CompactFilePreview } from './FilePreview';
 export { LinkPreview, MessageWithLinks, extractUrls } from './LinkPreview';
-export { UserLinkPreviews } from './UserLinkPreviews';
 
 // Grounding/Research UI components
 export { GroundingPanel } from './GroundingPanel';

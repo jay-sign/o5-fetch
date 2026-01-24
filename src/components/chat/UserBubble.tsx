@@ -5,7 +5,7 @@ import type { Message, FileAttachment } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
 import { FilePreview } from './FilePreview';
-import { UserLinkPreviews } from './UserLinkPreviews';
+import { MessageWithLinks } from './LinkPreview';
 import { copyToClipboard } from '@/lib/export';
 
 interface UserBubbleProps {
@@ -137,22 +137,18 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
         ) : (
           <>
             {content && (
-              <div className="flex flex-col items-end gap-0">
-                <div 
-                  ref={bubbleRef}
-                  className={cn(
-                    "px-4 py-3.5 rounded-2xl",
-                    "bg-foreground/[0.07]",
-                    "border border-white/[0.04]"
-                  )}
-                >
-                  <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                    {content}
-                  </p>
-                </div>
-                
-                {/* Attached link previews */}
-                <UserLinkPreviews content={content} />
+              <div 
+                ref={bubbleRef}
+                className={cn(
+                  "px-4 py-3.5 rounded-2xl",
+                  "bg-foreground/[0.07]",
+                  "border border-white/[0.04]"
+                )}
+              >
+                <MessageWithLinks 
+                  content={content} 
+                  className="text-foreground/95 text-[15px] leading-relaxed"
+                />
               </div>
             )}
             
