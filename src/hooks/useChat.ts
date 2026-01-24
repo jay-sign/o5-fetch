@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
-import { useConversationStore } from '@/stores/conversationStore';
+import { useConversationStore } from '@/contexts/ConversationContext';
 import { agentService } from '@/services/agent';
 import type { ResponseMode, Artifact, FileAttachment } from '@/types/conversation';
 import type { FileData } from '@/services/agent/types';
