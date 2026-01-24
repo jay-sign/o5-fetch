@@ -134,6 +134,30 @@ export class SearchService {
   }
   
   /**
+   * Check if an error is a rate limit error
+   */
+  private isRateLimitError(error: unknown): boolean {
+    const msg = error instanceof Error ? error.message : String(error);
+    return msg.includes('RateLimit') || msg.includes('429') || msg.includes('quota');
+  }
+
+  /**
+   * Notify about rate limit (only once per session)
+   */
+  private rateLimitNotified = false;
+  private notifyRateLimit(): void {
+    if (this.rateLimitNotified) return;
+    this.rateLimitNotified = true;
+    
+    // Dispatch custom event for UI to handle
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('search-rate-limited', {
+        detail: { message: 'Search quota reached. Using cached results.' }
+      }));
+    }
+  }
+
+  /**
    * Perform web search
    */
   async webSearch(query: string, options?: WebSearchOptions): Promise<EnrichedSource[]> {
@@ -150,7 +174,12 @@ export class SearchService {
       const results = await this.client.webSearch(query, options);
       return results.map(result => this.toEnrichedSource(result, 'article'));
     } catch (error) {
-      console.error('[SearchService] Web search failed:', error);
+      if (this.isRateLimitError(error)) {
+        console.warn('[SearchService] Rate limit reached, continuing with available sources');
+        this.notifyRateLimit();
+      } else {
+        console.error('[SearchService] Web search failed:', error);
+      }
       return [];
     }
   }
@@ -172,7 +201,12 @@ export class SearchService {
       const results = await this.client.imageSearch(query, options);
       return results.map(result => this.toEnrichedSource(result, 'image'));
     } catch (error) {
-      console.error('[SearchService] Image search failed:', error);
+      if (this.isRateLimitError(error)) {
+        console.warn('[SearchService] Image search rate limited, skipping');
+        this.notifyRateLimit();
+      } else {
+        console.error('[SearchService] Image search failed:', error);
+      }
       return [];
     }
   }

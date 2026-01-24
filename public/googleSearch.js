@@ -88,12 +88,17 @@ class GoogleSearch {
     }
 
     /**
-     * Internal helper to handle the raw request.
+     * Internal helper to handle the raw request with retry logic.
      * @param {Object} params - Query parameters
+     * @param {AbortSignal} [signal] - Optional abort signal
+     * @param {number} [retryCount=0] - Current retry attempt
      * @returns {Promise<Object>} JSON response
      * @private
      */
-    async _makeRequest(params, signal) {
+    async _makeRequest(params, signal, retryCount = 0) {
+        const MAX_RETRIES = 2;
+        const BASE_DELAY = 1000; // 1 second
+
         params.key = this.apiKey;
         params.cx = this.searchEngineId;
 
@@ -110,7 +115,14 @@ class GoogleSearch {
                 } else if (response.status === 400) {
                     throw new Error('ValueError: Invalid search parameters.');
                 } else if (response.status === 429) {
-                    throw new Error('RateLimitError: Too many requests. Please wait.');
+                    // Retry with exponential backoff for rate limits
+                    if (retryCount < MAX_RETRIES) {
+                        const delay = BASE_DELAY * Math.pow(2, retryCount);
+                        console.log(`[GoogleSearch] Rate limited, retrying in ${delay}ms (attempt ${retryCount + 1}/${MAX_RETRIES})`);
+                        await this._sleep(delay);
+                        return this._makeRequest(params, signal, retryCount + 1);
+                    }
+                    throw new Error('RateLimitError: Search quota exceeded. Results may be limited.');
                 }
                 throw new Error(`HTTPError: ${response.status} ${response.statusText}`);
             }
@@ -120,11 +132,28 @@ class GoogleSearch {
             if (error.name === 'AbortError') {
                 throw error; // Re-throw abort errors
             }
+            // Retry on network errors
+            if (error.message.includes('fetch') && retryCount < MAX_RETRIES) {
+                const delay = BASE_DELAY * Math.pow(2, retryCount);
+                console.log(`[GoogleSearch] Network error, retrying in ${delay}ms (attempt ${retryCount + 1}/${MAX_RETRIES})`);
+                await this._sleep(delay);
+                return this._makeRequest(params, signal, retryCount + 1);
+            }
             if (error.message.includes('fetch')) {
                 throw new Error('ConnectionError: Failed to connect to Google API.');
             }
             throw error;
         }
+    }
+
+    /**
+     * Sleep helper for retry delays
+     * @param {number} ms - Milliseconds to sleep
+     * @returns {Promise<void>}
+     * @private
+     */
+    _sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
     }
 
     /**
