@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 interface InlineLinkProps {
   href: string;
   children: ReactNode;
-  variant?: 'default' | 'artifact';
+  variant?: 'default' | 'artifact' | 'user';
 }
 
 interface LinkMetadata {
@@ -68,26 +68,37 @@ function isUrlText(children: ReactNode, href: string): boolean {
 function UrlChip({ 
   domain, 
   favicon,
-  isArtifact,
+  variant,
   isVideo 
 }: { 
   domain: string; 
   favicon: string | null;
-  isArtifact: boolean;
+  variant: 'default' | 'artifact' | 'user';
   isVideo: boolean;
 }) {
   const [faviconError, setFaviconError] = useState(false);
   const faviconSrc = favicon || getFaviconUrl(domain);
+  const isUser = variant === 'user';
 
   return (
     <span className={cn(
       "inline-flex items-center gap-1.5 align-baseline",
       "px-2 py-0.5 -my-0.5 rounded-lg",
-      "bg-muted/40 hover:bg-muted/60",
-      "border border-border/50 hover:border-border/80",
-      "transition-all duration-200 group"
+      "transition-all duration-200 group",
+      isUser ? [
+        // User variant: subtle, fits dark user bubble
+        "bg-foreground/[0.08] hover:bg-foreground/[0.15]",
+        "border border-foreground/10 hover:border-foreground/20"
+      ] : [
+        // Default/artifact variant
+        "bg-muted/40 hover:bg-muted/60",
+        "border border-border/50 hover:border-border/80"
+      ]
     )}>
-      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center bg-muted/50">
+      <span className={cn(
+        "w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center",
+        isUser ? "bg-foreground/10" : "bg-muted/50"
+      )}>
         {!faviconError ? (
           <img
             src={faviconSrc}
@@ -99,45 +110,69 @@ function UrlChip({
             onError={() => setFaviconError(true)}
           />
         ) : isVideo ? (
-          <Play className="w-2.5 h-2.5 text-muted-foreground fill-muted-foreground" />
+          <Play className={cn(
+            "w-2.5 h-2.5 fill-current",
+            isUser ? "text-foreground/60" : "text-muted-foreground"
+          )} />
         ) : (
-          <Globe className="w-2.5 h-2.5 text-muted-foreground" />
+          <Globe className={cn(
+            "w-2.5 h-2.5",
+            isUser ? "text-foreground/60" : "text-muted-foreground"
+          )} />
         )}
       </span>
       <span className={cn(
-        "font-medium truncate max-w-[160px]",
-        isArtifact ? "text-[12px]" : "text-[11px]",
-        "text-foreground/70 group-hover:text-foreground/90"
+        "font-medium truncate max-w-[180px]",
+        variant === 'artifact' ? "text-[12px]" : "text-[11px]",
+        isUser 
+          ? "text-foreground/80 group-hover:text-foreground" 
+          : "text-foreground/70 group-hover:text-foreground/90"
       )}>
         {domain}
       </span>
-      <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/50 group-hover:text-muted-foreground shrink-0" />
+      <ExternalLink className={cn(
+        "w-2.5 h-2.5 shrink-0",
+        isUser 
+          ? "text-foreground/30 group-hover:text-foreground/50" 
+          : "text-muted-foreground/50 group-hover:text-muted-foreground"
+      )} />
     </span>
   );
 }
 
-// Polished chip for custom anchor text [Link Text](URL) - primary accent
+// Polished chip for custom anchor text [Link Text](URL)
 function AnchorChip({ 
   children,
   domain, 
-  isArtifact
+  variant
 }: { 
   children: ReactNode;
   domain: string; 
-  isArtifact: boolean;
+  variant: 'default' | 'artifact' | 'user';
 }) {
   const [faviconError, setFaviconError] = useState(false);
   const faviconSrc = getFaviconUrl(domain);
+  const isUser = variant === 'user';
 
   return (
     <span className={cn(
       "inline-flex items-center gap-1.5 align-baseline",
       "px-2 py-0.5 -my-0.5 rounded-lg",
-      "bg-primary/[0.08] hover:bg-primary/[0.14]",
-      "border border-primary/20 hover:border-primary/35",
-      "transition-all duration-200 group"
+      "transition-all duration-200 group",
+      isUser ? [
+        // User variant: clean accent that works in user bubble
+        "bg-foreground/[0.1] hover:bg-foreground/[0.18]",
+        "border border-foreground/15 hover:border-foreground/25"
+      ] : [
+        // Default/artifact: primary accent
+        "bg-primary/[0.08] hover:bg-primary/[0.14]",
+        "border border-primary/20 hover:border-primary/35"
+      ]
     )}>
-      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center bg-primary/10">
+      <span className={cn(
+        "w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center",
+        isUser ? "bg-foreground/10" : "bg-primary/10"
+      )}>
         {!faviconError ? (
           <img
             src={faviconSrc}
@@ -149,17 +184,27 @@ function AnchorChip({
             onError={() => setFaviconError(true)}
           />
         ) : (
-          <Globe className="w-2.5 h-2.5 text-primary/70" />
+          <Globe className={cn(
+            "w-2.5 h-2.5",
+            isUser ? "text-foreground/60" : "text-primary/70"
+          )} />
         )}
       </span>
       <span className={cn(
         "font-medium",
-        isArtifact ? "text-[13px]" : "text-[12px]",
-        "text-primary/90 group-hover:text-primary"
+        variant === 'artifact' ? "text-[13px]" : "text-[12px]",
+        isUser 
+          ? "text-foreground/90 group-hover:text-foreground" 
+          : "text-primary/90 group-hover:text-primary"
       )}>
         {children}
       </span>
-      <ExternalLink className="w-3 h-3 text-primary/40 group-hover:text-primary/60 shrink-0" />
+      <ExternalLink className={cn(
+        "w-3 h-3 shrink-0",
+        isUser 
+          ? "text-foreground/30 group-hover:text-foreground/50" 
+          : "text-primary/40 group-hover:text-primary/60"
+      )} />
     </span>
   );
 }
@@ -333,7 +378,6 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
 
   const domain = getDomain(href);
   const isRawUrl = isUrlText(children, href);
-  const isArtifact = variant === 'artifact';
   const youtubeId = extractYouTubeId(href);
 
   const fetchMetadata = useCallback(async () => {
@@ -406,7 +450,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
             onMouseEnter={fetchMetadata}
             className="no-underline"
           >
-            <AnchorChip domain={domain} isArtifact={isArtifact}>
+            <AnchorChip domain={domain} variant={variant}>
               {children}
             </AnchorChip>
           </a>
@@ -430,7 +474,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
           <UrlChip 
             domain={domain} 
             favicon={metadata?.favicon || null}
-            isArtifact={isArtifact}
+            variant={variant}
             isVideo={!!youtubeId || metadata?.type === 'video'}
           />
         </a>
