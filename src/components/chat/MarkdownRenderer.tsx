@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CodeBlock } from './CodeBlock';
+import { InlineLinkPreview, extractUrls } from './LinkPreview';
 
 interface MarkdownRendererProps {
   content: string;
@@ -261,29 +262,29 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             
             // ============ LINKS ============
-            a: ({ href, children }) => (
-              <a 
-                href={href} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className={cn(
-                  "transition-colors duration-150",
-                  isArtifact
-                    ? cn(
-                        "text-blue-400/95 hover:text-blue-300",
-                        "underline decoration-blue-400/25 underline-offset-[3px] decoration-[1.5px]",
-                        "hover:decoration-blue-300/50"
-                      )
-                    : cn(
-                        "text-blue-400/90 hover:text-blue-300",
-                        "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
-                        "hover:decoration-blue-300/50"
-                      )
-                )}
-              >
-                {children}
-              </a>
-            ),
+            a: ({ href, children }) => {
+              // For artifact view, use enhanced inline link previews for known platforms
+              if (isArtifact && href) {
+                return <InlineLinkPreview url={href}>{children}</InlineLinkPreview>;
+              }
+              
+              // Default link style
+              return (
+                <a 
+                  href={href} 
+                  target="_blank" 
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "transition-colors duration-150",
+                    "text-blue-400/90 hover:text-blue-300",
+                    "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
+                    "hover:decoration-blue-300/50"
+                  )}
+                >
+                  {children}
+                </a>
+              );
+            },
             
             // ============ IMAGES ============
             img: ({ src, alt }) => (
@@ -301,6 +302,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                       : "rounded-xl border border-white/[0.08] shadow-lg shadow-black/20"
                   )}
                   loading="lazy"
+                  decoding="async"
                 />
                 {alt && (
                   <figcaption className={cn(
