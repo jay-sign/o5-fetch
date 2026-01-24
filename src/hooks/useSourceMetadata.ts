@@ -26,31 +26,6 @@ function getFaviconUrl(domain: string): string {
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
 }
 
-function isGoogleFavicon(favicon?: string | null) {
-  return !!favicon && favicon.includes('google.com/s2/favicons');
-}
-
-function isGoodFavicon(favicon?: string | null) {
-  return !!favicon && !isGoogleFavicon(favicon);
-}
-
-function pickFavicon(params: {
-  current?: string | null;
-  cached?: string | null;
-  domain: string;
-}) {
-  const { current, cached, domain } = params;
-
-  // Never downgrade a good favicon to a fallback.
-  if (isGoodFavicon(current)) return current;
-
-  // Prefer a good cached favicon over a fallback current.
-  if (isGoodFavicon(cached)) return cached;
-
-  // Otherwise keep what we already have, then fall back.
-  return current || cached || getFaviconUrl(domain);
-}
-
 /**
  * Hook to fetch and cache metadata for sources.
  * Automatically fetches missing metadata and updates sources with favicons/titles.
@@ -132,10 +107,9 @@ export function useSourceMetadata(sources: Source[]): Source[] {
             // Still check cache for updates
             const cached = metadataCache.get(source.url);
             if (cached) {
-              const domain = getDomain(source.url);
               return {
                 ...source,
-                favicon: pickFavicon({ current: source.favicon, cached: cached.favicon, domain }),
+                favicon: cached.favicon || source.favicon,
                 title: cached.title || source.title,
                 siteName: cached.siteName || source.siteName,
               };
@@ -152,10 +126,9 @@ export function useSourceMetadata(sources: Source[]): Source[] {
           const cached = metadataCache.get(source.url);
           if (cached) {
             fetchedUrls.current.add(source.url);
-            const domain = getDomain(source.url);
             return {
               ...source,
-              favicon: pickFavicon({ current: source.favicon, cached: cached.favicon, domain }),
+              favicon: cached.favicon || source.favicon,
               title: cached.title || source.title,
               siteName: cached.siteName || source.siteName,
             };
@@ -166,10 +139,9 @@ export function useSourceMetadata(sources: Source[]): Source[] {
             fetchedUrls.current.add(source.url);
             const metadata = await fetchMetadata(source.url);
             if (metadata) {
-              const domain = getDomain(source.url);
               return {
                 ...source,
-                favicon: pickFavicon({ current: source.favicon, cached: metadata.favicon, domain }),
+                favicon: metadata.favicon || source.favicon || getFaviconUrl(getDomain(source.url)),
                 title: metadata.title || source.title,
                 siteName: metadata.siteName || source.siteName,
               };
