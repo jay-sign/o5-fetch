@@ -1,9 +1,11 @@
 import { useState, useRef, useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { FileText, Pencil, Copy, Check, ImageOff } from 'lucide-react';
+import { Pencil, Copy, Check } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
+import { FilePreview } from './FilePreview';
+import { MessageWithLinks } from './LinkPreview';
 import { copyToClipboard } from '@/lib/export';
 
 interface UserBubbleProps {
@@ -12,20 +14,13 @@ interface UserBubbleProps {
   onNavigateBranch?: (index: number) => void;
 }
 
-// Format file size
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 // Get display URL for an attachment
 function getDisplayUrl(attachment: FileAttachment): string | null {
-  // Uploaded to Firebase - use the persistent URL
+  // Uploaded to storage - use the persistent URL
   if (attachment.isUploaded && attachment.url?.startsWith('http')) {
     return attachment.url;
   }
-  // HTTP URL (from Firebase) is valid even without isUploaded flag
+  // HTTP URL is valid even without isUploaded flag
   if (attachment.url?.startsWith('http')) {
     return attachment.url;
   }
@@ -38,7 +33,7 @@ function getDisplayUrl(attachment: FileAttachment): string | null {
   }
   // Blob URL without file object - invalid after refresh
   if (attachment.url?.startsWith('blob:')) {
-    return null; // Can't recover this
+    return null;
   }
   return null;
 }
@@ -49,8 +44,6 @@ function hasValidSource(attachment: FileAttachment): boolean {
   if (attachment.file) return true;
   return false;
 }
-
-const isImage = (type: string) => type.startsWith('image/');
 
 export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProps) {
   const { content, attachments, siblingIds, siblingIndex } = message;
@@ -117,47 +110,17 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
               const displayUrl = attachmentDisplayUrls[attachment.id];
               const imageLoadFailed = failedImages.has(attachment.id);
               const canDisplay = hasValidSource(attachment);
-              const showAsImage = isImage(attachment.type) && displayUrl && !imageLoadFailed;
               
               return (
-                <div
+                <FilePreview
                   key={attachment.id}
-                  className={cn(
-                    "rounded-lg overflow-hidden",
-                    "bg-foreground/[0.04] border border-foreground/[0.08]",
-                    showAsImage ? "w-32 h-32" : "px-2.5 py-2 flex items-center gap-2"
-                  )}
-                >
-                  {showAsImage ? (
-                    <img 
-                      src={displayUrl} 
-                      alt={attachment.name}
-                      className="w-full h-full object-cover"
-                      onError={() => handleImageError(attachment.id)}
-                    />
-                  ) : isImage(attachment.type) && !canDisplay ? (
-                    // Image that couldn't be loaded (expired ObjectURL or not uploaded)
-                    <div className="w-32 h-32 flex flex-col items-center justify-center gap-1.5 bg-foreground/[0.02]">
-                      <ImageOff className="w-5 h-5 text-foreground/20" strokeWidth={1.5} />
-                      <span className="text-[9px] text-foreground/30 text-center px-2 truncate max-w-full">
-                        {attachment.name}
-                      </span>
-                      <span className="text-[8px] text-foreground/20">Not synced</span>
-                    </div>
-                  ) : (
-                    <>
-                      <FileText className="w-3.5 h-3.5 text-foreground/40 shrink-0" />
-                      <div className="min-w-0">
-                        <p className="text-[12px] text-foreground/60 truncate max-w-[140px]">
-                          {attachment.name}
-                        </p>
-                        <p className="text-[10px] text-foreground/30">
-                          {canDisplay ? formatFileSize(attachment.size) : 'Not synced'}
-                        </p>
-                      </div>
-                    </>
-                  )}
-                </div>
+                  attachment={attachment}
+                  displayUrl={displayUrl}
+                  canDisplay={canDisplay}
+                  imageLoadFailed={imageLoadFailed}
+                  onImageError={() => handleImageError(attachment.id)}
+                  size="md"
+                />
               );
             })}
           </div>
@@ -182,9 +145,10 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   "border border-white/[0.04]"
                 )}
               >
-                <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                  {content}
-                </p>
+                <MessageWithLinks 
+                  content={content} 
+                  className="text-foreground/95 text-[15px] leading-relaxed"
+                />
               </div>
             )}
             

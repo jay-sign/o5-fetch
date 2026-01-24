@@ -16,6 +16,8 @@ export { MarkdownRenderer } from './MarkdownRenderer';
 export { ConversationSearch } from './ConversationSearch';
 export { CodeBlock } from './CodeBlock';
 export { MessageActions } from './MessageActions';
+export { FilePreview, CompactFilePreview } from './FilePreview';
+export { LinkPreview, MessageWithLinks, extractUrls } from './LinkPreview';
 
 // Grounding/Research UI components
 export { GroundingPanel } from './GroundingPanel';

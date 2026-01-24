@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { LogIn, LogOut, Github, Loader2, Check, X, Pencil } from 'lucide-react';
+import { LogIn, LogOut, Github, Loader2, Check, X, Pencil, Dices, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,63 +15,70 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
-// Avatar styles with variety - pick based on seed hash for consistency
+// Curated diverse avatar styles - best looking from DiceBear
 const AVATAR_STYLES = [
-  'notionists',      // Clean, minimal illustrated faces
-  'notionists-neutral', // Neutral expression variants
-  'lorelei',         // Beautiful curved illustrations
-  'lorelei-neutral', // Neutral lorelei variants
-  'avataaars',       // Colorful cartoon style
-  'personas',        // Modern illustrated personas
-  'micah',           // Soft, friendly illustrations
-  'adventurer',      // Adventure-style characters
-  'adventurer-neutral', // Neutral adventure variants
-  'big-ears',        // Cute big-eared characters
-  'big-ears-neutral', // Neutral big ears
-  'bottts',          // Friendly robot avatars
-  'fun-emoji',       // Expressive emoji faces
+  'notionists',        // Clean illustrated faces
+  'lorelei',           // Beautiful artistic portraits
+  'avataaars',         // Colorful cartoon characters
+  'micah',             // Soft friendly illustrations
+  'adventurer',        // Adventure-style characters
+  'big-ears',          // Cute big-eared characters
+  'bottts',            // Friendly colorful robots
+  'fun-emoji',         // Expressive emoji faces
+  'personas',          // Modern illustrated personas
+  'open-peeps',        // Hand-drawn illustrations
+  'pixel-art',         // Retro pixel art style
+  'croodles',          // Hand-drawn doodle characters
+  'dylan',             // Cute illustrated characters
+  'glass',             // Modern glassmorphism style
+  'identicon',         // Unique geometric patterns
+  'rings',             // Abstract colorful rings
+  'initials',          // Letter-based avatars
+  'shapes',            // Geometric shape patterns
+  'thumbs',            // Thumbs up characters
 ];
 
-// Solid background colors - vibrant and aesthetic
+// Rich diverse background colors - aesthetic palette
 const AVATAR_COLORS = [
-  'b6e3f4', // Soft sky blue
-  'c0aede', // Lavender
-  'ffd5dc', // Soft pink
-  'd1d4f9', // Periwinkle
-  'ffdfbf', // Peach
-  'a3e4db', // Mint
-  'ffeaa7', // Soft yellow
-  'dfe6e9', // Light gray
-  'fab1a0', // Coral
-  'a29bfe', // Purple
-  '81ecec', // Cyan
-  'fdcb6e', // Amber
-  '55efc4', // Emerald
-  'ff7675', // Rose
-  '74b9ff', // Blue
+  // Pastels
+  'b6e3f4', 'c0aede', 'ffd5dc', 'd1d4f9', 'ffdfbf', 'a3e4db',
+  // Warm tones
+  'ffeaa7', 'fab1a0', 'ff7675', 'e17055', 'fdcb6e', 'f8b500',
+  // Cool tones  
+  'a29bfe', '81ecec', '74b9ff', '55efc4', '00cec9', '6c5ce7',
+  // Unique
+  'fd79a8', 'e84393', '00b894', '0984e3', 'b2bec3', '636e72',
 ];
 
-// Generate unique avatar based on seed - provides variety while being consistent
-function getAvatarUrl(seed: string): string {
-  // Hash the seed to get consistent but varied selection
-  let hash = 0;
-  for (let i = 0; i < seed.length; i++) {
-    const char = seed.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash;
+// Generate DiceBear avatar URL with style and seed
+function getDiceBearAvatar(seed: string, style?: string): string {
+  // If no style specified, pick one based on seed hash
+  if (!style) {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+      hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+      hash = hash & hash;
+    }
+    style = AVATAR_STYLES[Math.abs(hash) % AVATAR_STYLES.length];
   }
   
-  const styleIndex = Math.abs(hash) % AVATAR_STYLES.length;
-  const colorIndex = Math.abs(hash >> 4) % AVATAR_COLORS.length;
+  // Pick background color based on different hash
+  let colorHash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    colorHash = ((colorHash << 7) - colorHash) + seed.charCodeAt(i) * (i + 1);
+    colorHash = colorHash & colorHash;
+  }
+  const bgColor = AVATAR_COLORS[Math.abs(colorHash) % AVATAR_COLORS.length];
   
-  const style = AVATAR_STYLES[styleIndex];
-  const bgColor = AVATAR_COLORS[colorIndex];
+  // Add extra randomization parameters for more variety
+  const radius = [0, 10, 20, 50][Math.abs(colorHash >> 4) % 4];
   
+  return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128&radius=${radius}`;
   return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128`;
 }
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
-  const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, isUsernameAvailable } = useAuth();
+  const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, updateAvatar, isUsernameAvailable } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [showSignInMenu, setShowSignInMenu] = useState(false);
   const [isEditingUsername, setIsEditingUsername] = useState(false);
@@ -189,13 +197,43 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     }
   };
 
+  // Shuffle to a new random avatar
+  const shuffleAvatar = async () => {
+    if (!profile) return;
+    
+    // Generate new random seed
+    const randomSeed = `${profile.uid}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const randomStyle = AVATAR_STYLES[Math.floor(Math.random() * AVATAR_STYLES.length)];
+    const newAvatarUrl = getDiceBearAvatar(randomSeed, randomStyle);
+    
+    await updateAvatar(newAvatarUrl);
+  };
+
+  // Reset to OAuth profile picture
+  const resetToOAuthAvatar = async () => {
+    if (!user || !profile) return;
+    
+    const oauthPhotoUrl = user.photoURL;
+    if (!oauthPhotoUrl) {
+      // Fall back to default DiceBear based on uid
+      const diceBearUrl = getDiceBearAvatar(profile.uid);
+      await updateAvatar(diceBearUrl);
+      return;
+    }
+    
+    await updateAvatar(oauthPhotoUrl);
+  };
+
+  // Fixed height for consistent layout (prevents layout shift)
+  const containerClass = cn(
+    "flex items-center gap-2.5 rounded-2xl",
+    isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
+  );
+
   // Loading state - show skeleton
   if (loading) {
     return (
-      <div className={cn(
-        "flex items-center gap-2.5 rounded-2xl animate-pulse",
-        isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
-      )}>
+      <div className={cn(containerClass, "animate-pulse")}>
         {/* Avatar skeleton */}
         <div className={cn(
           "rounded-full bg-foreground/[0.08] flex-shrink-0",
@@ -216,10 +254,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
   // User exists but profile still loading
   if (user && !profile) {
     return (
-      <div className={cn(
-        "flex items-center gap-2.5 rounded-2xl",
-        isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
-      )}>
+      <div className={containerClass}>
         {/* Show placeholder avatar with loader */}
         <div className={cn(
           "rounded-full bg-foreground/[0.06] flex-shrink-0 flex items-center justify-center",
@@ -239,16 +274,16 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
 
   // Signed in state
   if (user && profile) {
-    const avatarUrl = getAvatarUrl(profile.uid);
-
+    // Use the profile's avatarUrl (OAuth photo or custom)
+    const avatarUrl = profile.avatarUrl || getDiceBearAvatar(profile.uid);
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             className={cn(
-              "w-full flex items-center gap-2.5 rounded-2xl transition-all duration-200",
-              "hover:bg-white/[0.04] active:scale-[0.98]",
-              isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
+              "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
+              "hover:bg-white/[0.04]",
+              isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
             )}
           >
             <div className={cn(
@@ -362,7 +397,25 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
 
           <DropdownMenuSeparator className="bg-border/30 m-0" />
           
-          <div className="p-1.5">
+          <div className="p-1.5 space-y-0.5">
+            <DropdownMenuItem 
+              onClick={(e) => { e.preventDefault(); shuffleAvatar(); }}
+              onSelect={(e) => e.preventDefault()}
+              className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
+            >
+              <Dices className="w-4 h-4" strokeWidth={1.5} />
+              Randomize avatar
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={resetToOAuthAvatar}
+              className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
+            >
+              <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+              Reset to profile picture
+            </DropdownMenuItem>
+            
+            <DropdownMenuSeparator className="bg-border/30 my-1" />
+            
             <DropdownMenuItem 
               onClick={handleSignOut} 
               className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
@@ -383,10 +436,9 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <button
           disabled={isSigningIn}
           className={cn(
-            "w-full flex items-center gap-2 rounded-2xl transition-all duration-200",
+            "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
             "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]",
-            "active:scale-[0.98]",
-            isCollapsed ? "p-2.5 justify-center" : "px-3 py-2"
+            isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
           )}
         >
           {isSigningIn ? (

@@ -26,6 +26,7 @@ interface AuthContextType {
   signInWithGitHub: () => Promise<void>;
   signOut: () => Promise<void>;
   updateUsername: (newUsername: string) => Promise<boolean>;
+  updateAvatar: (avatarUrl: string) => Promise<boolean>;
   isUsernameAvailable: (username: string) => Promise<boolean>;
 }
 
@@ -65,15 +66,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return existingProfile;
       }
 
-      // Create new profile with DiceBear avatar
+      // Create new profile - use OAuth photo if available, otherwise DiceBear
       const provider = firebaseUser.providerData[0]?.providerId === 'github.com' ? 'github' : 'google';
       const generatedUsername = generateUsername(firebaseUser.displayName, firebaseUser.uid);
+      const oauthPhotoUrl = firebaseUser.photoURL;
       const newProfile: UserProfile = {
         uid: firebaseUser.uid,
         username: generatedUsername,
         displayName: firebaseUser.displayName || 'Anonymous',
         email: firebaseUser.email,
-        avatarUrl: getDiceBearAvatar(firebaseUser.uid),
+        avatarUrl: oauthPhotoUrl || getDiceBearAvatar(firebaseUser.uid),
         provider,
         createdAt: Date.now(),
         updatedAt: Date.now()
@@ -203,6 +205,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, profile, isUsernameAvailable]);
 
+  // Update avatar
+  const updateAvatar = useCallback(async (avatarUrl: string): Promise<boolean> => {
+    if (!user || !profile) return false;
+
+    try {
+      const profileRef = ref(database, `users/${user.uid}/profile`);
+      await update(profileRef, {
+        avatarUrl,
+        updatedAt: Date.now()
+      });
+
+      setProfile(prev => prev ? { ...prev, avatarUrl, updatedAt: Date.now() } : null);
+      return true;
+    } catch (error) {
+      console.error('Error updating avatar:', error);
+      return false;
+    }
+  }, [user, profile]);
+
   return (
     <AuthContext.Provider value={{
       user,
@@ -212,6 +233,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signInWithGitHub,
       signOut,
       updateUsername,
+      updateAvatar,
       isUsernameAvailable
     }}>
       {children}
