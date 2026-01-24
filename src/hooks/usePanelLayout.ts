@@ -32,17 +32,12 @@ interface PanelLayoutConfig {
 const BREAKPOINTS = {
   /** Below this: panels overlay chat */
   overlay: 1024,
-  /** Below this: only one panel at a time */
-  exclusive: 1440,
-  /** Above this: both panels can show */
-  dual: 1440,
 };
 
 /**
  * Smart panel layout manager that adapts to screen size:
  * - Small screens (<1024px): Panels overlay the chat
- * - Medium screens (1024-1440px): Only one panel at a time, side-by-side
- * - Large screens (>1440px): Both panels can be open simultaneously
+ * - All screens: Only one panel at a time (exclusive mode)
  */
 export function usePanelLayout(isMobile: boolean): PanelLayoutConfig {
   const [screenWidth, setScreenWidth] = useState(
@@ -59,11 +54,10 @@ export function usePanelLayout(isMobile: boolean): PanelLayoutConfig {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Determine layout mode
+  // Determine layout mode - now only overlay or exclusive (no dual)
   const layoutMode = useMemo((): 'overlay' | 'exclusive' | 'dual' => {
     if (isMobile || screenWidth < BREAKPOINTS.overlay) return 'overlay';
-    if (screenWidth < BREAKPOINTS.exclusive) return 'exclusive';
-    return 'dual';
+    return 'exclusive'; // Always exclusive on desktop - one panel at a time
   }, [isMobile, screenWidth]);
 
   // Calculate actual panel visibility based on mode
