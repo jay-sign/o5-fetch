@@ -131,11 +131,10 @@ function ProgressiveImage({
   );
 }
 
-// Single full preview card
-function FullPreviewCard({ url }: { url: string }) {
+// Single attached preview card - elegant & minimal
+function AttachedPreviewCard({ url }: { url: string }) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [loading, setLoading] = useState(true);
-  const [imgError, setImgError] = useState(false);
   
   const domain = getDomain(url);
   const youtubeId = extractYouTubeId(url);
@@ -177,7 +176,7 @@ function FullPreviewCard({ url }: { url: string }) {
     fetchMetadata();
   }, [fetchMetadata]);
 
-  // YouTube special treatment
+  // YouTube - clean embedded style
   if (youtubeId) {
     const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
     return (
@@ -186,124 +185,163 @@ function FullPreviewCard({ url }: { url: string }) {
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "block max-w-[340px] rounded-xl overflow-hidden group",
-          "bg-foreground/[0.03] border border-foreground/[0.06]",
-          "hover:bg-foreground/[0.05] hover:border-foreground/[0.1]",
-          "transition-all duration-200"
+          "block w-full max-w-[320px] rounded-xl overflow-hidden group",
+          "bg-background/50 backdrop-blur-sm",
+          "border border-border/30",
+          "hover:border-border/50 hover:shadow-lg hover:shadow-black/5",
+          "transition-all duration-300 ease-out"
         )}
       >
         <div className="relative">
           <ProgressiveImage src={thumbUrl} aspectRatio="video" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
             <div className={cn(
-              "w-11 h-11 rounded-full flex items-center justify-center",
-              "bg-background/70 backdrop-blur-sm",
-              "group-hover:bg-background/80 group-hover:scale-105",
-              "transition-all duration-200"
+              "w-12 h-12 rounded-full flex items-center justify-center",
+              "bg-white/90 backdrop-blur-sm shadow-xl",
+              "group-hover:scale-110 group-hover:bg-white",
+              "transition-all duration-300"
             )}>
-              <Play className="w-4.5 h-4.5 text-foreground/90 fill-foreground/90 ml-0.5" />
+              <Play className="w-5 h-5 text-black fill-black ml-0.5" />
             </div>
           </div>
         </div>
-        <div className="px-3 py-2 flex items-center gap-2">
-          <div className="w-5 h-5 rounded bg-muted/30 flex items-center justify-center">
-            <Play className="w-2.5 h-2.5 text-foreground/60 fill-foreground/60 ml-px" />
+        <div className="px-3.5 py-2.5 flex items-center gap-2.5">
+          <div className="w-5 h-5 rounded-full bg-red-500/10 flex items-center justify-center">
+            <Play className="w-2.5 h-2.5 text-red-500 fill-red-500" />
           </div>
-          <span className="text-[11px] text-muted-foreground font-medium">YouTube</span>
+          <span className="text-xs text-muted-foreground font-medium tracking-wide">YouTube</span>
         </div>
       </a>
     );
   }
 
-  // Loading skeleton
+  // Loading - minimal skeleton
   if (loading) {
     return (
       <div className={cn(
-        "flex items-center gap-3 max-w-[300px] rounded-xl",
-        "bg-foreground/[0.03] border border-foreground/[0.06]",
-        "px-3 py-2.5"
+        "w-full max-w-[280px] rounded-xl",
+        "bg-background/50 backdrop-blur-sm",
+        "border border-border/30",
+        "px-4 py-3"
       )}>
-        <div className="w-8 h-8 rounded-lg bg-foreground/[0.06] flex items-center justify-center shrink-0">
-          <Loader2 className="w-4 h-4 text-foreground/30 animate-spin" />
-        </div>
-        <div className="flex-1 space-y-1.5">
-          <div className="h-3 w-32 rounded bg-foreground/[0.06] animate-pulse" />
-          <div className="h-2 w-20 rounded bg-foreground/[0.04] animate-pulse" />
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-muted/30 animate-pulse" />
+          <div className="flex-1 space-y-2">
+            <div className="h-3.5 w-3/4 rounded-md bg-muted/30 animate-pulse" />
+            <div className="h-2.5 w-1/2 rounded-md bg-muted/20 animate-pulse" />
+          </div>
         </div>
       </div>
     );
   }
 
-  const hasImage = metadata?.image && !imgError;
+  const hasImage = metadata?.image;
   const title = metadata?.title || metadata?.siteName || domain;
 
+  // Rich preview with image
+  if (hasImage) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          "block w-full max-w-[320px] rounded-xl overflow-hidden group",
+          "bg-background/50 backdrop-blur-sm",
+          "border border-border/30",
+          "hover:border-border/50 hover:shadow-lg hover:shadow-black/5",
+          "transition-all duration-300 ease-out"
+        )}
+      >
+        <div className="relative">
+          <ProgressiveImage 
+            src={metadata!.image!} 
+            aspectRatio={metadata?.type === 'video' ? 'video' : 'og'}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+          {metadata?.type === 'video' && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="w-12 h-12 rounded-full bg-white/90 backdrop-blur-sm shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+                <Play className="w-5 h-5 text-black fill-black ml-0.5" />
+              </div>
+            </div>
+          )}
+        </div>
+        
+        <div className="px-4 py-3 space-y-1.5">
+          <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 group-hover:text-foreground transition-colors">
+            {title}
+          </p>
+          {metadata?.description && (
+            <p className="text-[11px] text-muted-foreground/80 line-clamp-2 leading-relaxed">
+              {metadata.description}
+            </p>
+          )}
+          <div className="flex items-center gap-2 pt-0.5">
+            <img
+              src={metadata?.favicon || getFaviconUrl(domain)}
+              alt=""
+              className="w-3.5 h-3.5 rounded object-contain"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+            />
+            <span className="text-[10px] text-muted-foreground/60 font-medium truncate">
+              {domain}
+            </span>
+          </div>
+        </div>
+      </a>
+    );
+  }
+
+  // Compact preview without image
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "block max-w-[340px] rounded-xl overflow-hidden group",
-        "bg-foreground/[0.03] border border-foreground/[0.06]",
-        "hover:bg-foreground/[0.05] hover:border-foreground/[0.1]",
-        "transition-all duration-200"
+        "flex items-center gap-3 w-full max-w-[300px] rounded-xl",
+        "bg-background/50 backdrop-blur-sm",
+        "border border-border/30",
+        "hover:border-border/50 hover:shadow-lg hover:shadow-black/5",
+        "transition-all duration-300 ease-out",
+        "px-4 py-3 group"
       )}
     >
-      {hasImage && (
-        <div className="relative overflow-hidden">
-          <ProgressiveImage 
-            src={metadata!.image!} 
-            aspectRatio={metadata?.type === 'video' ? 'video' : 'og'}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
-          {metadata?.type === 'video' && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-11 h-11 rounded-full bg-background/70 backdrop-blur-sm flex items-center justify-center group-hover:scale-105 transition-transform">
-                <Play className="w-4.5 h-4.5 text-foreground/90 fill-foreground/90 ml-0.5" />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-      
-      <div className="px-3.5 py-3 flex items-start gap-3">
-        <div className="w-8 h-8 rounded-lg bg-muted/30 border border-border/40 flex items-center justify-center shrink-0 overflow-hidden">
-          <img
-            src={metadata?.favicon || getFaviconUrl(domain)}
-            alt=""
-            className="w-4 h-4 object-contain"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
-            }}
-          />
-        </div>
-        
-        <div className="flex-1 min-w-0">
-          <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2">
-            {title}
-          </p>
-          {metadata?.description && (
-            <p className="mt-1 text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
-              {metadata.description}
-            </p>
-          )}
-          <p className="mt-1.5 text-[10px] text-muted-foreground/70 truncate">
-            {domain}
-          </p>
-        </div>
-        
-        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
+      <div className="w-10 h-10 rounded-lg bg-muted/20 border border-border/20 flex items-center justify-center shrink-0 overflow-hidden">
+        <img
+          src={metadata?.favicon || getFaviconUrl(domain)}
+          alt=""
+          className="w-5 h-5 object-contain"
+          onError={(e) => {
+            const target = e.target as HTMLImageElement;
+            target.style.display = 'none';
+            target.parentElement!.innerHTML = `<svg class="w-4 h-4 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+          }}
+        />
       </div>
+      
+      <div className="flex-1 min-w-0 space-y-0.5">
+        <p className="text-[13px] font-medium text-foreground/85 leading-snug line-clamp-1 group-hover:text-foreground transition-colors">
+          {title}
+        </p>
+        <p className="text-[10px] text-muted-foreground/60 truncate">
+          {domain}
+        </p>
+      </div>
+      
+      <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/30 group-hover:text-muted-foreground/50 shrink-0 transition-colors" />
     </a>
   );
 }
 
-// Compact link chip for multiple URLs
-function CompactLinkChip({ url }: { url: string }) {
+// Compact link chip for multiple URLs - pill style
+function LinkPill({ url }: { url: string }) {
   const [faviconError, setFaviconError] = useState(false);
   const domain = getDomain(url);
   const youtubeId = extractYouTubeId(url);
+  const isYouTube = !!youtubeId;
   
   return (
     <a
@@ -311,30 +349,33 @@ function CompactLinkChip({ url }: { url: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "flex items-center gap-2 px-2.5 py-1.5 rounded-lg group",
-        "bg-foreground/[0.04] border border-foreground/[0.06]",
-        "hover:bg-foreground/[0.07] hover:border-foreground/[0.1]",
+        "inline-flex items-center gap-2 px-3 py-1.5 rounded-full group",
+        "bg-background/60 backdrop-blur-sm",
+        "border border-border/30",
+        "hover:border-border/50 hover:bg-background/80",
         "transition-all duration-200"
       )}
     >
-      <div className="w-5 h-5 rounded bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden">
-        {!faviconError ? (
+      <div className={cn(
+        "w-4 h-4 rounded-full flex items-center justify-center shrink-0",
+        isYouTube ? "bg-red-500/10" : "bg-muted/30"
+      )}>
+        {!faviconError && !isYouTube ? (
           <img
             src={getFaviconUrl(domain)}
             alt=""
             className="w-3 h-3 object-contain"
             onError={() => setFaviconError(true)}
           />
-        ) : youtubeId ? (
-          <Play className="w-2.5 h-2.5 text-muted-foreground fill-muted-foreground" />
+        ) : isYouTube ? (
+          <Play className="w-2 h-2 text-red-500 fill-red-500" />
         ) : (
-          <Globe className="w-2.5 h-2.5 text-muted-foreground" />
+          <Globe className="w-2.5 h-2.5 text-muted-foreground/60" />
         )}
       </div>
-      <span className="text-[11px] font-medium text-foreground/70 group-hover:text-foreground/90 truncate max-w-[180px]">
+      <span className="text-[11px] font-medium text-foreground/70 group-hover:text-foreground/90 truncate max-w-[140px] transition-colors">
         {domain}
       </span>
-      <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/50 group-hover:text-muted-foreground shrink-0" />
     </a>
   );
 }
@@ -351,48 +392,56 @@ export function UserLinkPreviews({ content, className }: UserLinkPreviewsProps) 
   
   if (urls.length === 0) return null;
   
-  // Single link: show full preview card
+  // Single link: show attached preview card
   if (urls.length === 1) {
     return (
-      <div className={cn("mt-2", className)}>
-        <FullPreviewCard url={urls[0]} />
+      <div className={cn("mt-3", className)}>
+        <AttachedPreviewCard url={urls[0]} />
       </div>
     );
   }
   
-  // Multiple links: show compact list with expand
-  const visibleUrls = expanded ? urls : urls.slice(0, 3);
+  // Multiple links: show pill-style list
+  const visibleUrls = expanded ? urls : urls.slice(0, 4);
   const hiddenCount = urls.length - visibleUrls.length;
   
   return (
-    <div className={cn("mt-2 flex flex-col gap-1.5", className)}>
-      <div className="flex flex-wrap gap-1.5">
+    <div className={cn("mt-3 space-y-2", className)}>
+      <div className="flex flex-wrap gap-2">
         {visibleUrls.map((url, idx) => (
-          <CompactLinkChip key={`${url}-${idx}`} url={url} />
+          <LinkPill key={`${url}-${idx}`} url={url} />
         ))}
+        
+        {hiddenCount > 0 && !expanded && (
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            className={cn(
+              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full",
+              "bg-background/40 backdrop-blur-sm",
+              "border border-border/20 border-dashed",
+              "text-[11px] font-medium text-muted-foreground",
+              "hover:border-border/40 hover:text-foreground/70",
+              "transition-all duration-200"
+            )}
+          >
+            <span>+{hiddenCount}</span>
+          </button>
+        )}
       </div>
       
-      {urls.length > 3 && (
+      {expanded && urls.length > 4 && (
         <button
           type="button"
-          onClick={() => setExpanded(!expanded)}
+          onClick={() => setExpanded(false)}
           className={cn(
             "flex items-center gap-1 text-[10px] font-medium",
-            "text-muted-foreground hover:text-foreground/70",
-            "transition-colors px-1"
+            "text-muted-foreground/60 hover:text-muted-foreground",
+            "transition-colors"
           )}
         >
-          {expanded ? (
-            <>
-              <ChevronUp className="w-3 h-3" />
-              Show less
-            </>
-          ) : (
-            <>
-              <ChevronDown className="w-3 h-3" />
-              +{hiddenCount} more link{hiddenCount > 1 ? 's' : ''}
-            </>
-          )}
+          <ChevronUp className="w-3 h-3" />
+          <span>Show less</span>
         </button>
       )}
     </div>
