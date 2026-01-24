@@ -64,7 +64,7 @@ function isUrlText(children: ReactNode, href: string): boolean {
   );
 }
 
-// Compact inline chip for raw URLs (neutral styling)
+// Refined inline chip for raw URLs - matches UI design system
 function UrlChip({ 
   domain, 
   favicon,
@@ -82,41 +82,41 @@ function UrlChip({
   return (
     <span className={cn(
       "inline-flex items-center gap-1.5 align-baseline",
-      "px-2 py-0.5 -my-0.5 rounded-lg",
-      "bg-muted/40 hover:bg-muted/60",
-      "border border-border/50 hover:border-border/80",
-      "transition-all duration-200 group"
+      "px-2 py-0.5 -my-0.5 rounded-md",
+      "bg-foreground/[0.05] hover:bg-foreground/[0.08]",
+      "border border-foreground/[0.08] hover:border-foreground/[0.12]",
+      "transition-all duration-150 group"
     )}>
-      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center bg-muted/50">
+      <span className="w-3.5 h-3.5 rounded-sm shrink-0 overflow-hidden flex items-center justify-center bg-foreground/[0.04]">
         {!faviconError ? (
           <img
             src={faviconSrc}
             alt=""
-            className="w-3 h-3 object-contain"
+            className="w-2.5 h-2.5 object-contain"
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFaviconError(true)}
           />
         ) : isVideo ? (
-          <Play className="w-2.5 h-2.5 text-muted-foreground fill-muted-foreground" />
+          <Play className="w-2 h-2 text-foreground/50 fill-foreground/50" />
         ) : (
-          <Globe className="w-2.5 h-2.5 text-muted-foreground" />
+          <Globe className="w-2 h-2 text-foreground/50" />
         )}
       </span>
       <span className={cn(
-        "font-medium truncate max-w-[160px]",
+        "font-medium truncate max-w-[140px]",
         isArtifact ? "text-[12px]" : "text-[11px]",
-        "text-foreground/70 group-hover:text-foreground/90"
+        "text-foreground/65 group-hover:text-foreground/85"
       )}>
         {domain}
       </span>
-      <ExternalLink className="w-2.5 h-2.5 text-muted-foreground/50 group-hover:text-muted-foreground shrink-0" />
+      <ExternalLink className="w-2.5 h-2.5 text-foreground/30 group-hover:text-foreground/50 shrink-0" />
     </span>
   );
 }
 
-// Polished chip for custom anchor text [Link Text](URL) - primary accent
+// Refined chip for custom anchor text [Link Text](URL) - subtle accent
 function AnchorChip({ 
   children,
   domain, 
@@ -132,34 +132,34 @@ function AnchorChip({
   return (
     <span className={cn(
       "inline-flex items-center gap-1.5 align-baseline",
-      "px-2 py-0.5 -my-0.5 rounded-lg",
-      "bg-primary/[0.08] hover:bg-primary/[0.14]",
-      "border border-primary/20 hover:border-primary/35",
-      "transition-all duration-200 group"
+      "px-2 py-0.5 -my-0.5 rounded-md",
+      "bg-foreground/[0.06] hover:bg-foreground/[0.1]",
+      "border border-foreground/[0.08] hover:border-foreground/[0.14]",
+      "transition-all duration-150 group"
     )}>
-      <span className="w-4 h-4 rounded shrink-0 overflow-hidden flex items-center justify-center bg-primary/10">
+      <span className="w-3.5 h-3.5 rounded-sm shrink-0 overflow-hidden flex items-center justify-center bg-foreground/[0.05]">
         {!faviconError ? (
           <img
             src={faviconSrc}
             alt=""
-            className="w-3 h-3 object-contain"
+            className="w-2.5 h-2.5 object-contain"
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setFaviconError(true)}
           />
         ) : (
-          <Globe className="w-2.5 h-2.5 text-primary/70" />
+          <Globe className="w-2 h-2 text-foreground/50" />
         )}
       </span>
       <span className={cn(
         "font-medium",
-        isArtifact ? "text-[13px]" : "text-[12px]",
-        "text-primary/90 group-hover:text-primary"
+        isArtifact ? "text-[12.5px]" : "text-[11.5px]",
+        "text-foreground/80 group-hover:text-foreground"
       )}>
         {children}
       </span>
-      <ExternalLink className="w-3 h-3 text-primary/40 group-hover:text-primary/60 shrink-0" />
+      <ExternalLink className="w-2.5 h-2.5 text-foreground/30 group-hover:text-foreground/50 shrink-0" />
     </span>
   );
 }
