@@ -15,9 +15,9 @@ interface PanelLayoutConfig {
   isArtifactOverlay: boolean;
   /** Whether sources panel should render as overlay */
   isSourcesOverlay: boolean;
-  /** Open artifact panel (PRIORITY - will override sources in exclusive mode) */
+  /** Open artifact panel (may close sources in exclusive mode) */
   openArtifact: () => void;
-  /** Open sources panel (will not close artifact in exclusive mode) */
+  /** Open sources panel (may close artifact in exclusive mode) */
   openSources: () => void;
   /** Close artifact panel */
   closeArtifact: () => void;
@@ -43,10 +43,6 @@ const BREAKPOINTS = {
  * - Small screens (<1024px): Panels overlay the chat
  * - Medium screens (1024-1440px): Only one panel at a time, side-by-side
  * - Large screens (>1440px): Both panels can be open simultaneously
- * 
- * PRIORITY: Artifact panel is the main panel and takes priority over sources.
- * In exclusive mode, opening artifact will close sources, but opening sources
- * will NOT close artifact.
  */
 export function usePanelLayout(isMobile: boolean): PanelLayoutConfig {
   const [screenWidth, setScreenWidth] = useState(
@@ -71,49 +67,43 @@ export function usePanelLayout(isMobile: boolean): PanelLayoutConfig {
   }, [isMobile, screenWidth]);
 
   // Calculate actual panel visibility based on mode
-  // PRIORITY: Artifact always wins in exclusive mode
   const { isArtifactOpen, isSourcesOpen } = useMemo(() => {
     if (layoutMode === 'dual') {
       // Both can be open
       return { isArtifactOpen: artifactRequested, isSourcesOpen: sourcesRequested };
     }
     
-    // Exclusive or overlay: artifact takes priority
-    if (artifactRequested) {
-      // Artifact is always shown if requested
-      return { isArtifactOpen: true, isSourcesOpen: false };
+    // Exclusive or overlay: only one at a time
+    if (activePanel === 'artifact') {
+      return { isArtifactOpen: artifactRequested, isSourcesOpen: false };
     }
-    if (sourcesRequested) {
-      // Sources only show if artifact is not requested
-      return { isArtifactOpen: false, isSourcesOpen: true };
+    if (activePanel === 'sources') {
+      return { isArtifactOpen: false, isSourcesOpen: sourcesRequested };
     }
     
     return { isArtifactOpen: false, isSourcesOpen: false };
-  }, [layoutMode, artifactRequested, sourcesRequested]);
+  }, [layoutMode, artifactRequested, sourcesRequested, activePanel]);
 
   // Overlay status
   const isArtifactOverlay = layoutMode === 'overlay' && isArtifactOpen;
   const isSourcesOverlay = layoutMode === 'overlay' && isSourcesOpen;
 
   // Panel control functions
-  // ARTIFACT: High priority - will close sources in exclusive mode
   const openArtifact = useCallback(() => {
     setArtifactRequested(true);
     setActivePanel('artifact');
-    // In non-dual mode, artifact takes priority - sources will be hidden by the computed state
-    // No need to explicitly close sources request; user may want it back after artifact closes
-  }, []);
+    if (layoutMode !== 'dual') {
+      setSourcesRequested(false);
+    }
+  }, [layoutMode]);
 
-  // SOURCES: Low priority - will NOT close artifact in exclusive mode
   const openSources = useCallback(() => {
     setSourcesRequested(true);
-    // Only set active panel to sources if artifact is not open
-    if (!artifactRequested) {
-      setActivePanel('sources');
+    setActivePanel('sources');
+    if (layoutMode !== 'dual') {
+      setArtifactRequested(false);
     }
-    // Note: In exclusive mode, if artifact is open, sources won't show until artifact closes
-    // This is intentional - artifact is the main panel
-  }, [artifactRequested]);
+  }, [layoutMode]);
 
   const closeArtifact = useCallback(() => {
     setArtifactRequested(false);
@@ -130,20 +120,20 @@ export function usePanelLayout(isMobile: boolean): PanelLayoutConfig {
   }, [activePanel, artifactRequested]);
 
   const toggleArtifact = useCallback(() => {
-    if (artifactRequested) {
+    if (artifactRequested && activePanel === 'artifact') {
       closeArtifact();
     } else {
       openArtifact();
     }
-  }, [artifactRequested, closeArtifact, openArtifact]);
+  }, [artifactRequested, activePanel, closeArtifact, openArtifact]);
 
   const toggleSources = useCallback(() => {
-    if (sourcesRequested && isSourcesOpen) {
+    if (sourcesRequested && activePanel === 'sources') {
       closeSources();
     } else {
       openSources();
     }
-  }, [sourcesRequested, isSourcesOpen, closeSources, openSources]);
+  }, [sourcesRequested, activePanel, closeSources, openSources]);
 
   return {
     layoutMode,
