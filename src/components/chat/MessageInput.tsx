@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, FileText, Plus, Paperclip, Search, Loader2, AlertCircle, RefreshCw, Check } from 'lucide-react';
+import { Send, Square, X, FileText, Plus, Paperclip, Search, Loader2, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
@@ -40,27 +40,39 @@ function formatFileSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-// Get upload status icon
-function UploadStatusIcon({ status, onRetry }: { status: UploadingAttachment['uploadStatus']; onRetry?: () => void }) {
-  switch (status) {
-    case 'pending':
-    case 'uploading':
-      return <Loader2 className="w-3 h-3 text-blue-400 animate-spin" />;
-    case 'uploaded':
-      return <Check className="w-3 h-3 text-emerald-400" />;
-    case 'failed':
-      return (
-        <button 
-          onClick={(e) => { e.stopPropagation(); onRetry?.(); }}
-          className="hover:scale-110 transition-transform"
-          title="Retry upload"
-        >
-          <RefreshCw className="w-3 h-3 text-red-400 hover:text-red-300" />
-        </button>
-      );
-    default:
-      return null;
-  }
+// Circular progress indicator component
+function CircularProgress({ progress, size = 24, strokeWidth = 2.5 }: { progress: number; size?: number; strokeWidth?: number }) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = radius * 2 * Math.PI;
+  const offset = circumference - (progress / 100) * circumference;
+  
+  return (
+    <svg width={size} height={size} className="transform -rotate-90">
+      {/* Background circle */}
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        className="text-white/10"
+      />
+      {/* Progress circle */}
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={radius}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={strokeWidth}
+        strokeDasharray={circumference}
+        strokeDashoffset={offset}
+        strokeLinecap="round"
+        className="text-blue-400 transition-all duration-200"
+      />
+    </svg>
+  );
 }
 
 export function MessageInput({ 
@@ -169,100 +181,107 @@ export function MessageInput({
             "transition-all duration-300"
           )}
         >
-          {/* Attachments preview with upload status */}
+          {/* Attachments preview with circular progress */}
           {attachments.length > 0 && (
             <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
-              {attachments.map(attachment => (
-                <div
-                  key={attachment.id}
-                  className={cn(
-                    "relative group rounded-xl overflow-hidden",
-                    "bg-white/[0.03] border",
-                    attachment.uploadStatus === 'failed' 
-                      ? "border-red-500/30" 
-                      : attachment.uploadStatus === 'uploaded'
-                        ? "border-emerald-500/20"
-                        : "border-white/[0.06]",
-                    "backdrop-blur-sm",
-                    isImage(attachment.type) ? "w-16 h-16" : "px-3 py-2 flex items-center gap-2"
-                  )}
-                >
-                  {isImage(attachment.type) ? (
-                    <>
-                      <img 
-                        src={attachment.url} 
-                        alt={attachment.name}
-                        className={cn(
-                          "w-full h-full object-cover",
-                          attachment.uploadStatus === 'uploading' && "opacity-60"
-                        )}
-                      />
-                      {/* Upload status overlay for images */}
-                      {attachment.uploadStatus !== 'uploaded' && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                          <UploadStatusIcon 
-                            status={attachment.uploadStatus} 
-                            onRetry={() => retryUpload(attachment.id)}
-                          />
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <FileText className="w-4 h-4 text-foreground/40 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] text-foreground/70 truncate max-w-[120px]">
-                          {attachment.name}
-                        </p>
-                        <p className="text-[9px] text-foreground/30 flex items-center gap-1">
-                          {formatFileSize(attachment.size)}
-                          {attachment.uploadStatus === 'failed' && (
-                            <span className="text-red-400">• Failed</span>
-                          )}
-                        </p>
-                      </div>
-                      <UploadStatusIcon 
-                        status={attachment.uploadStatus}
-                        onRetry={() => retryUpload(attachment.id)}
-                      />
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => removeAttachment(attachment.id)}
+              {attachments.map(attachment => {
+                const isUploading = attachment.uploadStatus === 'uploading' || attachment.uploadStatus === 'pending';
+                const isFailed = attachment.uploadStatus === 'failed';
+                const isComplete = attachment.uploadStatus === 'uploaded';
+                
+                return (
+                  <div
+                    key={attachment.id}
                     className={cn(
-                      "absolute -top-1 -right-1 p-1 rounded-full",
-                      "bg-background border border-white/10",
-                      "text-foreground/50 hover:text-foreground",
-                      "opacity-0 group-hover:opacity-100 transition-all duration-200",
-                      "hover:scale-110"
+                      "relative group rounded-xl overflow-hidden",
+                      "bg-white/[0.03] border",
+                      isFailed 
+                        ? "border-red-500/30" 
+                        : isComplete
+                          ? "border-white/[0.06]"
+                          : "border-blue-500/20",
+                      "backdrop-blur-sm",
+                      isImage(attachment.type) ? "w-16 h-16" : "px-3 py-2 flex items-center gap-2"
                     )}
                   >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Upload status bar */}
-          {totalCount > 0 && (isUploading || hasFailed) && (
-            <div className="flex items-center gap-2 px-4 pt-2 text-[10px]">
-              {isUploading && (
-                <span className="text-blue-400 flex items-center gap-1">
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                  Uploading...
-                </span>
-              )}
-              {hasFailed && (
-                <span className="text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3" />
-                  Some uploads failed
-                </span>
-              )}
-              <span className="text-foreground/30">
-                {readyCount}/{totalCount} ready
-              </span>
+                    {isImage(attachment.type) ? (
+                      <>
+                        <img 
+                          src={attachment.url} 
+                          alt={attachment.name}
+                          className={cn(
+                            "w-full h-full object-cover",
+                            isUploading && "opacity-50"
+                          )}
+                        />
+                        {/* Circular progress overlay for images */}
+                        {!isComplete && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                            {isUploading ? (
+                              <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2.5} />
+                            ) : isFailed ? (
+                              <button 
+                                onClick={(e) => { e.stopPropagation(); retryUpload(attachment.id); }}
+                                className="p-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-colors"
+                                title="Retry upload"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5 text-red-400" />
+                              </button>
+                            ) : null}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {/* File icon or progress for non-image files */}
+                        <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
+                          {isUploading ? (
+                            <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2} />
+                          ) : isFailed ? (
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); retryUpload(attachment.id); }}
+                              className="hover:scale-110 transition-transform"
+                              title="Retry upload"
+                            >
+                              <RefreshCw className="w-4 h-4 text-red-400 hover:text-red-300" />
+                            </button>
+                          ) : (
+                            <FileText className="w-4 h-4 text-foreground/40" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] text-foreground/70 truncate max-w-[100px]">
+                            {attachment.name}
+                          </p>
+                          <p className="text-[9px] text-foreground/30">
+                            {isUploading ? (
+                              <span className="text-blue-400">{attachment.uploadProgress}%</span>
+                            ) : isFailed ? (
+                              <span className="text-red-400">Failed</span>
+                            ) : (
+                              formatFileSize(attachment.size)
+                            )}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                    {/* Remove button */}
+                    <button
+                      type="button"
+                      onClick={() => removeAttachment(attachment.id)}
+                      className={cn(
+                        "absolute -top-1 -right-1 p-1 rounded-full",
+                        "bg-background border border-white/10",
+                        "text-foreground/50 hover:text-foreground",
+                        "opacity-0 group-hover:opacity-100 transition-all duration-200",
+                        "hover:scale-110"
+                      )}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
