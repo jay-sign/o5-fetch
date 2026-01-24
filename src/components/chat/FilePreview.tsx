@@ -143,6 +143,38 @@ export function FilePreview({
   
   const showAsImage = category === 'image' && displayUrl && !imageLoadFailed;
   const showAsVideo = category === 'video' && displayUrl && canDisplay;
+  const [imageThumbnail, setImageThumbnail] = useState<string | null>(null);
+  
+  // Generate low-res image thumbnail for performance
+  useEffect(() => {
+    if (!showAsImage || !displayUrl) return;
+    
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = displayUrl;
+    
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        // Max 200px on longest side for thumbnail
+        const maxSize = 200;
+        const ratio = Math.min(maxSize / img.width, maxSize / img.height, 1);
+        canvas.width = img.width * ratio;
+        canvas.height = img.height * ratio;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setImageThumbnail(canvas.toDataURL('image/jpeg', 0.6));
+        }
+      } catch (e) {
+        console.warn('Failed to generate image thumbnail:', e);
+      }
+    };
+    
+    return () => {
+      img.src = '';
+    };
+  }, [showAsImage, displayUrl]);
   
   // Generate video thumbnail
   useEffect(() => {
@@ -151,18 +183,21 @@ export function FilePreview({
     const video = document.createElement('video');
     video.crossOrigin = 'anonymous';
     video.src = displayUrl;
-    video.currentTime = 1; // Seek to 1 second for thumbnail
+    video.currentTime = 1;
     video.muted = true;
     
     video.onloadeddata = () => {
       try {
         const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth || 320;
-        canvas.height = video.videoHeight || 180;
+        // Low-res thumbnail for performance
+        const maxSize = 200;
+        const ratio = Math.min(maxSize / (video.videoWidth || 320), maxSize / (video.videoHeight || 180), 1);
+        canvas.width = (video.videoWidth || 320) * ratio;
+        canvas.height = (video.videoHeight || 180) * ratio;
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          setVideoThumbnail(canvas.toDataURL('image/jpeg', 0.8));
+          setVideoThumbnail(canvas.toDataURL('image/jpeg', 0.5));
         }
       } catch (e) {
         console.warn('Failed to generate video thumbnail:', e);
@@ -229,7 +264,7 @@ export function FilePreview({
     );
   }
   
-  // Image preview
+  // Image preview - use low-res thumbnail
   if (showAsImage) {
     return (
       <div className={cn(
@@ -239,9 +274,10 @@ export function FilePreview({
         config.image
       )}>
         <img 
-          src={displayUrl} 
+          src={imageThumbnail || displayUrl} 
           alt={attachment.name}
           className="w-full h-full object-cover"
+          loading="lazy"
           onError={onImageError}
         />
       </div>
