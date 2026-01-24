@@ -14,9 +14,9 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
-// Generate DiceBear Lorelei avatar (beautiful illustrated style with curves)
+// Generate DiceBear Adventurer avatar (colorful, unique, aesthetic)
 function getAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/7.x/lorelei/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=128`;
+  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&size=128`;
 }
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
@@ -162,7 +162,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             )}
           >
             <div className={cn(
-              "rounded-full bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-0.5 flex-shrink-0",
+              "rounded-full bg-[#1e1e1e] p-0.5 flex-shrink-0",
               isCollapsed ? "w-7 h-7" : "w-8 h-8"
             )}>
               <img 
@@ -187,12 +187,12 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           align="start" 
           side="top"
           sideOffset={8}
-          className="w-64 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-0 overflow-hidden shadow-2xl shadow-black/50"
+          className="w-64 bg-[#1a1a1a] border-white/[0.08] rounded-2xl p-0 overflow-hidden shadow-2xl shadow-black/50"
         >
-          {/* User header with curved aesthetic */}
-          <div className="p-4 bg-gradient-to-b from-white/[0.02] to-transparent">
+          {/* User header */}
+          <div className="p-4 bg-[#1e1e1e]">
             <div className="flex items-start gap-3">
-              <div className="rounded-full bg-gradient-to-br from-white/[0.1] to-white/[0.02] p-0.5 flex-shrink-0">
+              <div className="rounded-full bg-[#252525] p-0.5 flex-shrink-0">
                 <img 
                   src={avatarUrl} 
                   alt=""
@@ -311,11 +311,11 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent 
-        align="start" 
-        side="top"
-        sideOffset={8}
-        className="w-52 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-1.5 shadow-2xl shadow-black/50"
+        <DropdownMenuContent 
+          align="start" 
+          side="top"
+          sideOffset={8}
+          className="w-52 bg-[#1a1a1a] border-white/[0.08] rounded-2xl p-1.5 shadow-2xl shadow-black/50"
       >
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
