@@ -129,16 +129,24 @@ export function ChatApp() {
   ]);
 
   // Auto-open artifact panel when artifact starts streaming
+  // On mobile/small screens, close sources panel to prioritize artifact (main panel)
   useEffect(() => {
     if (streamingArtifact && streamingArtifact.isStreaming) {
       artifactViewer.openArtifact(streamingArtifact);
+      
+      // On mobile/small screens, close sources panel to show artifact panel
+      if (isMobile && panelLayout.isSourcesOpen) {
+        panelLayout.closeSources();
+      }
+      
       panelLayout.openArtifact();
-      // Collapse sidebar when panel opens
+      
+      // Collapse sidebar when panel opens (desktop only)
       if (!isMobile) {
         setSidebarCollapsed(true);
       }
     }
-  }, [streamingArtifact?.id, streamingArtifact?.isStreaming, isMobile]);
+  }, [streamingArtifact?.id, streamingArtifact?.isStreaming, isMobile, panelLayout.isSourcesOpen]);
 
   // Sync artifact viewer with latest state
   useEffect(() => {
