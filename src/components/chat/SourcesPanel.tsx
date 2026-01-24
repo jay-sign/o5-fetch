@@ -33,19 +33,28 @@ function SourceFavicon({
 }) {
   const [error, setError] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const lastGoodSrc = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (src && !src.includes('google.com/s2/favicons')) {
+      lastGoodSrc.current = src;
+    }
+  }, [src]);
   
+  const googleFavicon = `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(`https://${domain}`)}`;
+  const preferredSrc = src || lastGoodSrc.current;
+  const finalSrc = error ? googleFavicon : (preferredSrc || googleFavicon);
+  const sizeClass = size === 'sm' ? 'w-4 h-4 sm:w-5 sm:h-5' : 'w-5 h-5';
+
+  // Reset only when the actual requested URL changes
   useEffect(() => {
     setError(false);
     setLoaded(false);
-  }, [src]);
-  
-  const googleFavicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-  const finalSrc = error ? googleFavicon : (src || googleFavicon);
-  const sizeClass = size === 'sm' ? 'w-4 h-4 sm:w-5 sm:h-5' : 'w-5 h-5';
+  }, [finalSrc]);
   
   return (
     <>
-      {!loaded && !error && (
+      {!loaded && (
         <Globe className={cn(sizeClass, "text-muted-foreground/40 absolute")} strokeWidth={1.5} />
       )}
       <img
@@ -58,8 +67,10 @@ function SourceFavicon({
         )}
         onLoad={() => setLoaded(true)}
         onError={() => {
-          if (!error) setError(true);
+          if (!error && finalSrc !== googleFavicon) setError(true);
         }}
+        referrerPolicy="no-referrer"
+        decoding="async"
         loading="eager"
       />
     </>

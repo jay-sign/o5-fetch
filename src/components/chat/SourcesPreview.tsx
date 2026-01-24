@@ -1,6 +1,6 @@
 import { Globe, Image, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { Source, ImageSource } from '@/types/conversation';
 import { useSourceMetadata } from '@/hooks/useSourceMetadata';
 
@@ -23,19 +23,30 @@ function SourceFavicon({
 }) {
   const [error, setError] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const lastGoodSrc = useRef<string | null>(null);
+
+  // Remember the last non-Google favicon we saw so we don't flicker/downgrade
+  // when metadata updates come in with only fallback values.
+  useEffect(() => {
+    if (src && !src.includes('google.com/s2/favicons')) {
+      lastGoodSrc.current = src;
+    }
+  }, [src]);
   
-  // Reset state when src changes
+  const googleFavicon = `https://www.google.com/s2/favicons?sz=32&domain_url=${encodeURIComponent(`https://${domain}`)}`;
+  const preferredSrc = src || lastGoodSrc.current;
+  const finalSrc = error ? googleFavicon : (preferredSrc || googleFavicon);
+
+  // Reset state only when the actual requested image URL changes
   useEffect(() => {
     setError(false);
     setLoaded(false);
-  }, [src]);
-  
-  const googleFavicon = `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
-  const finalSrc = error ? googleFavicon : (src || googleFavicon);
+  }, [finalSrc]);
   
   return (
     <>
-      {!loaded && !error && (
+      {/* Always show a placeholder while loading or if the favicon can’t be loaded */}
+      {!loaded && (
         <Globe className={cn(className, "text-muted-foreground/40 absolute")} strokeWidth={1.5} />
       )}
       <img 
@@ -44,8 +55,11 @@ function SourceFavicon({
         className={cn(className, "object-contain", !loaded && "opacity-0")}
         onLoad={() => setLoaded(true)}
         onError={() => {
-          if (!error) setError(true);
+          // First failure: switch to Google favicon; if that fails too, keep placeholder.
+          if (!error && finalSrc !== googleFavicon) setError(true);
         }}
+        referrerPolicy="no-referrer"
+        decoding="async"
         loading="eager"
       />
     </>
