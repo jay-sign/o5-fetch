@@ -147,16 +147,6 @@ export function useChat() {
     let assistantMessageId = '';
     
     try {
-      // Upload attachments to Firebase Storage if user is authenticated
-      let processedAttachments = attachments;
-      if (user && attachments && attachments.length > 0) {
-        // We need the conversation ID first, so we'll get it from the send result
-        // and update attachments afterward
-      }
-      
-      // Convert attachments to base64 for the agent
-      const files = await convertAttachments(attachments);
-      
       // Use appropriate send method - now returns messages directly to avoid race condition
       const result = isFromQueue 
         ? store.sendMessageToConversation(conversationId, content.trim(), mode)
@@ -165,24 +155,26 @@ export function useChat() {
       convoId = result.conversationId;
       assistantMessageId = result.assistantMessageId;
       const { abortSignal, messages } = result;
-      
-      // Upload attachments to Firebase Storage after we have the conversation ID
+
+      // Kick off upload in the background so it doesn't delay model response.
+      // Once uploaded, we update the user message attachments to use persistent URLs.
+      const userMessageId = messages[messages.length - 1]?.id;
       if (user && attachments && attachments.length > 0) {
-        const uploadedAttachments = await uploadAttachmentsToStorage(
-          attachments,
-          user.uid,
-          convoId
-        );
-        
-        // Update the user message with uploaded attachment URLs
-        const userMessageId = messages[messages.length - 1]?.id;
-        if (userMessageId) {
-          store.updateAssistantMessage(convoId, userMessageId, {
-            attachments: uploadedAttachments,
+        uploadAttachmentsToStorage(attachments, user.uid, convoId)
+          .then((uploadedAttachments) => {
+            if (!userMessageId) return;
+            store.updateAssistantMessage(convoId, userMessageId, {
+              attachments: uploadedAttachments,
+            });
+          })
+          .catch((e) => {
+            console.error('[useChat] Attachment upload failed (non-blocking):', e);
           });
-        }
       }
 
+      // Convert attachments to base64 for the agent (required for multimodal input)
+      const files = await convertAttachments(attachments);
+      
       await agentService.run(
         { messages, mode, abortSignal, files },
         {

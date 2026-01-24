@@ -2,14 +2,18 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useConversationStore } from '@/contexts/ConversationContext';
 import {
-  saveConversationsToFirebase,
+  saveConversationToFirebase,
   loadConversationsFromFirebase,
   subscribeToConversations,
   deleteConversationFromFirebase,
+  mergeConversations,
 } from '@/services/firebase/conversationSync';
 import type { Conversation } from '@/types/conversation';
 
-const SAVE_DEBOUNCE = 2000;
+// Faster baseline now that we do incremental saves (per-conversation),
+// but keep slower during streaming to avoid churn.
+const SAVE_DEBOUNCE_IDLE = 1200;
+const SAVE_DEBOUNCE_GENERATING = 3500;
 
 export function useFirebaseSync() {
   const { user } = useAuth();
@@ -17,28 +21,32 @@ export function useFirebaseSync() {
     conversations, 
     replaceConversations, 
     clearConversations,
-    activeConversationId 
+    isProcessing,
   } = useConversationStore();
+
+  // Keep latest conversations available to subscription callbacks without re-subscribing.
+  const conversationsRef = useRef<Conversation[]>(conversations);
+  useEffect(() => {
+    conversationsRef.current = conversations;
+  }, [conversations]);
   
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const lastSavedHashRef = useRef<string>('');
   const isInitialLoadRef = useRef(true);
   const hasLoadedRef = useRef(false);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   const lastUserIdRef = useRef<string | null>(null);
+
+  // Track last saved updatedAt per conversation (incremental saves)
+  const lastSavedUpdatedAtRef = useRef<Record<string, number>>({});
+  const lastAppliedRemoteHashRef = useRef<string>('');
   
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSynced, setLastSynced] = useState<number | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  // Generate a hash for comparison (to detect actual changes)
-  const getConversationsHash = useCallback((convs: Conversation[]) => {
-    return JSON.stringify(convs.map(c => ({
-      id: c.id,
-      updatedAt: c.updatedAt,
-      messageCount: c.messages.length,
-      lastMessageTime: c.messages.length > 0 ? c.messages[c.messages.length - 1].timestamp : 0,
-    })));
+  const getListHash = useCallback((convs: Conversation[]) => {
+    // Cheap hash: ids + updatedAt only
+    return JSON.stringify(convs.map(c => `${c.id}:${c.updatedAt}`));
   }, []);
 
   // Handle user logout - clear local data
@@ -49,7 +57,8 @@ export function useFirebaseSync() {
       clearConversations();
       hasLoadedRef.current = false;
       isInitialLoadRef.current = true;
-      lastSavedHashRef.current = '';
+      lastSavedUpdatedAtRef.current = {};
+      lastAppliedRemoteHashRef.current = '';
       setLastSynced(null);
       setSyncError(null);
       
@@ -88,12 +97,17 @@ export function useFirebaseSync() {
         if (remoteConversations.length > 0) {
           console.log('[FirebaseSync] Found', remoteConversations.length, 'remote conversations');
           replaceConversations(remoteConversations);
-          lastSavedHashRef.current = getConversationsHash(remoteConversations);
+          lastAppliedRemoteHashRef.current = getListHash(remoteConversations);
+          lastSavedUpdatedAtRef.current = Object.fromEntries(
+            remoteConversations.map(c => [c.id, c.updatedAt])
+          );
           setLastSynced(Date.now());
         } else {
           console.log('[FirebaseSync] No remote conversations, starting fresh');
           // Clear any stale local data for new users
           clearConversations();
+          lastSavedUpdatedAtRef.current = {};
+          lastAppliedRemoteHashRef.current = '[]';
         }
         
         isInitialLoadRef.current = false;
@@ -101,14 +115,27 @@ export function useFirebaseSync() {
         // Subscribe to real-time updates for cross-device sync
         unsubscribeRef.current = subscribeToConversations(user.uid, (updatedConversations) => {
           if (!isMounted || isInitialLoadRef.current) return;
-          
-          const newHash = getConversationsHash(updatedConversations);
-          if (newHash !== lastSavedHashRef.current) {
-            console.log('[FirebaseSync] Real-time update received');
-            replaceConversations(updatedConversations);
-            lastSavedHashRef.current = newHash;
-            setLastSynced(Date.now());
+
+          // Merge local + remote to avoid clobbering in-progress streaming updates.
+          // Local wins if it has newer updatedAt.
+          const localNow = conversationsRef.current;
+          const merged = mergeConversations(localNow, updatedConversations);
+          const mergedHash = getListHash(merged);
+          const localHash = getListHash(localNow);
+
+          // Avoid re-applying the same remote snapshot repeatedly
+          if (mergedHash === localHash || mergedHash === lastAppliedRemoteHashRef.current) return;
+
+          // If currently generating, still allow merge (local should win if newer), but avoid spam.
+          console.log('[FirebaseSync] Real-time update received');
+          replaceConversations(merged);
+          lastAppliedRemoteHashRef.current = mergedHash;
+
+          // Keep lastSavedUpdatedAt in sync with remote snapshot too
+          for (const c of updatedConversations) {
+            lastSavedUpdatedAtRef.current[c.id] = Math.max(lastSavedUpdatedAtRef.current[c.id] || 0, c.updatedAt);
           }
+          setLastSynced(Date.now());
         });
         
       } catch (error) {
@@ -131,30 +158,48 @@ export function useFirebaseSync() {
         unsubscribeRef.current = null;
       }
     };
-  }, [user?.uid, replaceConversations, clearConversations, getConversationsHash]);
+  }, [user?.uid, replaceConversations, clearConversations, getListHash]);
 
-  // Save to Firebase when conversations change
+  // Incremental save (only conversations that changed)
   const saveToFirebase = useCallback(async (convs: Conversation[], uid: string) => {
     if (isInitialLoadRef.current) return;
-    
-    const currentHash = getConversationsHash(convs);
-    if (currentHash === lastSavedHashRef.current) return;
-    
+
+    // Determine changed conversations
+    const toSave = convs.filter(c => (lastSavedUpdatedAtRef.current[c.id] || 0) < c.updatedAt);
+    const currentIds = new Set(convs.map(c => c.id));
+    const toDelete = Object.keys(lastSavedUpdatedAtRef.current).filter(id => !currentIds.has(id));
+
+    if (toSave.length === 0 && toDelete.length === 0) return;
+
     setIsSyncing(true);
     setSyncError(null);
-    
+
     try {
-      await saveConversationsToFirebase(uid, convs);
-      lastSavedHashRef.current = currentHash;
+      // Save changed conversations in parallel
+      if (toSave.length > 0) {
+        await Promise.all(toSave.map(c => saveConversationToFirebase(uid, c)));
+        for (const c of toSave) {
+          lastSavedUpdatedAtRef.current[c.id] = c.updatedAt;
+        }
+      }
+
+      // Delete removed conversations
+      if (toDelete.length > 0) {
+        await Promise.all(toDelete.map(id => deleteConversationFromFirebase(uid, id)));
+        for (const id of toDelete) {
+          delete lastSavedUpdatedAtRef.current[id];
+        }
+      }
+
       setLastSynced(Date.now());
-      console.log('[FirebaseSync] Saved', convs.length, 'conversations');
+      console.log('[FirebaseSync] Incremental sync: saved', toSave.length, 'deleted', toDelete.length);
     } catch (error) {
       console.error('[FirebaseSync] Error saving:', error);
       setSyncError('Failed to save to cloud');
     } finally {
       setIsSyncing(false);
     }
-  }, [getConversationsHash]);
+  }, []);
 
   // Debounced save effect
   useEffect(() => {
@@ -165,43 +210,31 @@ export function useFirebaseSync() {
     }
 
     const uid = user.uid;
+    const delay = isProcessing ? SAVE_DEBOUNCE_GENERATING : SAVE_DEBOUNCE_IDLE;
     saveTimeoutRef.current = setTimeout(() => {
       saveToFirebase(conversations, uid);
-    }, SAVE_DEBOUNCE);
+    }, delay);
 
     return () => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [user?.uid, conversations, saveToFirebase]);
+  }, [user?.uid, conversations, saveToFirebase, isProcessing]);
 
   // Force save before page unload
   useEffect(() => {
     const handleBeforeUnload = () => {
-      if (user && !isInitialLoadRef.current && conversations.length > 0) {
-        // Synchronous save attempt (may not always work)
-        const currentHash = getConversationsHash(conversations);
-        if (currentHash !== lastSavedHashRef.current) {
-          // Use sendBeacon for reliable unload saving
-          try {
-            const data = JSON.stringify({
-              uid: user.uid,
-              conversations: conversations,
-            });
-            // Note: This would require a server endpoint, 
-            // but the real-time listener on other devices will catch up
-            console.log('[FirebaseSync] Page unloading, sync may be incomplete');
-          } catch (e) {
-            console.error('[FirebaseSync] Unload save failed:', e);
-          }
-        }
+      // Firebase client writes are not guaranteed during unload.
+      // We keep this handler only for best-effort logging.
+      if (user && !isInitialLoadRef.current) {
+        console.log('[FirebaseSync] Page unloading (best-effort sync)');
       }
     };
     
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [user, conversations, getConversationsHash]);
+  }, [user]);
 
   return {
     isSyncing,
