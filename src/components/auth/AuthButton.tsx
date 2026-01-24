@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { LogIn, LogOut, Github, Loader2, Check, X, Pencil } from 'lucide-react';
+import { LogIn, LogOut, Github, Loader2, Check, X, Pencil, Sparkles, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,43 +17,30 @@ interface AuthButtonProps {
 
 // Avatar styles with variety - pick based on seed hash for consistency
 const AVATAR_STYLES = [
-  'notionists',      // Clean, minimal illustrated faces
-  'notionists-neutral', // Neutral expression variants
-  'lorelei',         // Beautiful curved illustrations
-  'lorelei-neutral', // Neutral lorelei variants
-  'avataaars',       // Colorful cartoon style
-  'personas',        // Modern illustrated personas
-  'micah',           // Soft, friendly illustrations
-  'adventurer',      // Adventure-style characters
-  'adventurer-neutral', // Neutral adventure variants
-  'big-ears',        // Cute big-eared characters
-  'big-ears-neutral', // Neutral big ears
-  'bottts',          // Friendly robot avatars
-  'fun-emoji',       // Expressive emoji faces
+  'notionists',
+  'notionists-neutral',
+  'lorelei',
+  'lorelei-neutral',
+  'avataaars',
+  'personas',
+  'micah',
+  'adventurer',
+  'adventurer-neutral',
+  'big-ears',
+  'big-ears-neutral',
+  'bottts',
+  'fun-emoji',
 ];
 
-// Solid background colors - vibrant and aesthetic
+// Solid background colors
 const AVATAR_COLORS = [
-  'b6e3f4', // Soft sky blue
-  'c0aede', // Lavender
-  'ffd5dc', // Soft pink
-  'd1d4f9', // Periwinkle
-  'ffdfbf', // Peach
-  'a3e4db', // Mint
-  'ffeaa7', // Soft yellow
-  'dfe6e9', // Light gray
-  'fab1a0', // Coral
-  'a29bfe', // Purple
-  '81ecec', // Cyan
-  'fdcb6e', // Amber
-  '55efc4', // Emerald
-  'ff7675', // Rose
-  '74b9ff', // Blue
+  'b6e3f4', 'c0aede', 'ffd5dc', 'd1d4f9', 'ffdfbf',
+  'a3e4db', 'ffeaa7', 'dfe6e9', 'fab1a0', 'a29bfe',
+  '81ecec', 'fdcb6e', '55efc4', 'ff7675', '74b9ff',
 ];
 
-// Generate unique avatar based on seed - provides variety while being consistent
-function getAvatarUrl(seed: string): string {
-  // Hash the seed to get consistent but varied selection
+// Generate DiceBear avatar URL
+function getDiceBearAvatar(seed: string): string {
   let hash = 0;
   for (let i = 0; i < seed.length; i++) {
     const char = seed.charCodeAt(i);
@@ -70,13 +58,14 @@ function getAvatarUrl(seed: string): string {
 }
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
-  const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, isUsernameAvailable } = useAuth();
+  const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, updateAvatar, isUsernameAvailable } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [showSignInMenu, setShowSignInMenu] = useState(false);
   const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
   const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const [isGeneratingAvatar, setIsGeneratingAvatar] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const checkTimeoutRef = useRef<NodeJS.Timeout>();
 
@@ -189,6 +178,68 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     }
   };
 
+  // Generate AI avatar via edge function
+  const generateAIAvatar = async () => {
+    if (!profile) return;
+    
+    setIsGeneratingAvatar(true);
+    try {
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      
+      const response = await fetch(`${supabaseUrl}/functions/v1/generate-avatar`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${supabaseKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({})
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to generate avatar');
+      }
+
+      const data = await response.json();
+      
+      if (data.imageUrl) {
+        const success = await updateAvatar(data.imageUrl);
+        if (success) {
+          toast.success('Avatar generated!');
+        } else {
+          toast.error('Failed to save avatar');
+        }
+      } else {
+        toast.error('No image generated');
+      }
+    } catch (error) {
+      console.error('Avatar generation error:', error);
+      toast.error(error instanceof Error ? error.message : 'Failed to generate avatar');
+    } finally {
+      setIsGeneratingAvatar(false);
+    }
+  };
+
+  // Reset to OAuth profile picture
+  const resetToOAuthAvatar = async () => {
+    if (!user || !profile) return;
+    
+    const oauthPhotoUrl = user.photoURL;
+    if (!oauthPhotoUrl) {
+      // Fall back to DiceBear if no OAuth photo
+      const diceBearUrl = getDiceBearAvatar(profile.uid);
+      await updateAvatar(diceBearUrl);
+      toast.success('Avatar reset');
+      return;
+    }
+    
+    const success = await updateAvatar(oauthPhotoUrl);
+    if (success) {
+      toast.success('Avatar reset to profile picture');
+    }
+  };
+
   // Fixed height for consistent layout (prevents layout shift)
   const containerClass = cn(
     "flex items-center gap-2.5 rounded-2xl",
@@ -239,8 +290,8 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
 
   // Signed in state
   if (user && profile) {
-    const avatarUrl = getAvatarUrl(profile.uid);
-
+    // Use the profile's avatarUrl (OAuth photo or custom)
+    const avatarUrl = profile.avatarUrl || getDiceBearAvatar(profile.uid);
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -362,7 +413,29 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
 
           <DropdownMenuSeparator className="bg-border/30 m-0" />
           
-          <div className="p-1.5">
+          <div className="p-1.5 space-y-0.5">
+            <DropdownMenuItem 
+              onClick={generateAIAvatar}
+              disabled={isGeneratingAvatar}
+              className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
+            >
+              {isGeneratingAvatar ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+              )}
+              {isGeneratingAvatar ? 'Generating...' : 'Generate AI avatar'}
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={resetToOAuthAvatar}
+              className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
+            >
+              <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+              Reset to profile picture
+            </DropdownMenuItem>
+            
+            <DropdownMenuSeparator className="bg-border/30 my-1" />
+            
             <DropdownMenuItem 
               onClick={handleSignOut} 
               className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
