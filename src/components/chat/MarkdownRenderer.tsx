@@ -3,11 +3,13 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CodeBlock } from './CodeBlock';
+import { LinkPreview, extractUrls } from './LinkPreview';
 
 interface MarkdownRendererProps {
   content: string;
   className?: string;
   variant?: 'default' | 'thought' | 'compact' | 'artifact';
+  showLinkPreviews?: boolean;
 }
 
 /**
@@ -36,12 +38,18 @@ function extractLanguage(className?: string): string | undefined {
  * Optimized for research artifacts with document-quality typography
  */
 export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps>(
-  function MarkdownRenderer({ content, className, variant = 'default' }, ref) {
+  function MarkdownRenderer({ content, className, variant = 'default', showLinkPreviews = true }, ref) {
     if (!content) {
       return null;
     }
 
     const processedContent = useMemo(() => preprocessContent(content), [content]);
+    
+    // Extract URLs for link previews (only for default/artifact variants)
+    const urls = useMemo(() => {
+      if (!showLinkPreviews || variant === 'thought' || variant === 'compact') return [];
+      return extractUrls(processedContent).slice(0, 3);
+    }, [processedContent, showLinkPreviews, variant]);
 
     // Variant-specific base styles - optimized for reading
     const variantStyles = {
@@ -401,6 +409,22 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
         >
           {processedContent}
         </ReactMarkdown>
+        
+        {/* Link Previews - shown after content */}
+        {urls.length > 0 && (
+          <div className={cn(
+            "flex flex-col gap-2",
+            isArtifact ? "mt-8" : "mt-5"
+          )}>
+            {urls.map((url, idx) => (
+              <LinkPreview 
+                key={`${url}-${idx}`} 
+                url={url} 
+                variant={isArtifact ? 'default' : 'compact'}
+              />
+            ))}
+          </div>
+        )}
       </div>
     );
   }
