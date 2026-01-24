@@ -25,6 +25,10 @@ function getDisplayUrl(attachment: FileAttachment): string | null {
   if (attachment.isUploaded && attachment.url?.startsWith('http')) {
     return attachment.url;
   }
+  // HTTP URL (from Firebase) is valid even without isUploaded flag
+  if (attachment.url?.startsWith('http')) {
+    return attachment.url;
+  }
   // Has file object - can create/use ObjectURL
   if (attachment.file) {
     if (attachment.url?.startsWith('blob:')) {
@@ -32,11 +36,18 @@ function getDisplayUrl(attachment: FileAttachment): string | null {
     }
     return URL.createObjectURL(attachment.file);
   }
-  // HTTP URL (from Firebase) is valid
-  if (attachment.url?.startsWith('http')) {
-    return attachment.url;
+  // Blob URL without file object - invalid after refresh
+  if (attachment.url?.startsWith('blob:')) {
+    return null; // Can't recover this
   }
   return null;
+}
+
+// Check if attachment has a valid displayable source
+function hasValidSource(attachment: FileAttachment): boolean {
+  if (attachment.url?.startsWith('http')) return true;
+  if (attachment.file) return true;
+  return false;
 }
 
 const isImage = (type: string) => type.startsWith('image/');
@@ -105,6 +116,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
             {attachments.map(attachment => {
               const displayUrl = attachmentDisplayUrls[attachment.id];
               const imageLoadFailed = failedImages.has(attachment.id);
+              const canDisplay = hasValidSource(attachment);
               const showAsImage = isImage(attachment.type) && displayUrl && !imageLoadFailed;
               
               return (
@@ -123,13 +135,14 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       className="w-full h-full object-cover"
                       onError={() => handleImageError(attachment.id)}
                     />
-                  ) : isImage(attachment.type) && !displayUrl ? (
-                    // Image that couldn't be loaded (expired ObjectURL or missing file)
-                    <div className="w-32 h-32 flex flex-col items-center justify-center gap-1.5 text-foreground/30">
-                      <ImageOff className="w-6 h-6" strokeWidth={1.5} />
-                      <span className="text-[10px] text-center px-2 truncate max-w-full">
+                  ) : isImage(attachment.type) && !canDisplay ? (
+                    // Image that couldn't be loaded (expired ObjectURL or not uploaded)
+                    <div className="w-32 h-32 flex flex-col items-center justify-center gap-1.5 bg-foreground/[0.02]">
+                      <ImageOff className="w-5 h-5 text-foreground/20" strokeWidth={1.5} />
+                      <span className="text-[9px] text-foreground/30 text-center px-2 truncate max-w-full">
                         {attachment.name}
                       </span>
+                      <span className="text-[8px] text-foreground/20">Not synced</span>
                     </div>
                   ) : (
                     <>
@@ -139,7 +152,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                           {attachment.name}
                         </p>
                         <p className="text-[10px] text-foreground/30">
-                          {formatFileSize(attachment.size)}
+                          {canDisplay ? formatFileSize(attachment.size) : 'Not synced'}
                         </p>
                       </div>
                     </>
