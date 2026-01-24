@@ -157,16 +157,12 @@ export function FilePreview({
     video.onloadeddata = () => {
       try {
         const canvas = document.createElement('canvas');
-        // Use smaller dimensions for better performance
-        const maxSize = 240;
-        const aspectRatio = (video.videoWidth || 16) / (video.videoHeight || 9);
-        canvas.width = aspectRatio >= 1 ? maxSize : Math.round(maxSize * aspectRatio);
-        canvas.height = aspectRatio >= 1 ? Math.round(maxSize / aspectRatio) : maxSize;
+        canvas.width = video.videoWidth || 320;
+        canvas.height = video.videoHeight || 180;
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          // Lower quality for better performance
-          setVideoThumbnail(canvas.toDataURL('image/jpeg', 0.5));
+          setVideoThumbnail(canvas.toDataURL('image/jpeg', 0.8));
         }
       } catch (e) {
         console.warn('Failed to generate video thumbnail:', e);
@@ -233,7 +229,7 @@ export function FilePreview({
     );
   }
   
-  // Image preview - optimized with lazy loading and decoding
+  // Image preview
   if (showAsImage) {
     return (
       <div className={cn(
@@ -246,8 +242,6 @@ export function FilePreview({
           src={displayUrl} 
           alt={attachment.name}
           className="w-full h-full object-cover"
-          loading="lazy"
-          decoding="async"
           onError={onImageError}
         />
       </div>
