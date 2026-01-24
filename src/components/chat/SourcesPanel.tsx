@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2 } from 'lucide-react';
+import { X, Globe, Image, ExternalLink, Link2, Maximize2, Minimize2, FileText, Newspaper, GraduationCap, BarChart3, MessageCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Source, ImageSource } from '@/types/conversation';
 import {
@@ -112,6 +112,15 @@ export function SourcesPanel({
     report: 'Reports',
     social: 'Social',
     other: 'Other',
+  };
+
+  const typeIcons: Record<string, React.ReactNode> = {
+    article: <FileText className="w-3 h-3" />,
+    news: <Newspaper className="w-3 h-3" />,
+    academic: <GraduationCap className="w-3 h-3" />,
+    report: <BarChart3 className="w-3 h-3" />,
+    social: <MessageCircle className="w-3 h-3" />,
+    other: <Globe className="w-3 h-3" />,
   };
 
   // Group sources by type
@@ -240,8 +249,8 @@ export function SourcesPanel({
                       {typeLabels[type] || type}
                       <span className="text-foreground/20">({typeSources.length})</span>
                     </h4>
-                    <div className="space-y-2">
-                      {typeSources.map((source) => {
+                    <div className="space-y-2.5">
+                      {typeSources.map((source, idx) => {
                         const domain = (() => {
                           try { return new URL(source.url).hostname.replace('www.', ''); }
                           catch { return source.siteName || 'unknown'; }
@@ -260,22 +269,42 @@ export function SourcesPanel({
                               "transition-all duration-200 group"
                             )}
                           >
-                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
-                              <SourceFavicon src={source.favicon} domain={domain} size="sm" />
+                            {/* Favicon with index badge */}
+                            <div className="relative flex-shrink-0">
+                              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] relative">
+                                <SourceFavicon src={source.favicon} domain={domain} size="sm" />
+                              </div>
+                              {/* Source index */}
+                              <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-[9px] font-medium text-emerald-400/90">
+                                {idx + 1}
+                              </span>
                             </div>
+                            
                             <div className="flex-1 min-w-0">
+                              {/* Title */}
                               <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
                                 {source.title || source.siteName || domain}
                               </p>
-                              <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
-                                {source.siteName || domain}
-                              </p>
+                              
+                              {/* Site name + type badge row */}
+                              <div className="flex items-center gap-2 mt-1.5">
+                                <span className="text-[10px] sm:text-[11px] text-emerald-400/50 truncate max-w-[120px]">
+                                  {source.siteName || domain}
+                                </span>
+                                <span className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/[0.04] text-[9px] text-muted-foreground/60">
+                                  {typeIcons[source.type] || typeIcons.other}
+                                  <span className="capitalize">{source.type}</span>
+                                </span>
+                              </div>
+                              
+                              {/* Snippet/description */}
                               {source.snippet && (
-                                <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
+                                <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed">
                                   {source.snippet}
                                 </p>
                               )}
                             </div>
+                            
                             <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0 mt-1" strokeWidth={1.5} />
                           </a>
                         );
