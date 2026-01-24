@@ -139,12 +139,13 @@ export const ANALYSIS_SCHEMA = {
         properties: {
           name: { type: 'string', description: 'Short name for the pattern' },
           description: { type: 'string', description: 'What this pattern reveals' },
-          evidence: { type: 'array', items: { type: 'string' }, description: 'Supporting evidence' }
+          evidence: { type: 'array', items: { type: 'string' }, description: 'Supporting evidence', default: [] }
         },
         required: ['name', 'description', 'evidence'],
         additionalProperties: false
       },
-      description: '3-5 key patterns across sources'
+      description: '3-5 key patterns across sources',
+      default: []
     },
     keyInsights: {
       type: 'array',
@@ -152,18 +153,20 @@ export const ANALYSIS_SCHEMA = {
         type: 'object',
         properties: {
           insight: { type: 'string', description: 'The insight itself' },
-          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-          implications: { type: 'array', items: { type: 'string' }, description: 'What this insight means for the answer' }
+          confidence: { type: 'string', enum: ['high', 'medium', 'low'], default: 'medium' },
+          implications: { type: 'array', items: { type: 'string' }, description: 'What this insight means for the answer', default: [] }
         },
         required: ['insight', 'confidence', 'implications'],
         additionalProperties: false
       },
-      description: 'Key findings with confidence levels'
+      description: 'Key findings with confidence levels',
+      default: []
     },
     agreements: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Points where multiple sources agree'
+      description: 'Points where multiple sources agree',
+      default: []
     },
     contradictions: {
       type: 'array',
@@ -171,21 +174,23 @@ export const ANALYSIS_SCHEMA = {
         type: 'object',
         properties: {
           claim: { type: 'string', description: 'The disputed claim' },
-          sources: { type: 'array', items: { type: 'string' } },
+          sources: { type: 'array', items: { type: 'string' }, default: [] },
           resolution: { type: 'string', description: 'How to reconcile the contradiction' }
         },
         required: ['claim', 'sources'],
         additionalProperties: false
       },
-      description: 'Where sources disagree'
+      description: 'Where sources disagree',
+      default: []
     },
     knowledgeGaps: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Important questions that remain unanswered'
+      description: 'Important questions that remain unanswered',
+      default: []
     }
   },
-  required: ['patterns', 'keyInsights'],
+  required: ['patterns', 'keyInsights', 'agreements', 'contradictions', 'knowledgeGaps'],
   additionalProperties: false
 };
 
@@ -195,7 +200,8 @@ export const CRITIQUE_SCHEMA = {
     strengths: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'What the research does well'
+      description: 'What the research does well',
+      default: []
     },
     weaknesses: {
       type: 'array',
@@ -203,44 +209,51 @@ export const CRITIQUE_SCHEMA = {
         type: 'object',
         properties: {
           issue: { type: 'string', description: 'The problem' },
-          severity: { type: 'string', enum: ['critical', 'moderate', 'minor'] },
+          severity: { type: 'string', enum: ['critical', 'moderate', 'minor'], default: 'moderate' },
           suggestion: { type: 'string', description: 'How to address it' }
         },
         required: ['issue', 'severity', 'suggestion'],
         additionalProperties: false
       },
-      description: 'Problems with the research - only list CRITICAL issues'
+      description: 'Problems with the research - only list CRITICAL issues',
+      default: []
     },
     missingPerspectives: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Viewpoints not represented - only if ESSENTIAL'
+      description: 'Viewpoints not represented - only if ESSENTIAL',
+      default: []
     },
     claimsNeedingEvidence: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Claims without proper support - only if CENTRAL'
+      description: 'Claims without proper support - only if CENTRAL',
+      default: []
     },
     overallConfidence: { 
       type: 'number',
-      description: 'Confidence score from 0.0 to 1.0'
+      description: 'Confidence score from 0.0 to 1.0',
+      default: 0.7
     },
     recommendations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Suggestions for improvement'
+      description: 'Suggestions for improvement',
+      default: []
     },
     needsMoreResearch: { 
       type: 'boolean',
-      description: 'Whether additional research is needed - DEFAULT: false'
+      description: 'Whether additional research is needed - DEFAULT: false',
+      default: false
     },
     additionalQueries: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Specific queries to address critical gaps (max 2-3)'
+      description: 'Specific queries to address critical gaps (max 2-3)',
+      default: []
     }
   },
-  required: ['strengths', 'weaknesses', 'overallConfidence', 'needsMoreResearch'],
+  required: ['strengths', 'weaknesses', 'missingPerspectives', 'claimsNeedingEvidence', 'overallConfidence', 'recommendations', 'needsMoreResearch'],
   additionalProperties: false
 };
 
@@ -249,7 +262,8 @@ export const SYNTHESIS_SCHEMA = {
   properties: {
     executiveSummary: { 
       type: 'string',
-      description: '2-3 sentences capturing the main finding - lead with the answer'
+      description: '2-3 sentences capturing the main finding - lead with the answer',
+      default: 'Research synthesis in progress.'
     },
     sections: {
       type: 'array',
@@ -258,27 +272,31 @@ export const SYNTHESIS_SCHEMA = {
         properties: {
           title: { type: 'string', description: 'Clear, descriptive section heading' },
           content: { type: 'string', description: 'Section content with key points' },
-          keyTakeaways: { type: 'array', items: { type: 'string' }, description: '2-3 bullet points of main insights from this section' }
+          keyTakeaways: { type: 'array', items: { type: 'string' }, description: '2-3 bullet points of main insights from this section', default: [] }
         },
         required: ['title', 'content', 'keyTakeaways'],
         additionalProperties: false
       },
-      description: '3-5 well-organized thematic sections'
+      description: '3-5 well-organized thematic sections',
+      default: []
     },
     limitations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Acknowledged limitations of the research - be specific'
+      description: 'Acknowledged limitations of the research - be specific',
+      default: []
     },
     conclusions: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Key conclusions that flow logically from evidence'
+      description: 'Key conclusions that flow logically from evidence',
+      default: []
     },
     recommendations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Actionable recommendations based on findings'
+      description: 'Actionable recommendations based on findings',
+      default: []
     }
   },
   required: ['executiveSummary', 'sections', 'conclusions', 'limitations', 'recommendations'],
@@ -624,6 +642,71 @@ PERSONALITY:
 // ============================================================================
 
 /**
+ * Deep merge parsed response with fallback to ensure all required fields exist
+ * Handles arrays and nested objects properly
+ */
+function deepMergeWithFallback<T>(parsed: unknown, fallback: T): T {
+  // If fallback is not an object/array, just return parsed or fallback
+  if (fallback === null || typeof fallback !== 'object') {
+    return (parsed !== undefined && parsed !== null) ? parsed as T : fallback;
+  }
+  
+  // If parsed is null/undefined, return fallback
+  if (parsed === null || parsed === undefined) {
+    return fallback;
+  }
+  
+  // If parsed is not an object, return fallback (type mismatch)
+  if (typeof parsed !== 'object') {
+    return fallback;
+  }
+  
+  // Handle arrays - use parsed array but ensure nested objects have defaults
+  if (Array.isArray(fallback)) {
+    if (!Array.isArray(parsed)) {
+      return fallback;
+    }
+    // For arrays, return parsed but ensure each element has required fields
+    // We can't deeply merge array elements without knowing the structure
+    return parsed as T;
+  }
+  
+  // Handle objects - merge each key
+  const result = { ...fallback } as Record<string, unknown>;
+  const parsedObj = parsed as Record<string, unknown>;
+  
+  for (const key in fallback) {
+    if (Object.prototype.hasOwnProperty.call(fallback, key)) {
+      const fallbackValue = (fallback as Record<string, unknown>)[key];
+      const parsedValue = parsedObj[key];
+      
+      if (parsedValue === undefined || parsedValue === null) {
+        // Use fallback for missing fields
+        result[key] = fallbackValue;
+      } else if (Array.isArray(fallbackValue)) {
+        // For arrays, use parsed if it's an array, otherwise fallback
+        result[key] = Array.isArray(parsedValue) ? parsedValue : fallbackValue;
+      } else if (fallbackValue !== null && typeof fallbackValue === 'object') {
+        // Recursively merge nested objects
+        result[key] = deepMergeWithFallback(parsedValue, fallbackValue);
+      } else {
+        // Use parsed value for primitives
+        result[key] = parsedValue;
+      }
+    }
+  }
+  
+  // Also copy any extra keys from parsed that aren't in fallback
+  for (const key in parsedObj) {
+    if (Object.prototype.hasOwnProperty.call(parsedObj, key) && !(key in result)) {
+      result[key] = parsedObj[key];
+    }
+  }
+  
+  return result as T;
+}
+
+/**
  * Parse JSON from model response with fallback
  * Handles various edge cases:
  * - Empty/null text
@@ -631,6 +714,7 @@ PERSONALITY:
  * - Partial/malformed JSON from truncated responses
  * - Unexpected response formats
  * - Arrays vs objects
+ * - Missing fields (merged with fallback defaults)
  */
 export function parseStructuredResponse<T>(text: string, fallback: T): T {
   if (!text || typeof text !== 'string') {
@@ -673,11 +757,12 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
     }
     
     // Try to parse
-    const parsed = JSON.parse(jsonStr) as T;
+    const parsed = JSON.parse(jsonStr);
     
     // Validate that we got an object or array (not null, not primitive)
     if (parsed && typeof parsed === 'object') {
-      return parsed;
+      // Deep merge with fallback to ensure all required fields exist
+      return deepMergeWithFallback(parsed, fallback);
     }
     
     console.warn('[parseStructuredResponse] Parsed result is not an object, using fallback');
@@ -694,10 +779,11 @@ export function parseStructuredResponse<T>(text: string, fallback: T): T {
         if (openBraces > closeBraces) {
           partial += '}'.repeat(openBraces - closeBraces);
         }
-        const recovered = JSON.parse(partial) as T;
+        const recovered = JSON.parse(partial);
         if (recovered && typeof recovered === 'object') {
           console.warn('[parseStructuredResponse] Recovered partial JSON');
-          return recovered;
+          // Deep merge recovered partial with fallback
+          return deepMergeWithFallback(recovered, fallback);
         }
       }
     } catch {
