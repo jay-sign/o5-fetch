@@ -240,12 +240,14 @@ export function SourcesPanel({
                       {typeLabels[type] || type}
                       <span className="text-foreground/20">({typeSources.length})</span>
                     </h4>
-                    <div className="space-y-2">
+                    <div className="space-y-3">
                       {typeSources.map((source) => {
                         const domain = (() => {
                           try { return new URL(source.url).hostname.replace('www.', ''); }
                           catch { return source.siteName || 'unknown'; }
                         })();
+                        
+                        const hasImage = source.image && source.image.length > 10;
                         
                         return (
                           <a
@@ -254,28 +256,57 @@ export function SourcesPanel({
                             target="_blank"
                             rel="noopener noreferrer"
                             className={cn(
-                              "flex items-start gap-3 p-3 sm:p-4 rounded-xl",
+                              "flex gap-3 p-3 sm:p-4 rounded-xl",
                               "bg-white/[0.02] hover:bg-white/[0.05]",
                               "border border-white/[0.04] hover:border-white/[0.1]",
                               "transition-all duration-200 group"
                             )}
                           >
-                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
-                              <SourceFavicon src={source.favicon} domain={domain} size="sm" />
-                            </div>
-                            <div className="flex-1 min-w-0">
+                            {/* Image preview if available */}
+                            {hasImage ? (
+                              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg overflow-hidden flex-shrink-0 bg-white/[0.04]">
+                                <img
+                                  src={source.image}
+                                  alt=""
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                  }}
+                                  loading="lazy"
+                                />
+                              </div>
+                            ) : (
+                              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
+                                <SourceFavicon src={source.favicon} domain={domain} size="md" />
+                              </div>
+                            )}
+                            
+                            <div className="flex-1 min-w-0 flex flex-col">
+                              {/* Title */}
                               <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
-                                {source.title || source.siteName || domain}
+                                {source.title || domain}
                               </p>
-                              <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
-                                {source.siteName || domain}
-                              </p>
+                              
+                              {/* Description/snippet - always show if available */}
                               {source.snippet && (
-                                <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
+                                <p className="text-[10px] sm:text-[11px] text-foreground/40 mt-1.5 line-clamp-2 leading-relaxed">
                                   {source.snippet}
                                 </p>
                               )}
+                              
+                              {/* Site info row */}
+                              <div className="flex items-center gap-2 mt-auto pt-2">
+                                {hasImage && (
+                                  <div className="w-4 h-4 relative flex-shrink-0">
+                                    <SourceFavicon src={source.favicon} domain={domain} size="sm" />
+                                  </div>
+                                )}
+                                <span className="text-[10px] text-emerald-400/60 truncate">
+                                  {source.siteName || domain}
+                                </span>
+                              </div>
                             </div>
+                            
                             <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0 mt-1" strokeWidth={1.5} />
                           </a>
                         );
