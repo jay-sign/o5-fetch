@@ -44,9 +44,15 @@ function extractYouTubeId(url: string): string | null {
 interface AttachedLinkCardProps {
   url: string;
   variant?: 'single' | 'compact';
+  /** For single variant: match the message bubble width */
   matchBubbleWidth?: boolean;
 }
 
+/**
+ * Rich attached link card for user messages.
+ * Single variant: Full preview card with image.
+ * Compact variant: Smaller card for multi-link display.
+ */
 export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: AttachedLinkCardProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,14 +63,17 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   const faviconSrc = metadata?.favicon || getFaviconUrl(domain);
 
   const fetchMetadata = useCallback(async () => {
-    // Check cache first
+    if (youtubeId) {
+      setIsLoading(false);
+      return;
+    }
+    
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setIsLoading(false);
       return;
     }
 
-    // Fetch metadata for all links including YouTube
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
         body: { url },
@@ -75,40 +84,12 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
           ...data.data,
           domain: data.data.domain || domain,
           favicon: data.data.favicon || getFaviconUrl(domain),
-          type: youtubeId ? 'video' : data.data.type,
         };
         metadataCache.set(url, result);
         setMetadata(result);
-      } else if (youtubeId) {
-        // Fallback for YouTube if fetch fails
-        const fallback: LinkMetadata = {
-          url,
-          title: 'YouTube Video',
-          description: null,
-          image: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
-          siteName: 'YouTube',
-          favicon: getFaviconUrl('youtube.com'),
-          domain: 'youtube.com',
-          type: 'video',
-        };
-        metadataCache.set(url, fallback);
-        setMetadata(fallback);
       }
     } catch (err) {
       console.warn('Preview fetch failed:', err);
-      if (youtubeId) {
-        const fallback: LinkMetadata = {
-          url,
-          title: 'YouTube Video',
-          description: null,
-          image: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
-          siteName: 'YouTube',
-          favicon: getFaviconUrl('youtube.com'),
-          domain: 'youtube.com',
-          type: 'video',
-        };
-        setMetadata(fallback);
-      }
     } finally {
       setIsLoading(false);
     }
@@ -118,16 +99,15 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     fetchMetadata();
   }, [fetchMetadata]);
 
+  // Unified card layout for all link types (including YouTube)
   const renderCard = () => {
     const isYouTube = !!youtubeId;
-    const thumbUrl = isYouTube 
-      ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` 
-      : metadata?.image;
+    const thumbUrl = isYouTube ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : metadata?.image;
     const hasImage = !!thumbUrl;
     const isVideo = isYouTube || metadata?.type === 'video';
-    const title = metadata?.title || (isYouTube ? 'YouTube Video' : null);
+    const title = isYouTube ? 'YouTube Video' : metadata?.title;
     const description = metadata?.description;
-    const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
+    const siteName = isYouTube ? 'youtube.com' : (metadata?.siteName || domain);
     const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
 
     // Single variant: Full card with image
@@ -142,12 +122,13 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
             "border border-border/50 hover:border-border/80",
             "bg-background/50 hover:bg-background/70",
             "transition-all duration-200",
+            // Responsive width: match bubble or use default sizing
             matchBubbleWidth ? "w-full" : "w-full max-w-[320px]"
           )}
         >
           {hasImage && (
             <div className="relative aspect-[1.91/1]">
-              <div className="relative overflow-hidden bg-muted/20 w-full h-full">
+              <div className={cn("relative overflow-hidden bg-muted/20 w-full h-full")}>
                 <img
                   src={thumbUrl}
                   alt=""
@@ -180,7 +161,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
                 {title}
               </p>
             )}
-            {description && (
+            {description && !isYouTube && (
               <p className="text-[11.5px] text-muted-foreground line-clamp-2 leading-relaxed mb-2">
                 {description}
               </p>
@@ -272,7 +253,12 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     );
   };
 
-  // Loading state
+  // YouTube can render immediately (no metadata needed)
+  if (youtubeId) {
+    return renderCard();
+  }
+
+  // Loading state for non-YouTube links
   if (isLoading) {
     return (
       <div className={cn(
@@ -322,9 +308,15 @@ interface UserLinkPreviewsProps {
   className?: string;
 }
 
+/**
+ * Smart link previews for user messages.
+ * Single link: Shows full attached card matching parent width.
+ * Multiple links: Shows compact row list.
+ */
 export function UserLinkPreviews({ urls, className }: UserLinkPreviewsProps) {
   if (!urls.length) return null;
 
+  // Single link: Full preview attached to message, matching bubble width
   if (urls.length === 1) {
     return (
       <div className={cn("mt-2.5 w-full", className)}>
@@ -333,6 +325,7 @@ export function UserLinkPreviews({ urls, className }: UserLinkPreviewsProps) {
     );
   }
 
+  // Multiple links: Compact row cards that fill the width
   return (
     <div className={cn("mt-2.5 flex flex-col gap-1.5 w-full", className)}>
       {urls.slice(0, 5).map((url, idx) => (

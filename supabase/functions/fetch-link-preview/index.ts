@@ -112,7 +112,7 @@ function detectType(html: string, url: string): 'article' | 'video' | 'product' 
   }
   
   // URL-based detection
-  if (url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') || url.includes('twitch.tv')) {
+  if (url.includes('youtube.com') || url.includes('vimeo.com') || url.includes('twitch.tv')) {
     return 'video';
   }
   if (url.includes('/product') || url.includes('/shop') || url.includes('amazon.com') || url.includes('ebay.com')) {
@@ -123,47 +123,6 @@ function detectType(html: string, url: string): 'article' | 'video' | 'product' 
   }
   
   return 'website';
-}
-
-// Extract YouTube video ID from URL
-function extractYouTubeId(url: string): string | null {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/)([^&\s?#]+)/,
-    /youtube\.com\/shorts\/([^&\s?#]+)/,
-  ];
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match) return match[1];
-  }
-  return null;
-}
-
-// Fetch YouTube metadata via oEmbed API
-async function fetchYouTubeMetadata(url: string, videoId: string): Promise<LinkMetadata | null> {
-  try {
-    const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
-    const response = await fetch(oembedUrl, {
-      headers: { 'Accept': 'application/json' },
-    });
-    
-    if (!response.ok) return null;
-    
-    const data = await response.json();
-    
-    return {
-      url,
-      title: data.title || null,
-      description: null, // oEmbed doesn't provide description
-      image: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-      siteName: data.author_name ? `${data.author_name} • YouTube` : 'YouTube',
-      favicon: 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico',
-      domain: 'youtube.com',
-      type: 'video',
-    };
-  } catch (error) {
-    console.error('YouTube oEmbed failed:', error);
-    return null;
-  }
 }
 
 // Get favicon
@@ -214,38 +173,10 @@ Deno.serve(async (req) => {
     }
 
     const domain = getDomain(formattedUrl);
-    const youtubeId = extractYouTubeId(formattedUrl);
     
-    console.log('Fetching metadata for:', formattedUrl, youtubeId ? `(YouTube: ${youtubeId})` : '');
+    console.log('Fetching metadata for:', formattedUrl);
 
-    // Handle YouTube specially via oEmbed API
-    if (youtubeId) {
-      const ytMetadata = await fetchYouTubeMetadata(formattedUrl, youtubeId);
-      if (ytMetadata) {
-        console.log('YouTube metadata:', { title: ytMetadata.title, channel: ytMetadata.siteName });
-        return new Response(
-          JSON.stringify({ success: true, data: ytMetadata }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      // Fallback if oEmbed fails
-      const fallback: LinkMetadata = {
-        url: formattedUrl,
-        title: 'YouTube Video',
-        description: null,
-        image: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
-        siteName: 'YouTube',
-        favicon: 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico',
-        domain: 'youtube.com',
-        type: 'video',
-      };
-      return new Response(
-        JSON.stringify({ success: true, data: fallback }),
-        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-
-    // Fetch the page for non-YouTube links
+    // Fetch the page
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
 
