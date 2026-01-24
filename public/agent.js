@@ -793,7 +793,17 @@ class Agent {
     agent.credentials = this.credentials;
     agent._credentialIndex = this._credentialIndex;
     agent._exhaustedCreds = this._exhaustedCreds;
-    agent.tools = enableTools ? [...this.tools] : [];
+    
+    // CRITICAL: Always ensure tools are set for GEMINI-CLI clients
+    // Default to standard tools if parent tools are empty or enableTools is true
+    const defaultTools = [{ googleSearch: {} }, { urlContext: {} }];
+    if (enableTools) {
+      // Use parent tools if they exist and are non-empty, otherwise use defaults
+      agent.tools = (this.tools && this.tools.length > 0) ? [...this.tools] : defaultTools;
+    } else {
+      agent.tools = [];
+    }
+    
     return agent;
   }
 
