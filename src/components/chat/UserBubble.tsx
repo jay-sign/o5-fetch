@@ -5,8 +5,9 @@ import type { Message, FileAttachment } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
 import { FilePreview } from './FilePreview';
-import { MessageWithLinks } from './LinkPreview';
 import { copyToClipboard } from '@/lib/export';
+import { extractUrls } from './LinkPreview';
+import { UserLinkPreviews } from './AttachedLinkCard';
 
 interface UserBubbleProps {
   message: Message;
@@ -135,21 +136,28 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
             initialDimensions={editDimensions || undefined}
           />
         ) : (
-          <>
+        <>
             {content && (
-              <div 
-                ref={bubbleRef}
-                className={cn(
-                  "px-4 py-3.5 rounded-2xl",
-                  "bg-foreground/[0.07]",
-                  "border border-white/[0.04]"
-                )}
-              >
-                <MessageWithLinks 
-                  content={content} 
-                  className="text-foreground/95 text-[15px] leading-relaxed"
-                />
-              </div>
+              <>
+                <div 
+                  ref={bubbleRef}
+                  className={cn(
+                    "px-4 py-3.5 rounded-2xl",
+                    "bg-foreground/[0.07]",
+                    "border border-white/[0.04]"
+                  )}
+                >
+                  <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                    {content}
+                  </p>
+                </div>
+                
+                {/* Attached link previews - below the bubble */}
+                {useMemo(() => {
+                  const urls = extractUrls(content);
+                  return <UserLinkPreviews urls={urls} />;
+                }, [content])}
+              </>
             )}
             
             {/* Message actions */}
