@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Globe, Play, Loader2, FileText, ShoppingBag, Video, Link2 } from 'lucide-react';
+import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface LinkMetadata {
@@ -41,14 +41,6 @@ function extractYouTubeId(url: string): string | null {
   return null;
 }
 
-// Type badge configuration
-const typeConfig: Record<LinkMetadata['type'], { icon: typeof FileText; label: string; color: string }> = {
-  article: { icon: FileText, label: 'Article', color: 'text-blue-500 bg-blue-500/10' },
-  video: { icon: Video, label: 'Video', color: 'text-red-500 bg-red-500/10' },
-  product: { icon: ShoppingBag, label: 'Product', color: 'text-green-500 bg-green-500/10' },
-  website: { icon: Link2, label: 'Website', color: 'text-muted-foreground bg-muted/30' },
-};
-
 interface AttachedLinkCardProps {
   url: string;
   variant?: 'single' | 'compact';
@@ -65,14 +57,14 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   const faviconSrc = metadata?.favicon || getFaviconUrl(domain);
 
   const fetchMetadata = useCallback(async () => {
-    // Check cache first (including YouTube)
+    // Check cache first
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setIsLoading(false);
       return;
     }
 
-    // For YouTube, we can still fetch metadata for title/description
+    // Fetch metadata for all links including YouTube
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
         body: { url },
@@ -83,7 +75,6 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
           ...data.data,
           domain: data.data.domain || domain,
           favicon: data.data.favicon || getFaviconUrl(domain),
-          // Override type for YouTube
           type: youtubeId ? 'video' : data.data.type,
         };
         metadataCache.set(url, result);
@@ -105,7 +96,6 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
       }
     } catch (err) {
       console.warn('Preview fetch failed:', err);
-      // Fallback for YouTube
       if (youtubeId) {
         const fallback: LinkMetadata = {
           url,
@@ -135,15 +125,12 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
       : metadata?.image;
     const hasImage = !!thumbUrl;
     const isVideo = isYouTube || metadata?.type === 'video';
-    const title = metadata?.title || (isYouTube ? 'YouTube Video' : domain);
+    const title = metadata?.title || (isYouTube ? 'YouTube Video' : null);
     const description = metadata?.description;
     const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
     const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
-    const linkType = metadata?.type || (isYouTube ? 'video' : 'website');
-    const typeInfo = typeConfig[linkType];
-    const TypeIcon = typeInfo.icon;
 
-    // Single variant: Full card with image and rich info
+    // Single variant: Full card with image
     if (variant === 'single') {
       return (
         <a
@@ -185,31 +172,9 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
                   </div>
                 </div>
               )}
-              {/* Type badge on image */}
-              <div className="absolute top-2 left-2">
-                <span className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium backdrop-blur-sm",
-                  typeInfo.color
-                )}>
-                  <TypeIcon className="w-3 h-3" />
-                  {typeInfo.label}
-                </span>
-              </div>
             </div>
           )}
           <div className="px-3.5 py-3">
-            {/* Type badge when no image */}
-            {!hasImage && (
-              <div className="mb-2">
-                <span className={cn(
-                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium",
-                  typeInfo.color
-                )}>
-                  <TypeIcon className="w-3 h-3" />
-                  {typeInfo.label}
-                </span>
-              </div>
-            )}
             {title && (
               <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 mb-1">
                 {title}
@@ -244,7 +209,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
       );
     }
 
-    // Compact variant: Row card with type indicator
+    // Compact variant: Row card for multi-link
     return (
       <a
         href={url}
@@ -257,11 +222,10 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
           "transition-all duration-200"
         )}
       >
-        {/* Thumbnail or type icon */}
+        {/* Thumbnail or favicon */}
         <span className={cn(
-          "rounded-md overflow-hidden shrink-0 flex items-center justify-center relative",
-          hasImage ? "w-10 h-10 bg-muted/30" : "w-8 h-8",
-          !hasImage && typeInfo.color
+          "rounded-md overflow-hidden shrink-0 bg-muted/30 flex items-center justify-center relative",
+          hasImage ? "w-10 h-10" : "w-8 h-8"
         )}>
           {hasImage ? (
             <>
@@ -281,28 +245,26 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
                 </div>
               )}
             </>
+          ) : !faviconError ? (
+            <img
+              src={cardFavicon}
+              alt=""
+              className="w-4 h-4 object-contain"
+              loading="lazy"
+              onError={() => setFaviconError(true)}
+            />
           ) : (
-            <TypeIcon className="w-4 h-4" />
+            <Globe className="w-3.5 h-3.5 text-muted-foreground" />
           )}
         </span>
         
         <div className="flex-1 min-w-0">
           <p className="text-[12px] font-medium text-foreground/85 truncate leading-tight">
-            {title}
+            {title || domain}
           </p>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-muted-foreground truncate">
-              {siteName}
-            </span>
-            {!hasImage && (
-              <span className={cn(
-                "text-[9px] px-1.5 py-0.5 rounded-full",
-                typeInfo.color
-              )}>
-                {typeInfo.label}
-              </span>
-            )}
-          </div>
+          <p className="text-[10px] text-muted-foreground truncate">
+            {siteName}
+          </p>
         </div>
         
         <ExternalLink className="w-3 h-3 text-muted-foreground/40 shrink-0" />
