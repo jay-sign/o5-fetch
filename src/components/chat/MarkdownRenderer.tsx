@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CodeBlock } from './CodeBlock';
-import { LinkPreview, extractUrls } from './LinkPreview';
+import { LinkPreviewsList, extractUrls } from './LinkPreview';
 
 interface MarkdownRendererProps {
   content: string;
@@ -48,7 +48,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     // Extract URLs for link previews (only for default/artifact variants)
     const urls = useMemo(() => {
       if (!showLinkPreviews || variant === 'thought' || variant === 'compact') return [];
-      return extractUrls(processedContent).slice(0, 3);
+      return extractUrls(processedContent);
     }, [processedContent, showLinkPreviews, variant]);
 
     // Variant-specific base styles - optimized for reading
@@ -412,18 +412,13 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
         
         {/* Link Previews - shown after content */}
         {urls.length > 0 && (
-          <div className={cn(
-            "flex flex-col gap-2",
-            isArtifact ? "mt-8" : "mt-5"
-          )}>
-            {urls.map((url, idx) => (
-              <LinkPreview 
-                key={`${url}-${idx}`} 
-                url={url} 
-                variant={isArtifact ? 'default' : 'compact'}
-              />
-            ))}
-          </div>
+          <LinkPreviewsList
+            urls={urls}
+            variant={isArtifact ? 'default' : 'compact'}
+            className={cn(isArtifact ? 'mt-8' : 'mt-5')}
+            initialCount={isArtifact ? 5 : 3}
+            maxCount={12}
+          />
         )}
       </div>
     );
