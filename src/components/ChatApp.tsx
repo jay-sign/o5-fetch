@@ -129,16 +129,12 @@ export function ChatApp() {
   ]);
 
   // Auto-open artifact panel when artifact starts streaming
-  // On mobile/small screens, close sources panel to prioritize artifact (main panel)
+  // Artifact is the PRIMARY panel - it takes priority over sources
+  // In exclusive/overlay modes, opening artifact will auto-close sources via panelLayout
   useEffect(() => {
     if (streamingArtifact && streamingArtifact.isStreaming) {
       artifactViewer.openArtifact(streamingArtifact);
-      
-      // On mobile/small screens, close sources panel to show artifact panel
-      if (isMobile && panelLayout.isSourcesOpen) {
-        panelLayout.closeSources();
-      }
-      
+      // panelLayout.openArtifact() handles closing sources in exclusive mode automatically
       panelLayout.openArtifact();
       
       // Collapse sidebar when panel opens (desktop only)
@@ -146,7 +142,7 @@ export function ChatApp() {
         setSidebarCollapsed(true);
       }
     }
-  }, [streamingArtifact?.id, streamingArtifact?.isStreaming, isMobile, panelLayout.isSourcesOpen]);
+  }, [streamingArtifact?.id, streamingArtifact?.isStreaming, isMobile]);
 
   // Sync artifact viewer with latest state
   useEffect(() => {
@@ -233,9 +229,11 @@ export function ChatApp() {
         setViewingImages(images);
         setIsSourcesLive(true);
         
-        // Auto-open on first source for THIS session
+        // Auto-open sources on first source for THIS session
+        // BUT only if artifact panel is not currently open (artifact is primary)
         const shouldAutoOpen = (allSources.length > 0 || images.length > 0) && 
                                !panelLayout.isSourcesOpen && 
+                               !panelLayout.isArtifactOpen &&
                                (isNewSession || !userClosedDuringSession);
         if (shouldAutoOpen) {
           panelLayout.openSources();
@@ -248,7 +246,7 @@ export function ChatApp() {
     } else {
       setIsSourcesLive(false);
     }
-  }, [messages, isActiveConversationGenerating, currentMode, currentSessionId, userClosedDuringSession, panelLayout.isSourcesOpen, isMobile]);
+  }, [messages, isActiveConversationGenerating, currentMode, currentSessionId, userClosedDuringSession, panelLayout.isSourcesOpen, panelLayout.isArtifactOpen, isMobile]);
 
   const handleNewChat = () => {
     createConversation();
