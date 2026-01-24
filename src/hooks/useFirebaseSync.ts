@@ -1,10 +1,11 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useConversationStore } from '@/stores/conversationStore';
 import {
   saveConversationsToFirebase,
   loadConversationsFromFirebase,
-  mergeConversations
+  subscribeToConversations,
+  deleteConversationFromFirebase
 } from '@/services/firebase/conversationSync';
 import type { Conversation } from '@/types/conversation';
 
@@ -17,41 +18,56 @@ export function useFirebaseSync() {
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lastSavedRef = useRef<string>('');
   const isInitialLoadRef = useRef(true);
+  const unsubscribeRef = useRef<(() => void) | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSynced, setLastSynced] = useState<number | null>(null);
 
-  // Load conversations from Firebase on sign in
+  // Load and subscribe to Firebase conversations on sign in
   useEffect(() => {
     if (!user) {
       isInitialLoadRef.current = true;
+      // Unsubscribe from Firebase when signing out
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
+      }
       return;
     }
 
-    const loadFromFirebase = async () => {
+    const initSync = async () => {
+      setIsSyncing(true);
       try {
+        // Load initial data
         const remoteConversations = await loadConversationsFromFirebase(user.uid);
-        const localConversations = store.conversations;
         
-        if (remoteConversations.length > 0 || localConversations.length > 0) {
-          const merged = mergeConversations(localConversations, remoteConversations);
-          
-          // Update local store with merged data
-          // We need to set this through the store's internal mechanism
-          // For now, we'll save the merged result back
-          if (merged.length > localConversations.length) {
-            // There are new conversations from Firebase, reload page to sync
-            // This is a simple approach - a more elegant solution would be to
-            // expose a setConversations method in the store
-            await saveConversationsToFirebase(user.uid, merged);
-          }
+        if (remoteConversations.length > 0) {
+          // Replace local with remote data
+          store.replaceConversations(remoteConversations);
+          setLastSynced(Date.now());
+        } else if (store.conversations.length > 0) {
+          // No remote data, push local to Firebase
+          await saveConversationsToFirebase(user.uid, store.conversations);
+          setLastSynced(Date.now());
         }
         
         isInitialLoadRef.current = false;
       } catch (error) {
-        console.error('Error loading from Firebase:', error);
+        console.error('Error initializing Firebase sync:', error);
         isInitialLoadRef.current = false;
+      } finally {
+        setIsSyncing(false);
       }
     };
 
-    loadFromFirebase();
+    initSync();
+
+    // Cleanup
+    return () => {
+      if (unsubscribeRef.current) {
+        unsubscribeRef.current();
+        unsubscribeRef.current = null;
+      }
+    };
   }, [user]);
 
   // Save to Firebase when conversations change
@@ -61,11 +77,15 @@ export function useFirebaseSync() {
     const serialized = JSON.stringify(conversations.map(c => c.id + c.updatedAt));
     if (serialized === lastSavedRef.current) return;
     
+    setIsSyncing(true);
     try {
       await saveConversationsToFirebase(user.uid, conversations);
       lastSavedRef.current = serialized;
+      setLastSynced(Date.now());
     } catch (error) {
       console.error('Error saving to Firebase:', error);
+    } finally {
+      setIsSyncing(false);
     }
   }, [user]);
 
@@ -98,7 +118,7 @@ export function useFirebaseSync() {
   }, [user, store.conversations]);
 
   return {
-    isSyncing: false, // Could add sync status tracking
-    lastSynced: null
+    isSyncing,
+    lastSynced
   };
 }
