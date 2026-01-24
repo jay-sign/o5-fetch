@@ -205,9 +205,13 @@ class Credential {
 // ============================================================================
 
 class Agent {
+  // Model fallback configuration
+  static PRIMARY_MODEL = "gemini-3-pro-preview";
+  static FALLBACK_MODEL = "gemini-3-flash-preview";
+  
   constructor(options = {}) {
     const {
-      model = "gemini-3-pro-preview",
+      model = Agent.PRIMARY_MODEL,
       clientType = "GEMINI-CLI",
       credsDir = null,
       credentials = null,
@@ -216,6 +220,7 @@ class Agent {
     } = options;
 
     this.model = model;
+    this.originalModel = model; // Track the original model for fallback tracking
     this.clientType = clientType.toUpperCase();
     this.systemPrompt = systemPrompt;
     this.tools = enableTools ? [{ googleSearch: {} }, { urlContext: {} }] : [];
@@ -223,6 +228,7 @@ class Agent {
     this.history = [];
     this._credentialIndex = 0;
     this._exhaustedCreds = new Set();
+    this._usingFallbackModel = false; // Track if we've switched to fallback
 
     if (!CLIENT_CONFIGS[this.clientType]) {
       throw new Error(`Invalid clientType: ${Object.keys(CLIENT_CONFIGS).join(", ")}`);
@@ -488,9 +494,37 @@ class Agent {
       }
     }
 
-    // All exhausted - reset for next request cycle
-    console.warn("[Agent] All credentials exhausted");
+    // All exhausted
+    console.warn("[Agent] All credentials exhausted for model:", this.model);
     return false;
+  }
+  
+  /**
+   * Switch to fallback model when all credentials exhausted
+   * Returns true if fallback is available, false if already on fallback
+   */
+  _switchToFallbackModel() {
+    // Only switch if using primary model and not already on fallback
+    if (this.model === Agent.PRIMARY_MODEL && !this._usingFallbackModel) {
+      console.log(`[Agent] Switching to fallback model: ${Agent.FALLBACK_MODEL}`);
+      this.model = Agent.FALLBACK_MODEL;
+      this._usingFallbackModel = true;
+      // Reset exhausted creds to try all creds with the new model
+      this._exhaustedCreds.clear();
+      this._credentialIndex = 0;
+      if (this.credentialPool.length > 0) {
+        this.credentials = this.credentialPool[0];
+      }
+      return true;
+    }
+    return false;
+  }
+  
+  /**
+   * Check if currently using fallback model
+   */
+  isUsingFallbackModel() {
+    return this._usingFallbackModel;
   }
 
   /**
@@ -498,6 +532,12 @@ class Agent {
    */
   resetCredentialPool() {
     this._exhaustedCreds.clear();
+    // Also reset model to primary when resetting pool (new request cycle)
+    if (this._usingFallbackModel && this.originalModel === Agent.PRIMARY_MODEL) {
+      this.model = Agent.PRIMARY_MODEL;
+      this._usingFallbackModel = false;
+      console.log("[Agent] Reset to primary model for new request");
+    }
   }
 
   async *stream(prompt, options = {}) {
@@ -570,7 +610,13 @@ class Agent {
         yield* this.stream(prompt, { ...options, _retryCount: _retryCount + 1 });
         return;
       } else {
-        // All credentials exhausted
+        // All credentials exhausted for current model - try fallback
+        if (this._switchToFallbackModel()) {
+          console.log("[Agent] Retrying with fallback model...");
+          yield* this.stream(prompt, { ...options, _retryCount: 0 });
+          return;
+        }
+        // Already on fallback and all creds exhausted
         yield new StreamChunk({ error: "All API credentials exhausted. Please wait a moment and try again." });
         return;
       }
@@ -792,7 +838,9 @@ class Agent {
     agent.credentialPool = this.credentialPool;
     agent.credentials = this.credentials;
     agent._credentialIndex = this._credentialIndex;
-    agent._exhaustedCreds = this._exhaustedCreds;
+    agent._exhaustedCreds = new Set(this._exhaustedCreds); // Clone the Set
+    agent._usingFallbackModel = this._usingFallbackModel; // Sync fallback state
+    agent.originalModel = this.originalModel; // Keep original for proper fallback tracking
     
     // CRITICAL: Always ensure tools are set for GEMINI-CLI clients
     // Default to standard tools if parent tools are empty or enableTools is true
