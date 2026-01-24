@@ -23,6 +23,20 @@ function getDomain(url: string): string {
   }
 }
 
+// Extract a YouTube video ID from common URL formats
+function extractYouTubeId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/)([^&\s?#]+)/,
+    /youtube\.com\/shorts\/([^&\s?#]+)/,
+    /youtube\.com\/live\/([^&\s?#]+)/,
+  ];
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
 // Get meta content from HTML
 function getMetaContent(html: string, selectors: string[]): string | null {
   for (const selector of selectors) {
@@ -179,6 +193,49 @@ Deno.serve(async (req) => {
     // Fetch the page
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 8000);
+
+    // YouTube: use oEmbed (more reliable than scraping) to get a real title/channel
+    const youtubeId = extractYouTubeId(formattedUrl);
+    if (youtubeId) {
+      try {
+        const watchUrl = `https://www.youtube.com/watch?v=${youtubeId}`;
+        const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`;
+
+        const oembedRes = await fetch(oembedUrl, {
+          signal: controller.signal,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; LinkPreviewBot/1.0; +https://lovable.dev)',
+            'Accept': 'application/json',
+          },
+        });
+
+        if (oembedRes.ok) {
+          const oembed = await oembedRes.json();
+          clearTimeout(timeoutId);
+
+          const metadata: LinkMetadata = {
+            url: formattedUrl,
+            title: typeof oembed?.title === 'string' ? oembed.title : null,
+            description: typeof oembed?.author_name === 'string' ? `By ${oembed.author_name}` : null,
+            image: typeof oembed?.thumbnail_url === 'string'
+              ? oembed.thumbnail_url
+              : `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+            siteName: 'YouTube',
+            favicon: 'https://www.google.com/s2/favicons?domain=youtube.com&sz=64',
+            domain: 'youtube.com',
+            type: 'video',
+          };
+
+          return new Response(
+            JSON.stringify({ success: true, data: metadata }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      } catch (e) {
+        // If oEmbed fails, fall back to the generic HTML path below.
+        console.log('YouTube oEmbed failed, falling back to HTML fetch:', e);
+      }
+    }
 
     try {
       const response = await fetch(formattedUrl, {

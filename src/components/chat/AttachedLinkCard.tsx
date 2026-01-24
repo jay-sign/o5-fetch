@@ -65,9 +65,15 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   const fetchMetadata = useCallback(async () => {
     // Always try to fetch metadata for all URLs (including YouTube)
     if (metadataCache.has(url)) {
-      setMetadata(metadataCache.get(url)!);
-      setIsLoading(false);
-      return;
+      const cached = metadataCache.get(url)!;
+      const cachedHasUsefulFields = !!(cached.title || cached.description || cached.image);
+      if (cachedHasUsefulFields) {
+        setMetadata(cached);
+        setIsLoading(false);
+        return;
+      }
+      // Old/empty cached value: discard and refetch (important for YouTube)
+      metadataCache.delete(url);
     }
 
     try {
@@ -76,12 +82,18 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
       });
 
       if (!error && data?.success && data?.data) {
+        const partial = !!data?.partial;
         const result: LinkMetadata = {
           ...data.data,
           domain: data.data.domain || domain,
           favicon: data.data.favicon || getFaviconUrl(domain),
         };
-        metadataCache.set(url, result);
+
+        // Avoid caching “empty/partial” results (e.g. some YouTube pages) so a later fetch can improve them.
+        const hasUsefulFields = !!(result.title || result.description || result.image);
+        if (!partial && hasUsefulFields) {
+          metadataCache.set(url, result);
+        }
         setMetadata(result);
       }
     } catch (err) {
@@ -99,13 +111,13 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   const renderCard = () => {
     const isYouTube = !!youtubeId;
     // For YouTube, use high-quality thumbnail; for others, use fetched image
-    const thumbUrl = isYouTube 
-      ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` 
+    const thumbUrl = isYouTube
+      ? (metadata?.image || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`)
       : metadata?.image;
     const hasImage = !!thumbUrl;
     const isVideo = isYouTube || metadata?.type === 'video';
     // Use fetched title for all links including YouTube
-    const title = metadata?.title || (isYouTube ? 'YouTube Video' : null);
+    const title = metadata?.title || (isYouTube ? 'YouTube video' : domain);
     const description = metadata?.description;
     const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
     const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
@@ -156,12 +168,10 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
             </div>
           )}
           <div className="px-3.5 py-3">
-            {title && (
-              <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 mb-1">
-                {title}
-              </p>
-            )}
-            {description && !isYouTube && (
+            <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 mb-1">
+              {title}
+            </p>
+            {description && (
               <p className="text-[11.5px] text-muted-foreground line-clamp-2 leading-relaxed mb-2">
                 {description}
               </p>
@@ -253,8 +263,8 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     );
   };
 
-  // YouTube shows card immediately with thumbnail, but continues loading for title
-  if (youtubeId && !isLoading) {
+  // YouTube should render immediately (thumbnail is deterministic); metadata (title/author) can fill in later.
+  if (youtubeId) {
     return renderCard();
   }
 
