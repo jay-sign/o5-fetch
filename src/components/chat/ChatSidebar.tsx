@@ -1,7 +1,7 @@
 import { Clock, Plus, Trash2, PanelLeftClose, PanelLeft, Loader2, Pause, X, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Conversation, QueuedMessage, ConversationStatus } from '@/types/conversation';
-
+import { AuthButton } from '@/components/auth/AuthButton';
 interface ChatSidebarProps {
   conversations: Conversation[];
   activeConversationId: string | null;
@@ -293,6 +293,11 @@ export function ChatSidebar({
             </p>
           </div>
         )}
+      </div>
+
+      {/* Auth Button at bottom */}
+      <div className="p-3 border-t border-white/[0.06]">
+        <AuthButton isCollapsed={isCollapsed} />
       </div>
     </aside>
   );
