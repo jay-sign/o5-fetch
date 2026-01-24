@@ -184,16 +184,13 @@ function getFavicon(html: string, baseUrl: string): string {
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
 }
 
-// Fetch with better headers to avoid blocks and follow redirects to get actual page
-async function fetchWithRetry(url: string, signal: AbortSignal): Promise<{ response: Response; finalUrl: string }> {
+// Fetch with better headers to avoid blocks
+async function fetchWithRetry(url: string, signal: AbortSignal): Promise<Response> {
   const userAgents = [
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
   ];
-  
-  let lastResponse: Response | null = null;
-  let finalUrl = url;
   
   // Try with different user agents
   for (const ua of userAgents) {
@@ -205,19 +202,11 @@ async function fetchWithRetry(url: string, signal: AbortSignal): Promise<{ respo
           'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
           'Accept-Language': 'en-US,en;q=0.9',
           'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
         },
         redirect: 'follow',
       });
       
-      // Track the final URL after redirects
-      finalUrl = response.url || url;
-      
-      if (response.ok) {
-        return { response, finalUrl };
-      }
-      
-      lastResponse = response;
+      if (response.ok) return response;
       
       // If we get a 403/429, try next UA
       if (response.status === 403 || response.status === 429) {
@@ -225,7 +214,7 @@ async function fetchWithRetry(url: string, signal: AbortSignal): Promise<{ respo
         continue;
       }
       
-      return { response, finalUrl };
+      return response;
     } catch (e) {
       // Try next UA on network error
       continue;
@@ -233,16 +222,13 @@ async function fetchWithRetry(url: string, signal: AbortSignal): Promise<{ respo
   }
   
   // Final attempt with simple bot UA
-  const response = await fetch(url, {
+  return fetch(url, {
     signal,
     headers: {
       'User-Agent': 'LinkPreviewBot/1.0',
       'Accept': 'text/html',
     },
-    redirect: 'follow',
   });
-  finalUrl = response.url || url;
-  return { response, finalUrl };
 }
 
 Deno.serve(async (req) => {
@@ -318,11 +304,8 @@ Deno.serve(async (req) => {
     const isYouTubeNonVideo = isYouTubeChannelOrPlaylist(formattedUrl);
     
     try {
-      const { response, finalUrl } = await fetchWithRetry(formattedUrl, controller.signal);
+      const response = await fetchWithRetry(formattedUrl, controller.signal);
       clearTimeout(timeoutId);
-      
-      // Update domain if we followed redirects to a different site
-      const actualDomain = getDomain(finalUrl);
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
@@ -332,13 +315,13 @@ Deno.serve(async (req) => {
       if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
         await response.text(); // Consume body
         const metadata: LinkMetadata = {
-          url: finalUrl,
+          url: formattedUrl,
           title: null,
           description: null,
           image: null,
-          siteName: actualDomain,
-          favicon: `https://www.google.com/s2/favicons?domain=${actualDomain}&sz=64`,
-          domain: actualDomain,
+          siteName: domain,
+          favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
+          domain,
           type: 'website',
         };
         
@@ -350,30 +333,26 @@ Deno.serve(async (req) => {
 
       const html = await response.text();
 
-      // Extract metadata from final URL after redirects
+      // Extract metadata
       const metadata: LinkMetadata = {
-        url: finalUrl,
+        url: formattedUrl,
         title: getTitle(html),
         description: getDescription(html),
-        image: getImage(html, finalUrl),
-        siteName: getSiteName(html, actualDomain),
-        favicon: getFavicon(html, finalUrl),
-        domain: actualDomain,
-        type: detectType(html, finalUrl),
+        image: getImage(html, formattedUrl),
+        siteName: getSiteName(html, domain),
+        favicon: getFavicon(html, formattedUrl),
+        domain,
+        type: detectType(html, formattedUrl),
       };
 
       // Special handling for YouTube non-video pages
-      if (isYouTubeNonVideo || actualDomain.includes('youtube.com') || actualDomain.includes('youtu.be')) {
-        if (!metadata.favicon || metadata.favicon.includes('google.com/s2')) {
-          metadata.favicon = 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico';
-        }
-        if (metadata.title === '- YouTube' || !metadata.title) {
-          // Try to extract better title from URL or keep it simple
-          metadata.siteName = 'YouTube';
-        }
+      if (isYouTubeNonVideo) {
+        metadata.siteName = 'YouTube';
+        metadata.favicon = 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico';
+        metadata.type = 'video';
       }
 
-      console.log('Extracted metadata:', { title: metadata.title, hasImage: !!metadata.image, domain: actualDomain, finalUrl });
+      console.log('Extracted metadata:', { title: metadata.title, hasImage: !!metadata.image, domain });
 
       return new Response(
         JSON.stringify({ success: true, data: metadata }),
