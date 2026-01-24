@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { LogIn, LogOut, User, Github, Loader2 } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { LogIn, LogOut, User, Github, Loader2, Check, X, Edit2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import {
@@ -14,10 +14,65 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
+// Generate DiceBear avatar URL
+function getDiceBearAvatar(seed: string): string {
+  return `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=256`;
+}
+
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
-  const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut } = useAuth();
+  const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, isUsernameAvailable } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [showSignInMenu, setShowSignInMenu] = useState(false);
+  const [isEditingUsername, setIsEditingUsername] = useState(false);
+  const [newUsername, setNewUsername] = useState('');
+  const [usernameStatus, setUsernameStatus] = useState<'idle' | 'checking' | 'available' | 'taken' | 'invalid'>('idle');
+  const [isSavingUsername, setIsSavingUsername] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const checkTimeoutRef = useRef<NodeJS.Timeout>();
+
+  // Focus input when editing starts
+  useEffect(() => {
+    if (isEditingUsername && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isEditingUsername]);
+
+  // Debounced username availability check
+  useEffect(() => {
+    if (!isEditingUsername || !newUsername) {
+      setUsernameStatus('idle');
+      return;
+    }
+
+    const normalized = newUsername.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    
+    if (normalized.length < 3) {
+      setUsernameStatus('invalid');
+      return;
+    }
+
+    if (normalized === profile?.username) {
+      setUsernameStatus('idle');
+      return;
+    }
+
+    setUsernameStatus('checking');
+    
+    if (checkTimeoutRef.current) {
+      clearTimeout(checkTimeoutRef.current);
+    }
+
+    checkTimeoutRef.current = setTimeout(async () => {
+      const available = await isUsernameAvailable(normalized);
+      setUsernameStatus(available ? 'available' : 'taken');
+    }, 400);
+
+    return () => {
+      if (checkTimeoutRef.current) {
+        clearTimeout(checkTimeoutRef.current);
+      }
+    };
+  }, [newUsername, isEditingUsername, isUsernameAvailable, profile?.username]);
 
   const handleGoogleSignIn = async () => {
     setIsSigningIn(true);
@@ -51,62 +106,173 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     }
   };
 
+  const startEditingUsername = () => {
+    setNewUsername(profile?.username || '');
+    setIsEditingUsername(true);
+    setUsernameStatus('idle');
+  };
+
+  const cancelEditingUsername = () => {
+    setIsEditingUsername(false);
+    setNewUsername('');
+    setUsernameStatus('idle');
+  };
+
+  const saveUsername = async () => {
+    if (usernameStatus !== 'available' && newUsername !== profile?.username) return;
+    
+    setIsSavingUsername(true);
+    try {
+      const success = await updateUsername(newUsername);
+      if (success) {
+        setIsEditingUsername(false);
+        setNewUsername('');
+      }
+    } finally {
+      setIsSavingUsername(false);
+    }
+  };
+
+  const handleUsernameKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && usernameStatus === 'available') {
+      saveUsername();
+    } else if (e.key === 'Escape') {
+      cancelEditingUsername();
+    }
+  };
+
   if (loading) {
     return (
       <div className={cn(
-        "flex items-center justify-center py-3",
-        isCollapsed ? "px-2" : "px-3"
+        "flex items-center justify-center py-2",
+        isCollapsed ? "px-2" : "px-2"
       )}>
-        <Loader2 className="w-4 h-4 animate-spin text-foreground/40" />
+        <Loader2 className="w-4 h-4 animate-spin text-foreground/30" />
       </div>
     );
   }
 
   // Signed in state
   if (user && profile) {
+    const avatarUrl = getDiceBearAvatar(profile.uid);
+
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
             className={cn(
-              "w-full flex items-center gap-3 rounded-xl transition-all duration-200",
-              "bg-white/[0.03] hover:bg-white/[0.06]",
-              "border border-white/[0.06] hover:border-white/[0.1]",
-              isCollapsed ? "p-2 justify-center" : "px-3 py-2.5"
+              "w-full flex items-center gap-2.5 rounded-lg transition-all duration-200",
+              "hover:bg-white/[0.04]",
+              isCollapsed ? "p-1.5 justify-center" : "px-2 py-1.5"
             )}
           >
-            {profile.avatarUrl ? (
-              <img 
-                src={profile.avatarUrl} 
-                alt={profile.displayName}
-                className="w-7 h-7 rounded-full ring-1 ring-white/10"
-              />
-            ) : (
-              <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center">
-                <User className="w-4 h-4 text-primary" />
-              </div>
-            )}
+            <img 
+              src={avatarUrl} 
+              alt={profile.displayName}
+              className={cn(
+                "rounded-md bg-white/[0.03] flex-shrink-0",
+                isCollapsed ? "w-7 h-7" : "w-8 h-8"
+              )}
+            />
             {!isCollapsed && (
               <div className="flex-1 text-left min-w-0">
-                <p className="text-[13px] text-foreground/80 truncate font-medium">
+                <p className="text-[12px] text-foreground/70 truncate">
                   {profile.displayName}
                 </p>
-                <p className="text-[10px] text-foreground/40 truncate">
+                <p className="text-[10px] text-foreground/35 truncate">
                   @{profile.username}
                 </p>
               </div>
             )}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          <div className="px-2 py-1.5">
-            <p className="text-sm font-medium">{profile.displayName}</p>
-            <p className="text-xs text-muted-foreground">@{profile.username}</p>
+        <DropdownMenuContent 
+          align="start" 
+          side="top"
+          sideOffset={8}
+          className="w-56 bg-[#1a1a1a] border-white/[0.08]"
+        >
+          {/* User info header */}
+          <div className="px-3 py-2.5 flex items-center gap-2.5">
+            <img 
+              src={avatarUrl} 
+              alt={profile.displayName}
+              className="w-9 h-9 rounded-md bg-white/[0.03]"
+            />
+            <div className="flex-1 min-w-0">
+              <p className="text-[13px] text-foreground/80 font-medium truncate">
+                {profile.displayName}
+              </p>
+              {isEditingUsername ? (
+                <div className="flex items-center gap-1 mt-0.5">
+                  <span className="text-[11px] text-foreground/40">@</span>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
+                    onKeyDown={handleUsernameKeyDown}
+                    className="flex-1 min-w-0 text-[11px] bg-transparent border-none outline-none text-foreground/70 placeholder:text-foreground/30"
+                    placeholder="username"
+                    maxLength={20}
+                  />
+                  {usernameStatus === 'checking' && (
+                    <Loader2 className="w-3 h-3 animate-spin text-foreground/40" />
+                  )}
+                  {usernameStatus === 'available' && (
+                    <Check className="w-3 h-3 text-emerald-500" />
+                  )}
+                  {usernameStatus === 'taken' && (
+                    <X className="w-3 h-3 text-red-400" />
+                  )}
+                </div>
+              ) : (
+                <button 
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startEditingUsername();
+                  }}
+                  className="flex items-center gap-1 group"
+                >
+                  <span className="text-[11px] text-foreground/40">@{profile.username}</span>
+                  <Edit2 className="w-2.5 h-2.5 text-foreground/25 group-hover:text-foreground/50 transition-colors" />
+                </button>
+              )}
+            </div>
           </div>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign out
+
+          {/* Username edit actions */}
+          {isEditingUsername && (
+            <div className="px-3 pb-2 flex items-center gap-1.5">
+              <button
+                onClick={cancelEditingUsername}
+                className="flex-1 px-2 py-1 text-[11px] text-foreground/50 hover:text-foreground/70 hover:bg-white/[0.04] rounded transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={saveUsername}
+                disabled={usernameStatus !== 'available' || isSavingUsername}
+                className={cn(
+                  "flex-1 px-2 py-1 text-[11px] rounded transition-colors",
+                  usernameStatus === 'available'
+                    ? "text-emerald-400 hover:bg-emerald-500/10"
+                    : "text-foreground/30"
+                )}
+              >
+                {isSavingUsername ? 'Saving...' : 'Save'}
+              </button>
+            </div>
+          )}
+
+          <DropdownMenuSeparator className="bg-white/[0.06]" />
+          
+          <DropdownMenuItem 
+            onClick={handleSignOut} 
+            className="text-foreground/50 hover:text-foreground/70 focus:text-foreground/70 focus:bg-white/[0.04] gap-2 mx-1 rounded"
+          >
+            <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span className="text-[12px]">Sign out</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -120,11 +286,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <button
           disabled={isSigningIn}
           className={cn(
-            "w-full flex items-center gap-2.5 rounded-xl transition-all duration-200",
-            "bg-primary/10 hover:bg-primary/15",
-            "border border-primary/20 hover:border-primary/30",
-            "text-primary/80 hover:text-primary",
-            isCollapsed ? "p-2.5 justify-center" : "px-3.5 py-2.5"
+            "w-full flex items-center gap-2 rounded-lg transition-all duration-200",
+            "hover:bg-white/[0.04]",
+            "text-foreground/50 hover:text-foreground/70",
+            isCollapsed ? "p-2 justify-center" : "px-2.5 py-2"
           )}
         >
           {isSigningIn ? (
@@ -133,17 +298,22 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             <LogIn className="w-4 h-4" strokeWidth={1.5} />
           )}
           {!isCollapsed && (
-            <span className="text-[13px] font-medium">
+            <span className="text-[12px]">
               {isSigningIn ? 'Signing in...' : 'Sign in'}
             </span>
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-52">
+      <DropdownMenuContent 
+        align="start" 
+        side="top"
+        sideOffset={8}
+        className="w-52 bg-[#1a1a1a] border-white/[0.08]"
+      >
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
           disabled={isSigningIn}
-          className="gap-2.5 py-2.5"
+          className="gap-2.5 py-2.5 mx-1 rounded focus:bg-white/[0.04]"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path
@@ -163,15 +333,15 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
             />
           </svg>
-          Continue with Google
+          <span className="text-[12px]">Continue with Google</span>
         </DropdownMenuItem>
         <DropdownMenuItem 
           onClick={handleGitHubSignIn}
           disabled={isSigningIn}
-          className="gap-2.5 py-2.5"
+          className="gap-2.5 py-2.5 mx-1 rounded focus:bg-white/[0.04]"
         >
           <Github className="w-4 h-4" />
-          Continue with GitHub
+          <span className="text-[12px]">Continue with GitHub</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
