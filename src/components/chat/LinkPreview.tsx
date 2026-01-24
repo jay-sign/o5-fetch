@@ -1,7 +1,8 @@
-import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useState, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { ExternalLink, Globe, Image as ImageIcon, Loader2, Play } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { InlineLink } from './InlineLink';
 
 interface LinkMetadata {
   url: string;
@@ -459,30 +460,77 @@ export function LinkPreviewsList({
   );
 }
 
-// Component to render message with link previews
+// Component to render message with inline link chips (hover to preview)
 interface MessageWithLinksProps {
   content: string;
   className?: string;
   variant?: 'default' | 'compact';
 }
 
+/**
+ * Renders plain text content with URLs replaced by inline link chips.
+ * Each chip shows a hover preview on mouseover.
+ */
 export function MessageWithLinks({ content, className, variant = 'default' }: MessageWithLinksProps) {
-  const urls = useMemo(() => extractUrls(content), [content]);
- 
-  if (urls.length === 0) {
+  const segments = useMemo(() => {
+    if (!content) return [];
+
+    // Pattern to find URLs in text
+    const urlPattern = /https?:\/\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]+|\bwww\.[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi;
+    
+    const result: Array<{ type: 'text' | 'url'; value: string }> = [];
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = urlPattern.exec(content)) !== null) {
+      // Add text before the URL
+      if (match.index > lastIndex) {
+        result.push({ type: 'text', value: content.slice(lastIndex, match.index) });
+      }
+
+      // Clean and normalize the URL
+      let url = match[0].trim();
+      while (/[.,;:!?)]+$/.test(url)) url = url.replace(/[.,;:!?)]+$/, '');
+      if (url.startsWith('www.')) url = `https://${url}`;
+
+      result.push({ type: 'url', value: url });
+      lastIndex = match.index + match[0].length;
+    }
+
+    // Add remaining text
+    if (lastIndex < content.length) {
+      result.push({ type: 'text', value: content.slice(lastIndex) });
+    }
+
+    return result;
+  }, [content]);
+
+  // If no URLs found, render as plain text
+  const hasUrls = segments.some(s => s.type === 'url');
+  if (!hasUrls) {
     return (
       <p className={cn("whitespace-pre-wrap break-words", className)}>
         {content}
       </p>
     );
   }
-  
+
   return (
-    <div className="space-y-3">
-      <p className={cn("whitespace-pre-wrap break-words", className)}>
-        {content}
-      </p>
-      <LinkPreviewsList urls={urls} variant={variant} className="pt-1" />
-    </div>
+    <p className={cn("whitespace-pre-wrap break-words", className)}>
+      {segments.map((segment, idx) => {
+        if (segment.type === 'text') {
+          return <span key={idx}>{segment.value}</span>;
+        }
+        return (
+          <InlineLink 
+            key={idx} 
+            href={segment.value}
+            variant={variant === 'compact' ? 'default' : 'artifact'}
+          >
+            {segment.value}
+          </InlineLink>
+        );
+      })}
+    </p>
   );
 }

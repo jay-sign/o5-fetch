@@ -3,7 +3,6 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CodeBlock } from './CodeBlock';
-import { LinkPreviewsList, extractUrls } from './LinkPreview';
 import { InlineLink } from './InlineLink';
 
 interface MarkdownRendererProps {
@@ -46,11 +45,6 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
 
     const processedContent = useMemo(() => preprocessContent(content), [content]);
     
-    // Extract URLs for link previews (only for default/artifact variants)
-    const urls = useMemo(() => {
-      if (!showLinkPreviews || variant === 'thought' || variant === 'compact') return [];
-      return extractUrls(processedContent);
-    }, [processedContent, showLinkPreviews, variant]);
 
     // Variant-specific base styles - optimized for reading
     const variantStyles = {
@@ -396,16 +390,6 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
           {processedContent}
         </ReactMarkdown>
         
-        {/* Link Previews - shown after content */}
-        {urls.length > 0 && (
-          <LinkPreviewsList
-            urls={urls}
-            variant={isArtifact ? 'default' : 'compact'}
-            className={cn(isArtifact ? 'mt-8' : 'mt-5')}
-            initialCount={isArtifact ? 5 : 3}
-            maxCount={12}
-          />
-        )}
       </div>
     );
   }
