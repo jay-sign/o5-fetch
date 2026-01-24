@@ -250,7 +250,7 @@ const RichPreviewCard = forwardRef<
 >(({ metadata, isLoading, youtubeId }, ref) => {
   const [imgError, setImgError] = useState(false);
 
-  // YouTube special case
+  // YouTube special case - consistent with user link previews
   if (youtubeId) {
     const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
     return (
@@ -259,12 +259,19 @@ const RichPreviewCard = forwardRef<
           <ProgressiveImage src={thumbUrl} aspectRatio="video" />
           <div className="absolute inset-0 bg-gradient-to-t from-background/70 to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-10 h-10 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center">
-              <Play className="w-4 h-4 text-foreground/90 fill-foreground/90 ml-0.5" />
+            <div className="w-10 h-10 rounded-full bg-[#FF0000] shadow-lg flex items-center justify-center">
+              <Play className="w-4 h-4 text-white fill-white ml-0.5" />
             </div>
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">YouTube Video</p>
+        <div className="mt-2 flex items-center gap-2">
+          <div className="w-5 h-5 rounded bg-[#FF0000] flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 24 24" className="w-3 h-3 text-white fill-white">
+              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+            </svg>
+          </div>
+          <span className="text-[11px] text-muted-foreground font-medium">YouTube</span>
+        </div>
       </div>
     );
   }
