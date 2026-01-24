@@ -45,7 +45,7 @@ export interface AnalysisResult {
   contradictions: Array<{
     claim: string;
     sources: string[];
-    resolution?: string;
+    resolution: string; // Required - empty string if unresolved
   }>;
   knowledgeGaps: string[];
 }
@@ -139,7 +139,7 @@ export const ANALYSIS_SCHEMA = {
         properties: {
           name: { type: 'string', description: 'Short name for the pattern' },
           description: { type: 'string', description: 'What this pattern reveals' },
-          evidence: { type: 'array', items: { type: 'string' }, description: 'Supporting evidence' }
+          evidence: { type: 'array', items: { type: 'string' }, description: 'Supporting evidence - at least 1 item' }
         },
         required: ['name', 'description', 'evidence'],
         additionalProperties: false
@@ -151,19 +151,19 @@ export const ANALYSIS_SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          insight: { type: 'string', description: 'The insight itself' },
-          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-          implications: { type: 'array', items: { type: 'string' }, description: 'What this insight means for the answer' }
+          insight: { type: 'string', description: 'The insight itself - clear, specific statement' },
+          confidence: { type: 'string', enum: ['high', 'medium', 'low'], description: 'Confidence level based on source quality' },
+          implications: { type: 'array', items: { type: 'string' }, description: 'What this insight means - 2-3 implications' }
         },
         required: ['insight', 'confidence', 'implications'],
         additionalProperties: false
       },
-      description: 'Key findings with confidence levels'
+      description: 'Key findings with confidence levels - 3-6 insights'
     },
     agreements: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Points where multiple sources agree'
+      description: 'Points where multiple sources agree - list specific agreements'
     },
     contradictions: {
       type: 'array',
@@ -171,13 +171,13 @@ export const ANALYSIS_SCHEMA = {
         type: 'object',
         properties: {
           claim: { type: 'string', description: 'The disputed claim' },
-          sources: { type: 'array', items: { type: 'string' } },
-          resolution: { type: 'string', description: 'How to reconcile the contradiction' }
+          sources: { type: 'array', items: { type: 'string' }, description: 'Sources that disagree on this claim' },
+          resolution: { type: 'string', description: 'How to reconcile the contradiction - provide empty string if unresolved' }
         },
-        required: ['claim', 'sources'],
+        required: ['claim', 'sources', 'resolution'],
         additionalProperties: false
       },
-      description: 'Where sources disagree'
+      description: 'Where sources disagree - include resolution even if empty'
     },
     knowledgeGaps: { 
       type: 'array', 
@@ -195,49 +195,49 @@ export const CRITIQUE_SCHEMA = {
     strengths: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'What the research does well'
+      description: 'What the research does well - list 2-4 specific strengths'
     },
     weaknesses: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          issue: { type: 'string', description: 'The problem' },
-          severity: { type: 'string', enum: ['critical', 'moderate', 'minor'] },
-          suggestion: { type: 'string', description: 'How to address it' }
+          issue: { type: 'string', description: 'The specific problem identified' },
+          severity: { type: 'string', enum: ['critical', 'moderate', 'minor'], description: 'How serious is this issue' },
+          suggestion: { type: 'string', description: 'How to address this issue' }
         },
         required: ['issue', 'severity', 'suggestion'],
         additionalProperties: false
       },
-      description: 'Problems with the research - only list CRITICAL issues'
+      description: 'Problems with the research - only list issues that matter'
     },
     missingPerspectives: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Viewpoints not represented - only if ESSENTIAL'
+      description: 'Viewpoints not represented - only ESSENTIAL ones'
     },
     claimsNeedingEvidence: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Claims without proper support - only if CENTRAL'
+      description: 'Claims without proper support - only CENTRAL ones'
     },
     overallConfidence: { 
       type: 'number',
-      description: 'Confidence score from 0.0 to 1.0'
+      description: 'Confidence score from 0.0 to 1.0 - be realistic'
     },
     recommendations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Suggestions for improvement'
+      description: 'Specific suggestions for improvement'
     },
     needsMoreResearch: { 
       type: 'boolean',
-      description: 'Whether additional research is needed - DEFAULT: false'
+      description: 'Whether additional research is needed - set false unless CRITICAL gaps exist'
     },
     additionalQueries: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Specific queries to address critical gaps (max 2-3)'
+      description: 'Specific search queries to address critical gaps - max 2-3 queries'
     }
   },
   required: ['strengths', 'weaknesses', 'overallConfidence', 'needsMoreResearch', 'missingPerspectives', 'claimsNeedingEvidence', 'recommendations', 'additionalQueries'],
@@ -249,36 +249,36 @@ export const SYNTHESIS_SCHEMA = {
   properties: {
     executiveSummary: { 
       type: 'string',
-      description: '2-3 sentences capturing the main finding - lead with the answer'
+      description: '2-3 sentences capturing the main finding - lead with the direct answer to the core question'
     },
     sections: {
       type: 'array',
       items: {
         type: 'object',
         properties: {
-          title: { type: 'string', description: 'Clear, descriptive section heading' },
-          content: { type: 'string', description: 'Section content with key points' },
-          keyTakeaways: { type: 'array', items: { type: 'string' }, description: '2-3 bullet points of main insights from this section' }
+          title: { type: 'string', description: 'Clear, descriptive section heading - not generic like Overview' },
+          content: { type: 'string', description: 'Substantive section content covering one coherent theme' },
+          keyTakeaways: { type: 'array', items: { type: 'string' }, description: '2-3 specific bullet points of main insights from this section' }
         },
         required: ['title', 'content', 'keyTakeaways'],
         additionalProperties: false
       },
-      description: '3-5 well-organized thematic sections'
+      description: '3-5 well-organized thematic sections covering all key insights'
     },
     limitations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Acknowledged limitations of the research - be specific'
+      description: 'Specific acknowledged limitations of the research'
     },
     conclusions: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Key conclusions that flow logically from evidence'
+      description: '2-4 key conclusions that flow logically from evidence'
     },
     recommendations: { 
       type: 'array', 
       items: { type: 'string' },
-      description: 'Actionable recommendations based on findings'
+      description: 'Actionable recommendations based on findings - can be empty if not applicable'
     }
   },
   required: ['executiveSummary', 'sections', 'conclusions', 'limitations', 'recommendations'],
