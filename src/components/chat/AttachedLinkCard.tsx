@@ -63,11 +63,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   const faviconSrc = metadata?.favicon || getFaviconUrl(domain);
 
   const fetchMetadata = useCallback(async () => {
-    if (youtubeId) {
-      setIsLoading(false);
-      return;
-    }
-    
+    // Check cache first
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setIsLoading(false);
@@ -93,7 +89,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     } finally {
       setIsLoading(false);
     }
-  }, [url, domain, youtubeId]);
+  }, [url, domain]);
 
   useEffect(() => {
     fetchMetadata();
@@ -102,12 +98,16 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   // Unified card layout for all link types (including YouTube)
   const renderCard = () => {
     const isYouTube = !!youtubeId;
-    const thumbUrl = isYouTube ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : metadata?.image;
+    // Use YouTube thumbnail if no metadata image, or use fetched image
+    const thumbUrl = isYouTube 
+      ? (metadata?.image || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`)
+      : metadata?.image;
     const hasImage = !!thumbUrl;
     const isVideo = isYouTube || metadata?.type === 'video';
-    const title = isYouTube ? 'YouTube Video' : metadata?.title;
+    // Use fetched title, fallback to generic for YouTube
+    const title = metadata?.title || (isYouTube ? 'YouTube Video' : null);
     const description = metadata?.description;
-    const siteName = isYouTube ? 'youtube.com' : (metadata?.siteName || domain);
+    const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
     const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
 
     // Single variant: Full card with image
@@ -253,7 +253,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     );
   };
 
-  // YouTube can render immediately (no metadata needed)
+  // YouTube can render immediately with thumbnail (while title loads in background)
   if (youtubeId) {
     return renderCard();
   }
@@ -274,7 +274,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     );
   }
 
-  // Fallback if no metadata
+  // Fallback if no metadata - still show a usable link card
   if (!metadata) {
     return (
       <a
@@ -292,7 +292,17 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
         )}
       >
         <span className="w-8 h-8 rounded-lg bg-muted/30 flex items-center justify-center shrink-0">
-          <Globe className="w-4 h-4 text-muted-foreground" />
+          {!faviconError ? (
+            <img
+              src={getFaviconUrl(domain)}
+              alt=""
+              className="w-5 h-5 object-contain"
+              loading="lazy"
+              onError={() => setFaviconError(true)}
+            />
+          ) : (
+            <Globe className="w-4 h-4 text-muted-foreground" />
+          )}
         </span>
         <span className="text-[13px] text-foreground/80 truncate flex-1">{domain}</span>
         <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
