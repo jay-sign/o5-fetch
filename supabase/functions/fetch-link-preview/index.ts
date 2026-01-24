@@ -12,6 +12,7 @@ interface LinkMetadata {
   favicon: string | null;
   domain: string;
   type: 'article' | 'video' | 'product' | 'website';
+  finalUrl?: string;
 }
 
 function getDomain(url: string): string {
@@ -184,13 +185,66 @@ function getFavicon(html: string, baseUrl: string): string {
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
 }
 
+// Resolve redirects and get final URL
+async function resolveRedirects(url: string, signal: AbortSignal, maxRedirects = 5): Promise<string> {
+  let currentUrl = url;
+  let redirectCount = 0;
+  
+  while (redirectCount < maxRedirects) {
+    try {
+      const response = await fetch(currentUrl, {
+        method: 'HEAD',
+        signal,
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        },
+      });
+
+      // Check for redirect
+      if (response.status >= 300 && response.status < 400) {
+        const location = response.headers.get('location');
+        if (location) {
+          // Handle relative redirects
+          if (location.startsWith('/')) {
+            const base = new URL(currentUrl);
+            currentUrl = `${base.protocol}//${base.host}${location}`;
+          } else if (!location.startsWith('http')) {
+            currentUrl = new URL(location, currentUrl).href;
+          } else {
+            currentUrl = location;
+          }
+          redirectCount++;
+          continue;
+        }
+      }
+
+      // Also check for meta refresh or JS redirects by fetching HTML
+      if (response.status === 200) {
+        // Return the final URL
+        return currentUrl;
+      }
+
+      break;
+    } catch (e) {
+      // If HEAD fails, try with GET
+      break;
+    }
+  }
+
+  return currentUrl;
+}
+
 // Fetch with better headers to avoid blocks
-async function fetchWithRetry(url: string, signal: AbortSignal): Promise<Response> {
+async function fetchWithRetry(url: string, signal: AbortSignal): Promise<{ response: Response; finalUrl: string }> {
   const userAgents = [
     'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
     'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+    'Twitterbot/1.0',
   ];
+  
+  let finalUrl = url;
   
   // Try with different user agents
   for (const ua of userAgents) {
@@ -206,7 +260,12 @@ async function fetchWithRetry(url: string, signal: AbortSignal): Promise<Respons
         redirect: 'follow',
       });
       
-      if (response.ok) return response;
+      // Track final URL after redirects
+      if (response.url && response.url !== url) {
+        finalUrl = response.url;
+      }
+      
+      if (response.ok) return { response, finalUrl };
       
       // If we get a 403/429, try next UA
       if (response.status === 403 || response.status === 429) {
@@ -214,7 +273,7 @@ async function fetchWithRetry(url: string, signal: AbortSignal): Promise<Respons
         continue;
       }
       
-      return response;
+      return { response, finalUrl };
     } catch (e) {
       // Try next UA on network error
       continue;
@@ -222,13 +281,56 @@ async function fetchWithRetry(url: string, signal: AbortSignal): Promise<Respons
   }
   
   // Final attempt with simple bot UA
-  return fetch(url, {
+  const response = await fetch(url, {
     signal,
     headers: {
       'User-Agent': 'LinkPreviewBot/1.0',
       'Accept': 'text/html',
     },
+    redirect: 'follow',
   });
+  
+  if (response.url && response.url !== url) {
+    finalUrl = response.url;
+  }
+  
+  return { response, finalUrl };
+}
+
+// Check for meta refresh or canonical URL in HTML
+function extractCanonicalOrRefresh(html: string, baseUrl: string): string | null {
+  // Check for canonical link
+  const canonicalMatch = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i) ||
+                         html.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["']canonical["']/i);
+  if (canonicalMatch?.[1]) {
+    const canonical = canonicalMatch[1];
+    if (canonical.startsWith('http')) return canonical;
+    if (canonical.startsWith('/')) {
+      try {
+        const url = new URL(baseUrl);
+        return `${url.protocol}//${url.host}${canonical}`;
+      } catch {
+        return null;
+      }
+    }
+  }
+  
+  // Check for meta refresh
+  const refreshMatch = html.match(/<meta[^>]+http-equiv=["']refresh["'][^>]+content=["'][^"']*url=([^"';\s]+)/i);
+  if (refreshMatch?.[1]) {
+    const refreshUrl = refreshMatch[1];
+    if (refreshUrl.startsWith('http')) return refreshUrl;
+    if (refreshUrl.startsWith('/')) {
+      try {
+        const url = new URL(baseUrl);
+        return `${url.protocol}//${url.host}${refreshUrl}`;
+      } catch {
+        return null;
+      }
+    }
+  }
+  
+  return null;
 }
 
 Deno.serve(async (req) => {
@@ -237,7 +339,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { url } = await req.json();
+    const { url, resolveRedirects: shouldResolve } = await req.json();
 
     if (!url) {
       return new Response(
@@ -252,15 +354,26 @@ Deno.serve(async (req) => {
       formattedUrl = `https://${formattedUrl}`;
     }
 
-    const domain = getDomain(formattedUrl);
-    
-    console.log('Fetching metadata for:', formattedUrl);
-
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+    // Resolve redirects first if requested
+    let targetUrl = formattedUrl;
+    if (shouldResolve) {
+      try {
+        targetUrl = await resolveRedirects(formattedUrl, controller.signal);
+        console.log('Resolved redirects:', formattedUrl, '->', targetUrl);
+      } catch (e) {
+        console.log('Redirect resolution failed, using original URL');
+      }
+    }
+
+    const domain = getDomain(targetUrl);
+    
+    console.log('Fetching metadata for:', targetUrl);
 
     // YouTube video: use oEmbed for reliable title/thumbnail
-    const youtubeVideoId = extractYouTubeVideoId(formattedUrl);
+    const youtubeVideoId = extractYouTubeVideoId(targetUrl);
     if (youtubeVideoId) {
       try {
         const watchUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
@@ -284,6 +397,7 @@ Deno.serve(async (req) => {
             favicon: 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico',
             domain: 'youtube.com',
             type: 'video',
+            finalUrl: targetUrl !== formattedUrl ? targetUrl : undefined,
           };
 
           console.log('YouTube oEmbed success:', { title: metadata.title });
@@ -301,10 +415,15 @@ Deno.serve(async (req) => {
     }
 
     // YouTube channel/playlist/search: scrape the HTML
-    const isYouTubeNonVideo = isYouTubeChannelOrPlaylist(formattedUrl);
+    const isYouTubeNonVideo = isYouTubeChannelOrPlaylist(targetUrl);
     
     try {
-      const response = await fetchWithRetry(formattedUrl, controller.signal);
+      const { response, finalUrl } = await fetchWithRetry(targetUrl, controller.signal);
+      
+      // Update target if we got a different final URL
+      const resolvedUrl = finalUrl || targetUrl;
+      const resolvedDomain = getDomain(resolvedUrl);
+      
       clearTimeout(timeoutId);
 
       if (!response.ok) {
@@ -319,10 +438,11 @@ Deno.serve(async (req) => {
           title: null,
           description: null,
           image: null,
-          siteName: domain,
-          favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
-          domain,
+          siteName: resolvedDomain,
+          favicon: `https://www.google.com/s2/favicons?domain=${resolvedDomain}&sz=64`,
+          domain: resolvedDomain,
           type: 'website',
+          finalUrl: resolvedUrl !== formattedUrl ? resolvedUrl : undefined,
         };
         
         return new Response(
@@ -332,17 +452,23 @@ Deno.serve(async (req) => {
       }
 
       const html = await response.text();
+      
+      // Check for canonical or refresh redirects in HTML
+      const htmlRedirect = extractCanonicalOrRefresh(html, resolvedUrl);
+      const effectiveUrl = htmlRedirect || resolvedUrl;
+      const effectiveDomain = getDomain(effectiveUrl);
 
       // Extract metadata
       const metadata: LinkMetadata = {
         url: formattedUrl,
         title: getTitle(html),
         description: getDescription(html),
-        image: getImage(html, formattedUrl),
-        siteName: getSiteName(html, domain),
-        favicon: getFavicon(html, formattedUrl),
-        domain,
-        type: detectType(html, formattedUrl),
+        image: getImage(html, effectiveUrl),
+        siteName: getSiteName(html, effectiveDomain),
+        favicon: getFavicon(html, effectiveUrl),
+        domain: effectiveDomain,
+        type: detectType(html, effectiveUrl),
+        finalUrl: effectiveUrl !== formattedUrl ? effectiveUrl : undefined,
       };
 
       // Special handling for YouTube non-video pages
@@ -351,8 +477,21 @@ Deno.serve(async (req) => {
         metadata.favicon = 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico';
         metadata.type = 'video';
       }
+      
+      // Special handling for Google's vertex AI redirect links
+      if (formattedUrl.includes('vertexaisearch.cloud.google.com/grounding-api-redirect')) {
+        // These are redirect URLs, use the resolved data
+        if (effectiveUrl !== formattedUrl) {
+          metadata.domain = effectiveDomain;
+        }
+      }
 
-      console.log('Extracted metadata:', { title: metadata.title, hasImage: !!metadata.image, domain });
+      console.log('Extracted metadata:', { 
+        title: metadata.title, 
+        hasImage: !!metadata.image, 
+        domain: metadata.domain,
+        finalUrl: metadata.finalUrl 
+      });
 
       return new Response(
         JSON.stringify({ success: true, data: metadata }),
