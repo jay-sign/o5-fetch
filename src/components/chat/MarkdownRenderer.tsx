@@ -3,8 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CodeBlock } from './CodeBlock';
-import { detectLinkType, extractYouTubeId, openLink } from './linkUtils';
-import { ExternalLink, Play } from 'lucide-react';
+
 interface MarkdownRendererProps {
   content: string;
   className?: string;
@@ -262,80 +261,29 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             
             // ============ LINKS ============
-            a: ({ href, children }) => {
-              if (!href) return <span>{children}</span>;
-              
-              const linkType = detectLinkType(href);
-              const isYouTube = linkType === 'youtube';
-              const videoId = isYouTube ? extractYouTubeId(href) : null;
-              
-              // For YouTube links, show enhanced preview
-              if (isYouTube && videoId) {
-                return (
-                  <button
-                    onClick={(e) => openLink(href, e)}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md mx-0.5",
-                      "bg-red-500/10 hover:bg-red-500/15",
-                      "transition-colors cursor-pointer",
-                      "text-red-400 hover:text-red-300"
-                    )}
-                  >
-                    <Play className="w-3 h-3 fill-current" />
-                    <span className="text-[12px] font-medium">{children}</span>
-                  </button>
-                );
-              }
-              
-              // For other known platforms, show platform-styled link
-              if (linkType !== 'generic') {
-                return (
-                  <button
-                    onClick={(e) => openLink(href, e)}
-                    className={cn(
-                      "transition-colors duration-150 cursor-pointer inline-flex items-center gap-1",
-                      isArtifact
-                        ? cn(
-                            "text-blue-400/95 hover:text-blue-300",
-                            "underline decoration-blue-400/25 underline-offset-[3px] decoration-[1.5px]",
-                            "hover:decoration-blue-300/50"
-                          )
-                        : cn(
-                            "text-blue-400/90 hover:text-blue-300",
-                            "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
-                            "hover:decoration-blue-300/50"
-                          )
-                    )}
-                  >
-                    {children}
-                    <ExternalLink className="w-3 h-3 inline opacity-50" />
-                  </button>
-                );
-              }
-              
-              // Generic links - use window.open for reliable opening
-              return (
-                <button
-                  onClick={(e) => openLink(href, e)}
-                  className={cn(
-                    "transition-colors duration-150 cursor-pointer",
-                    isArtifact
-                      ? cn(
-                          "text-blue-400/95 hover:text-blue-300",
-                          "underline decoration-blue-400/25 underline-offset-[3px] decoration-[1.5px]",
-                          "hover:decoration-blue-300/50"
-                        )
-                      : cn(
-                          "text-blue-400/90 hover:text-blue-300",
-                          "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
-                          "hover:decoration-blue-300/50"
-                        )
-                  )}
-                >
-                  {children}
-                </button>
-              );
-            },
+            a: ({ href, children }) => (
+              <a 
+                href={href} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className={cn(
+                  "transition-colors duration-150",
+                  isArtifact
+                    ? cn(
+                        "text-blue-400/95 hover:text-blue-300",
+                        "underline decoration-blue-400/25 underline-offset-[3px] decoration-[1.5px]",
+                        "hover:decoration-blue-300/50"
+                      )
+                    : cn(
+                        "text-blue-400/90 hover:text-blue-300",
+                        "underline decoration-blue-400/30 underline-offset-[3px] decoration-[1px]",
+                        "hover:decoration-blue-300/50"
+                      )
+                )}
+              >
+                {children}
+              </a>
+            ),
             
             // ============ IMAGES ============
             img: ({ src, alt }) => (
