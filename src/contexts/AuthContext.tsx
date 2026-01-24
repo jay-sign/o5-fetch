@@ -5,11 +5,18 @@ import {
   signInWithPopup, 
   signOut as firebaseSignOut,
   browserLocalPersistence,
-  setPersistence
+  setPersistence,
+  GoogleAuthProvider,
+  GithubAuthProvider
 } from 'firebase/auth';
-import { ref, get, set, update } from 'firebase/database';
+import { ref, get, set, update, onValue } from 'firebase/database';
 import { auth, googleProvider, githubProvider, database } from '@/lib/firebase';
 import type { UserProfile } from '@/types/user';
+
+// Generate DiceBear avatar URL
+function getDiceBearAvatar(seed: string): string {
+  return `https://api.dicebear.com/7.x/pixel-art/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=256`;
+}
 
 interface AuthContextType {
   user: User | null;
@@ -58,14 +65,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return existingProfile;
       }
 
-      // Create new profile
+      // Create new profile with DiceBear avatar
       const provider = firebaseUser.providerData[0]?.providerId === 'github.com' ? 'github' : 'google';
+      const generatedUsername = generateUsername(firebaseUser.displayName, firebaseUser.uid);
       const newProfile: UserProfile = {
         uid: firebaseUser.uid,
-        username: generateUsername(firebaseUser.displayName, firebaseUser.uid),
+        username: generatedUsername,
         displayName: firebaseUser.displayName || 'Anonymous',
         email: firebaseUser.email,
-        avatarUrl: firebaseUser.photoURL,
+        avatarUrl: getDiceBearAvatar(firebaseUser.uid),
         provider,
         createdAt: Date.now(),
         updatedAt: Date.now()
@@ -102,23 +110,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [fetchOrCreateProfile]);
 
-  // Sign in with Google
+  // Sign in with Google - using popup with proper COOP handling
   const signInWithGoogle = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, googleProvider);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({
+        prompt: 'select_account'
+      });
+      await signInWithPopup(auth, provider);
     } catch (error: any) {
+      // Ignore popup closed errors
+      if (error.code === 'auth/popup-closed-by-user') return;
       console.error('Google sign-in error:', error);
       throw error;
     }
   }, []);
 
-  // Sign in with GitHub
+  // Sign in with GitHub - using popup with proper COOP handling
   const signInWithGitHub = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithPopup(auth, githubProvider);
+      const provider = new GithubAuthProvider();
+      await signInWithPopup(auth, provider);
     } catch (error: any) {
+      // Ignore popup closed errors
+      if (error.code === 'auth/popup-closed-by-user') return;
       console.error('GitHub sign-in error:', error);
       throw error;
     }
