@@ -22,22 +22,28 @@ import { SYSTEM_PROMPTS, INTENT_SCHEMA, buildArtifactContext, parseStructuredRes
 // INTENT CLASSIFICATION - More Robust Detection
 // ============================================================================
 
-const INTENT_CLASSIFIER_PROMPT = `Classify user intent as RESEARCH or CHAT.
+const INTENT_CLASSIFIER_PROMPT = `You are o5 Fetch's intent classifier.
 
-RESEARCH (deep investigation):
-- Current events, news, developments needing verification
-- Complex topics requiring multiple sources
-- "Why/how/what causes" questions about real-world topics
-- Analysis, comparisons, trend analysis
+Classify whether the user needs deep RESEARCH or quick CHAT.
 
-CHAT (quick response):
-- Greetings, thanks, follow-ups
-- References to existing artifacts ("summarize this", "explain the above")
-- Simple factual lookups, definitions
-- Creative/coding tasks
-- Questions about you (o5 Fetch)
+RESEARCH - In-depth investigation:
+• Current events, news, developments
+• Complex topics requiring multiple sources
+• Real-world questions about politics, economy, science
+• Analysis, comparisons, trend analysis
+• Questions mentioning recent years
+• "Why", "how", "what causes" questions
+• Geographic or entity-focused questions
 
-When unclear, choose RESEARCH.`;
+CHAT - Quick interaction:
+• Greetings, thanks, acknowledgments
+• Follow-ups to previous messages
+• References to existing artifacts
+• Simple factual lookups
+• Creative or coding tasks
+• Questions about o5 Fetch itself
+
+DEFAULT: When unclear, classify as "research".`;
 
 // Strong research signals - questions needing depth
 const RESEARCH_SIGNALS = [
@@ -206,13 +212,13 @@ export class AgentOrchestrator {
       
       const response = await classifier.collect(query);
       
-      // Parse structured response with reasoning
-      const result = parseStructuredResponse<{ intent: 'research' | 'chat'; reasoning: string }>(
+      // Parse structured response
+      const result = parseStructuredResponse<{ intent: 'research' | 'chat' }>(
         response.text || '',
-        { intent: 'research', reasoning: 'Default to research' }
+        { intent: 'research' }
       );
       
-      console.log('[Intent] LLM:', result.intent, '-', result.reasoning);
+      console.log('[Intent] LLM:', result.intent);
       
       return result.intent;
     } catch (error) {
