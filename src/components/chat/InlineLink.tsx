@@ -1,11 +1,7 @@
-import { ReactNode, useState, useCallback } from 'react';
+import { ReactNode, useState, useCallback, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from '@/components/ui/hover-card';
+import * as HoverCardPrimitive from '@radix-ui/react-hover-card';
 import { supabase } from '@/integrations/supabase/client';
 
 interface InlineLinkProps {
@@ -168,31 +164,99 @@ function AnchorChip({
   );
 }
 
-// Rich hover preview card
-function RichPreviewCard({ 
-  metadata, 
-  isLoading,
-  youtubeId 
+// Progressive image component with blur-up loading
+function ProgressiveImage({ 
+  src, 
+  alt = "",
+  className,
+  aspectRatio = "video"
 }: { 
-  metadata: LinkMetadata | null;
-  isLoading: boolean;
-  youtubeId: string | null;
+  src: string;
+  alt?: string;
+  className?: string;
+  aspectRatio?: "video" | "og";
 }) {
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  
+  // Generate low-quality placeholder URL (using smaller size parameter if URL supports it)
+  const getLowResUrl = (url: string) => {
+    // For YouTube thumbnails, use default (lower res) instead of maxresdefault
+    if (url.includes('img.youtube.com')) {
+      return url.replace('maxresdefault', 'default').replace('hqdefault', 'default').replace('mqdefault', 'default');
+    }
+    // For other images, just use as-is (browser will handle)
+    return url;
+  };
+
+  const lowResSrc = getLowResUrl(src);
+
+  return (
+    <div className={cn(
+      "relative overflow-hidden bg-muted/30",
+      aspectRatio === "video" ? "aspect-video" : "aspect-[1.91/1]",
+      className
+    )}>
+      {/* Low-res placeholder with blur */}
+      <img
+        src={lowResSrc}
+        alt=""
+        className={cn(
+          "absolute inset-0 w-full h-full object-cover scale-105 blur-sm",
+          "transition-opacity duration-500",
+          loadState === 'loaded' ? "opacity-0" : "opacity-100"
+        )}
+        loading="eager"
+        decoding="async"
+        referrerPolicy="no-referrer"
+      />
+      
+      {/* High-res image */}
+      <img
+        src={src}
+        alt={alt}
+        className={cn(
+          "absolute inset-0 w-full h-full object-cover",
+          "transition-opacity duration-500",
+          loadState === 'loaded' ? "opacity-100" : "opacity-0"
+        )}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setLoadState('loaded')}
+        onError={() => setLoadState('error')}
+      />
+      
+      {/* Error state - show low-res as final */}
+      {loadState === 'error' && (
+        <img
+          src={lowResSrc}
+          alt={alt}
+          className="absolute inset-0 w-full h-full object-cover"
+          referrerPolicy="no-referrer"
+        />
+      )}
+    </div>
+  );
+}
+
+// Rich hover preview card - with forwardRef for HoverCard compatibility
+const RichPreviewCard = forwardRef<
+  HTMLDivElement,
+  { 
+    metadata: LinkMetadata | null;
+    isLoading: boolean;
+    youtubeId: string | null;
+  }
+>(({ metadata, isLoading, youtubeId }, ref) => {
   const [imgError, setImgError] = useState(false);
 
   // YouTube special case
   if (youtubeId) {
-    const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/mqdefault.jpg`;
+    const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
     return (
-      <div className="w-[280px]">
-        <div className="relative aspect-video bg-muted/30 rounded-lg overflow-hidden">
-          <img
-            src={thumbUrl}
-            alt=""
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
+      <div ref={ref} className="w-[280px]">
+        <div className="relative rounded-lg overflow-hidden">
+          <ProgressiveImage src={thumbUrl} aspectRatio="video" />
           <div className="absolute inset-0 bg-gradient-to-t from-background/70 to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="w-10 h-10 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center">
@@ -207,40 +271,28 @@ function RichPreviewCard({
 
   if (isLoading) {
     return (
-      <div className="w-[260px] flex items-center gap-3 py-1">
+      <div ref={ref} className="w-[260px] flex items-center gap-3 py-1">
         <Loader2 className="w-4 h-4 text-muted-foreground animate-spin" />
         <span className="text-[12px] text-muted-foreground">Loading preview...</span>
       </div>
     );
   }
 
-  if (!metadata) return null;
+  if (!metadata) return <div ref={ref} />;
 
   const hasImage = metadata.image && !imgError;
   const isVideo = metadata.type === 'video';
 
   return (
-    <div className="w-[300px]">
-      {/* Image */}
+    <div ref={ref} className="w-[300px]">
+      {/* Image with progressive loading */}
       {hasImage && (
-        <div className={cn(
-          "relative overflow-hidden rounded-lg mb-3 bg-muted/20",
-          isVideo ? "aspect-video" : "aspect-[1.91/1]"
-        )}>
-          <img
-            src={metadata.image!}
-            alt=""
-            className={cn(
-              "w-full h-full object-cover transition-opacity",
-              imgLoaded ? "opacity-100" : "opacity-0"
-            )}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onLoad={() => setImgLoaded(true)}
-            onError={() => setImgError(true)}
+        <div className="relative rounded-lg overflow-hidden mb-3">
+          <ProgressiveImage 
+            src={metadata.image!} 
+            aspectRatio={isVideo ? "video" : "og"}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background/60 to-transparent pointer-events-none" />
           {isVideo && (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="w-10 h-10 rounded-full bg-background/60 backdrop-blur-sm flex items-center justify-center">
@@ -267,7 +319,8 @@ function RichPreviewCard({
       </p>
     </div>
   );
-}
+});
+RichPreviewCard.displayName = 'RichPreviewCard';
 
 /**
  * Premium inline link with hover preview.
@@ -316,11 +369,36 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
     }
   }, [href, domain, hasFetched, youtubeId]);
 
+  // Custom HoverCard content with portal for proper z-index and no scroll issues
+  const HoverContent = (
+    <HoverCardPrimitive.Portal>
+      <HoverCardPrimitive.Content
+        side="top"
+        align="start"
+        sideOffset={8}
+        collisionPadding={16}
+        className={cn(
+          "z-[9999] p-3 rounded-lg border border-border/60",
+          "bg-popover/98 backdrop-blur-xl shadow-2xl",
+          "data-[state=open]:animate-in data-[state=closed]:animate-out",
+          "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "data-[side=bottom]:slide-in-from-top-2",
+          "data-[side=left]:slide-in-from-right-2",
+          "data-[side=right]:slide-in-from-left-2",
+          "data-[side=top]:slide-in-from-bottom-2"
+        )}
+      >
+        <RichPreviewCard metadata={metadata} isLoading={isLoading} youtubeId={youtubeId} />
+      </HoverCardPrimitive.Content>
+    </HoverCardPrimitive.Portal>
+  );
+
   // For custom anchor text [Link Text](URL), show polished chip with hover preview
   if (!isRawUrl) {
     return (
-      <HoverCard openDelay={300} closeDelay={100}>
-        <HoverCardTrigger asChild>
+      <HoverCardPrimitive.Root openDelay={300} closeDelay={100}>
+        <HoverCardPrimitive.Trigger asChild>
           <a
             href={href}
             target="_blank"
@@ -332,23 +410,16 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
               {children}
             </AnchorChip>
           </a>
-        </HoverCardTrigger>
-        <HoverCardContent 
-          side="top" 
-          align="start" 
-          className="p-3 border-border/60 bg-popover/95 backdrop-blur-lg shadow-xl"
-          sideOffset={8}
-        >
-          <RichPreviewCard metadata={metadata} isLoading={isLoading} youtubeId={youtubeId} />
-        </HoverCardContent>
-      </HoverCard>
+        </HoverCardPrimitive.Trigger>
+        {HoverContent}
+      </HoverCardPrimitive.Root>
     );
   }
 
   // For raw URLs, show compact chip with hover preview (same pattern, neutral styling)
   return (
-    <HoverCard openDelay={300} closeDelay={100}>
-      <HoverCardTrigger asChild>
+    <HoverCardPrimitive.Root openDelay={300} closeDelay={100}>
+      <HoverCardPrimitive.Trigger asChild>
         <a
           href={href}
           target="_blank"
@@ -363,15 +434,8 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
             isVideo={!!youtubeId || metadata?.type === 'video'}
           />
         </a>
-      </HoverCardTrigger>
-      <HoverCardContent 
-        side="top" 
-        align="start" 
-        className="p-3 border-border/60 bg-popover/95 backdrop-blur-lg shadow-xl"
-        sideOffset={8}
-      >
-        <RichPreviewCard metadata={metadata} isLoading={isLoading} youtubeId={youtubeId} />
-      </HoverCardContent>
-    </HoverCard>
+      </HoverCardPrimitive.Trigger>
+      {HoverContent}
+    </HoverCardPrimitive.Root>
   );
 }
