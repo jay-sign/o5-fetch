@@ -10,14 +10,14 @@ interface SourceMetadata {
   image: string | null;
 }
 
-type CachedEntry = {
+export type CachedEntry = {
   data: SourceMetadata;
   fetchedAt: number;
   quality: 'rich' | 'fallback';
 };
 
-// Global cache shared across all hook instances
-const metadataCache = new Map<string, CachedEntry>();
+// Global cache shared across all hook instances - exported for direct access
+export const metadataCache = new Map<string, CachedEntry>();
 const pendingFetches = new Map<string, Promise<SourceMetadata | null>>();
 
 // If we only have fallback data, allow revalidation after a short period so
