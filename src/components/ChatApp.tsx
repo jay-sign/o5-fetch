@@ -5,6 +5,7 @@ import { useArtifactViewer } from '@/hooks/useArtifactViewer';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePanelLayout } from '@/hooks/usePanelLayout';
+import { useFirebaseSync } from '@/hooks/useFirebaseSync';
 import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
@@ -72,6 +73,9 @@ export function ChatApp() {
 
   const artifactViewer = useArtifactViewer();
   const panelLayout = usePanelLayout(isMobile);
+  
+  // Firebase sync for authenticated users
+  useFirebaseSync();
   
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false); // Mobile sidebar state
