@@ -240,20 +240,11 @@ export function SourcesPanel({
                       {typeLabels[type] || type}
                       <span className="text-foreground/20">({typeSources.length})</span>
                     </h4>
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       {typeSources.map((source) => {
                         const domain = (() => {
                           try { return new URL(source.url).hostname.replace('www.', ''); }
                           catch { return source.siteName || 'unknown'; }
-                        })();
-                        
-                        // Extract path for context
-                        const urlPath = (() => {
-                          try {
-                            const u = new URL(source.url);
-                            const path = u.pathname + u.search;
-                            return path.length > 1 ? path.slice(0, 60) + (path.length > 60 ? '...' : '') : null;
-                          } catch { return null; }
                         })();
                         
                         return (
@@ -263,60 +254,28 @@ export function SourcesPanel({
                             target="_blank"
                             rel="noopener noreferrer"
                             className={cn(
-                              "flex items-start gap-3 p-3.5 sm:p-4 rounded-xl",
+                              "flex items-start gap-3 p-3 sm:p-4 rounded-xl",
                               "bg-white/[0.02] hover:bg-white/[0.05]",
                               "border border-white/[0.04] hover:border-white/[0.1]",
                               "transition-all duration-200 group"
                             )}
                           >
-                            {/* Favicon + optional image preview */}
-                            <div className="flex flex-col items-center gap-2 flex-shrink-0">
-                              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] relative">
-                                <SourceFavicon src={source.favicon} domain={domain} size="md" />
-                              </div>
-                              {source.image && (
-                                <div className="w-9 sm:w-10 h-6 sm:h-7 rounded overflow-hidden bg-white/[0.03] hidden sm:block">
-                                  <img 
-                                    src={source.image} 
-                                    alt="" 
-                                    className="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity"
-                                    loading="lazy"
-                                    onError={(e) => { e.currentTarget.parentElement!.style.display = 'none'; }}
-                                  />
-                                </div>
-                              )}
+                            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative">
+                              <SourceFavicon src={source.favicon} domain={domain} size="sm" />
                             </div>
-                            
-                            {/* Content */}
                             <div className="flex-1 min-w-0">
-                              {/* Title */}
-                              <p className="text-[12px] sm:text-[13px] text-foreground/85 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
+                              <p className="text-[12px] sm:text-[13px] text-foreground/80 group-hover:text-foreground transition-colors line-clamp-2 font-medium leading-snug">
                                 {source.title || source.siteName || domain}
                               </p>
-                              
-                              {/* Site + Path */}
-                              <div className="flex items-center gap-1.5 mt-1.5">
-                                <span className="text-[10px] sm:text-[11px] text-emerald-400/60 font-medium">
-                                  {source.siteName || domain}
-                                </span>
-                                {urlPath && (
-                                  <>
-                                    <span className="text-foreground/15">·</span>
-                                    <span className="text-[10px] text-foreground/30 truncate max-w-[150px] sm:max-w-[200px]">
-                                      {urlPath}
-                                    </span>
-                                  </>
-                                )}
-                              </div>
-                              
-                              {/* Description/Snippet */}
+                              <p className="text-[10px] sm:text-[11px] text-emerald-400/50 mt-1 truncate">
+                                {source.siteName || domain}
+                              </p>
                               {source.snippet && (
-                                <p className="text-[11px] sm:text-[12px] text-foreground/40 mt-2 line-clamp-2 leading-relaxed">
+                                <p className="text-[11px] sm:text-[12px] text-foreground/35 mt-2 line-clamp-2 leading-relaxed hidden sm:block">
                                   {source.snippet}
                                 </p>
                               )}
                             </div>
-                            
                             <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0 mt-1" strokeWidth={1.5} />
                           </a>
                         );
