@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { Check, X } from 'lucide-react';
 
@@ -11,53 +11,40 @@ interface EditableMessageProps {
 export function EditableMessage({ content, onSave, onCancel }: EditableMessageProps) {
   const [editedContent, setEditedContent] = useState(content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [isReady, setIsReady] = useState(false);
+  const measureRef = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState<number | undefined>(undefined);
 
-  // Use useLayoutEffect to measure and set dimensions before paint
-  useLayoutEffect(() => {
-    const textarea = textareaRef.current;
-    if (textarea) {
-      // Set initial height based on content
-      textarea.style.height = 'auto';
-      textarea.style.height = `${Math.max(44, textarea.scrollHeight)}px`;
-      
-      // Mark as ready to show with animation
-      requestAnimationFrame(() => {
-        setIsReady(true);
-      });
+  // Measure initial content width
+  useEffect(() => {
+    if (measureRef.current) {
+      // Add padding to match textarea (px-4 = 32px total)
+      const measuredWidth = measureRef.current.offsetWidth + 32;
+      // Clamp between min and max
+      setWidth(Math.max(120, Math.min(measuredWidth, 600)));
     }
   }, []);
 
   // Auto-focus on mount - place cursor at end without selecting text
   useEffect(() => {
-    if (textareaRef.current && isReady) {
+    if (textareaRef.current) {
       textareaRef.current.focus();
+      // Move cursor to end of text instead of selecting
       const len = textareaRef.current.value.length;
       textareaRef.current.setSelectionRange(len, len);
     }
-  }, [isReady]);
+  }, []);
 
-  // Smooth height adjustment on content change
-  useLayoutEffect(() => {
+  // Auto-resize textarea height - reset to 0 first for accurate measurement
+  useEffect(() => {
     const textarea = textareaRef.current;
-    if (textarea && isReady) {
-      // Store current height for smooth transition
-      const currentHeight = textarea.offsetHeight;
-      textarea.style.height = 'auto';
-      const newHeight = Math.max(44, textarea.scrollHeight);
-      
-      // Only animate if height actually changed
-      if (currentHeight !== newHeight) {
-        textarea.style.height = `${currentHeight}px`;
-        requestAnimationFrame(() => {
-          textarea.style.height = `${newHeight}px`;
-        });
-      } else {
-        textarea.style.height = `${newHeight}px`;
-      }
+    if (textarea) {
+      // Reset to 0 to get accurate scrollHeight measurement
+      textarea.style.height = '0px';
+      // Use the actual content height, with a minimum of 44px (single line)
+      const contentHeight = Math.max(44, textarea.scrollHeight);
+      textarea.style.height = `${contentHeight}px`;
     }
-  }, [editedContent, isReady]);
+  }, [editedContent]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -77,71 +64,64 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
     }
   };
 
-  const hasChanges = editedContent.trim() && editedContent.trim() !== content;
-
   return (
-    <div 
-      ref={containerRef}
-      className={cn(
-        "flex flex-col items-end",
-        "transition-opacity duration-200",
-        isReady ? "opacity-100" : "opacity-0"
-      )}
-    >
+    <div className="inline-flex flex-col items-end">
+      {/* Hidden span to measure original content width */}
+      <span
+        ref={measureRef}
+        className="absolute invisible whitespace-pre-wrap break-words text-[15px] leading-relaxed max-w-[600px]"
+        aria-hidden="true"
+      >
+        {content}
+      </span>
+      
       {/* Textarea styled exactly like the message bubble */}
       <textarea
         ref={textareaRef}
         value={editedContent}
         onChange={(e) => setEditedContent(e.target.value)}
         onKeyDown={handleKeyDown}
+        style={{ width: width ? `${width}px` : 'auto' }}
         className={cn(
-          "resize-none rounded-2xl px-4 py-3.5",
-          "bg-foreground/[0.07]",
-          "border border-primary/20",
-          "text-foreground/95 text-[15px] leading-relaxed",
+          "resize-none rounded-2xl px-4 py-3",
+          "bg-foreground/[0.06]",
+          "backdrop-blur-sm",
+          "text-foreground text-[15px] leading-relaxed",
           "whitespace-pre-wrap break-words",
-          "focus:outline-none focus:border-primary/40",
+          "focus:outline-none focus:ring-1 focus:ring-primary/20",
           "placeholder:text-foreground/30",
-          "min-w-[140px] max-w-[85%] w-auto",
-          "transition-[height,border-color] duration-150 ease-out"
+          "min-w-[120px] max-w-[600px]"
         )}
         placeholder="Edit your message..."
-        rows={1}
       />
       
-      {/* Action buttons - sleek inline design */}
-      <div className={cn(
-        "flex items-center gap-1 mt-2 px-1",
-        "transition-opacity duration-150",
-        isReady ? "opacity-100" : "opacity-0"
-      )}>
+      {/* Action buttons - positioned below like normal message actions */}
+      <div className="flex items-center gap-0.5 mt-1.5 px-1 justify-end">
         <button
           onClick={onCancel}
           className={cn(
-            "p-2 rounded-lg",
-            "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
-            "transition-all duration-200",
-            "active:scale-95"
+            "p-1.5 rounded-md",
+            "text-foreground/30 hover:text-foreground/50 hover:bg-foreground/[0.04]",
+            "transition-all duration-200"
           )}
           title="Cancel (Esc)"
         >
-          <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <X className="w-3.5 h-3.5" />
         </button>
         
         <button
           onClick={handleSave}
-          disabled={!hasChanges}
+          disabled={!editedContent.trim() || editedContent.trim() === content}
           className={cn(
-            "p-2 rounded-lg",
+            "p-1.5 rounded-md",
             "transition-all duration-200",
-            "active:scale-95",
-            hasChanges
+            editedContent.trim() && editedContent.trim() !== content
               ? "text-primary hover:bg-primary/10"
               : "text-foreground/20"
           )}
           title="Save (⌘+Enter)"
         >
-          <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+          <Check className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>
