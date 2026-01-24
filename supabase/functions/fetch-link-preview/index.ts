@@ -14,7 +14,6 @@ interface LinkMetadata {
   type: 'article' | 'video' | 'product' | 'website';
 }
 
-// Extract domain from URL
 function getDomain(url: string): string {
   try {
     return new URL(url).hostname.replace('www.', '');
@@ -23,8 +22,8 @@ function getDomain(url: string): string {
   }
 }
 
-// Extract a YouTube video ID from common URL formats
-function extractYouTubeId(url: string): string | null {
+// Extract YouTube video ID from common URL formats
+function extractYouTubeVideoId(url: string): string | null {
   const patterns = [
     /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/)([^&\s?#]+)/,
     /youtube\.com\/shorts\/([^&\s?#]+)/,
@@ -37,28 +36,45 @@ function extractYouTubeId(url: string): string | null {
   return null;
 }
 
-// Get meta content from HTML
+// Check if URL is a YouTube channel or playlist
+function isYouTubeChannelOrPlaylist(url: string): boolean {
+  return /youtube\.com\/(channel|c|user|@|playlist|results)/.test(url);
+}
+
+// Get meta content from HTML with improved parsing
 function getMetaContent(html: string, selectors: string[]): string | null {
   for (const selector of selectors) {
-    // Try property attribute
-    const propertyMatch = html.match(new RegExp(`<meta[^>]+property=["']${selector}["'][^>]+content=["']([^"']+)["']`, 'i'));
-    if (propertyMatch) return propertyMatch[1];
+    // Multiple patterns for meta tag variations
+    const patterns = [
+      new RegExp(`<meta[^>]+property=["']${selector}["'][^>]+content=["']([^"']+)["']`, 'i'),
+      new RegExp(`<meta[^>]+name=["']${selector}["'][^>]+content=["']([^"']+)["']`, 'i'),
+      new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']${selector}["']`, 'i'),
+      new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+name=["']${selector}["']`, 'i'),
+      // Handle itemprop
+      new RegExp(`<meta[^>]+itemprop=["']${selector}["'][^>]+content=["']([^"']+)["']`, 'i'),
+    ];
     
-    // Try name attribute
-    const nameMatch = html.match(new RegExp(`<meta[^>]+name=["']${selector}["'][^>]+content=["']([^"']+)["']`, 'i'));
-    if (nameMatch) return nameMatch[1];
-    
-    // Try reversed order (content before property/name)
-    const reversedPropMatch = html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+property=["']${selector}["']`, 'i'));
-    if (reversedPropMatch) return reversedPropMatch[1];
-    
-    const reversedNameMatch = html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+name=["']${selector}["']`, 'i'));
-    if (reversedNameMatch) return reversedNameMatch[1];
+    for (const pattern of patterns) {
+      const match = html.match(pattern);
+      if (match?.[1]) return decodeHtmlEntities(match[1]);
+    }
   }
   return null;
 }
 
-// Get title from HTML
+// Decode HTML entities
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&#x2F;/g, '/')
+    .replace(/&nbsp;/g, ' ');
+}
+
 function getTitle(html: string): string | null {
   // Try Open Graph first
   const ogTitle = getMetaContent(html, ['og:title']);
@@ -68,23 +84,25 @@ function getTitle(html: string): string | null {
   const twitterTitle = getMetaContent(html, ['twitter:title']);
   if (twitterTitle) return twitterTitle;
   
+  // Try schema.org
+  const schemaTitle = getMetaContent(html, ['name']);
+  if (schemaTitle) return schemaTitle;
+  
   // Fall back to title tag
   const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-  if (titleMatch) return titleMatch[1].trim();
+  if (titleMatch) return decodeHtmlEntities(titleMatch[1].trim());
   
   return null;
 }
 
-// Get description from HTML
 function getDescription(html: string): string | null {
   const desc = getMetaContent(html, ['og:description', 'twitter:description', 'description']);
-  if (desc) return desc.slice(0, 200);
+  if (desc) return desc.slice(0, 300);
   return null;
 }
 
-// Get image from HTML
 function getImage(html: string, baseUrl: string): string | null {
-  const image = getMetaContent(html, ['og:image', 'twitter:image', 'twitter:image:src']);
+  const image = getMetaContent(html, ['og:image', 'og:image:url', 'twitter:image', 'twitter:image:src']);
   if (!image) return null;
   
   // Make relative URLs absolute
@@ -102,9 +120,8 @@ function getImage(html: string, baseUrl: string): string | null {
   return image;
 }
 
-// Get site name
 function getSiteName(html: string, domain: string): string | null {
-  const siteName = getMetaContent(html, ['og:site_name', 'application-name']);
+  const siteName = getMetaContent(html, ['og:site_name', 'application-name', 'publisher']);
   if (siteName) return siteName;
   
   // Capitalize domain as fallback
@@ -115,7 +132,6 @@ function getSiteName(html: string, domain: string): string | null {
   return domain;
 }
 
-// Detect content type
 function detectType(html: string, url: string): 'article' | 'video' | 'product' | 'website' {
   const ogType = getMetaContent(html, ['og:type']);
   
@@ -126,7 +142,7 @@ function detectType(html: string, url: string): 'article' | 'video' | 'product' 
   }
   
   // URL-based detection
-  if (url.includes('youtube.com') || url.includes('vimeo.com') || url.includes('twitch.tv')) {
+  if (url.includes('youtube.com') || url.includes('youtu.be') || url.includes('vimeo.com') || url.includes('twitch.tv')) {
     return 'video';
   }
   if (url.includes('/product') || url.includes('/shop') || url.includes('amazon.com') || url.includes('ebay.com')) {
@@ -139,23 +155,26 @@ function detectType(html: string, url: string): 'article' | 'video' | 'product' 
   return 'website';
 }
 
-// Get favicon
 function getFavicon(html: string, baseUrl: string): string {
-  // Try to find favicon link
-  const iconMatch = html.match(/<link[^>]+rel=["'](?:icon|shortcut icon|apple-touch-icon)["'][^>]+href=["']([^"']+)["']/i);
-  const reversedMatch = html.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:icon|shortcut icon|apple-touch-icon)["']/i);
+  // Try to find favicon link with multiple patterns
+  const iconPatterns = [
+    /<link[^>]+rel=["'](?:icon|shortcut icon|apple-touch-icon)[^>]+href=["']([^"']+)["']/i,
+    /<link[^>]+href=["']([^"']+)["'][^>]+rel=["'](?:icon|shortcut icon|apple-touch-icon)["']/i,
+  ];
   
-  const iconHref = iconMatch?.[1] || reversedMatch?.[1];
-  
-  if (iconHref) {
-    if (iconHref.startsWith('//')) return 'https:' + iconHref;
-    if (iconHref.startsWith('http')) return iconHref;
-    if (iconHref.startsWith('/')) {
-      try {
-        const url = new URL(baseUrl);
-        return `${url.protocol}//${url.host}${iconHref}`;
-      } catch {
-        return iconHref;
+  for (const pattern of iconPatterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) {
+      const iconHref = match[1];
+      if (iconHref.startsWith('//')) return 'https:' + iconHref;
+      if (iconHref.startsWith('http')) return iconHref;
+      if (iconHref.startsWith('/')) {
+        try {
+          const url = new URL(baseUrl);
+          return `${url.protocol}//${url.host}${iconHref}`;
+        } catch {
+          return iconHref;
+        }
       }
     }
   }
@@ -163,6 +182,53 @@ function getFavicon(html: string, baseUrl: string): string {
   // Fall back to Google's favicon service
   const domain = getDomain(baseUrl);
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+}
+
+// Fetch with better headers to avoid blocks
+async function fetchWithRetry(url: string, signal: AbortSignal): Promise<Response> {
+  const userAgents = [
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+    'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+  ];
+  
+  // Try with different user agents
+  for (const ua of userAgents) {
+    try {
+      const response = await fetch(url, {
+        signal,
+        headers: {
+          'User-Agent': ua,
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Cache-Control': 'no-cache',
+        },
+        redirect: 'follow',
+      });
+      
+      if (response.ok) return response;
+      
+      // If we get a 403/429, try next UA
+      if (response.status === 403 || response.status === 429) {
+        await response.text(); // Consume body
+        continue;
+      }
+      
+      return response;
+    } catch (e) {
+      // Try next UA on network error
+      continue;
+    }
+  }
+  
+  // Final attempt with simple bot UA
+  return fetch(url, {
+    signal,
+    headers: {
+      'User-Agent': 'LinkPreviewBot/1.0',
+      'Accept': 'text/html',
+    },
+  });
 }
 
 Deno.serve(async (req) => {
@@ -190,23 +256,19 @@ Deno.serve(async (req) => {
     
     console.log('Fetching metadata for:', formattedUrl);
 
-    // Fetch the page
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000);
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-    // YouTube: use oEmbed (more reliable than scraping) to get a real title/channel
-    const youtubeId = extractYouTubeId(formattedUrl);
-    if (youtubeId) {
+    // YouTube video: use oEmbed for reliable title/thumbnail
+    const youtubeVideoId = extractYouTubeVideoId(formattedUrl);
+    if (youtubeVideoId) {
       try {
-        const watchUrl = `https://www.youtube.com/watch?v=${youtubeId}`;
+        const watchUrl = `https://www.youtube.com/watch?v=${youtubeVideoId}`;
         const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`;
 
         const oembedRes = await fetch(oembedUrl, {
           signal: controller.signal,
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (compatible; LinkPreviewBot/1.0; +https://lovable.dev)',
-            'Accept': 'application/json',
-          },
+          headers: { 'Accept': 'application/json' },
         });
 
         if (oembedRes.ok) {
@@ -215,48 +277,43 @@ Deno.serve(async (req) => {
 
           const metadata: LinkMetadata = {
             url: formattedUrl,
-            title: typeof oembed?.title === 'string' ? oembed.title : null,
-            description: typeof oembed?.author_name === 'string' ? `By ${oembed.author_name}` : null,
-            image: typeof oembed?.thumbnail_url === 'string'
-              ? oembed.thumbnail_url
-              : `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+            title: oembed?.title || null,
+            description: oembed?.author_name ? `By ${oembed.author_name}` : null,
+            image: oembed?.thumbnail_url || `https://img.youtube.com/vi/${youtubeVideoId}/maxresdefault.jpg`,
             siteName: 'YouTube',
-            favicon: 'https://www.google.com/s2/favicons?domain=youtube.com&sz=64',
+            favicon: 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico',
             domain: 'youtube.com',
             type: 'video',
           };
+
+          console.log('YouTube oEmbed success:', { title: metadata.title });
 
           return new Response(
             JSON.stringify({ success: true, data: metadata }),
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
+        } else {
+          await oembedRes.text(); // Consume body
         }
       } catch (e) {
-        // If oEmbed fails, fall back to the generic HTML path below.
-        console.log('YouTube oEmbed failed, falling back to HTML fetch:', e);
+        console.log('YouTube oEmbed failed:', e);
       }
     }
 
+    // YouTube channel/playlist/search: scrape the HTML
+    const isYouTubeNonVideo = isYouTubeChannelOrPlaylist(formattedUrl);
+    
     try {
-      const response = await fetch(formattedUrl, {
-        signal: controller.signal,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; LinkPreviewBot/1.0; +https://lovable.dev)',
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          'Accept-Language': 'en-US,en;q=0.5',
-        },
-      });
-
+      const response = await fetchWithRetry(formattedUrl, controller.signal);
       clearTimeout(timeoutId);
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
 
-      // Only process HTML content
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
-        // Return basic metadata for non-HTML
+        await response.text(); // Consume body
         const metadata: LinkMetadata = {
           url: formattedUrl,
           title: null,
@@ -288,7 +345,14 @@ Deno.serve(async (req) => {
         type: detectType(html, formattedUrl),
       };
 
-      console.log('Extracted metadata:', { title: metadata.title, hasImage: !!metadata.image });
+      // Special handling for YouTube non-video pages
+      if (isYouTubeNonVideo) {
+        metadata.siteName = 'YouTube';
+        metadata.favicon = 'https://www.youtube.com/s/desktop/2f190eaf/img/favicon.ico';
+        metadata.type = 'video';
+      }
+
+      console.log('Extracted metadata:', { title: metadata.title, hasImage: !!metadata.image, domain });
 
       return new Response(
         JSON.stringify({ success: true, data: metadata }),
@@ -298,7 +362,9 @@ Deno.serve(async (req) => {
     } catch (fetchError) {
       clearTimeout(timeoutId);
       
-      // Return fallback metadata on fetch error
+      console.log('Fetch failed:', fetchError);
+      
+      // Return fallback metadata
       const metadata: LinkMetadata = {
         url: formattedUrl,
         title: null,
@@ -307,10 +373,8 @@ Deno.serve(async (req) => {
         siteName: domain,
         favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
         domain,
-        type: 'website',
+        type: isYouTubeNonVideo ? 'video' : 'website',
       };
-      
-      console.log('Fetch failed, returning fallback:', fetchError);
       
       return new Response(
         JSON.stringify({ success: true, data: metadata, partial: true }),
