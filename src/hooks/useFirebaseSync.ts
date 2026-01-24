@@ -1,13 +1,12 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { useConversationStore } from '@/stores/conversationStore';
+import { useConversationStore } from '@/contexts/ConversationContext';
 import {
   saveConversationsToFirebase,
   loadConversationsFromFirebase,
 } from '@/services/firebase/conversationSync';
 import type { Conversation } from '@/types/conversation';
 
-// Debounce time for saving to Firebase (ms)
 const SAVE_DEBOUNCE = 2000;
 
 export function useFirebaseSync() {
@@ -28,7 +27,6 @@ export function useFirebaseSync() {
       return;
     }
 
-    // Prevent duplicate loads
     if (hasLoadedRef.current) return;
     hasLoadedRef.current = true;
 
@@ -65,7 +63,7 @@ export function useFirebaseSync() {
     return () => {
       isMounted = false;
     };
-  }, [user?.uid]); // Only depend on user.uid, not the full user object
+  }, [user?.uid]);
 
   // Save to Firebase when conversations change
   const saveToFirebase = useCallback(async (convs: Conversation[], uid: string) => {
