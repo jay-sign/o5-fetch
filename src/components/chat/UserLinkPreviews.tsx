@@ -29,6 +29,19 @@ function getFaviconUrl(domain: string) {
   return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
 }
 
+// Extract YouTube video ID
+function extractYouTubeId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/)([^&\s?#]+)/,
+    /youtube\.com\/shorts\/([^&\s?#]+)/,
+  ];
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
 // Extract URLs from text
 export function extractUrlsFromText(text: string): string[] {
   if (!text) return [];
@@ -141,8 +154,27 @@ function LinkCard({ url }: { url: string }) {
   const [loading, setLoading] = useState(true);
   
   const domain = getDomain(url);
+  const youtubeId = extractYouTubeId(url);
   
   const fetchMetadata = useCallback(async () => {
+    // For YouTube, we can build metadata client-side
+    if (youtubeId) {
+      const ytMetadata: LinkMetadata = {
+        url,
+        title: 'YouTube Video',
+        description: null,
+        image: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+        siteName: 'YouTube',
+        favicon: getFaviconUrl('youtube.com'),
+        domain: 'youtube.com',
+        type: 'video',
+      };
+      metadataCache.set(url, ytMetadata);
+      setMetadata(ytMetadata);
+      setLoading(false);
+      return;
+    }
+    
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setLoading(false);
@@ -168,7 +200,7 @@ function LinkCard({ url }: { url: string }) {
     } finally {
       setLoading(false);
     }
-  }, [url, domain]);
+  }, [url, domain, youtubeId]);
 
   useEffect(() => {
     fetchMetadata();
