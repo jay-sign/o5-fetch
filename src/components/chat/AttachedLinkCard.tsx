@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
-import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
+import { ExternalLink, Globe, Play, Loader2, FileText, ShoppingBag, Video, Link2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface LinkMetadata {
@@ -41,18 +41,20 @@ function extractYouTubeId(url: string): string | null {
   return null;
 }
 
+// Type badge configuration
+const typeConfig: Record<LinkMetadata['type'], { icon: typeof FileText; label: string; color: string }> = {
+  article: { icon: FileText, label: 'Article', color: 'text-blue-500 bg-blue-500/10' },
+  video: { icon: Video, label: 'Video', color: 'text-red-500 bg-red-500/10' },
+  product: { icon: ShoppingBag, label: 'Product', color: 'text-green-500 bg-green-500/10' },
+  website: { icon: Link2, label: 'Website', color: 'text-muted-foreground bg-muted/30' },
+};
+
 interface AttachedLinkCardProps {
   url: string;
   variant?: 'single' | 'compact';
-  /** For single variant: match the message bubble width */
   matchBubbleWidth?: boolean;
 }
 
-/**
- * Rich attached link card for user messages.
- * Single variant: Full preview card with image.
- * Compact variant: Smaller card for multi-link display.
- */
 export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: AttachedLinkCardProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -63,17 +65,14 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
   const faviconSrc = metadata?.favicon || getFaviconUrl(domain);
 
   const fetchMetadata = useCallback(async () => {
-    if (youtubeId) {
-      setIsLoading(false);
-      return;
-    }
-    
+    // Check cache first (including YouTube)
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setIsLoading(false);
       return;
     }
 
+    // For YouTube, we can still fetch metadata for title/description
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
         body: { url },
@@ -84,12 +83,42 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
           ...data.data,
           domain: data.data.domain || domain,
           favicon: data.data.favicon || getFaviconUrl(domain),
+          // Override type for YouTube
+          type: youtubeId ? 'video' : data.data.type,
         };
         metadataCache.set(url, result);
         setMetadata(result);
+      } else if (youtubeId) {
+        // Fallback for YouTube if fetch fails
+        const fallback: LinkMetadata = {
+          url,
+          title: 'YouTube Video',
+          description: null,
+          image: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+          siteName: 'YouTube',
+          favicon: getFaviconUrl('youtube.com'),
+          domain: 'youtube.com',
+          type: 'video',
+        };
+        metadataCache.set(url, fallback);
+        setMetadata(fallback);
       }
     } catch (err) {
       console.warn('Preview fetch failed:', err);
+      // Fallback for YouTube
+      if (youtubeId) {
+        const fallback: LinkMetadata = {
+          url,
+          title: 'YouTube Video',
+          description: null,
+          image: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+          siteName: 'YouTube',
+          favicon: getFaviconUrl('youtube.com'),
+          domain: 'youtube.com',
+          type: 'video',
+        };
+        setMetadata(fallback);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -99,18 +128,22 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     fetchMetadata();
   }, [fetchMetadata]);
 
-  // Unified card layout for all link types (including YouTube)
   const renderCard = () => {
     const isYouTube = !!youtubeId;
-    const thumbUrl = isYouTube ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : metadata?.image;
+    const thumbUrl = isYouTube 
+      ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` 
+      : metadata?.image;
     const hasImage = !!thumbUrl;
     const isVideo = isYouTube || metadata?.type === 'video';
-    const title = isYouTube ? 'YouTube Video' : metadata?.title;
+    const title = metadata?.title || (isYouTube ? 'YouTube Video' : domain);
     const description = metadata?.description;
-    const siteName = isYouTube ? 'youtube.com' : (metadata?.siteName || domain);
+    const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
     const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
+    const linkType = metadata?.type || (isYouTube ? 'video' : 'website');
+    const typeInfo = typeConfig[linkType];
+    const TypeIcon = typeInfo.icon;
 
-    // Single variant: Full card with image
+    // Single variant: Full card with image and rich info
     if (variant === 'single') {
       return (
         <a
@@ -122,13 +155,12 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
             "border border-border/50 hover:border-border/80",
             "bg-background/50 hover:bg-background/70",
             "transition-all duration-200",
-            // Responsive width: match bubble or use default sizing
             matchBubbleWidth ? "w-full" : "w-full max-w-[320px]"
           )}
         >
           {hasImage && (
             <div className="relative aspect-[1.91/1]">
-              <div className={cn("relative overflow-hidden bg-muted/20 w-full h-full")}>
+              <div className="relative overflow-hidden bg-muted/20 w-full h-full">
                 <img
                   src={thumbUrl}
                   alt=""
@@ -153,15 +185,37 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
                   </div>
                 </div>
               )}
+              {/* Type badge on image */}
+              <div className="absolute top-2 left-2">
+                <span className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium backdrop-blur-sm",
+                  typeInfo.color
+                )}>
+                  <TypeIcon className="w-3 h-3" />
+                  {typeInfo.label}
+                </span>
+              </div>
             </div>
           )}
           <div className="px-3.5 py-3">
+            {/* Type badge when no image */}
+            {!hasImage && (
+              <div className="mb-2">
+                <span className={cn(
+                  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium",
+                  typeInfo.color
+                )}>
+                  <TypeIcon className="w-3 h-3" />
+                  {typeInfo.label}
+                </span>
+              </div>
+            )}
             {title && (
               <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2 mb-1">
                 {title}
               </p>
             )}
-            {description && !isYouTube && (
+            {description && (
               <p className="text-[11.5px] text-muted-foreground line-clamp-2 leading-relaxed mb-2">
                 {description}
               </p>
@@ -190,7 +244,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
       );
     }
 
-    // Compact variant: Row card for multi-link
+    // Compact variant: Row card with type indicator
     return (
       <a
         href={url}
@@ -203,10 +257,11 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
           "transition-all duration-200"
         )}
       >
-        {/* Thumbnail or favicon */}
+        {/* Thumbnail or type icon */}
         <span className={cn(
-          "rounded-md overflow-hidden shrink-0 bg-muted/30 flex items-center justify-center relative",
-          hasImage ? "w-10 h-10" : "w-8 h-8"
+          "rounded-md overflow-hidden shrink-0 flex items-center justify-center relative",
+          hasImage ? "w-10 h-10 bg-muted/30" : "w-8 h-8",
+          !hasImage && typeInfo.color
         )}>
           {hasImage ? (
             <>
@@ -226,26 +281,28 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
                 </div>
               )}
             </>
-          ) : !faviconError ? (
-            <img
-              src={cardFavicon}
-              alt=""
-              className="w-4 h-4 object-contain"
-              loading="lazy"
-              onError={() => setFaviconError(true)}
-            />
           ) : (
-            <Globe className="w-3.5 h-3.5 text-muted-foreground" />
+            <TypeIcon className="w-4 h-4" />
           )}
         </span>
         
         <div className="flex-1 min-w-0">
           <p className="text-[12px] font-medium text-foreground/85 truncate leading-tight">
-            {title || domain}
+            {title}
           </p>
-          <p className="text-[10px] text-muted-foreground truncate">
-            {siteName}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-muted-foreground truncate">
+              {siteName}
+            </span>
+            {!hasImage && (
+              <span className={cn(
+                "text-[9px] px-1.5 py-0.5 rounded-full",
+                typeInfo.color
+              )}>
+                {typeInfo.label}
+              </span>
+            )}
+          </div>
         </div>
         
         <ExternalLink className="w-3 h-3 text-muted-foreground/40 shrink-0" />
@@ -253,12 +310,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     );
   };
 
-  // YouTube can render immediately (no metadata needed)
-  if (youtubeId) {
-    return renderCard();
-  }
-
-  // Loading state for non-YouTube links
+  // Loading state
   if (isLoading) {
     return (
       <div className={cn(
@@ -308,15 +360,9 @@ interface UserLinkPreviewsProps {
   className?: string;
 }
 
-/**
- * Smart link previews for user messages.
- * Single link: Shows full attached card matching parent width.
- * Multiple links: Shows compact row list.
- */
 export function UserLinkPreviews({ urls, className }: UserLinkPreviewsProps) {
   if (!urls.length) return null;
 
-  // Single link: Full preview attached to message, matching bubble width
   if (urls.length === 1) {
     return (
       <div className={cn("mt-2.5 w-full", className)}>
@@ -325,7 +371,6 @@ export function UserLinkPreviews({ urls, className }: UserLinkPreviewsProps) {
     );
   }
 
-  // Multiple links: Compact row cards that fill the width
   return (
     <div className={cn("mt-2.5 flex flex-col gap-1.5 w-full", className)}>
       {urls.slice(0, 5).map((url, idx) => (
