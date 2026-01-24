@@ -24,11 +24,13 @@ export function EditableMessage({ content, onSave, onCancel }: EditableMessagePr
     }
   }, []);
 
-  // Auto-focus and select on mount
+  // Auto-focus on mount - place cursor at end without selecting text
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.focus();
-      textareaRef.current.select();
+      // Move cursor to end of text instead of selecting
+      const len = textareaRef.current.value.length;
+      textareaRef.current.setSelectionRange(len, len);
     }
   }, []);
 
