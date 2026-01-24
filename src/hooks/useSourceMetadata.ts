@@ -93,15 +93,31 @@ function upsertCache(url: string, incoming: SourceMetadata, qualityHint?: Cached
  * Hook to fetch and cache metadata for sources.
  * Automatically fetches missing metadata and updates sources with favicons/titles.
  */
-export function useSourceMetadata(sources: Source[]): Source[] {
+export function useSourceMetadata(sources: Source[], forceRefresh = false): Source[] {
   const [enrichedSources, setEnrichedSources] = useState<Source[]>(sources);
   const fetchedUrls = useRef<Set<string>>(new Set());
+  const refreshCounter = useRef(0);
 
-  const fetchMetadata = useCallback(async (url: string): Promise<SourceMetadata | null> => {
+  // Clear fetch tracking when force refresh is triggered
+  useEffect(() => {
+    if (forceRefresh) {
+      refreshCounter.current += 1;
+      fetchedUrls.current.clear();
+      // Clear cache for these sources to force fresh fetch
+      sources.forEach(s => {
+        metadataCache.delete(s.url);
+        pendingFetches.delete(s.url);
+      });
+    }
+  }, [forceRefresh, sources]);
+
+  const fetchMetadata = useCallback(async (url: string, bypassCache = false): Promise<SourceMetadata | null> => {
     // Check cache first (but don't let stale fallback lock us in)
-    const cached = getCached(url);
-    if (cached && !isStaleFallback(cached)) {
-      return cached.data;
+    if (!bypassCache) {
+      const cached = getCached(url);
+      if (cached && !isStaleFallback(cached)) {
+        return cached.data;
+      }
     }
 
     // Check if already fetching
@@ -181,9 +197,10 @@ export function useSourceMetadata(sources: Source[]): Source[] {
           }
 
           const cachedNow = getCached(source.url);
+          const shouldBypassCache = forceRefresh;
 
-          // Skip if already fetched this session
-          if (fetchedUrls.current.has(source.url)) {
+          // Skip if already fetched this session (unless force refreshing)
+          if (!shouldBypassCache && fetchedUrls.current.has(source.url)) {
             // Still allow revalidation if we only have a stale fallback cached
             if (cachedNow && isStaleFallback(cachedNow)) {
               // fall through to fetch below
@@ -195,6 +212,7 @@ export function useSourceMetadata(sources: Source[]): Source[] {
                   undefined,
                 title: cachedNow.data.title || source.title,
                 siteName: cachedNow.data.siteName || source.siteName,
+                description: cachedNow.data.description || undefined,
               };
             } else {
               return {
@@ -211,7 +229,7 @@ export function useSourceMetadata(sources: Source[]): Source[] {
             source.favicon.length > 0;
 
           // Check cache (prefer existing good favicon over cached fallback)
-          if (cachedNow && !isStaleFallback(cachedNow)) {
+          if (!shouldBypassCache && cachedNow && !isStaleFallback(cachedNow)) {
             fetchedUrls.current.add(source.url);
             return {
               ...source,
@@ -220,13 +238,14 @@ export function useSourceMetadata(sources: Source[]): Source[] {
                 undefined,
               title: cachedNow.data.title || source.title,
               siteName: cachedNow.data.siteName || source.siteName,
+              description: cachedNow.data.description || undefined,
             };
           }
 
-          // Fetch metadata if missing important fields
-          if (!hasGoodFavicon || !source.title) {
+          // Fetch metadata if missing important fields or force refreshing
+          if (shouldBypassCache || !hasGoodFavicon || !source.title) {
             fetchedUrls.current.add(source.url);
-            const metadata = await fetchMetadata(source.url);
+            const metadata = await fetchMetadata(source.url, shouldBypassCache);
             if (metadata) {
               return {
                 ...source,
@@ -235,6 +254,7 @@ export function useSourceMetadata(sources: Source[]): Source[] {
                   undefined,
                 title: metadata.title || source.title,
                 siteName: metadata.siteName || source.siteName,
+                description: metadata.description || undefined,
               };
             }
           }
@@ -257,9 +277,17 @@ export function useSourceMetadata(sources: Source[]): Source[] {
     return () => {
       mounted = false;
     };
-  }, [sources, fetchMetadata]);
+  }, [sources, fetchMetadata, forceRefresh]);
 
   return enrichedSources;
+}
+
+/**
+ * Clear all cached metadata - useful for forcing fresh fetches
+ */
+export function clearMetadataCache() {
+  metadataCache.clear();
+  pendingFetches.clear();
 }
 
 /**
