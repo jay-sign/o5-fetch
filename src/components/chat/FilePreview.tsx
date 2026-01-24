@@ -195,10 +195,12 @@ export function FilePreview({
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "relative rounded-xl overflow-hidden group",
-          "bg-foreground/[0.04] border border-foreground/[0.08]",
-          "hover:border-foreground/[0.15] transition-all duration-200",
-          config.image
+          "relative rounded-2xl overflow-hidden group cursor-pointer",
+          "bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.03]",
+          "border border-foreground/[0.1]",
+          "hover:border-foreground/[0.2] hover:shadow-lg hover:shadow-foreground/[0.05]",
+          "transition-all duration-300",
+          size === 'sm' ? 'w-24 h-24' : size === 'lg' ? 'w-56 h-40' : 'w-40 h-28'
         )}
       >
         {videoThumbnail ? (
@@ -208,19 +210,41 @@ export function FilePreview({
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full bg-foreground/[0.06] flex items-center justify-center">
-            <FileVideo className="w-8 h-8 text-foreground/20" strokeWidth={1.5} />
+          <div className="w-full h-full bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.04] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-foreground/[0.06] flex items-center justify-center">
+              <FileVideo className="w-5 h-5 text-foreground/30" strokeWidth={1.5} />
+            </div>
           </div>
         )}
-        {/* Play button overlay */}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors">
-          <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-            <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" />
+        
+        {/* Gradient overlay for depth */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-60 group-hover:opacity-70 transition-opacity" />
+        
+        {/* Play button - glassmorphic style */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className={cn(
+            "rounded-full flex items-center justify-center",
+            "bg-white/20 backdrop-blur-md border border-white/30",
+            "shadow-xl shadow-black/20",
+            "group-hover:scale-110 group-hover:bg-white/30",
+            "transition-all duration-300",
+            size === 'sm' ? 'w-8 h-8' : 'w-12 h-12'
+          )}>
+            <Play className={cn(
+              "text-white fill-white ml-0.5",
+              size === 'sm' ? 'w-3 h-3' : 'w-5 h-5'
+            )} />
           </div>
         </div>
-        {/* Video badge */}
-        <div className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm">
-          <span className="text-[9px] font-medium text-white uppercase">{ext}</span>
+        
+        {/* Video duration/info bar at bottom */}
+        <div className="absolute bottom-0 left-0 right-0 px-2.5 py-1.5 flex items-center justify-between">
+          <span className="text-[10px] font-medium text-white/90 truncate max-w-[70%] drop-shadow-sm">
+            {attachment.name.replace(/\.[^/.]+$/, '')}
+          </span>
+          <div className="flex items-center gap-1">
+            <FileVideo className="w-2.5 h-2.5 text-white/70" strokeWidth={2} />
+          </div>
         </div>
       </a>
     );
