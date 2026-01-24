@@ -187,7 +187,7 @@ export function FilePreview({
   
   const config = sizeConfig[size];
   
-  // Video preview with thumbnail
+  // Video preview with thumbnail - elegant minimal design
   if (showAsVideo) {
     return (
       <a
@@ -195,9 +195,11 @@ export function FilePreview({
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "relative rounded-xl overflow-hidden group",
-          "bg-foreground/[0.04] border border-foreground/[0.08]",
-          "hover:border-foreground/[0.15] transition-all duration-200",
+          "relative rounded-2xl overflow-hidden group block",
+          "bg-foreground/[0.03]",
+          "ring-1 ring-foreground/[0.06] hover:ring-foreground/[0.12]",
+          "transition-all duration-300 ease-out",
+          "hover:shadow-lg hover:shadow-foreground/[0.04]",
           config.image
         )}
       >
@@ -205,22 +207,28 @@ export function FilePreview({
           <img 
             src={videoThumbnail} 
             alt={attachment.name}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
           />
         ) : (
-          <div className="w-full h-full bg-foreground/[0.06] flex items-center justify-center">
-            <FileVideo className="w-8 h-8 text-foreground/20" strokeWidth={1.5} />
+          <div className="w-full h-full bg-gradient-to-br from-foreground/[0.04] to-foreground/[0.08] flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-foreground/[0.06] flex items-center justify-center">
+              <Play className="w-5 h-5 text-foreground/25 ml-0.5" strokeWidth={1.5} />
+            </div>
           </div>
         )}
-        {/* Play button overlay */}
-        <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors">
-          <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-            <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" />
+        {/* Subtle gradient overlay */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-300" />
+        {/* Minimal centered play button */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className={cn(
+            "w-11 h-11 rounded-full flex items-center justify-center",
+            "bg-white/95 backdrop-blur-sm",
+            "shadow-xl shadow-black/20",
+            "transition-all duration-300 ease-out",
+            "group-hover:scale-110 group-hover:bg-white"
+          )}>
+            <Play className="w-4 h-4 text-foreground/80 fill-foreground/80 ml-0.5" />
           </div>
-        </div>
-        {/* Video badge */}
-        <div className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm">
-          <span className="text-[9px] font-medium text-white uppercase">{ext}</span>
         </div>
       </a>
     );
