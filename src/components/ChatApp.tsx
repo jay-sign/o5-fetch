@@ -10,6 +10,7 @@ import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
+import { toast } from '@/hooks/use-toast';
 import type { Source, ImageSource } from '@/types/conversation';
 
 // Helper to guess source type from URL
@@ -96,6 +97,21 @@ export function ChatApp() {
       setSidebarOpen(false);
     }
   }, [isMobile]);
+
+  // Listen for search rate limit events and show toast
+  useEffect(() => {
+    const handleRateLimit = (event: CustomEvent<{ message: string }>) => {
+      toast({
+        title: "Search limit reached",
+        description: "Some web searches were skipped. Research continues with available sources.",
+      });
+    };
+
+    window.addEventListener('search-rate-limited', handleRateLimit as EventListener);
+    return () => {
+      window.removeEventListener('search-rate-limited', handleRateLimit as EventListener);
+    };
+  }, []);
 
   // Auto-collapse sidebar when both panels are open (desktop only)
   useEffect(() => {
