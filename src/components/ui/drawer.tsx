@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Drawer as DrawerPrimitive } from "vaul";
+import * as VisuallyHidden from "@radix-ui/react-visually-hidden";
 
 import { cn } from "@/lib/utils";
 
@@ -36,6 +37,13 @@ const DrawerContent = React.forwardRef<
       )}
       {...props}
     >
+      {/* Accessibility: Hidden title and description for screen readers */}
+      <VisuallyHidden.Root asChild>
+        <DrawerPrimitive.Title>Drawer</DrawerPrimitive.Title>
+      </VisuallyHidden.Root>
+      <VisuallyHidden.Root asChild>
+        <DrawerPrimitive.Description>Drawer content</DrawerPrimitive.Description>
+      </VisuallyHidden.Root>
       <div className="mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
       {children}
     </DrawerPrimitive.Content>
