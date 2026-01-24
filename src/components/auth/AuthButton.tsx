@@ -246,8 +246,8 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <DropdownMenuTrigger asChild>
           <button
             className={cn(
-              "w-full flex items-center gap-2.5 rounded-2xl transition-all duration-200",
-              "hover:bg-white/[0.04] active:scale-[0.98]",
+              "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
+              "hover:bg-white/[0.04]",
               isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
             )}
           >
@@ -383,9 +383,8 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <button
           disabled={isSigningIn}
           className={cn(
-            "w-full flex items-center gap-2.5 rounded-2xl transition-all duration-200",
+            "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
             "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]",
-            "active:scale-[0.98]",
             isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
           )}
         >
