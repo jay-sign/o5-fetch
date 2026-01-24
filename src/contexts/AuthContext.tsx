@@ -2,8 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { 
   User, 
   onAuthStateChanged, 
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithPopup, 
   signOut as firebaseSignOut,
   browserLocalPersistence,
   setPersistence
@@ -86,20 +85,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Handle redirect result on page load
-  useEffect(() => {
-    getRedirectResult(auth)
-      .then((result) => {
-        if (result?.user) {
-          // User signed in via redirect, profile will be created by onAuthStateChanged
-          console.log('Redirect sign-in successful');
-        }
-      })
-      .catch((error) => {
-        console.error('Redirect result error:', error);
-      });
-  }, []);
-
   // Listen for auth state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -117,22 +102,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsubscribe();
   }, [fetchOrCreateProfile]);
 
-  // Sign in with Google (using redirect to avoid COOP issues)
+  // Sign in with Google
   const signInWithGoogle = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithRedirect(auth, googleProvider);
+      await signInWithPopup(auth, googleProvider);
     } catch (error: any) {
       console.error('Google sign-in error:', error);
       throw error;
     }
   }, []);
 
-  // Sign in with GitHub (using redirect to avoid COOP issues)
+  // Sign in with GitHub
   const signInWithGitHub = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
-      await signInWithRedirect(auth, githubProvider);
+      await signInWithPopup(auth, githubProvider);
     } catch (error: any) {
       console.error('GitHub sign-in error:', error);
       throw error;
