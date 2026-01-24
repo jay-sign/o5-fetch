@@ -1,20 +1,15 @@
-import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { 
   User, 
   onAuthStateChanged, 
-  signInWithPopup,
+  signInWithPopup, 
   signOut as firebaseSignOut,
   browserLocalPersistence,
-  setPersistence,
-  GithubAuthProvider,
-  linkWithCredential,
-  OAuthCredential,
-  fetchSignInMethodsForEmail,
+  setPersistence
 } from 'firebase/auth';
 import { ref, get, set, update } from 'firebase/database';
 import { auth, googleProvider, githubProvider, database } from '@/lib/firebase';
 import type { UserProfile } from '@/types/user';
-import { toast } from '@/hooks/use-toast';
 
 interface AuthContextType {
   user: User | null;
@@ -51,13 +46,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // In-memory pending credential for linking accounts when the same email exists on a different provider.
-  // We keep this in-memory (not localStorage) to avoid persisting sensitive OAuth secrets.
-  const pendingLinkRef = useRef<{
-    email: string;
-    credential: OAuthCredential;
-  } | null>(null);
-
   // Fetch or create user profile
   const fetchOrCreateProfile = useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
     try {
@@ -91,82 +79,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       setProfile(newProfile);
       return newProfile;
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error fetching/creating profile:', error);
-
-      if (String(error?.message || '').toLowerCase().includes('permission denied')) {
-        toast({
-          title: 'Database permission denied',
-          description:
-            'Your Realtime Database rules are blocking access. Ensure users can read/write users/{uid} where uid === auth.uid().',
-          variant: 'destructive',
-        });
-      }
-
-      // Don't fail auth if profile creation fails - user is still signed in
-      // Just create a local profile
-      const provider = firebaseUser.providerData[0]?.providerId === 'github.com' ? 'github' : 'google';
-      const localProfile: UserProfile = {
-        uid: firebaseUser.uid,
-        username: generateUsername(firebaseUser.displayName, firebaseUser.uid),
-        displayName: firebaseUser.displayName || 'Anonymous',
-        email: firebaseUser.email,
-        avatarUrl: firebaseUser.photoURL,
-        provider,
-        createdAt: Date.now(),
-        updatedAt: Date.now()
-      };
-      setProfile(localProfile);
-      return localProfile;
+      return null;
     }
   }, []);
 
-  // If we previously hit account-exists-with-different-credential and the user
-  // successfully signs in with the existing provider, automatically link the pending credential.
+  // Listen for auth state changes
   useEffect(() => {
-    const maybeLinkPending = async () => {
-      if (!user) return;
-      const pending = pendingLinkRef.current;
-      if (!pending) return;
-      if (!user.email || user.email.toLowerCase() !== pending.email.toLowerCase()) return;
-
-      try {
-        await linkWithCredential(user, pending.credential);
-        pendingLinkRef.current = null;
-        toast({
-          title: 'Accounts linked',
-          description: 'You can now sign in with either provider.',
-        });
-      } catch (err) {
-        console.error('Account linking failed:', err);
-        // Keep pending credential in memory for this session; user can try again.
-        toast({
-          title: 'Could not link accounts',
-          description: 'Please try signing in again, or use the provider you originally used.',
-          variant: 'destructive',
-        });
-      }
-    };
-
-    void maybeLinkPending();
-  }, [user]);
-
-  // Listen for auth state changes with timeout fallback
-  useEffect(() => {
-    let authResolved = false;
-    
-    // Timeout fallback - if Firebase auth doesn't respond in 5 seconds, stop loading
-    const timeoutId = setTimeout(() => {
-      if (!authResolved) {
-        console.warn('Firebase auth timeout - stopping loading state');
-        setLoading(false);
-      }
-    }, 5000);
-
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      authResolved = true;
-      clearTimeout(timeoutId);
-      
       setUser(firebaseUser);
       
       if (firebaseUser) {
@@ -176,136 +97,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       
       setLoading(false);
-    }, (error) => {
-      // Handle auth state error
-      console.error('Auth state error:', error);
-      authResolved = true;
-      clearTimeout(timeoutId);
-      setLoading(false);
     });
 
-    return () => {
-      clearTimeout(timeoutId);
-      unsubscribe();
-    };
+    return () => unsubscribe();
   }, [fetchOrCreateProfile]);
 
-  const showAuthErrorToast = useCallback((error: any) => {
-    const code = error?.code as string | undefined;
-    const message = error?.message as string | undefined;
-
-    // Very common when Firebase "Authorized domains" is missing the current host.
-    if (code === 'auth/unauthorized-domain') {
-      toast({
-        title: 'Unauthorized domain',
-        description: `Add this domain to Firebase Auth Authorized domains: ${window.location.host}`,
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    // Often happens in embedded previews / strict browser popup policies.
-    if (code === 'auth/popup-blocked') {
-      toast({
-        title: 'Popup blocked',
-        description:
-          'Your browser blocked the sign-in popup. Try allowing popups, or open the app in a new tab and sign in there.',
-        variant: 'destructive',
-      });
-      return;
-    }
-
-    toast({
-      title: 'Sign-in failed',
-      description: message || 'Could not sign in. Please try again.',
-      variant: 'destructive',
-    });
-  }, []);
-
-  // Sign in with Google (popup-based, keeps the "elegant" in-app experience)
+  // Sign in with Google
   const signInWithGoogle = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
       await signInWithPopup(auth, googleProvider);
     } catch (error: any) {
       console.error('Google sign-in error:', error);
-
-      if (error?.code === 'auth/account-exists-with-different-credential') {
-        const email = error.customData?.email as string | undefined;
-        if (email) {
-          try {
-            const methods = await fetchSignInMethodsForEmail(auth, email);
-            const providerName = methods.includes('github.com') ? 'GitHub' : 'your original provider';
-            toast({
-              title: 'Account exists',
-              description: `This email already has an account. Please sign in with ${providerName} to continue.`,
-              variant: 'destructive',
-            });
-          } catch {
-            toast({
-              title: 'Account exists',
-              description: 'This email already has an account with a different provider.',
-              variant: 'destructive',
-            });
-          }
-        }
-      } else {
-        showAuthErrorToast(error);
-      }
       throw error;
     }
-  }, [showAuthErrorToast]);
+  }, []);
 
-  // Sign in with GitHub (popup-based, keeps the "elegant" in-app experience)
+  // Sign in with GitHub
   const signInWithGitHub = useCallback(async () => {
     try {
       await setPersistence(auth, browserLocalPersistence);
       await signInWithPopup(auth, githubProvider);
     } catch (error: any) {
       console.error('GitHub sign-in error:', error);
-
-      if (error?.code === 'auth/account-exists-with-different-credential') {
-        const email = error.customData?.email as string | undefined;
-
-        // Capture the pending credential so we can auto-link after the user signs in with the existing provider.
-        const pendingCredential = GithubAuthProvider.credentialFromError(error) as OAuthCredential | null;
-        if (email && pendingCredential) {
-          pendingLinkRef.current = { email, credential: pendingCredential };
-        }
-
-        if (email) {
-          try {
-            const methods = await fetchSignInMethodsForEmail(auth, email);
-            const providerName = methods.includes('google.com') ? 'Google' : 'your original provider';
-            toast({
-              title: 'Account exists',
-              description: `This email already has an account. Please sign in with ${providerName} to link GitHub.`,
-              variant: 'destructive',
-            });
-          } catch {
-            toast({
-              title: 'Account exists',
-              description: 'This email already has an account with a different provider.',
-              variant: 'destructive',
-            });
-          }
-        }
-      } else {
-        showAuthErrorToast(error);
-      }
       throw error;
     }
-  }, [showAuthErrorToast]);
+  }, []);
 
   // Sign out
   const signOut = useCallback(async () => {
     try {
       await firebaseSignOut(auth);
       setProfile(null);
-      toast({
-        title: "Signed out",
-        description: "You have been signed out successfully.",
-      });
     } catch (error) {
       console.error('Sign out error:', error);
       throw error;
