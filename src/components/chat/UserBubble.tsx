@@ -5,6 +5,7 @@ import type { Message, FileAttachment } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
 import { FilePreview } from './FilePreview';
+import { MessageWithLinks } from './LinkPreview';
 import { copyToClipboard } from '@/lib/export';
 
 interface UserBubbleProps {
@@ -144,9 +145,10 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   "border border-white/[0.04]"
                 )}
               >
-                <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                  {content}
-                </p>
+                <MessageWithLinks 
+                  content={content} 
+                  className="text-foreground/95 text-[15px] leading-relaxed"
+                />
               </div>
             )}
             

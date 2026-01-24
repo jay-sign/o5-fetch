@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { 
   FileText, 
@@ -10,7 +10,8 @@ import {
   FileAudio,
   FileVideo,
   ImageOff,
-  ExternalLink
+  ExternalLink,
+  Play
 } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
 
@@ -137,8 +138,45 @@ export function FilePreview({
   const ext = getFileExtension(attachment.name);
   const { Icon, color } = getFileIcon(category);
   const typeName = getFileTypeName(category, ext);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoThumbnail, setVideoThumbnail] = useState<string | null>(null);
   
   const showAsImage = category === 'image' && displayUrl && !imageLoadFailed;
+  const showAsVideo = category === 'video' && displayUrl && canDisplay;
+  
+  // Generate video thumbnail
+  useEffect(() => {
+    if (!showAsVideo || !displayUrl) return;
+    
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';
+    video.src = displayUrl;
+    video.currentTime = 1; // Seek to 1 second for thumbnail
+    video.muted = true;
+    
+    video.onloadeddata = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 320;
+        canvas.height = video.videoHeight || 180;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          setVideoThumbnail(canvas.toDataURL('image/jpeg', 0.8));
+        }
+      } catch (e) {
+        console.warn('Failed to generate video thumbnail:', e);
+      }
+    };
+    
+    video.onerror = () => {
+      console.warn('Failed to load video for thumbnail');
+    };
+    
+    return () => {
+      video.src = '';
+    };
+  }, [showAsVideo, displayUrl]);
   
   // Size configurations
   const sizeConfig = {
@@ -148,6 +186,45 @@ export function FilePreview({
   };
   
   const config = sizeConfig[size];
+  
+  // Video preview with thumbnail
+  if (showAsVideo) {
+    return (
+      <a
+        href={displayUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          "relative rounded-xl overflow-hidden group",
+          "bg-foreground/[0.04] border border-foreground/[0.08]",
+          "hover:border-foreground/[0.15] transition-all duration-200",
+          config.image
+        )}
+      >
+        {videoThumbnail ? (
+          <img 
+            src={videoThumbnail} 
+            alt={attachment.name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full bg-foreground/[0.06] flex items-center justify-center">
+            <FileVideo className="w-8 h-8 text-foreground/20" strokeWidth={1.5} />
+          </div>
+        )}
+        {/* Play button overlay */}
+        <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors">
+          <div className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+            <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" />
+          </div>
+        </div>
+        {/* Video badge */}
+        <div className="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-sm">
+          <span className="text-[9px] font-medium text-white uppercase">{ext}</span>
+        </div>
+      </a>
+    );
+  }
   
   // Image preview
   if (showAsImage) {
