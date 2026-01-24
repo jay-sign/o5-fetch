@@ -388,7 +388,8 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           
           <div className="p-1.5 space-y-0.5">
             <DropdownMenuItem 
-              onClick={shuffleAvatar}
+              onClick={(e) => { e.preventDefault(); shuffleAvatar(); }}
+              onSelect={(e) => e.preventDefault()}
               className="text-muted-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
             >
               <Shuffle className="w-4 h-4" strokeWidth={1.5} />
