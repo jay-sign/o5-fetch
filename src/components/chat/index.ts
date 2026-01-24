@@ -17,7 +17,9 @@ export { ConversationSearch } from './ConversationSearch';
 export { CodeBlock } from './CodeBlock';
 export { MessageActions } from './MessageActions';
 export { FilePreview, CompactFilePreview } from './FilePreview';
-export { LinkPreview, MessageWithLinks, extractUrls } from './LinkPreview';
+export { LinkPreview, MessageWithLinks, InlineLinkPreview, extractUrls } from './LinkPreview';
+export { detectLinkType, extractYouTubeId, getDomain, platformConfig, openLink } from './linkUtils';
+export type { LinkType } from './linkUtils';
 
 // Grounding/Research UI components
 export { GroundingPanel } from './GroundingPanel';
