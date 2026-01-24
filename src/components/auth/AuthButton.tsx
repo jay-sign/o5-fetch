@@ -14,9 +14,9 @@ interface AuthButtonProps {
   isCollapsed?: boolean;
 }
 
-// Generate DiceBear Lorelei avatar (beautiful illustrated style with curves)
+// Generate DiceBear adventurer avatar (friendly, warm illustrated style)
 function getAvatarUrl(seed: string): string {
-  return `https://api.dicebear.com/7.x/lorelei/svg?seed=${encodeURIComponent(seed)}&backgroundColor=transparent&size=128`;
+  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}&backgroundColor=ffecd2,fcb69f,a1c4fd,c2e9fb,d4fc79&backgroundType=gradientLinear&size=128`;
 }
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
@@ -162,13 +162,13 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             )}
           >
             <div className={cn(
-              "rounded-full bg-gradient-to-br from-white/[0.08] to-white/[0.02] p-0.5 flex-shrink-0",
+              "rounded-full bg-gradient-to-br from-amber-500/20 to-orange-400/10 p-0.5 flex-shrink-0 ring-1 ring-amber-500/10",
               isCollapsed ? "w-7 h-7" : "w-8 h-8"
             )}>
               <img 
                 src={avatarUrl} 
                 alt=""
-                className="w-full h-full rounded-full"
+                className="w-full h-full rounded-full bg-amber-50/5"
               />
             </div>
             {!isCollapsed && (
@@ -187,16 +187,16 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           align="start" 
           side="top"
           sideOffset={8}
-          className="w-64 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-0 overflow-hidden shadow-2xl shadow-black/50"
+          className="w-64 bg-[#1a1816] border-amber-900/20 rounded-3xl p-0 overflow-hidden shadow-2xl shadow-amber-950/20"
         >
-          {/* User header with curved aesthetic */}
-          <div className="p-4 bg-gradient-to-b from-white/[0.02] to-transparent">
+          {/* User header with warm cozy aesthetic */}
+          <div className="p-4 bg-gradient-to-b from-amber-500/[0.04] to-transparent">
             <div className="flex items-start gap-3">
-              <div className="rounded-full bg-gradient-to-br from-white/[0.1] to-white/[0.02] p-0.5 flex-shrink-0">
+              <div className="rounded-full bg-gradient-to-br from-amber-500/20 to-orange-400/10 p-0.5 flex-shrink-0 ring-1 ring-amber-500/10">
                 <img 
                   src={avatarUrl} 
                   alt=""
-                  className="w-12 h-12 rounded-full"
+                  className="w-12 h-12 rounded-full bg-amber-50/5"
                 />
               </div>
               <div className="flex-1 min-w-0 pt-1">
@@ -206,8 +206,8 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                 
                 {isEditingUsername ? (
                   <div className="mt-2 space-y-2">
-                    <div className="flex items-center gap-1.5 bg-black/30 rounded-xl px-3 py-1.5 border border-white/[0.04]">
-                      <span className="text-[11px] text-foreground/30">@</span>
+                    <div className="flex items-center gap-1.5 bg-amber-950/30 rounded-2xl px-3 py-1.5 border border-amber-800/10">
+                      <span className="text-[11px] text-amber-200/30">@</span>
                       <input
                         ref={inputRef}
                         type="text"
@@ -237,7 +237,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                     <div className="flex gap-1.5">
                       <button
                         onClick={(e) => { e.stopPropagation(); cancelEditingUsername(); }}
-                        className="flex-1 px-3 py-1.5 text-[11px] text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03] rounded-xl transition-all"
+                        className="flex-1 px-3 py-1.5 text-[11px] text-amber-200/40 hover:text-amber-200/60 hover:bg-amber-500/[0.05] rounded-2xl transition-all"
                       >
                         Cancel
                       </button>
@@ -248,7 +248,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                           "flex-1 px-3 py-1.5 text-[11px] rounded-xl transition-all",
                           usernameStatus === 'available'
                             ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15"
-                            : "text-foreground/20 bg-white/[0.02]"
+                            : "text-amber-200/20 bg-amber-500/[0.02]"
                         )}
                       >
                         {isSavingUsername ? '...' : 'Save'}
@@ -260,9 +260,9 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                     <span className="text-[12px] text-foreground/35">@{profile.username}</span>
                     <button 
                       onClick={startEditingUsername}
-                      className="p-1 rounded-lg opacity-0 group-hover/username:opacity-100 hover:bg-white/[0.06] transition-all"
+                      className="p-1 rounded-xl opacity-0 group-hover/username:opacity-100 hover:bg-amber-500/[0.08] transition-all"
                     >
-                      <Pencil className="w-2.5 h-2.5 text-foreground/40" />
+                      <Pencil className="w-2.5 h-2.5 text-amber-200/40" />
                     </button>
                   </div>
                 )}
@@ -270,12 +270,12 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             </div>
           </div>
 
-          <DropdownMenuSeparator className="bg-white/[0.04] m-0" />
+          <DropdownMenuSeparator className="bg-amber-800/10 m-0" />
           
           <div className="p-1.5">
             <DropdownMenuItem 
               onClick={handleSignOut} 
-              className="text-foreground/40 hover:text-foreground/60 focus:text-foreground/60 focus:bg-white/[0.03] gap-2.5 rounded-xl text-[12px] px-3 py-2"
+              className="text-amber-200/40 hover:text-amber-200/60 focus:text-amber-200/60 focus:bg-amber-500/[0.05] gap-2.5 rounded-2xl text-[12px] px-3 py-2"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.5} />
               Sign out
@@ -315,12 +315,12 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         align="start" 
         side="top"
         sideOffset={8}
-        className="w-52 bg-[#0f0f0f]/95 backdrop-blur-xl border-white/[0.06] rounded-2xl p-1.5 shadow-2xl shadow-black/50"
+        className="w-52 bg-[#1a1816] border-amber-900/20 rounded-3xl p-1.5 shadow-2xl shadow-amber-950/20"
       >
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-foreground/60 hover:text-foreground/80 focus:bg-white/[0.04]"
+          className="gap-3 py-2.5 px-3 rounded-2xl text-[12px] text-amber-100/60 hover:text-amber-100/80 focus:bg-amber-500/[0.06]"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -333,7 +333,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <DropdownMenuItem 
           onClick={handleGitHubSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-foreground/60 hover:text-foreground/80 focus:bg-white/[0.04]"
+          className="gap-3 py-2.5 px-3 rounded-2xl text-[12px] text-amber-100/60 hover:text-amber-100/80 focus:bg-amber-500/[0.06]"
         >
           <Github className="w-4 h-4" />
           Continue with GitHub
