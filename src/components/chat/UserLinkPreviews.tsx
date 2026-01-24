@@ -141,6 +141,11 @@ function FullPreviewCard({ url }: { url: string }) {
   const youtubeId = extractYouTubeId(url);
   
   const fetchMetadata = useCallback(async () => {
+    if (youtubeId) {
+      setLoading(false);
+      return;
+    }
+    
     if (metadataCache.has(url)) {
       setMetadata(metadataCache.get(url)!);
       setLoading(false);
@@ -166,18 +171,15 @@ function FullPreviewCard({ url }: { url: string }) {
     } finally {
       setLoading(false);
     }
-  }, [url, domain]);
+  }, [url, domain, youtubeId]);
 
   useEffect(() => {
     fetchMetadata();
   }, [fetchMetadata]);
 
-  // YouTube special treatment - consistent with other previews
+  // YouTube special treatment
   if (youtubeId) {
     const thumbUrl = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
-    const ytTitle = metadata?.title || 'YouTube Video';
-    const ytDescription = metadata?.description;
-    
     return (
       <a
         href={url}
@@ -190,45 +192,25 @@ function FullPreviewCard({ url }: { url: string }) {
           "transition-all duration-200"
         )}
       >
-        <div className="relative overflow-hidden">
+        <div className="relative">
           <ProgressiveImage src={thumbUrl} aspectRatio="video" />
           <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
             <div className={cn(
-              "w-12 h-12 rounded-full flex items-center justify-center",
-              "bg-[#FF0000] shadow-lg",
-              "group-hover:scale-105",
+              "w-11 h-11 rounded-full flex items-center justify-center",
+              "bg-background/70 backdrop-blur-sm",
+              "group-hover:bg-background/80 group-hover:scale-105",
               "transition-all duration-200"
             )}>
-              <Play className="w-5 h-5 text-white fill-white ml-0.5" />
+              <Play className="w-4.5 h-4.5 text-foreground/90 fill-foreground/90 ml-0.5" />
             </div>
           </div>
         </div>
-        
-        {/* Content section - consistent with other links */}
-        <div className="px-3.5 py-3 flex items-start gap-3">
-          {/* YouTube Logo */}
-          <div className="w-8 h-8 rounded-lg bg-[#FF0000] flex items-center justify-center shrink-0">
-            <svg viewBox="0 0 24 24" className="w-4 h-4 text-white fill-white">
-              <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
-            </svg>
+        <div className="px-3 py-2 flex items-center gap-2">
+          <div className="w-5 h-5 rounded bg-muted/30 flex items-center justify-center">
+            <Play className="w-2.5 h-2.5 text-foreground/60 fill-foreground/60 ml-px" />
           </div>
-          
-          <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-medium text-foreground/90 leading-snug line-clamp-2">
-              {ytTitle}
-            </p>
-            {ytDescription && (
-              <p className="mt-1 text-[11px] text-muted-foreground line-clamp-2 leading-relaxed">
-                {ytDescription}
-              </p>
-            )}
-            <p className="mt-1.5 text-[10px] text-muted-foreground/70">
-              youtube.com
-            </p>
-          </div>
-          
-          <ExternalLink className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0 mt-0.5" />
+          <span className="text-[11px] text-muted-foreground font-medium">YouTube</span>
         </div>
       </a>
     );
