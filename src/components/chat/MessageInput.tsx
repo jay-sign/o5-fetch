@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2 } from 'lucide-react';
+import { Send, Square, X, FileText, Plus, Paperclip, Search, Loader2, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
-import { CompactFilePreview } from './FilePreview';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,8 +33,12 @@ function detectResearchIntent(query: string): boolean {
   return researchKeywords.some(keyword => lowerQuery.includes(keyword));
 }
 
-// Check if file is an image
-const isImage = (type: string) => type.startsWith('image/');
+// Format file size
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 // Circular progress indicator component
 function CircularProgress({ progress, size = 24, strokeWidth = 2.5 }: { progress: number; size?: number; strokeWidth?: number }) {
@@ -178,92 +181,105 @@ export function MessageInput({
             "transition-all duration-300"
           )}
         >
-          {/* Attachments preview */}
+          {/* Attachments preview with circular progress */}
           {attachments.length > 0 && (
             <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
               {attachments.map(attachment => {
-                const isUploadingFile = attachment.uploadStatus === 'uploading' || attachment.uploadStatus === 'pending';
+                const isUploading = attachment.uploadStatus === 'uploading' || attachment.uploadStatus === 'pending';
                 const isFailed = attachment.uploadStatus === 'failed';
                 const isComplete = attachment.uploadStatus === 'uploaded';
                 
-                // Use image preview for images, CompactFilePreview for others
-                if (isImage(attachment.type)) {
-                  return (
-                    <div
-                      key={attachment.id}
-                      className={cn(
-                        "relative group rounded-xl overflow-hidden w-16 h-16",
-                        "bg-white/[0.03] border",
-                        isFailed 
-                          ? "border-red-500/30" 
-                          : isComplete
-                            ? "border-white/[0.06]"
-                            : "border-blue-500/20",
-                        "backdrop-blur-sm"
-                      )}
-                    >
-                      <img 
-                        src={attachment.url} 
-                        alt={attachment.name}
-                        className={cn(
-                          "w-full h-full object-cover",
-                          isUploadingFile && "opacity-50"
+                return (
+                  <div
+                    key={attachment.id}
+                    className={cn(
+                      "relative group rounded-xl overflow-hidden",
+                      "bg-white/[0.03] border",
+                      isFailed 
+                        ? "border-red-500/30" 
+                        : isComplete
+                          ? "border-white/[0.06]"
+                          : "border-blue-500/20",
+                      "backdrop-blur-sm",
+                      isImage(attachment.type) ? "w-16 h-16" : "px-3 py-2 flex items-center gap-2"
+                    )}
+                  >
+                    {isImage(attachment.type) ? (
+                      <>
+                        <img 
+                          src={attachment.url} 
+                          alt={attachment.name}
+                          className={cn(
+                            "w-full h-full object-cover",
+                            isUploading && "opacity-50"
+                          )}
+                        />
+                        {/* Circular progress overlay for images */}
+                        {!isComplete && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                            {isUploading ? (
+                              <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2.5} />
+                            ) : isFailed ? (
+                              <button 
+                                onClick={(e) => { e.stopPropagation(); retryUpload(attachment.id); }}
+                                className="p-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-colors"
+                                title="Retry upload"
+                              >
+                                <RefreshCw className="w-3.5 h-3.5 text-red-400" />
+                              </button>
+                            ) : null}
+                          </div>
                         )}
-                      />
-                      {/* Circular progress overlay for images */}
-                      {!isComplete && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                          {isUploadingFile ? (
-                            <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2.5} />
+                      </>
+                    ) : (
+                      <>
+                        {/* File icon or progress for non-image files */}
+                        <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
+                          {isUploading ? (
+                            <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2} />
                           ) : isFailed ? (
                             <button 
                               onClick={(e) => { e.stopPropagation(); retryUpload(attachment.id); }}
-                              className="p-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-colors"
+                              className="hover:scale-110 transition-transform"
                               title="Retry upload"
                             >
-                              <svg className="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                <path d="M1 4v6h6M23 20v-6h-6" strokeLinecap="round" strokeLinejoin="round"/>
-                                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" strokeLinecap="round" strokeLinejoin="round"/>
-                              </svg>
+                              <RefreshCw className="w-4 h-4 text-red-400 hover:text-red-300" />
                             </button>
-                          ) : null}
+                          ) : (
+                            <FileText className="w-4 h-4 text-foreground/40" />
+                          )}
                         </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] text-foreground/70 truncate max-w-[100px]">
+                            {attachment.name}
+                          </p>
+                          <p className="text-[9px] text-foreground/30">
+                            {isUploading ? (
+                              <span className="text-blue-400">{attachment.uploadProgress}%</span>
+                            ) : isFailed ? (
+                              <span className="text-red-400">Failed</span>
+                            ) : (
+                              formatFileSize(attachment.size)
+                            )}
+                          </p>
+                        </div>
+                      </>
+                    )}
+                    {/* Remove button */}
+                    <button
+                      type="button"
+                      onClick={() => removeAttachment(attachment.id)}
+                      className={cn(
+                        "absolute -top-1 -right-1 p-1 rounded-full",
+                        "bg-background border border-white/10",
+                        "text-foreground/50 hover:text-foreground",
+                        "opacity-0 group-hover:opacity-100 transition-all duration-200",
+                        "hover:scale-110"
                       )}
-                      {/* Remove button */}
-                      <button
-                        type="button"
-                        onClick={() => removeAttachment(attachment.id)}
-                        className={cn(
-                          "absolute -top-1 -right-1 p-1 rounded-full",
-                          "bg-background border border-white/10",
-                          "text-foreground/50 hover:text-foreground",
-                          "opacity-0 group-hover:opacity-100 transition-all duration-200",
-                          "hover:scale-110"
-                        )}
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </div>
-                  );
-                }
-                
-                // Non-image files use CompactFilePreview
-                return (
-                  <CompactFilePreview
-                    key={attachment.id}
-                    attachment={{
-                      id: attachment.id,
-                      name: attachment.name,
-                      type: attachment.type,
-                      size: attachment.size,
-                      uploadProgress: attachment.uploadProgress,
-                      uploadError: attachment.uploadError,
-                      isUploading: isUploadingFile,
-                      isUploaded: isComplete,
-                    }}
-                    onRemove={() => removeAttachment(attachment.id)}
-                    onRetry={isFailed ? () => retryUpload(attachment.id) : undefined}
-                  />
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -293,7 +309,7 @@ export function MessageInput({
               ref={fileInputRef}
               type="file"
               multiple
-              accept="image/*,.pdf,.txt,.md,.json,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.xml,.yaml,.yml,.js,.jsx,.ts,.tsx,.py,.rb,.go,.rs,.java,.c,.cpp,.h,.cs,.php,.swift,.html,.css,.scss,.sass,.sql,.sh,.mp3,.wav,.mp4,.mov,.zip,.rar,.7z"
+              accept="image/*,.pdf,.txt,.md,.json,.csv,.doc,.docx"
               onChange={handleFileSelect}
               className="hidden"
             />
