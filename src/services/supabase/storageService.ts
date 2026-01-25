@@ -3,9 +3,14 @@ import { supabase } from '@/integrations/supabase/client';
 const BUCKET_NAME = 'attachments';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
+// Max file size for edge function processing (10MB - base64 increases size)
+const MAX_EDGE_FUNCTION_SIZE = 10 * 1024 * 1024;
+
 export interface UploadResult {
   url: string;
   path: string;
+  thumbnailUrl?: string;
+  thumbnailPath?: string;
 }
 
 export interface UploadProgress {
@@ -22,10 +27,85 @@ function getPublicUrl(path: string): string {
 }
 
 /**
- * Upload a file to Supabase Storage with progress tracking
- * Files are organized by user ID: {userId}/{timestamp}_{filename}
+ * Check if file type is an image that can be processed for thumbnails
  */
-export async function uploadFileToSupabase(
+function isProcessableImage(type: string): boolean {
+  const processableTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp'];
+  return processableTypes.includes(type.toLowerCase());
+}
+
+/**
+ * Convert File to base64 string
+ */
+async function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = reader.result as string;
+      // Remove data URL prefix (e.g., "data:image/jpeg;base64,")
+      const base64 = result.split(',')[1];
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
+ * Upload a file via the process-media edge function
+ * This generates thumbnails for images server-side
+ */
+async function uploadViaEdgeFunction(
+  userId: string,
+  file: File,
+  onProgress?: (progress: UploadProgress) => void
+): Promise<UploadResult> {
+  // Show initial progress
+  onProgress?.({ loaded: 0, total: file.size, percent: 0 });
+
+  // Convert file to base64
+  const fileBase64 = await fileToBase64(file);
+  
+  onProgress?.({ loaded: file.size * 0.3, total: file.size, percent: 30 });
+
+  // Call edge function
+  const response = await fetch(`${SUPABASE_URL}/functions/v1/process-media`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+    },
+    body: JSON.stringify({
+      fileBase64,
+      fileName: file.name,
+      fileType: file.type,
+      userId,
+    }),
+  });
+
+  onProgress?.({ loaded: file.size * 0.9, total: file.size, percent: 90 });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Upload failed' }));
+    throw new Error(error.error || 'Upload failed');
+  }
+
+  const result = await response.json();
+  
+  onProgress?.({ loaded: file.size, total: file.size, percent: 100 });
+
+  return {
+    url: result.originalUrl,
+    path: result.originalPath,
+    thumbnailUrl: result.thumbnailUrl,
+    thumbnailPath: result.thumbnailPath,
+  };
+}
+
+/**
+ * Upload a file directly to Supabase Storage (for large files or non-images)
+ */
+async function uploadDirect(
   userId: string,
   file: File,
   onProgress?: (progress: UploadProgress) => void
@@ -111,6 +191,35 @@ async function uploadWithProgress(
     xhr.setRequestHeader('x-upsert', 'false');
     xhr.send(file);
   });
+}
+
+/**
+ * Upload a file to Supabase Storage with optional thumbnail generation
+ * - Images under 10MB: Processed via edge function for server-side thumbnails
+ * - Large files or non-images: Direct upload to storage
+ */
+export async function uploadFileToSupabase(
+  userId: string,
+  file: File,
+  onProgress?: (progress: UploadProgress) => void
+): Promise<UploadResult> {
+  // Use edge function for processable images under size limit
+  const shouldUseEdgeFunction = 
+    isProcessableImage(file.type) && 
+    file.size <= MAX_EDGE_FUNCTION_SIZE;
+
+  if (shouldUseEdgeFunction) {
+    try {
+      return await uploadViaEdgeFunction(userId, file, onProgress);
+    } catch (error) {
+      console.warn('Edge function upload failed, falling back to direct upload:', error);
+      // Fall back to direct upload if edge function fails
+      return await uploadDirect(userId, file, onProgress);
+    }
+  }
+
+  // Direct upload for large files or non-images
+  return await uploadDirect(userId, file, onProgress);
 }
 
 /**

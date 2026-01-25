@@ -1,130 +1,64 @@
 /**
- * Image & Video optimization utilities for progressive loading
- * Uses client-side canvas-based thumbnail generation
+ * Image optimization utilities
+ * 
+ * Server-side thumbnails are generated at upload time via the process-media edge function.
+ * This file contains:
+ * - Type checking utilities for media files
+ * - Video poster generation (videos can't be processed server-side easily)
+ * - Placeholder generation as fallback for images without server thumbnails
  */
 
-interface CachedThumbnail {
-  dataUrl: string;
-  timestamp: number;
-}
-
-// In-memory cache for generated thumbnails
-const thumbnailCache = new Map<string, CachedThumbnail>();
-const CACHE_DURATION = 1000 * 60 * 30; // 30 minutes
-
-// Predefined sizes for different use cases
-export const IMAGE_SIZES = {
-  thumbnail: { width: 100, height: 100, quality: 0.5 },
-  preview: { width: 300, height: 300, quality: 0.7 },
-  medium: { width: 600, height: 600, quality: 0.8 },
-} as const;
+// ============================================================================
+// TYPE CHECKING UTILITIES
+// ============================================================================
 
 /**
- * Check if a file type is an image that can be thumbnailed
+ * Check if a MIME type is an image
  */
 export function isImageType(mimeType: string): boolean {
-  const supported = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'];
-  return supported.includes(mimeType.toLowerCase());
+  return mimeType.toLowerCase().startsWith('image/');
 }
 
 /**
- * Check if a file type is a video
+ * Check if a MIME type is a video
  */
 export function isVideoType(mimeType: string): boolean {
   return mimeType.toLowerCase().startsWith('video/');
 }
 
 /**
- * Get cached thumbnail if available and not expired
+ * Check if a MIME type is audio
  */
-function getCachedThumbnail(key: string): string | null {
-  const cached = thumbnailCache.get(key);
-  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-    return cached.dataUrl;
-  }
-  if (cached) {
-    thumbnailCache.delete(key);
-  }
-  return null;
+export function isAudioType(mimeType: string): boolean {
+  return mimeType.toLowerCase().startsWith('audio/');
 }
 
-/**
- * Cache a generated thumbnail
- */
-function cacheThumbnail(key: string, dataUrl: string): void {
-  // Limit cache size
-  if (thumbnailCache.size > 100) {
-    const oldestKey = thumbnailCache.keys().next().value;
-    if (oldestKey) thumbnailCache.delete(oldestKey);
-  }
-  thumbnailCache.set(key, { dataUrl, timestamp: Date.now() });
+// ============================================================================
+// VIDEO POSTER GENERATION (Client-side - videos can't be processed server-side)
+// ============================================================================
+
+interface CachedPoster {
+  dataUrl: string;
+  timestamp: number;
 }
 
-/**
- * Generate a low-res thumbnail from an image URL using canvas
- * Returns a data URL for immediate display
- */
-export function generateImageThumbnail(
-  imageUrl: string,
-  size: keyof typeof IMAGE_SIZES = 'thumbnail'
-): Promise<string | null> {
-  const cacheKey = `img:${size}:${imageUrl}`;
-  const cached = getCachedThumbnail(cacheKey);
-  if (cached) return Promise.resolve(cached);
-
-  const config = IMAGE_SIZES[size];
-
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-
-    const timeout = setTimeout(() => {
-      resolve(null);
-    }, 5000);
-
-    img.onload = () => {
-      clearTimeout(timeout);
-      try {
-        const canvas = document.createElement('canvas');
-        const ratio = Math.min(config.width / img.width, config.height / img.height, 1);
-        canvas.width = Math.max(1, Math.round(img.width * ratio));
-        canvas.height = Math.max(1, Math.round(img.height * ratio));
-
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', config.quality);
-          cacheThumbnail(cacheKey, dataUrl);
-          resolve(dataUrl);
-        } else {
-          resolve(null);
-        }
-      } catch (e) {
-        console.warn('Failed to generate image thumbnail:', e);
-        resolve(null);
-      }
-    };
-
-    img.onerror = () => {
-      clearTimeout(timeout);
-      resolve(null);
-    };
-
-    img.src = imageUrl;
-  });
-}
+// In-memory cache for generated video posters
+const posterCache = new Map<string, CachedPoster>();
+const CACHE_DURATION = 1000 * 60 * 30; // 30 minutes
 
 /**
- * Generate a poster frame from a video URL using canvas
- * Captures a frame at the specified time (default: 0.5s)
+ * Generate a poster image from a video URL
+ * Captures a frame at 0.5 seconds into the video
  */
 export function generateVideoPoster(
   videoUrl: string,
   captureTime: number = 0.5
 ): Promise<string | null> {
   const cacheKey = `vid:${captureTime}:${videoUrl}`;
-  const cached = getCachedThumbnail(cacheKey);
-  if (cached) return Promise.resolve(cached);
+  const cached = posterCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    return Promise.resolve(cached.dataUrl);
+  }
 
   return new Promise((resolve) => {
     const video = document.createElement('video');
@@ -134,22 +68,27 @@ export function generateVideoPoster(
     video.preload = 'metadata';
 
     const timeout = setTimeout(() => {
-      video.src = '';
+      cleanup();
       resolve(null);
-    }, 8000);
+    }, 10000);
 
     const cleanup = () => {
       clearTimeout(timeout);
       video.removeEventListener('loadeddata', handleLoaded);
       video.removeEventListener('error', handleError);
       video.removeEventListener('seeked', handleSeeked);
+      video.src = '';
     };
 
     const handleSeeked = () => {
       try {
         const canvas = document.createElement('canvas');
-        const maxSize = 300;
-        const ratio = Math.min(maxSize / (video.videoWidth || 320), maxSize / (video.videoHeight || 180), 1);
+        const maxSize = 400;
+        const ratio = Math.min(
+          maxSize / (video.videoWidth || 320),
+          maxSize / (video.videoHeight || 180),
+          1
+        );
         canvas.width = Math.round((video.videoWidth || 320) * ratio);
         canvas.height = Math.round((video.videoHeight || 180) * ratio);
 
@@ -157,9 +96,15 @@ export function generateVideoPoster(
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
-          cacheThumbnail(cacheKey, dataUrl);
+          
+          // Cache the result
+          if (posterCache.size > 50) {
+            const oldestKey = posterCache.keys().next().value;
+            if (oldestKey) posterCache.delete(oldestKey);
+          }
+          posterCache.set(cacheKey, { dataUrl, timestamp: Date.now() });
+          
           cleanup();
-          video.src = '';
           resolve(dataUrl);
         } else {
           cleanup();
@@ -189,6 +134,67 @@ export function generateVideoPoster(
   });
 }
 
+// ============================================================================
+// PLACEHOLDER GENERATION (Fallback for images without server thumbnails)
+// ============================================================================
+
+/**
+ * Generate a tiny placeholder from an image for blur-up effect
+ * Only used as fallback when server-side thumbnailUrl isn't available
+ */
+export function generatePlaceholder(
+  imageUrl: string,
+  size: number = 20
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    const timeout = setTimeout(() => resolve(null), 5000);
+
+    img.onload = () => {
+      clearTimeout(timeout);
+      try {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+
+        const aspectRatio = img.width / img.height;
+        let width: number;
+        let height: number;
+
+        if (aspectRatio > 1) {
+          width = size;
+          height = Math.round(size / aspectRatio);
+        } else {
+          height = size;
+          width = Math.round(size * aspectRatio);
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.3);
+        resolve(dataUrl);
+      } catch {
+        resolve(null);
+      }
+    };
+
+    img.onerror = () => {
+      clearTimeout(timeout);
+      resolve(null);
+    };
+    
+    img.src = imageUrl;
+  });
+}
+
 /**
  * Preload an image URL
  */
@@ -202,15 +208,8 @@ export function preloadImage(url: string): Promise<void> {
 }
 
 /**
- * Clear the thumbnail cache
+ * Clear the poster cache
  */
-export function clearThumbnailCache(): void {
-  thumbnailCache.clear();
+export function clearPosterCache(): void {
+  posterCache.clear();
 }
-
-// Legacy exports for compatibility
-export const supportsTransformation = isImageType;
-export const isSupabaseStorageUrl = () => false; // Disable server transforms
-export const getThumbnailUrl = (url: string) => url;
-export const getPreviewUrl = (url: string) => url;
-export const getFullUrl = (url: string) => url;
