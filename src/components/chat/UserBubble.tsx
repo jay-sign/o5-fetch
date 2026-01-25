@@ -69,12 +69,15 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   
   return (
     <>
-      <div className="flex justify-end animate-fade-in w-full">
+      <div className={cn(
+        "animate-fade-in w-full",
+        isEditing ? "flex justify-start" : "flex justify-end"
+      )}>
         <div
           className={cn(
             "min-w-0 flex flex-col",
             isEditing 
-              ? "w-full items-stretch" // Full width to match input box (max-w-3xl)
+              ? "w-full" // Full width to match input box (max-w-3xl)
               : "max-w-xl items-end" // Consistent narrower width for all user messages (576px)
           )}
         >
