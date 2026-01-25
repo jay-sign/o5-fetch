@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Loader2, Trash2, Pin, FolderInput, Pencil, MoreHorizontal, Check, X } from 'lucide-react';
+import { Loader2, Trash2, Pin, FolderInput, Pencil, MoreHorizontal, Check, X, Archive, ArchiveRestore } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, QueuedMessage, Project } from '@/types/conversation';
 import {
@@ -25,6 +25,8 @@ interface ConversationItemProps {
   onRename: (newTitle: string) => void;
   onTogglePin: () => void;
   onMoveToProject: (projectId: string | null) => void;
+  onArchive?: () => void;
+  onUnarchive?: () => void;
 }
 
 export function ConversationItem({
@@ -39,6 +41,8 @@ export function ConversationItem({
   onRename,
   onTogglePin,
   onMoveToProject,
+  onArchive,
+  onUnarchive,
 }: ConversationItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
@@ -252,6 +256,23 @@ export function ConversationItem({
                   ))}
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
+            )}
+            
+            {/* Archive/Unarchive */}
+            {conversation.isArchived ? (
+              onUnarchive && (
+                <DropdownMenuItem onClick={onUnarchive} className="text-foreground/70">
+                  <ArchiveRestore className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  Unarchive
+                </DropdownMenuItem>
+              )
+            ) : (
+              onArchive && (
+                <DropdownMenuItem onClick={onArchive} className="text-foreground/70">
+                  <Archive className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  Archive
+                </DropdownMenuItem>
+              )
             )}
             
             <DropdownMenuSeparator className="bg-white/[0.06]" />

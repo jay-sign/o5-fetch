@@ -77,6 +77,8 @@ export function ChatApp() {
     renameConversation,
     togglePinConversation,
     moveConversationToProject,
+    archiveConversation,
+    unarchiveConversation,
     createProject,
     renameProject,
     deleteProject,
@@ -395,6 +397,8 @@ export function ChatApp() {
             onRenameConversation={renameConversation}
             onTogglePinConversation={togglePinConversation}
             onMoveConversationToProject={moveConversationToProject}
+            onArchiveConversation={archiveConversation}
+            onUnarchiveConversation={unarchiveConversation}
             onCreateProject={createProject}
             onRenameProject={renameProject}
             onDeleteProject={deleteProject}
