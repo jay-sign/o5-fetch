@@ -338,7 +338,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
     
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
-        body: { url: href, resolveRedirects: true },
+        body: { url: href },
       });
 
       if (!error && data?.success && data?.data) {
