@@ -104,31 +104,27 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input - INSTANT response design
-  const [interimText, setInterimText] = useState('');
-  
+  // Voice input - REDESIGNED with single source of truth
   const {
-    isListening,
+    isActive: isListening,
+    liveText: voiceLiveText,
     isSupported: isVoiceSupported,
     error: voiceError,
-    toggleListening,
+    toggle: toggleListening,
   } = useVoiceInput({
-    onTranscript: (text) => {
-      // Complete text when mic stops - set directly (no append)
+    onComplete: (text) => {
+      // Voice input completed - set the query directly
       setQuery(text);
-      setInterimText('');
     },
-    onInterimTranscript: setInterimText,
-    onListeningChange: (listening) => {
-      // Clear interim immediately when stopping - text already committed
-      if (!listening) setInterimText('');
+    onLiveText: () => {
+      // No need to track separately - we use liveText directly
     },
     silenceTimeout: 2000,
     smartStop: true,
   });
   
-  // Display: committed query + live interim speech
-  const displayValue = query + (interimText ? (query ? ' ' : '') + interimText : '');
+  // Display: show voice live text when listening, otherwise show query
+  const displayValue = isListening ? voiceLiveText : query;
 
   // Show voice errors as toasts
   useEffect(() => {
@@ -450,7 +446,7 @@ export function MessageInput({
 
             {/* Voice input - premium fluid design */}
             {isVoiceSupported && (
-              <VoiceInputButton isListening={isListening} onToggle={toggleListening} />
+              <VoiceInputButton isActive={isListening} onToggle={toggleListening} />
             )}
 
             {/* Queue indicator */}
