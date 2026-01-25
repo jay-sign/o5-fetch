@@ -216,18 +216,18 @@ export function MessageInput({
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(
-            "relative rounded-[28px] overflow-hidden",
-            "bg-[#0a0a0a]/80 backdrop-blur-xl",
-            "border border-white/[0.05]",
-            "shadow-lg shadow-black/30",
-            "focus-within:border-white/[0.08]",
-            "focus-within:shadow-xl focus-within:shadow-black/40",
-            "transition-all duration-300 ease-out"
+            "relative rounded-2xl overflow-hidden",
+            "bg-[#0e0e0e]",
+            "border border-white/[0.08]",
+            "shadow-2xl shadow-black/50",
+            "focus-within:border-white/[0.12]",
+            "focus-within:shadow-black/60",
+            "transition-all duration-300"
           )}
         >
           {/* Attachments preview */}
           {attachments.length > 0 && (
-            <div className="flex gap-2 px-4 pt-3 flex-wrap">
+            <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
               {attachments.map(attachment => {
                 const isUploadingFile = attachment.uploadStatus === 'uploading' || attachment.uploadStatus === 'pending';
                 const isFailed = attachment.uploadStatus === 'failed';
@@ -239,7 +239,7 @@ export function MessageInput({
                     <div
                       key={attachment.id}
                       className={cn(
-                        "relative group rounded-xl overflow-hidden w-14 h-14",
+                        "relative group rounded-xl overflow-hidden w-16 h-16",
                         "bg-white/[0.03] border",
                         isFailed 
                           ? "border-red-500/30" 
@@ -261,14 +261,14 @@ export function MessageInput({
                       {!isComplete && (
                         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                           {isUploadingFile ? (
-                            <CircularProgress progress={attachment.uploadProgress} size={24} strokeWidth={2} />
+                            <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2.5} />
                           ) : isFailed ? (
                             <button 
                               onClick={(e) => { e.stopPropagation(); retryUpload(attachment.id); }}
-                              className="p-1 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-colors"
+                              className="p-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-colors"
                               title="Retry upload"
                             >
-                              <svg className="w-3 h-3 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <svg className="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M1 4v6h6M23 20v-6h-6" strokeLinecap="round" strokeLinejoin="round"/>
                                 <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" strokeLinecap="round" strokeLinejoin="round"/>
                               </svg>
@@ -281,14 +281,14 @@ export function MessageInput({
                         type="button"
                         onClick={() => removeAttachment(attachment.id)}
                         className={cn(
-                          "absolute -top-1 -right-1 p-0.5 rounded-full",
+                          "absolute -top-1 -right-1 p-1 rounded-full",
                           "bg-background border border-white/10",
                           "text-foreground/50 hover:text-foreground",
                           "opacity-0 group-hover:opacity-100 transition-all duration-200",
                           "hover:scale-110"
                         )}
                       >
-                        <X className="w-2.5 h-2.5" />
+                        <X className="w-3 h-3" />
                       </button>
                     </div>
                   );
@@ -324,17 +324,17 @@ export function MessageInput({
             placeholder={isListening ? "Speak now..." : placeholder}
             rows={1}
             className={cn(
-              "w-full bg-transparent px-5 py-3 pr-12",
-              "text-foreground/90 placeholder:text-foreground/25",
+              "w-full bg-transparent px-5 py-4 pr-14",
+              "text-foreground/95 placeholder:text-foreground/30",
               "focus:outline-none resize-none",
-              "text-[14px] leading-relaxed tracking-[-0.01em]",
-              "min-h-[44px] max-h-[140px]",
+              "text-[15px] leading-relaxed tracking-[-0.01em]",
+              "min-h-[56px] max-h-[160px]",
               "font-sans"
             )}
           />
 
           {/* Bottom controls row */}
-          <div className="flex items-center gap-1 px-3 pb-2.5">
+          <div className="flex items-center gap-1.5 px-3 pb-3">
             {/* Hidden file input */}
             <input
               ref={fileInputRef}
@@ -351,14 +351,15 @@ export function MessageInput({
                 <button
                   type="button"
                   className={cn(
-                    "w-7 h-7 rounded-full flex items-center justify-center",
-                    "text-foreground/40 hover:text-foreground/70",
-                    "hover:bg-white/[0.06]",
+                    "w-8 h-8 rounded-lg flex items-center justify-center",
+                    "bg-white/[0.04] border border-white/[0.06]",
+                    "text-foreground/50 hover:text-foreground/80",
+                    "hover:bg-white/[0.08] hover:border-white/[0.1]",
                     "transition-all duration-200",
-                    "focus:outline-none"
+                    "focus:outline-none focus:ring-1 focus:ring-white/10"
                   )}
                 >
-                  <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  <Plus className="w-4 h-4" strokeWidth={2} />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent 
@@ -434,20 +435,21 @@ export function MessageInput({
                 type="button"
                 onClick={toggleDeepResearch}
                 className={cn(
-                  "group flex items-center gap-1 h-6 pl-2 pr-1.5 rounded-full",
-                  "bg-white/[0.04] hover:bg-white/[0.07]",
+                  "group flex items-center gap-1.5 h-7 pl-2.5 pr-2 rounded-md",
+                  "bg-white/[0.05] hover:bg-white/[0.08]",
+                  "border border-white/[0.06] hover:border-white/[0.1]",
                   "transition-all duration-200"
                 )}
               >
-                <Search className="w-2.5 h-2.5 text-foreground/45" strokeWidth={1.5} />
-                <span className="text-[10px] font-medium text-foreground/50 tracking-wide">
+                <Search className="w-3 h-3 text-foreground/50" strokeWidth={2} />
+                <span className="text-[11px] font-medium text-foreground/60 tracking-wide">
                   Research
                 </span>
                 <X className={cn(
-                  "w-2.5 h-2.5 text-foreground/20 ml-0.5",
-                  "group-hover:text-foreground/45",
+                  "w-3 h-3 text-foreground/25 ml-0.5",
+                  "group-hover:text-foreground/50",
                   "transition-colors duration-200"
-                )} strokeWidth={1.5} />
+                )} strokeWidth={2} />
               </button>
             )}
 
@@ -465,9 +467,9 @@ export function MessageInput({
 
             {/* Queue indicator */}
             {queueCount > 0 && (
-              <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-500/10">
-                <div className="w-1 h-1 rounded-full bg-amber-400/80 animate-pulse" />
-                <span className="text-[9px] text-amber-400/80 font-medium tracking-wide">
+              <div className="flex items-center gap-1.5 mr-2 px-2 py-1 rounded-md bg-amber-500/10 border border-amber-500/20">
+                <div className="w-1.5 h-1.5 rounded-full bg-amber-400/80 animate-pulse" />
+                <span className="text-[10px] text-amber-400/80 font-medium tracking-wide">
                   {queueCount} queued
                 </span>
               </div>
@@ -479,31 +481,31 @@ export function MessageInput({
               onClick={showStopButton ? handleStop : undefined}
               disabled={!showStopButton && !canSubmit}
               className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center",
+                "w-9 h-9 rounded-xl flex items-center justify-center",
                 "transition-all duration-200",
                 showStopButton
                   ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1] hover:text-foreground"
                   : canSubmit
-                    ? "bg-foreground text-background hover:opacity-90"
+                    ? "bg-foreground text-background hover:opacity-90 shadow-lg shadow-white/5"
                     : "bg-white/[0.03] text-foreground/20"
               )}
               title={showStopButton ? "Stop generation" : isUploading ? "Uploading files..." : "Send message"}
             >
               {showStopButton ? (
-                <Square className="w-3 h-3 fill-current" />
+                <Square className="w-3.5 h-3.5 fill-current" />
               ) : isUploading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Send className="w-4 h-4" strokeWidth={1.5} />
               )}
             </button>
           </div>
         </div>
 
-        <p className="text-center text-foreground/20 text-[10px] mt-3 tracking-wide font-sans">
+        <p className="text-center text-foreground/25 text-[11px] mt-4 tracking-wide font-sans">
           {queueCount > 0
             ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
-            : <><span className="text-foreground/30">Enter</span> to send · <span className="text-foreground/30">Shift + Enter</span> for new line</>
+            : <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
           }
         </p>
       </form>
