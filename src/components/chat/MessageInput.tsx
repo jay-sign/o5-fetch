@@ -456,14 +456,9 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input - premium fluid design with breathing room */}
+            {/* Voice input - premium fluid design */}
             {isVoiceSupported && (
-              <div className={cn(
-                "transition-all duration-300 ease-out",
-                isListening ? "mr-3" : "mr-0"
-              )}>
-                <VoiceInputButton isListening={isListening} onToggle={toggleListening} />
-              </div>
+              <VoiceInputButton isListening={isListening} onToggle={toggleListening} />
             )}
 
             {/* Queue indicator */}
