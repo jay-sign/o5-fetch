@@ -5,9 +5,6 @@ const BUCKET_NAME = 'attachments';
 const THUMBNAILS_BUCKET = 'thumbnails';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
-// Max file size for edge function processing (10MB - base64 increases size)
-const MAX_EDGE_FUNCTION_SIZE = 10 * 1024 * 1024;
-
 export interface UploadResult {
   url: string;
   path: string;
@@ -41,74 +38,6 @@ function isProcessableImage(type: string): boolean {
  */
 function isVideo(type: string): boolean {
   return type.toLowerCase().startsWith('video/');
-}
-
-/**
- * Convert File to base64 string
- */
-async function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      // Remove data URL prefix (e.g., "data:image/jpeg;base64,")
-      const base64 = result.split(',')[1];
-      resolve(base64);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-/**
- * Upload a file via the process-media edge function
- * This generates thumbnails for images server-side
- */
-async function uploadViaEdgeFunction(
-  userId: string,
-  file: File,
-  onProgress?: (progress: UploadProgress) => void
-): Promise<UploadResult> {
-  // Show initial progress
-  onProgress?.({ loaded: 0, total: file.size, percent: 0 });
-
-  // Convert file to base64
-  const fileBase64 = await fileToBase64(file);
-  
-  onProgress?.({ loaded: file.size * 0.3, total: file.size, percent: 30 });
-
-  // Call edge function
-  const response = await fetch(`${SUPABASE_URL}/functions/v1/process-media`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-    },
-    body: JSON.stringify({
-      fileBase64,
-      fileName: file.name,
-      fileType: file.type,
-      userId,
-    }),
-  });
-
-  onProgress?.({ loaded: file.size * 0.9, total: file.size, percent: 90 });
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Upload failed' }));
-    throw new Error(error.error || 'Upload failed');
-  }
-
-  const result = await response.json();
-  
-  onProgress?.({ loaded: file.size, total: file.size, percent: 100 });
-
-  return {
-    url: result.originalUrl,
-    path: result.originalPath,
-    thumbnailUrl: result.thumbnailUrl,
-    thumbnailPath: result.thumbnailPath,
-  };
 }
 
 /**
@@ -148,68 +77,40 @@ async function uploadVideoPoster(
 }
 
 /**
- * Upload a file directly to Supabase Storage
- * For videos: generates and uploads a poster frame first
+ * Generate thumbnail asynchronously via edge function (fire-and-forget for faster UX)
+ * This is called AFTER the main file is uploaded, so it doesn't block the user.
  */
-async function uploadDirect(
-  userId: string,
-  file: File,
-  onProgress?: (progress: UploadProgress) => void
-): Promise<UploadResult> {
-  const timestamp = Date.now();
-  const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const filePath = `${userId}/${timestamp}_${sanitizedName}`;
+async function generateThumbnailAsync(
+  storagePath: string,
+  userId: string
+): Promise<{ thumbnailUrl: string; thumbnailPath: string } | null> {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/process-media`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      },
+      body: JSON.stringify({
+        storagePath,
+        userId,
+      }),
+    });
 
-  let thumbnailUrl: string | undefined;
-  let thumbnailPath: string | undefined;
-
-  // For videos: generate and upload poster before main upload
-  if (isVideo(file.type)) {
-    onProgress?.({ loaded: 0, total: file.size, percent: 0 });
-    
-    const posterBlob = await generateVideoPosterFromFile(file);
-    if (posterBlob) {
-      const posterResult = await uploadVideoPoster(userId, posterBlob, file.name, timestamp);
-      if (posterResult) {
-        thumbnailUrl = posterResult.url;
-        thumbnailPath = posterResult.path;
-      }
+    if (!response.ok) {
+      console.warn('Thumbnail generation failed:', await response.text());
+      return null;
     }
-    
-    onProgress?.({ loaded: file.size * 0.1, total: file.size, percent: 10 });
+
+    const result = await response.json();
+    return {
+      thumbnailUrl: result.thumbnailUrl,
+      thumbnailPath: result.thumbnailPath,
+    };
+  } catch (err) {
+    console.warn('Thumbnail generation error:', err);
+    return null;
   }
-
-  // Use XMLHttpRequest for progress tracking on main file
-  if (onProgress) {
-    const baseResult = await uploadWithProgress(filePath, file, (p) => {
-      // Offset progress for videos (poster already took 10%)
-      const adjustedPercent = isVideo(file.type) 
-        ? 10 + Math.round(p.percent * 0.9)
-        : p.percent;
-      onProgress({ ...p, percent: adjustedPercent });
-    });
-    return { ...baseResult, thumbnailUrl, thumbnailPath };
-  }
-
-  // Standard upload without progress
-  const { data, error } = await supabase.storage
-    .from(BUCKET_NAME)
-    .upload(filePath, file, {
-      cacheControl: '3600',
-      upsert: false,
-    });
-
-  if (error) {
-    console.error('Supabase upload error:', error);
-    throw new Error(error.message);
-  }
-
-  return {
-    url: getPublicUrl(BUCKET_NAME, data.path),
-    path: data.path,
-    thumbnailUrl,
-    thumbnailPath,
-  };
 }
 
 /**
@@ -268,32 +169,73 @@ async function uploadWithProgress(
 }
 
 /**
- * Upload a file to Supabase Storage with optional thumbnail generation
- * - Images under 10MB: Processed via edge function for server-side thumbnails
- * - Large files or non-images: Direct upload to storage
+ * Upload a file to Supabase Storage with optimized flow:
+ * 1. Upload file directly to storage (fast, with real progress)
+ * 2. Generate thumbnail in background (non-blocking for images)
+ * 3. Generate poster for videos client-side before upload
  */
 export async function uploadFileToSupabase(
   userId: string,
   file: File,
   onProgress?: (progress: UploadProgress) => void
 ): Promise<UploadResult> {
-  // Use edge function for processable images under size limit
-  const shouldUseEdgeFunction = 
-    isProcessableImage(file.type) && 
-    file.size <= MAX_EDGE_FUNCTION_SIZE;
+  const timestamp = Date.now();
+  const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+  const filePath = `${userId}/${timestamp}_${sanitizedName}`;
 
-  if (shouldUseEdgeFunction) {
-    try {
-      return await uploadViaEdgeFunction(userId, file, onProgress);
-    } catch (error) {
-      console.warn('Edge function upload failed, falling back to direct upload:', error);
-      // Fall back to direct upload if edge function fails
-      return await uploadDirect(userId, file, onProgress);
+  let thumbnailUrl: string | undefined;
+  let thumbnailPath: string | undefined;
+
+  // For videos: generate poster client-side first (takes ~100ms)
+  if (isVideo(file.type)) {
+    onProgress?.({ loaded: 0, total: file.size, percent: 0 });
+    
+    const posterBlob = await generateVideoPosterFromFile(file);
+    if (posterBlob) {
+      const posterResult = await uploadVideoPoster(userId, posterBlob, file.name, timestamp);
+      if (posterResult) {
+        thumbnailUrl = posterResult.url;
+        thumbnailPath = posterResult.path;
+      }
     }
+    
+    // Video poster upload takes about 5% of perceived progress
+    onProgress?.({ loaded: file.size * 0.05, total: file.size, percent: 5 });
   }
 
-  // Direct upload for large files or non-images
-  return await uploadDirect(userId, file, onProgress);
+  // Upload main file with real progress
+  const uploadResult = await uploadWithProgress(filePath, file, (p) => {
+    // For videos, offset by 5% (poster already done)
+    const adjustedPercent = isVideo(file.type)
+      ? 5 + Math.round(p.percent * 0.95)
+      : p.percent;
+    onProgress?.({ ...p, percent: adjustedPercent });
+  });
+
+  // For images: generate thumbnail in background (don't block)
+  if (isProcessableImage(file.type)) {
+    // Fire-and-forget: Generate thumbnail asynchronously
+    // The result will update the attachment when ready
+    generateThumbnailAsync(uploadResult.path, userId).then((thumbResult) => {
+      if (thumbResult) {
+        // Dispatch a custom event that the UI can listen to for thumbnail updates
+        window.dispatchEvent(new CustomEvent('thumbnail-ready', {
+          detail: {
+            storagePath: uploadResult.path,
+            thumbnailUrl: thumbResult.thumbnailUrl,
+            thumbnailPath: thumbResult.thumbnailPath,
+          }
+        }));
+      }
+    });
+  }
+
+  return {
+    url: uploadResult.url,
+    path: uploadResult.path,
+    thumbnailUrl,
+    thumbnailPath,
+  };
 }
 
 /**

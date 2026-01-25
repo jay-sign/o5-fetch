@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { uploadFileToSupabase, type UploadProgress } from '@/services/supabase/storageService';
 import type { FileAttachment } from '@/types/conversation';
@@ -14,6 +14,13 @@ export interface UploadingAttachment extends FileAttachment {
 
 // Max file size: 50MB
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+// Custom event type for thumbnail ready
+interface ThumbnailReadyDetail {
+  storagePath: string;
+  thumbnailUrl: string;
+  thumbnailPath: string;
+}
 
 /**
  * Get user-friendly error message from upload errors
@@ -47,6 +54,23 @@ export function useImmediateUpload() {
   const { user } = useAuth();
   const [attachments, setAttachments] = useState<UploadingAttachment[]>([]);
   const abortControllersRef = useRef<Map<string, AbortController>>(new Map());
+
+  // Listen for background thumbnail generation completion
+  useEffect(() => {
+    const handleThumbnailReady = (event: CustomEvent<ThumbnailReadyDetail>) => {
+      const { storagePath, thumbnailUrl } = event.detail;
+      setAttachments(prev => prev.map(a => 
+        a.storagePath === storagePath 
+          ? { ...a, thumbnailUrl } 
+          : a
+      ));
+    };
+
+    window.addEventListener('thumbnail-ready', handleThumbnailReady as EventListener);
+    return () => {
+      window.removeEventListener('thumbnail-ready', handleThumbnailReady as EventListener);
+    };
+  }, []);
 
   /**
    * Add files and immediately start uploading to Supabase
