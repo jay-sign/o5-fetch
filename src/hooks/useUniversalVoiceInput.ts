@@ -105,7 +105,15 @@ export function useUniversalVoiceInput({
   const commitPendingInterim = useCallback(() => {
     const pending = lastInterimRef.current.trim();
     if (pending) {
-      callbacksRef.current.onTranscript(pending);
+      const prevFinal = lastFinalRef.current.trim();
+      const nextFinal = (prevFinal ? `${prevFinal} ${pending}` : pending).trim();
+
+      // Treat commit as a final transcript update so consumers that replace text don't duplicate.
+      if (nextFinal && nextFinal !== prevFinal) {
+        lastFinalRef.current = nextFinal;
+        callbacksRef.current.onTranscript(nextFinal);
+      }
+
       lastInterimRef.current = '';
     }
     callbacksRef.current.onInterimTranscript?.('');
@@ -365,27 +373,13 @@ export function useUniversalVoiceInput({
             hasContentRef.current = true;
           }
           
-          // Emit ONLY the newly-added portion of the final transcript.
-          // Chrome often provides the full transcript-so-far each time; MessageInput appends,
-          // so emitting the delta prevents "hey hey hey what's..." style duplication.
+          // Emit the full final transcript-so-far.
+          // This is more robust than deltas because Android Chrome can rewrite earlier words.
           const trimmedFinal = finalText.trim();
           const prevFinal = lastFinalRef.current;
           if (trimmedFinal && trimmedFinal !== prevFinal) {
-            let delta = trimmedFinal;
-
-            if (prevFinal) {
-              if (trimmedFinal.startsWith(prevFinal)) {
-                delta = trimmedFinal.slice(prevFinal.length).trimStart();
-              } else if (prevFinal.startsWith(trimmedFinal)) {
-                // Recognizer rewrote/shortened prior text; avoid emitting anything extra.
-                delta = '';
-              }
-            }
-
             lastFinalRef.current = trimmedFinal;
-            if (delta) {
-              callbacksRef.current.onTranscript(delta);
-            }
+            callbacksRef.current.onTranscript(trimmedFinal);
           }
           
           lastInterimRef.current = interimText;
