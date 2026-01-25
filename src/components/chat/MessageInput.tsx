@@ -114,6 +114,7 @@ export function MessageInput({
     isSupported: isVoiceSupported,
     error: voiceError,
     toggleListening,
+    support: voiceSupport,
   } = useUniversalVoiceInput({
     onTranscript: (text) => {
       // Append final transcript to query
@@ -148,6 +149,32 @@ export function MessageInput({
       });
     }
   }, [voiceError]);
+
+  const showVoiceSupportTest = useCallback(() => {
+    const nativeLine = voiceSupport.native.supported
+      ? `Native Web Speech API: Supported${voiceSupport.native.api ? ` (${voiceSupport.native.api})` : ''}`
+      : `Native Web Speech API: Not supported`;
+
+    const fallbackLine = voiceSupport.cloud.supported
+      ? 'Fallback recording: Supported'
+      : 'Fallback recording: Not supported';
+
+    toast({
+      title: 'Voice support test',
+      description: `${nativeLine}. ${voiceSupport.native.reason} ${fallbackLine}. ${voiceSupport.cloud.reason}`,
+    });
+  }, [voiceSupport]);
+
+  const handleVoiceToggle = useCallback(() => {
+    // Only notify when starting (not when stopping)
+    if (!isListening && !voiceSupport.native.supported) {
+      toast({
+        title: 'Native voice dictation not supported',
+        description: voiceSupport.native.reason,
+      });
+    }
+    toggleListening();
+  }, [isListening, toggleListening, voiceSupport.native.reason, voiceSupport.native.supported]);
 
   // Sync with external mode changes
   useEffect(() => {
@@ -426,6 +453,25 @@ export function MessageInput({
                     </svg>
                   )}
                 </DropdownMenuItem>
+
+                <DropdownMenuItem
+                  onClick={showVoiceSupportTest}
+                  className={cn(
+                    'flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer mt-1',
+                    'text-foreground/80 hover:text-foreground',
+                    'hover:bg-white/[0.06]',
+                    'transition-colors duration-150',
+                    'focus:bg-white/[0.06]'
+                  )}
+                >
+                  <div className="w-7 h-7 rounded-md bg-white/[0.04] flex items-center justify-center">
+                    <Mic className="w-3.5 h-3.5 text-foreground/60" strokeWidth={2} />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[13px] font-medium">Voice support test</span>
+                    <span className="text-[10px] text-foreground/40">Check if your device supports Web Speech API</span>
+                  </div>
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -461,7 +507,7 @@ export function MessageInput({
               <VoiceInputButton 
                 isListening={isListening} 
                 isStopping={isStopping}
-                onToggle={toggleListening} 
+                onToggle={handleVoiceToggle} 
               />
             )}
 
