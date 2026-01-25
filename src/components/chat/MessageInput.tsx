@@ -297,12 +297,12 @@ export function MessageInput({
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           className={cn(
-            "relative rounded-2xl overflow-hidden",
-            "bg-card",
+            "relative rounded-[28px] overflow-hidden",
+            "bg-background/95 backdrop-blur-xl",
             "border",
             isDragOver 
               ? "border-primary/50 bg-primary/[0.03]" 
-              : "border-border",
+              : "border-border/60",
             "focus-within:border-ring/40",
             "transition-all duration-200"
           )}
