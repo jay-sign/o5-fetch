@@ -225,8 +225,8 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                         onClick={() => onOpenArtifact(artifact)}
                         className={cn(
                           "w-full max-w-[280px] text-left rounded-lg overflow-hidden",
-                          "bg-white/[0.03] hover:bg-white/[0.06]",
-                          "border border-white/[0.06] hover:border-white/[0.10]",
+                          "bg-secondary/30 hover:bg-secondary/50",
+                          "border border-border hover:border-border/60",
                           "transition-all duration-200 group"
                         )}
                       >

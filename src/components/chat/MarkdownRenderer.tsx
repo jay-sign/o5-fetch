@@ -353,7 +353,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 // Scrollable container for wide tables
                 "overflow-x-auto overflow-y-hidden",
                 "rounded-xl border border-border",
-                "bg-white/[0.01]",
+                "bg-secondary/20",
                 isArtifact ? "my-8" : "my-5"
               )}>
                 <table className={cn(
@@ -365,7 +365,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               </div>
             ),
             thead: ({ children }) => (
-              <thead className="bg-white/[0.03] border-b border-border">
+              <thead className="bg-secondary/40 border-b border-border">
                 {children}
               </thead>
             ),
@@ -375,7 +375,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               </tbody>
             ),
             tr: ({ children }) => (
-              <tr className="hover:bg-white/[0.03] transition-colors">
+              <tr className="hover:bg-accent transition-colors">
                 {children}
               </tr>
             ),

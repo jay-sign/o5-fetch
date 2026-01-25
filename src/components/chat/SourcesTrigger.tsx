@@ -35,8 +35,8 @@ export function SourcesTrigger({
       className={cn(
         "flex items-center gap-3 w-full text-left",
         "py-3 px-4 rounded-xl",
-        "bg-white/[0.02] hover:bg-white/[0.04]",
-        "border border-white/[0.05] hover:border-white/[0.1]",
+        "bg-secondary/30 hover:bg-secondary/50",
+        "border border-border hover:border-border/80",
         "transition-all duration-300 group",
         className
       )}
@@ -48,8 +48,8 @@ export function SourcesTrigger({
             key={source.id}
             className={cn(
               "w-7 h-7 rounded-lg flex items-center justify-center",
-              "bg-background border border-white/[0.1]",
-              "shadow-sm shadow-black/30",
+              "bg-background border border-border",
+              "shadow-sm",
               isLive && "animate-in fade-in slide-in-from-left-2 duration-300"
             )}
             style={{
@@ -60,15 +60,15 @@ export function SourcesTrigger({
             {source.favicon ? (
               <img src={source.favicon} alt="" className="w-4 h-4 object-contain" />
             ) : (
-              <Globe className="w-3.5 h-3.5 text-muted-foreground/50" strokeWidth={1.5} />
+              <Globe className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
             )}
           </div>
         ))}
         {sources.length > 5 && (
           <div className={cn(
             "w-7 h-7 rounded-lg flex items-center justify-center",
-            "bg-background border border-white/[0.1]",
-            "text-[10px] font-medium text-foreground/40"
+            "bg-background border border-border",
+            "text-[10px] font-medium text-muted-foreground"
           )}>
             +{sources.length - 5}
           </div>
@@ -77,7 +77,7 @@ export function SourcesTrigger({
 
       {/* Separator */}
       {images.length > 0 && sources.length > 0 && (
-        <div className="w-px h-5 bg-white/[0.06]" />
+        <div className="w-px h-5 bg-border" />
       )}
 
       {/* Image thumbnails */}
@@ -88,7 +88,7 @@ export function SourcesTrigger({
               key={img.id}
               className={cn(
                 "w-8 h-6 rounded-md overflow-hidden",
-                "border border-white/[0.08]",
+                "border border-border",
                 isLive && "animate-in fade-in zoom-in-95 duration-300"
               )}
               style={{ animationDelay: isLive ? `${(recentSources.length + i) * 50}ms` : undefined }}
@@ -101,7 +101,7 @@ export function SourcesTrigger({
             </div>
           ))}
           {images.length > 3 && (
-            <span className="text-[10px] text-foreground/30">+{images.length - 3}</span>
+            <span className="text-[10px] text-muted-foreground">+{images.length - 3}</span>
           )}
         </div>
       )}

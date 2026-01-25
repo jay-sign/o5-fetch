@@ -82,10 +82,10 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
       {/* Header */}
       <div className={cn(
         "flex items-center justify-between px-4 py-2.5",
-        "bg-white/[0.02] border-b border-border"
+        "bg-secondary/30 border-b border-border"
       )}>
         <div className="flex items-center gap-2">
-          <Terminal className="w-3.5 h-3.5 text-foreground/30" />
+          <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
           <span className={cn("text-[11px] font-medium tracking-wide uppercase", meta.color)}>
             {meta.label}
           </span>
@@ -100,7 +100,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
             "transition-all duration-200",
             copied 
               ? "bg-emerald-500/15 text-emerald-400" 
-              : "text-foreground/40 hover:text-foreground/70 hover:bg-white/[0.06]"
+              : "text-muted-foreground hover:text-foreground hover:bg-accent"
           )}
         >
           {copied ? (

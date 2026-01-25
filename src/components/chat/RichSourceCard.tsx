@@ -158,7 +158,7 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
       className={cn(
         "block rounded-xl overflow-hidden group",
         "bg-secondary/30 hover:bg-secondary/50",
-        "border border-border hover:border-white/15",
+        "border border-border hover:border-border/60",
         "transition-all duration-200",
         className
       )}
@@ -194,12 +194,12 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
         </div>
       ) : (
-        <div className="aspect-[16/9] bg-white/[0.02] flex items-center justify-center relative">
+        <div className="aspect-[16/9] bg-secondary/30 flex items-center justify-center relative">
           {/* Fallback: show large favicon or domain initial */}
           <div className="flex flex-col items-center gap-2">
-            <div className="w-12 h-12 rounded-xl bg-white/[0.04] flex items-center justify-center relative">
+            <div className="w-12 h-12 rounded-xl bg-secondary/50 flex items-center justify-center relative">
               {!faviconLoaded && (
-                <Globe className="w-6 h-6 text-muted-foreground/30 absolute" />
+                <Globe className="w-6 h-6 text-muted-foreground absolute" />
               )}
               <img
                 src={displayFavicon}
@@ -213,7 +213,7 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
                 referrerPolicy="no-referrer"
               />
             </div>
-            <span className="text-[10px] text-muted-foreground/40 uppercase tracking-wider">
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
               {displaySiteName}
             </span>
           </div>
@@ -232,9 +232,9 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
       <div className="p-3 sm:p-4 space-y-2">
         {/* Title */}
         <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded flex items-center justify-center bg-white/[0.04] flex-shrink-0 relative mt-0.5">
+          <div className="w-5 h-5 rounded flex items-center justify-center bg-secondary/50 flex-shrink-0 relative mt-0.5">
             {!faviconLoaded && !hasImage && (
-              <Globe className="w-3 h-3 text-muted-foreground/40 absolute" />
+              <Globe className="w-3 h-3 text-muted-foreground absolute" />
             )}
             <img
               src={displayFavicon}

@@ -216,8 +216,8 @@ export function SourcesPanel({
                     onClick={() => setSelectedImage(img)}
                     className={cn(
                       "relative aspect-[4/3] rounded-xl overflow-hidden",
-                      "bg-white/[0.02] border border-white/[0.06]",
-                      "hover:border-white/[0.15] hover:scale-[1.02]",
+                      "bg-secondary/30 border border-border",
+                      "hover:border-border/60 hover:scale-[1.02]",
                       "transition-all duration-200 group"
                     )}
                   >
