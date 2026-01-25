@@ -103,24 +103,34 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input with auto-stop and direct text input
+  // Voice input with auto-stop - writes directly to input
+  const [liveTranscript, setLiveTranscript] = useState('');
+  
   const {
     isListening,
     isSupported: isVoiceSupported,
     error: voiceError,
-    interimText,
     toggleListening,
-    stopListening: stopVoice,
   } = useVoiceInput({
     onTranscript: (text) => {
-      // Write directly to input box
+      // Write final text directly to input
       setQuery(prev => {
-        const newText = prev ? `${prev} ${text}` : text;
-        return newText;
+        const base = prev.replace(liveTranscript, '').trim();
+        return base ? `${base} ${text}` : text;
       });
+      setLiveTranscript('');
     },
-    silenceTimeout: 1500, // Auto-stop after 1.5s silence
+    onInterimTranscript: (text) => {
+      // Show interim text directly in input box
+      setLiveTranscript(text);
+    },
+    silenceTimeout: 1500,
   });
+  
+  // Display query with live transcript in input
+  const displayValue = isListening && liveTranscript 
+    ? (query ? `${query} ${liveTranscript}` : liveTranscript)
+    : query;
 
   // Show voice errors as toasts
   useEffect(() => {
@@ -302,10 +312,10 @@ export function MessageInput({
 
           <textarea
             ref={textareaRef}
-            value={query}
+            value={displayValue}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={placeholder}
+            placeholder={isListening ? "Speak now..." : placeholder}
             rows={1}
             className={cn(
               "w-full bg-transparent px-5 py-4 pr-14",
@@ -449,35 +459,24 @@ export function MessageInput({
                   "relative w-8 h-8 rounded-lg flex items-center justify-center",
                   "transition-all duration-300",
                   isListening
-                    ? "bg-white/[0.08] border border-white/[0.15] text-foreground/90"
+                    ? "bg-white/[0.1] border border-white/[0.2] text-foreground"
                     : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08] hover:border-white/[0.1]",
                   "focus:outline-none focus:ring-1 focus:ring-white/10"
                 )}
-                title={isListening ? "Listening... (will auto-stop)" : "Voice input"}
+                title="Voice input"
               >
-                {/* Subtle pulse ring when listening */}
+                {/* Subtle glow when listening */}
                 {isListening && (
-                  <span className="absolute inset-0 rounded-lg border border-white/20 animate-ping opacity-40" />
+                  <>
+                    <span className="absolute inset-0 rounded-lg bg-white/5 animate-pulse" />
+                    <span className="absolute -inset-0.5 rounded-xl border border-white/10 animate-pulse" style={{ animationDuration: '1.5s' }} />
+                  </>
                 )}
                 <Mic className={cn(
-                  "w-4 h-4 transition-all duration-200",
+                  "w-4 h-4 relative z-10 transition-transform duration-200",
                   isListening && "scale-110"
                 )} strokeWidth={2} />
               </button>
-            )}
-            
-            {/* Listening indicator with interim text */}
-            {isListening && (
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.06]">
-                <span className="flex gap-0.5">
-                  <span className="w-1 h-1 rounded-full bg-foreground/40 animate-pulse" style={{ animationDelay: '0ms' }} />
-                  <span className="w-1 h-1 rounded-full bg-foreground/40 animate-pulse" style={{ animationDelay: '150ms' }} />
-                  <span className="w-1 h-1 rounded-full bg-foreground/40 animate-pulse" style={{ animationDelay: '300ms' }} />
-                </span>
-                <span className="text-[11px] text-foreground/50">
-                  {interimText || "Listening..."}
-                </span>
-              </div>
             )}
 
             {/* Queue indicator */}
