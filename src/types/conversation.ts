@@ -150,14 +150,6 @@ export interface QueuedMessage {
 // Conversation status for UI indicators
 export type ConversationStatus = 'idle' | 'generating' | 'queued';
 
-// Project/Folder for organizing conversations
-export interface Project {
-  id: string;
-  name: string;
-  color?: string; // Optional color for visual distinction
-  createdAt: number;
-}
-
 export interface Conversation {
   id: string;
   title: string;
@@ -167,12 +159,6 @@ export interface Conversation {
   status?: ConversationStatus;
   /** User's preferred mode for this conversation (persists toggle state) */
   preferredMode?: ResponseMode;
-  /** Whether the conversation is pinned to the top */
-  isPinned?: boolean;
-  /** ID of the project/folder this conversation belongs to */
-  projectId?: string | null;
-  /** Custom title set by user (overrides auto-generated) */
-  customTitle?: string;
 }
 
 // Note: Agent-related types (AgentRequest, StreamChunk, AgentCallbacks) 

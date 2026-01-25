@@ -382,12 +382,20 @@ class Agent {
   // =========================================================================
 
   async _processFile(file) {
+    // MIME types supported by Gemini - JSON must be text/plain, not application/json
     const mimeTypes = {
       md: "text/plain",
       txt: "text/plain",
       py: "text/plain",
       js: "text/plain",
-      json: "application/json",
+      ts: "text/plain",
+      tsx: "text/plain",
+      jsx: "text/plain",
+      json: "text/plain", // Gemini doesn't support application/json
+      xml: "text/plain",
+      yaml: "text/plain",
+      yml: "text/plain",
+      csv: "text/plain",
       html: "text/html",
       css: "text/css",
       pdf: "application/pdf",
@@ -398,7 +406,21 @@ class Agent {
       gif: "image/gif",
     };
 
+    // Unsupported MIME types that should be converted to text/plain
+    const unsupportedMimes = [
+      "application/json",
+      "application/xml",
+      "application/x-yaml",
+      "text/yaml",
+      "text/csv",
+    ];
+
     const getMime = (name) => mimeTypes[name.split(".").pop().toLowerCase()] || "text/plain";
+
+    const sanitizeMime = (mime) => {
+      if (!mime || unsupportedMimes.includes(mime)) return "text/plain";
+      return mime;
+    };
 
     // Browser File object
     if (typeof File !== "undefined" && file instanceof File) {
@@ -406,7 +428,10 @@ class Agent {
         const reader = new FileReader();
         reader.onload = () =>
           resolve({
-            inlineData: { mimeType: file.type || getMime(file.name), data: reader.result.split(",")[1] },
+            inlineData: { 
+              mimeType: sanitizeMime(file.type) || getMime(file.name), 
+              data: reader.result.split(",")[1] 
+            },
           });
         reader.onerror = reject;
         reader.readAsDataURL(file);
@@ -415,7 +440,7 @@ class Agent {
 
     // Base64 object
     if (file?.data) {
-      return { inlineData: { mimeType: file.mimeType || "text/plain", data: file.data } };
+      return { inlineData: { mimeType: sanitizeMime(file.mimeType) || "text/plain", data: file.data } };
     }
 
     // URL
@@ -429,8 +454,9 @@ class Agent {
           reader.onerror = reject;
           reader.readAsDataURL(blob);
         });
+        const headerMime = res.headers.get("Content-Type")?.split(";")[0];
         return {
-          inlineData: { mimeType: res.headers.get("Content-Type")?.split(";")[0] || getMime(file), data: base64 },
+          inlineData: { mimeType: sanitizeMime(headerMime) || getMime(file), data: base64 },
         };
       } catch (e) {
         return { text: `[File Error: ${file}]` };
@@ -440,7 +466,8 @@ class Agent {
     // Data URL
     if (typeof file === "string" && file.startsWith("data:")) {
       const [header, data] = file.split(",");
-      return { inlineData: { mimeType: header.match(/data:([^;]+)/)?.[1] || "text/plain", data } };
+      const dataMime = header.match(/data:([^;]+)/)?.[1] || "text/plain";
+      return { inlineData: { mimeType: sanitizeMime(dataMime) || "text/plain", data } };
     }
 
     // Local file (Node.js)
@@ -448,7 +475,7 @@ class Agent {
       try {
         const fs = require("fs");
         if (!fs.existsSync(file)) return { text: `[File Not Found: ${file}]` };
-        return { inlineData: { mimeType: getMime(file), data: fs.readFileSync(file).toString("base64") } };
+        return { inlineData: { mimeType: sanitizeMime(getMime(file)) || "text/plain", data: fs.readFileSync(file).toString("base64") } };
       } catch (e) {
         return { text: `[File Error: ${e.message}]` };
       }

@@ -24,10 +24,3 @@ export { GroundingPanel } from './GroundingPanel';
 export { GroundingSources } from './GroundingSources';
 export { SearchQueriesDisplay } from './SearchQueriesDisplay';
 export { CitedText } from './CitedText';
-
-// Organization components
-export { RenameDialog } from './RenameDialog';
-export { ProjectDialog } from './ProjectDialog';
-export { ChatItemMenu } from './ChatItemMenu';
-export { ProjectItemMenu } from './ProjectItemMenu';
-export { RenameProjectDialog } from './RenameProjectDialog';

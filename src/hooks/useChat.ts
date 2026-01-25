@@ -5,6 +5,17 @@ import type { ResponseMode, Artifact, FileAttachment } from '@/types/conversatio
 import type { FileData } from '@/services/agent/types';
 import { toast } from 'sonner';
 
+const sanitizeMimeForGemini = (mime?: string) => {
+  const base = (mime || '').split(';')[0].trim();
+  const lower = base.toLowerCase();
+  // Gemini doesn't accept application/json (and a few related types) for inlineData
+  if (lower === 'application/json' || lower === 'text/json') return 'text/plain';
+  if (lower === 'application/xml') return 'text/plain';
+  if (lower === 'text/csv') return 'text/plain';
+  if (lower === 'text/yaml' || lower === 'application/x-yaml') return 'text/plain';
+  return base;
+};
+
 /**
  * Convert a File to base64 data
  */
@@ -17,7 +28,7 @@ async function fileToBase64(file: File): Promise<FileData> {
       const base64 = result.split(',')[1];
       resolve({
         data: base64,
-        mimeType: file.type || 'application/octet-stream',
+        mimeType: sanitizeMimeForGemini(file.type) || 'application/octet-stream',
         name: file.name,
       });
     };
@@ -44,7 +55,8 @@ async function convertAttachments(attachments?: FileAttachment[]): Promise<FileD
       try {
         const response = await fetch(att.url);
         const blob = await response.blob();
-        const file = new File([blob], att.name, { type: att.type });
+        const safeType = sanitizeMimeForGemini(att.type) || att.type || '';
+        const file = new File([blob], att.name, { type: safeType });
         return fileToBase64(file);
       } catch (error) {
         console.warn(`Failed to fetch attachment "${att.name}" from URL:`, error);
@@ -225,6 +237,11 @@ export function useChat() {
               failedAt,
               errorMessage: userMessage,
             });
+            
+            // CRITICAL: Reset generation state immediately on error
+            // This ensures retry button works without "wait for current generation" warning
+            isRunningRef.current = false;
+            store.completeMessage(convoId, assistantMessageId);
             
             if (isRateLimit) {
               toast.error('Rate limit reached', { 
@@ -570,14 +587,5 @@ export function useChat() {
     pauseQueuedMessage: store.pauseQueuedMessage,
     resumeQueuedMessage: store.resumeQueuedMessage,
     cancelQueuedMessage: store.cancelQueuedMessage,
-    
-    // Organization features
-    projects: store.projects,
-    renameConversation: store.renameConversation,
-    togglePinConversation: store.togglePinConversation,
-    moveToProject: store.moveToProject,
-    createProject: store.createProject,
-    deleteProject: store.deleteProject,
-    renameProject: store.renameProject,
   };
 }
