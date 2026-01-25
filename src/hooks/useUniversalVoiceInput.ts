@@ -23,6 +23,89 @@ type ListeningState = 'idle' | 'listening' | 'stopping';
 
 const SENTENCE_END_PATTERN = /[.!?。？！][\s]*$/;
 
+// Android/Chrome can sometimes emit overlapping "final" segments (e.g. "hey" then "hey what's"),
+// which causes duplication when the UI appends. These helpers merge overlaps and compute a safer delta.
+const normalizeWhitespace = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+const cleanToken = (t: string) =>
+  t
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/[.,!?。？！]+$/g, '')
+    .toLowerCase();
+
+const isTokenSuffix = (full: string, maybeSuffix: string) => {
+  const fullTokens = normalizeWhitespace(full).split(/\s+/).filter(Boolean);
+  const suffixTokens = normalizeWhitespace(maybeSuffix).split(/\s+/).filter(Boolean);
+  if (suffixTokens.length === 0) return true;
+  if (suffixTokens.length > fullTokens.length) return false;
+  const start = fullTokens.length - suffixTokens.length;
+  for (let i = 0; i < suffixTokens.length; i++) {
+    if (cleanToken(fullTokens[start + i]) !== cleanToken(suffixTokens[i])) return false;
+  }
+  return true;
+};
+
+const mergeTranscriptParts = (parts: string[]) => {
+  let acc = '';
+  for (const raw of parts) {
+    const part = normalizeWhitespace(raw);
+    if (!part) continue;
+    if (!acc) {
+      acc = part;
+      continue;
+    }
+
+    // If one contains the other, keep the longer (handles "hey" -> "hey what's")
+    if (part.startsWith(acc)) {
+      acc = part;
+      continue;
+    }
+    if (acc.startsWith(part)) {
+      continue;
+    }
+
+    // Token overlap join (handles "going" + "going on")
+    const aTokens = acc.split(/\s+/).filter(Boolean);
+    const bTokens = part.split(/\s+/).filter(Boolean);
+    const maxK = Math.min(aTokens.length, bTokens.length);
+    let kFound = 0;
+    for (let k = maxK; k >= 1; k--) {
+      const aSuffix = aTokens.slice(-k).map(cleanToken).join(' ');
+      const bPrefix = bTokens.slice(0, k).map(cleanToken).join(' ');
+      if (aSuffix && aSuffix === bPrefix) {
+        kFound = k;
+        break;
+      }
+    }
+    if (kFound > 0) {
+      acc = normalizeWhitespace(`${acc} ${bTokens.slice(kFound).join(' ')}`);
+    } else {
+      acc = normalizeWhitespace(`${acc} ${part}`);
+    }
+  }
+  return acc;
+};
+
+const computeDelta = (prev: string, next: string) => {
+  const prevN = normalizeWhitespace(prev);
+  const nextN = normalizeWhitespace(next);
+  if (!nextN || nextN === prevN) return '';
+  if (!prevN) return nextN;
+
+  if (nextN.startsWith(prevN)) {
+    return normalizeWhitespace(nextN.slice(prevN.length));
+  }
+
+  // Token-based longest common prefix (more tolerant to minor spacing/punctuation changes)
+  const p = prevN.split(/\s+/).filter(Boolean);
+  const n = nextN.split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < p.length && i < n.length && cleanToken(p[i]) === cleanToken(n[i])) i++;
+  if (i === 0) return ''; // treat as rewrite; don't emit anything extra (prevents dup)
+  return n.slice(i).join(' ');
+};
+
 /**
  * Universal voice input using ONLY the native Web Speech API.
  * Works on all devices that support the API with proper error handling.
@@ -103,9 +186,13 @@ export function useUniversalVoiceInput({
   }, []);
 
   const commitPendingInterim = useCallback(() => {
-    const pending = lastInterimRef.current.trim();
+    const pending = normalizeWhitespace(lastInterimRef.current);
     if (pending) {
-      callbacksRef.current.onTranscript(pending);
+      // Don't commit interim if it's already included in the final transcript we emitted.
+      const finalSoFar = normalizeWhitespace(lastFinalRef.current);
+      if (!finalSoFar || !isTokenSuffix(finalSoFar, pending)) {
+        callbacksRef.current.onTranscript(pending);
+      }
       lastInterimRef.current = '';
     }
     callbacksRef.current.onInterimTranscript?.('');
@@ -345,54 +432,45 @@ export function useUniversalVoiceInput({
           // Clear any previous error once we receive results
           setError((prev) => (prev ? null : prev));
           
-          let finalText = '';
-          let interimText = '';
+          const finalParts: string[] = [];
+          const interimParts: string[] = [];
           
-          // Process ALL results to build complete transcript
-          // This prevents duplication by always processing from the beginning
+          // Process ALL results; some browsers emit overlapping finals ("hey" then "hey what's").
+          // We'll merge overlaps before computing a delta.
           for (let i = 0; i < event.results.length; i++) {
             const result = event.results[i];
             const transcript = result[0].transcript;
             
             if (result.isFinal) {
-              finalText += transcript + ' ';
+              finalParts.push(transcript);
             } else {
-              interimText += transcript;
+              interimParts.push(transcript);
             }
           }
+
+          const mergedFinal = mergeTranscriptParts(finalParts);
+          const mergedInterim = normalizeWhitespace(interimParts.join(' '));
           
-          if (finalText.trim() || interimText.trim()) {
+          if (mergedFinal || mergedInterim) {
             hasContentRef.current = true;
           }
           
           // Emit ONLY the newly-added portion of the final transcript.
           // Chrome often provides the full transcript-so-far each time; MessageInput appends,
           // so emitting the delta prevents "hey hey hey what's..." style duplication.
-          const trimmedFinal = finalText.trim();
+          const trimmedFinal = mergedFinal;
           const prevFinal = lastFinalRef.current;
-          if (trimmedFinal && trimmedFinal !== prevFinal) {
-            let delta = trimmedFinal;
-
-            if (prevFinal) {
-              if (trimmedFinal.startsWith(prevFinal)) {
-                delta = trimmedFinal.slice(prevFinal.length).trimStart();
-              } else if (prevFinal.startsWith(trimmedFinal)) {
-                // Recognizer rewrote/shortened prior text; avoid emitting anything extra.
-                delta = '';
-              }
-            }
-
+          if (trimmedFinal && normalizeWhitespace(trimmedFinal) !== normalizeWhitespace(prevFinal)) {
+            const delta = computeDelta(prevFinal, trimmedFinal);
             lastFinalRef.current = trimmedFinal;
-            if (delta) {
-              callbacksRef.current.onTranscript(delta);
-            }
+            if (delta) callbacksRef.current.onTranscript(delta);
           }
-          
-          lastInterimRef.current = interimText;
-          callbacksRef.current.onInterimTranscript?.(interimText || '');
+
+          lastInterimRef.current = mergedInterim;
+          callbacksRef.current.onInterimTranscript?.(mergedInterim || '');
           
           // Dynamic timeout based on content
-          const combined = (finalText + interimText).trim();
+          const combined = normalizeWhitespace(`${mergedFinal} ${mergedInterim}`);
           let dynamicTimeout: number;
           
           if (SENTENCE_END_PATTERN.test(combined)) {
