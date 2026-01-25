@@ -15,23 +15,37 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
   const [editedContent, setEditedContent] = useState(content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(
+    initialDimensions || null
+  );
   const [isReady, setIsReady] = useState(false);
 
-  // Measure and set initial height synchronously to prevent flash
+  // Measure and set initial dimensions synchronously to prevent flash
   useLayoutEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    // Calculate height based on content - minimum comfortable height
-    textarea.style.height = 'auto';
-    const scrollHeight = Math.max(80, textarea.scrollHeight);
-    textarea.style.height = `${scrollHeight}px`;
+    // If we have initial dimensions, use them but ensure minimum sizes
+    // Otherwise calculate based on content
+    if (initialDimensions) {
+      // Ensure edit box is at least 280px wide for comfortable editing
+      const width = Math.max(280, initialDimensions.width);
+      const height = Math.max(52, initialDimensions.height);
+      setDimensions({ width, height });
+    } else {
+      // Calculate based on content
+      textarea.style.height = 'auto';
+      textarea.style.width = 'auto';
+      const scrollHeight = Math.max(52, textarea.scrollHeight);
+      const scrollWidth = Math.min(600, Math.max(280, textarea.scrollWidth + 32));
+      setDimensions({ width: scrollWidth, height: scrollHeight });
+    }
     
     // Small delay for smooth appearance
     requestAnimationFrame(() => {
       setIsReady(true);
     });
-  }, []);
+  }, [initialDimensions]);
 
   // Auto-focus on mount - place cursor at end
   useEffect(() => {
@@ -42,15 +56,22 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
     }
   }, [isReady]);
 
-  // Auto-resize height on content change
+  // Auto-resize height on content change (smooth transition)
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
+    if (!textarea || !dimensions) return;
 
+    // Temporarily reset to measure actual content height
+    const currentHeight = textarea.style.height;
     textarea.style.height = 'auto';
-    const newHeight = Math.max(80, textarea.scrollHeight);
-    textarea.style.height = `${newHeight}px`;
-  }, [editedContent]);
+    const newHeight = Math.max(44, textarea.scrollHeight);
+    textarea.style.height = currentHeight; // Restore for transition
+
+    // Update dimensions with new height (width stays constant during edit)
+    if (newHeight !== dimensions.height) {
+      setDimensions(prev => prev ? { ...prev, height: newHeight } : null);
+    }
+  }, [editedContent, dimensions?.height]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -76,84 +97,70 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
     <div 
       ref={ref || containerRef}
       className={cn(
-        "w-full",
+        "flex flex-col items-end",
         "transition-opacity duration-150",
         isReady ? "opacity-100" : "opacity-0"
       )}
     >
-      {/* Full-width edit container */}
+      {/* Textarea styled exactly like the message bubble */}
+      <textarea
+        ref={textareaRef}
+        value={editedContent}
+        onChange={(e) => setEditedContent(e.target.value)}
+        onKeyDown={handleKeyDown}
+        style={{
+          width: dimensions?.width ? `${dimensions.width}px` : 'auto',
+          height: dimensions?.height ? `${dimensions.height}px` : 'auto',
+        }}
+        className={cn(
+          "resize-none rounded-2xl px-3.5 py-2.5",
+          "bg-foreground/[0.07]",
+          "border border-primary/20",
+          "text-foreground/95 text-[15px] leading-relaxed",
+          "whitespace-pre-wrap break-words",
+          "focus:outline-none focus:border-primary/40",
+          "placeholder:text-foreground/30",
+          "min-w-[280px] max-w-[600px]",
+          "transition-[height,border-color] duration-150 ease-out",
+          "overflow-hidden" // Hide scrollbar - height auto-adjusts
+        )}
+        placeholder="Edit your message..."
+      />
+      
+      {/* Action buttons */}
       <div className={cn(
-        "w-full rounded-2xl overflow-hidden",
-        "bg-foreground/[0.04]",
-        "border border-primary/20",
-        "focus-within:border-primary/40",
-        "transition-colors duration-200"
+        "flex items-center gap-1 mt-2 px-1 justify-end",
+        "transition-opacity duration-150 delay-75",
+        isReady ? "opacity-100" : "opacity-0"
       )}>
-        {/* Textarea */}
-        <textarea
-          ref={textareaRef}
-          value={editedContent}
-          onChange={(e) => setEditedContent(e.target.value)}
-          onKeyDown={handleKeyDown}
+        <button
+          onClick={onCancel}
           className={cn(
-            "w-full resize-none px-4 py-3",
-            "bg-transparent",
-            "text-foreground/95 text-[15px] leading-relaxed",
-            "whitespace-pre-wrap break-words",
-            "focus:outline-none",
-            "placeholder:text-foreground/30",
-            "min-h-[80px] max-h-[400px]",
-            "overflow-y-auto"
+            "p-2 rounded-lg",
+            "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
+            "transition-all duration-200",
+            "active:scale-95"
           )}
-          placeholder="Edit your message..."
-        />
+          title="Cancel (Esc)"
+        >
+          <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+        </button>
         
-        {/* Action bar */}
-        <div className={cn(
-          "flex items-center justify-between gap-2 px-3 py-2",
-          "border-t border-white/[0.04]",
-          "bg-foreground/[0.02]"
-        )}>
-          {/* Hint text */}
-          <span className="text-[11px] text-foreground/30">
-            <span className="text-foreground/40">⌘+Enter</span> to save · <span className="text-foreground/40">Esc</span> to cancel
-          </span>
-          
-          {/* Buttons */}
-          <div className="flex items-center gap-1.5">
-            <button
-              onClick={onCancel}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg",
-                "text-[12px] font-medium",
-                "text-foreground/50 hover:text-foreground/70",
-                "hover:bg-foreground/[0.05]",
-                "transition-all duration-200",
-                "active:scale-[0.98]"
-              )}
-            >
-              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Cancel
-            </button>
-            
-            <button
-              onClick={handleSave}
-              disabled={!canSave}
-              className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg",
-                "text-[12px] font-medium",
-                "transition-all duration-200",
-                "active:scale-[0.98]",
-                canSave
-                  ? "bg-primary/10 text-primary hover:bg-primary/15"
-                  : "text-foreground/20 bg-foreground/[0.02]"
-              )}
-            >
-              <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
-              Save
-            </button>
-          </div>
-        </div>
+        <button
+          onClick={handleSave}
+          disabled={!canSave}
+          className={cn(
+            "p-2 rounded-lg",
+            "transition-all duration-200",
+            "active:scale-95",
+            canSave
+              ? "text-primary hover:bg-primary/10"
+              : "text-foreground/20"
+          )}
+          title="Save (⌘+Enter)"
+        >
+          <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+        </button>
       </div>
     </div>
   );
