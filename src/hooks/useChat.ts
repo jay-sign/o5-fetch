@@ -593,6 +593,8 @@ export function useChat() {
     renameConversation: store.renameConversation,
     togglePinConversation: store.togglePinConversation,
     moveConversationToProject: store.moveConversationToProject,
+    archiveConversation: store.archiveConversation,
+    unarchiveConversation: store.unarchiveConversation,
     createProject: store.createProject,
     renameProject: store.renameProject,
     deleteProject: store.deleteProject,
