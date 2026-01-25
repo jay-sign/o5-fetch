@@ -113,14 +113,14 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           )}
         >
           {isExpanded ? (
-            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground/70 transition-colors" strokeWidth={1.5} />
+            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
           ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground/70 transition-colors" strokeWidth={1.5} />
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
           )}
-          <span className="text-[12px] text-muted-foreground group-hover:text-foreground/80 tracking-wide transition-colors">
+          <span className="text-[12px] text-muted-foreground/60 group-hover:text-muted-foreground/80 tracking-wide transition-colors">
             {isExpanded ? 'Hide' : 'View'} {summaryLabel}
           </span>
-          <span className="text-[10px] text-muted-foreground/70 ml-auto tabular-nums">
+          <span className="text-[10px] text-muted-foreground/40 ml-auto tabular-nums">
             {thoughtsWithContent.length} {thoughtsWithContent.length === 1 ? 'step' : 'steps'}
           </span>
         </button>
@@ -143,9 +143,9 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
                   {step.topic}
                 </span>
               )}
-              <div className="text-foreground/70">
+              <div className="text-foreground/55">
                 <MarkdownRenderer 
-                  content={step.content}
+                  content={step.content} 
                   variant="compact"
                 />
               </div>

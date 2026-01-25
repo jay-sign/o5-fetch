@@ -32,18 +32,18 @@ export const BranchNavigator = forwardRef<HTMLDivElement, BranchNavigatorProps>(
         <button
           onClick={() => canGoPrev && onNavigate(currentIndex - 1)}
           disabled={!canGoPrev}
-        className={cn(
-          "p-1 rounded transition-colors",
+          className={cn(
+            "p-1 rounded transition-colors",
           canGoPrev 
-            ? "text-foreground/55 hover:text-foreground/80 hover:bg-accent" 
-            : "text-foreground/25"
+            ? "text-foreground/50 hover:text-foreground/70 hover:bg-foreground/[0.05]" 
+            : "text-foreground/20"
         )}
         aria-label="Previous version"
         >
           <ChevronLeft className="w-3.5 h-3.5" />
         </button>
         
-        <span className="text-foreground/55 min-w-[3ch] text-center font-medium">
+        <span className="text-foreground/40 min-w-[3ch] text-center font-medium">
           {currentIndex + 1}/{totalBranches}
         </span>
         
@@ -52,9 +52,9 @@ export const BranchNavigator = forwardRef<HTMLDivElement, BranchNavigatorProps>(
           disabled={!canGoNext}
           className={cn(
             "p-1 rounded transition-colors",
-            canGoNext 
-              ? "text-foreground/55 hover:text-foreground/80 hover:bg-accent" 
-              : "text-foreground/25"
+          canGoNext 
+            ? "text-foreground/50 hover:text-foreground/70 hover:bg-foreground/[0.05]" 
+            : "text-foreground/20"
           )}
           aria-label="Next version"
         >

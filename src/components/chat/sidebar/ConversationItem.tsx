@@ -99,9 +99,9 @@ export function ConversationItem({
     if (isGenerating) {
       return (
         <span className="flex items-center gap-1.5">
-          <Loader2 className="w-2.5 h-2.5 animate-spin text-foreground/50" />
+          <Loader2 className="w-2.5 h-2.5 animate-spin text-foreground/35" />
           {!isCollapsed && (
-            <span className="text-[9px] text-foreground/45 uppercase tracking-wider font-medium">
+            <span className="text-[9px] text-foreground/30 uppercase tracking-wider font-medium">
               generating
             </span>
           )}
@@ -112,7 +112,7 @@ export function ConversationItem({
     if (isQueued) {
       const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
       return (
-        <span className="text-[9px] text-foreground/45 uppercase tracking-wider font-medium">
+        <span className="text-[9px] text-foreground/25 uppercase tracking-wider font-medium">
           {queuedCount} queued
         </span>
       );
@@ -209,13 +209,13 @@ export function ConversationItem({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-md
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md
                        opacity-0 group-hover:opacity-100
-                       text-foreground/55 hover:text-foreground/85
-                       hover:bg-accent transition-all duration-200"
+                       text-muted-foreground hover:text-foreground/85
+                       hover:bg-sidebar-accent transition-all duration-200"
               onClick={e => e.stopPropagation()}
             >
-              <MoreHorizontal className="w-4 h-4" strokeWidth={1.5} />
+              <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent 
