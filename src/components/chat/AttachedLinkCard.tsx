@@ -371,7 +371,7 @@ export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
   return (
     <div className="flex flex-col gap-1">
       {urls.slice(0, 5).map((url, idx) => (
-        <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact index={idx + 1} />
+        <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact />
       ))}
       {urls.length > 5 && (
         <span className="text-[10px] text-foreground/40 px-1 pl-7">
@@ -385,16 +385,13 @@ export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
 interface InBubbleLinkCardProps {
   url: string;
   compact?: boolean;
-  /** Index number for multi-link display (1-based) */
-  index?: number;
 }
 
 /**
  * Minimal link card that lives inside the user bubble.
  * Uses subtle styling to feel attached rather than separate.
- * Shows numbered indicator when index is provided for multi-link context.
  */
-function InBubbleLinkCard({ url, compact = false, index }: InBubbleLinkCardProps) {
+function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [faviconError, setFaviconError] = useState(false);
@@ -451,33 +448,20 @@ function InBubbleLinkCard({ url, compact = false, index }: InBubbleLinkCardProps
   const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
   const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
 
-  // Number indicator component
-  const NumberIndicator = () => index ? (
-    <span className={cn(
-      "w-4 h-4 rounded-full shrink-0",
-      "bg-foreground/10 text-foreground/60",
-      "flex items-center justify-center",
-      "text-[10px] font-medium tabular-nums"
-    )}>
-      {index}
-    </span>
-  ) : null;
-
   // Loading state
   if (isLoading && !youtubeId) {
     return (
       <div className={cn(
         "rounded-xl bg-foreground/[0.04]",
-        "flex items-center gap-2 px-2.5 py-2"
+        "flex items-center gap-2.5 px-3 py-2.5"
       )}>
-        {index && <NumberIndicator />}
         <Loader2 className="w-3.5 h-3.5 text-foreground/30 animate-spin shrink-0" />
         <span className="text-[12px] text-foreground/50 truncate">{domain}</span>
       </div>
     );
   }
 
-  // Compact variant: minimal row with optional number
+  // Compact variant: minimal row
   if (compact) {
     return (
       <a
@@ -485,15 +469,12 @@ function InBubbleLinkCard({ url, compact = false, index }: InBubbleLinkCardProps
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "group flex items-center gap-2 rounded-xl px-2.5 py-2",
+          "group flex items-center gap-2.5 rounded-xl px-3 py-2",
           "bg-foreground/[0.04] hover:bg-foreground/[0.07]",
           "transition-all duration-200"
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Number indicator */}
-        <NumberIndicator />
-        
         {/* Favicon */}
         <span className="w-5 h-5 rounded-md overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
           {!faviconError ? (
