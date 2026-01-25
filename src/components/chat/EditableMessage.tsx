@@ -67,7 +67,7 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
     <div 
       ref={ref || containerRef}
       className={cn(
-        "w-full max-w-3xl",
+        "w-full",
         "transition-opacity duration-150",
         isReady ? "opacity-100" : "opacity-0"
       )}
