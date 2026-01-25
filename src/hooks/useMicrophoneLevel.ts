@@ -10,7 +10,7 @@ export type UseMicrophoneLevelOptions = {
   active: boolean;
   /** Number of bands to return for visualizers */
   bandCount?: number;
-  /** State update rate (lower = less UI churn) */
+  /** State update rate (higher = smoother animations) */
   fps?: number;
   /** 0..1, higher = snappier, lower = smoother */
   responsiveness?: number;
@@ -27,15 +27,20 @@ function clamp01(n: number) {
   return Math.max(0, Math.min(1, n));
 }
 
+// Exponential smoothing for ultra-smooth transitions
+function smoothValue(current: number, target: number, factor: number): number {
+  return current + (target - current) * factor;
+}
+
 /**
- * Lightweight microphone level meter (Web Audio API) for UI visualizers.
- * Designed to be smooth + low-lag while limiting React re-renders.
+ * Ultra-smooth microphone level meter with optimized audio processing.
+ * Uses exponential smoothing and high refresh rate for buttery animations.
  */
 export function useMicrophoneLevel({
   active,
   bandCount = 5,
-  fps = 30,
-  responsiveness = 0.25,
+  fps = 60, // Higher FPS for smoother animations
+  responsiveness = 0.35, // Slightly more responsive
 }: UseMicrophoneLevelOptions): UseMicrophoneLevelReturn {
   const AudioCtx =
     typeof window !== "undefined"
@@ -53,7 +58,6 @@ export function useMicrophoneLevel({
     bands: Array.from({ length: bandCount }, () => 0),
   }));
 
-  // Keep array length stable if bandCount changes.
   const emptyBands = useMemo(
     () => Array.from({ length: bandCount }, () => 0),
     [bandCount]
@@ -61,11 +65,23 @@ export function useMicrophoneLevel({
 
   const lastEmittedRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  const smoothedLevelRef = useRef(0);
 
   useEffect(() => {
     if (!active) {
       setError(null);
-      setState({ level: 0, bands: emptyBands });
+      // Smooth fade out instead of instant reset
+      const fadeOut = () => {
+        smoothedLevelRef.current = smoothValue(smoothedLevelRef.current, 0, 0.15);
+        if (smoothedLevelRef.current > 0.001) {
+          setState({ level: smoothedLevelRef.current, bands: emptyBands });
+          requestAnimationFrame(fadeOut);
+        } else {
+          smoothedLevelRef.current = 0;
+          setState({ level: 0, bands: emptyBands });
+        }
+      };
+      fadeOut();
       return;
     }
 
@@ -129,8 +145,8 @@ export function useMicrophoneLevel({
         ctx = new AudioCtx();
         source = ctx.createMediaStreamSource(stream);
         analyser = ctx.createAnalyser();
-        analyser.fftSize = 1024;
-        analyser.smoothingTimeConstant = 0.2;
+        analyser.fftSize = 512; // Smaller for faster processing
+        analyser.smoothingTimeConstant = 0.4; // More smoothing in analyser
         source.connect(analyser);
 
         const freq = new Uint8Array(analyser.frequencyBinCount);
@@ -140,7 +156,7 @@ export function useMicrophoneLevel({
 
           analyser.getByteFrequencyData(freq);
 
-          // Split into bandCount buckets
+          // Split into bandCount buckets with weighted averaging
           const bucketSize = Math.max(1, Math.floor(freq.length / bandCount));
           let total = 0;
 
@@ -149,27 +165,43 @@ export function useMicrophoneLevel({
             const endIdx = b === bandCount - 1 ? freq.length : startIdx + bucketSize;
 
             let sum = 0;
-            for (let i = startIdx; i < endIdx; i++) sum += freq[i] ?? 0;
-            const avg = sum / Math.max(1, endIdx - startIdx);
+            let weight = 0;
+            for (let i = startIdx; i < endIdx; i++) {
+              // Weight center frequencies higher
+              const w = 1 - Math.abs(i - (startIdx + endIdx) / 2) / (endIdx - startIdx);
+              sum += (freq[i] ?? 0) * w;
+              weight += w;
+            }
+            const avg = sum / Math.max(1, weight);
 
-            // Normalize + gate noise floor a bit
+            // Normalize with noise gate
             let v = avg / 255;
-            const noiseFloor = 0.04;
+            const noiseFloor = 0.03;
             v = clamp01((v - noiseFloor) / (1 - noiseFloor));
 
-            // Smooth per band
-            smoothedBands[b] = smoothedBands[b] * (1 - responsiveness) + v * responsiveness;
+            // Apply perceptual curve for more natural response
+            v = Math.pow(v, 0.7);
+
+            // Exponential smoothing per band
+            smoothedBands[b] = smoothValue(smoothedBands[b], v, responsiveness);
             total += smoothedBands[b];
           }
 
-          const level = clamp01(total / bandCount);
+          const rawLevel = clamp01(total / bandCount);
+          
+          // Extra smoothing on overall level for butter-smooth feel
+          smoothedLevelRef.current = smoothValue(
+            smoothedLevelRef.current, 
+            rawLevel, 
+            responsiveness * 0.8
+          );
 
-          // Limit React updates
+          // High-frequency updates for smooth animations
           const minDeltaMs = 1000 / fps;
           if (now - lastEmittedRef.current >= minDeltaMs) {
             lastEmittedRef.current = now;
             const nextBands = Array.from(smoothedBands, (x) => clamp01(x));
-            setState({ level, bands: nextBands });
+            setState({ level: smoothedLevelRef.current, bands: nextBands });
           }
 
           rafRef.current = requestAnimationFrame(tick);
