@@ -85,15 +85,9 @@ export function MessageInput({
   onModeChange
 }: MessageInputProps) {
   const [query, setQuery] = useState('');
-  const queryRef = useRef('');
   const [isDeepResearch, setIsDeepResearch] = useState(defaultMode === 'research');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  // Keep latest query in a ref so voice callbacks can read it without re-creating callbacks.
-  useEffect(() => {
-    queryRef.current = query;
-  }, [query]);
   
   // Use immediate upload hook
   const {
@@ -113,15 +107,10 @@ export function MessageInput({
   const interimTextRef = useRef('');
   const [interimText, setInterimText] = useState('');
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
-  const voiceBaseQueryRef = useRef('');
-  const wasListeningRef = useRef(false);
   
   // Voice input callbacks - stable references
   const handleVoiceTranscript = useCallback((text: string) => {
-    // `text` is the full final transcript-so-far. Replace the voice portion to avoid duplicates.
-    const base = voiceBaseQueryRef.current.trim();
-    const spoken = text.trim();
-    setQuery(spoken ? (base ? `${base} ${spoken}` : spoken) : base);
+    setQuery(prev => prev ? `${prev} ${text}` : text);
     interimTextRef.current = '';
     setInterimText('');
     setVoiceHint(null);
@@ -133,12 +122,6 @@ export function MessageInput({
   }, []);
   
   const handleVoiceListeningChange = useCallback((listening: boolean) => {
-    if (listening && !wasListeningRef.current) {
-      // Snapshot whatever the user already typed as the base for this voice session.
-      voiceBaseQueryRef.current = queryRef.current.trim();
-    }
-    wasListeningRef.current = listening;
-
     if (!listening) {
       interimTextRef.current = '';
       setInterimText('');
