@@ -74,10 +74,8 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           className={cn(
             "min-w-0 flex flex-col",
             isEditing 
-              ? "w-full max-w-none items-stretch" 
-              : hasLinks 
-                ? "max-w-[420px] items-end" 
-                : "max-w-[85%] items-end"
+              ? "w-full items-stretch" // Full width to match input box (max-w-3xl)
+              : "max-w-xl items-end" // Consistent narrower width for all user messages (576px)
           )}
         >
           {/* Attachments - using compact grid */}
