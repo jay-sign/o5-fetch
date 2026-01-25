@@ -18,14 +18,12 @@ export const VoiceButton = memo(function VoiceButton({
   className,
 }: VoiceButtonProps) {
   const barsRef = useRef<Array<HTMLSpanElement | null>>([]);
-  const ringRef = useRef<HTMLSpanElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const dataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const smoothLevelRef = useRef(0);
-  const ringLevelRef = useRef(0);
   const isMeterRunningRef = useRef(false);
 
   const stopMeter = useCallback(() => {
@@ -46,21 +44,15 @@ export const VoiceButton = memo(function VoiceButton({
     analyserRef.current = null;
     dataRef.current = null;
 
+    // close() can reject on some browsers if already closed
     if (ctx) ctx.close().catch(() => {});
 
     smoothLevelRef.current = 0;
-    ringLevelRef.current = 0;
-    
     // Reset bars to calm state
     for (const el of barsRef.current) {
       if (!el) continue;
       el.style.height = "4px";
       el.style.opacity = "0.5";
-    }
-    // Reset ring
-    if (ringRef.current) {
-      ringRef.current.style.transform = "scale(1)";
-      ringRef.current.style.opacity = "0";
     }
   }, []);
 
@@ -80,6 +72,7 @@ export const VoiceButton = memo(function VoiceButton({
       });
 
       const ctx: AudioContext = new AudioCtx();
+      // Some browsers start suspended; try to resume (safe to ignore)
       ctx.resume?.().catch(() => {});
 
       const source = ctx.createMediaStreamSource(stream);
@@ -91,6 +84,7 @@ export const VoiceButton = memo(function VoiceButton({
       streamRef.current = stream;
       audioCtxRef.current = ctx;
       analyserRef.current = analyser;
+      // Ensure ArrayBuffer-backed TypedArray (avoids SharedArrayBuffer typing issues)
       dataRef.current = new Uint8Array<ArrayBuffer>(new ArrayBuffer(analyser.fftSize));
       isMeterRunningRef.current = true;
 
@@ -115,22 +109,15 @@ export const VoiceButton = memo(function VoiceButton({
         const rms = Math.sqrt(sum / data.length);
         let level = clamp01(rms * 2.8);
 
-        // Smooth bars (fast attack, slower release)
-        const prevBar = smoothLevelRef.current;
-        const lerpBar = level > prevBar ? 0.35 : 0.18;
-        level = prevBar + (level - prevBar) * lerpBar;
+        // Smooth to prevent jitter (fast attack, slower release feel)
+        const prev = smoothLevelRef.current;
+        const lerp = level > prev ? 0.35 : 0.18;
+        level = prev + (level - prev) * lerp;
         smoothLevelRef.current = level;
-
-        // Smooth ring (even smoother for organic feel)
-        const prevRing = ringLevelRef.current;
-        const lerpRing = level > prevRing ? 0.25 : 0.12;
-        const ringLevel = prevRing + (level - prevRing) * lerpRing;
-        ringLevelRef.current = ringLevel;
 
         const t = tMs / 180;
         const opacity = 0.35 + level * 0.65;
 
-        // Update waveform bars
         for (let i = 0; i < barsRef.current.length; i++) {
           const el = barsRef.current[i];
           if (!el) continue;
@@ -143,19 +130,12 @@ export const VoiceButton = memo(function VoiceButton({
           el.style.opacity = `${opacity.toFixed(3)}`;
         }
 
-        // Update reactive ring - expands with voice level
-        if (ringRef.current) {
-          const ringScale = 1 + ringLevel * 0.35; // 1.0 to 1.35
-          const ringOpacity = 0.15 + ringLevel * 0.45; // 0.15 to 0.6
-          ringRef.current.style.transform = `scale(${ringScale.toFixed(3)})`;
-          ringRef.current.style.opacity = `${ringOpacity.toFixed(3)}`;
-        }
-
         rafRef.current = requestAnimationFrame(tick);
       };
 
       rafRef.current = requestAnimationFrame(tick);
     } catch {
+      // If mic permission is denied/unavailable, keep UI calm (no fake randomness)
       stopMeter();
     }
   }, [stopMeter]);
@@ -166,6 +146,7 @@ export const VoiceButton = memo(function VoiceButton({
   }, [isListening, stopMeter]);
 
   const handleClick = useCallback(async () => {
+    // Ensure AudioContext + mic access starts from a user gesture for best compatibility
     if (!isListening) {
       await startMeter();
     } else {
@@ -190,38 +171,20 @@ export const VoiceButton = memo(function VoiceButton({
         className
       )}
     >
-      {/* Reactive volume ring - responds to actual voice level */}
-      {isListening && (
-        <span
-          ref={ringRef}
-          className={cn(
-            "absolute inset-0 rounded-xl pointer-events-none",
-            "border-2 border-[hsl(var(--phase-synthesis))]",
-            "transition-none will-change-transform"
-          )}
-          style={{ 
-            transform: "scale(1)", 
-            opacity: 0,
-            boxShadow: "0 0 20px 4px hsl(var(--phase-synthesis) / 0.25)"
-          }}
-        />
-      )}
-
-      {/* Ambient background glow */}
       {isListening && (
         <>
           <span
             className={cn(
-              "absolute -inset-3 rounded-2xl blur-xl pointer-events-none",
-              "bg-[hsl(var(--phase-synthesis)/0.12)]",
-              "animate-[voiceGlow_2.5s_ease-in-out_infinite]"
+              "absolute -inset-2 rounded-2xl blur-xl",
+              "bg-[hsl(var(--phase-synthesis)/0.16)]",
+              "animate-[voiceGlow_2.2s_ease-in-out_infinite]"
             )}
           />
           <span
             className={cn(
-              "absolute -inset-1 rounded-xl blur-sm pointer-events-none",
-              "bg-[hsl(var(--phase-thinking)/0.08)]",
-              "animate-[voiceCoreGlow_1s_ease-in-out_infinite]"
+              "absolute -inset-1 rounded-xl",
+              "bg-[hsl(var(--phase-thinking)/0.10)]",
+              "animate-[voiceCoreGlow_0.9s_ease-in-out_infinite]"
             )}
           />
         </>
@@ -235,18 +198,19 @@ export const VoiceButton = memo(function VoiceButton({
         strokeWidth={2}
       />
 
-      {/* Reactive waveform bars */}
       {isListening && (
         <div className="relative z-10 flex items-center gap-[3px] h-5">
           {Array.from({ length: 5 }).map((_, i) => (
             <span
+              // eslint-disable-next-line react/no-array-index-key
               key={i}
               ref={(el) => {
                 barsRef.current[i] = el;
               }}
               className={cn(
                 "w-[3px] rounded-full",
-                "bg-gradient-to-t from-foreground/30 via-foreground/70 to-foreground",
+                "bg-gradient-to-t from-foreground/25 via-foreground/60 to-foreground",
+                "transition-[height,opacity] duration-75 ease-out",
                 "will-change-[height,opacity]"
               )}
               style={{ height: "4px", opacity: 0.5 }}
