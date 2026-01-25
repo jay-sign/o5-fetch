@@ -1,7 +1,7 @@
 import { useState, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Check, Copy, RotateCcw } from 'lucide-react';
-import { copyToClipboard } from '@/lib/export';
+import { copyToClipboardSilent } from '@/lib/export';
 
 interface MessageActionsProps {
   content: string;
@@ -15,7 +15,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
   const [copied, setCopied] = useState(false);
   
   const handleCopy = async () => {
-    const success = await copyToClipboard(content, 'Message');
+    const success = await copyToClipboardSilent(content);
     if (success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);

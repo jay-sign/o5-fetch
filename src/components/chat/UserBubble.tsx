@@ -6,7 +6,7 @@ import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
 import { AttachmentGrid } from './AttachmentGrid';
 import { AttachmentLightbox } from './AttachmentLightbox';
-import { copyToClipboard } from '@/lib/export';
+import { copyToClipboardSilent } from '@/lib/export';
 import { extractUrls } from './LinkPreview';
 import { AttachedLinksInBubble } from './AttachedLinkCard';
 
@@ -69,7 +69,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   };
 
   const handleCopy = async () => {
-    const success = await copyToClipboard(content, 'Message');
+    const success = await copyToClipboardSilent(content);
     if (success) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
