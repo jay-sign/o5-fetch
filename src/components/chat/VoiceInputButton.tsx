@@ -9,19 +9,18 @@ type VoiceInputButtonProps = {
 };
 
 /**
- * Minimal, elegant voice input button.
- * Fixed size - no layout shift. Subtle reactive glow when listening.
+ * Minimal, elegant voice input button with clear listening feedback.
+ * Fixed size - no layout shift. Soft pulsing glow when listening.
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level } = useMicrophoneLevel({
     active: isListening,
     bandCount: 3,
-    fps: 20,
-    responsiveness: 0.3,
+    fps: 24,
+    responsiveness: 0.35,
   });
 
-  // Smooth the level for gentler UI transitions
-  const smoothLevel = Math.pow(level, 0.7);
+  const smoothLevel = Math.pow(level, 0.6);
 
   return (
     <button
@@ -32,7 +31,7 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       className={cn(
         // Fixed size - never changes
         "relative w-9 h-9 flex items-center justify-center rounded-full",
-        "transition-colors duration-200 ease-out",
+        "transition-all duration-200 ease-out",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         isListening
           ? "text-foreground"
@@ -40,35 +39,47 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
         className
       )}
     >
-      {/* Background glow - contained within button, no overflow */}
-      <span
-        className={cn(
-          "absolute inset-0 rounded-full transition-all duration-200 ease-out",
-          isListening ? "bg-foreground/[0.06]" : "bg-transparent"
-        )}
-        style={isListening ? {
-          opacity: 0.4 + smoothLevel * 0.6,
-        } : undefined}
-      />
-
-      {/* Single subtle ring - stays within bounds */}
+      {/* Listening state indicator */}
       {isListening && (
-        <span
-          className="absolute inset-1 rounded-full border border-foreground/20 transition-all duration-150 ease-out"
-          style={{
-            opacity: 0.3 + smoothLevel * 0.5,
-            transform: `scale(${1 + smoothLevel * 0.08})`,
-          }}
-        />
+        <>
+          {/* Outer pulsing ring - always visible when listening */}
+          <span
+            className="absolute inset-0 rounded-full animate-[voice-pulse_1.5s_ease-in-out_infinite]"
+            style={{
+              boxShadow: `0 0 0 ${2 + smoothLevel * 4}px hsl(var(--foreground) / ${0.08 + smoothLevel * 0.12})`,
+            }}
+          />
+          
+          {/* Inner reactive fill */}
+          <span
+            className="absolute inset-0 rounded-full bg-foreground/10 transition-all duration-100 ease-out"
+            style={{
+              opacity: 0.6 + smoothLevel * 0.4,
+              transform: `scale(${1 + smoothLevel * 0.05})`,
+            }}
+          />
+          
+          {/* Core bright ring - reacts to voice */}
+          <span
+            className="absolute inset-1.5 rounded-full border-2 border-foreground/30 transition-all duration-75 ease-out"
+            style={{
+              borderColor: `hsl(var(--foreground) / ${0.2 + smoothLevel * 0.4})`,
+              transform: `scale(${1 + smoothLevel * 0.08})`,
+            }}
+          />
+        </>
       )}
 
-      {/* Mic icon - subtle scale reaction */}
+      {/* Mic icon */}
       <Mic
-        className="relative z-10 w-4 h-4 transition-transform duration-150 ease-out"
+        className={cn(
+          "relative z-10 w-4 h-4 transition-all duration-150 ease-out",
+          isListening && "text-foreground"
+        )}
         style={{
-          transform: isListening ? `scale(${1 + smoothLevel * 0.1})` : undefined,
+          transform: isListening ? `scale(${1 + smoothLevel * 0.12})` : undefined,
         }}
-        strokeWidth={1.75}
+        strokeWidth={isListening ? 2 : 1.75}
       />
     </button>
   );
