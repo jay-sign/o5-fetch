@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
-import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
+import { useImmediateUpload } from '@/hooks/useImmediateUpload';
 import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
 import { CompactFilePreview } from './FilePreview';
 import { VoiceInputButton } from './VoiceInputButton';
@@ -107,11 +107,13 @@ export function MessageInput({
   // Voice input - rock solid with proper state sync
   const interimTextRef = useRef('');
   const [interimText, setInterimText] = useState('');
+  const voiceInfoShownRef = useRef(false);
   
   const {
     isListening,
     isStopping,
     isSupported: isVoiceSupported,
+    support: voiceSupport,
     error: voiceError,
     toggleListening,
   } = useUniversalVoiceInput({
@@ -148,6 +150,33 @@ export function MessageInput({
       });
     }
   }, [voiceError]);
+
+  const handleToggleVoice = useCallback(() => {
+    // If neither native nor cloud is available, inform the user clearly.
+    if (!voiceSupport.native && !voiceSupport.cloud) {
+      toast({
+        title: 'Voice input not supported',
+        description:
+          voiceSupport.cloudReason ||
+          voiceSupport.nativeReason ||
+          'Voice input is not available on this device/browser.',
+      });
+      return;
+    }
+
+    // If native (Web Speech) isn't available but cloud is, let the user know once.
+    if (!isListening && !voiceSupport.native && voiceSupport.cloud && !voiceInfoShownRef.current) {
+      voiceInfoShownRef.current = true;
+      toast({
+        title: 'Using cloud voice mode',
+        description:
+          (voiceSupport.nativeReason || 'On-device speech recognition is not supported here.') +
+          ' We will use cloud transcription instead.',
+      });
+    }
+
+    toggleListening();
+  }, [isListening, toggleListening, voiceSupport]);
 
   // Sync with external mode changes
   useEffect(() => {
@@ -456,14 +485,13 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input - premium fluid design */}
-            {isVoiceSupported && (
-              <VoiceInputButton 
-                isListening={isListening} 
-                isStopping={isStopping}
-                onToggle={toggleListening} 
-              />
-            )}
+            {/* Voice input */}
+            <VoiceInputButton
+              isListening={isListening}
+              isStopping={isStopping}
+              onToggle={handleToggleVoice}
+              className={cn(!isVoiceSupported && 'opacity-50')}
+            />
 
             {/* Queue indicator */}
             {queueCount > 0 && (
