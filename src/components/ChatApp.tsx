@@ -453,7 +453,7 @@ export function ChatApp() {
               isLoading={isProcessing}
               isActiveGenerating={isActiveConversationGenerating}
               queueCount={getQueueCount()}
-              placeholder={isEmpty ? "Ask anything..." : "Continue the conversation..."}
+              placeholder={isEmpty ? "What would you like to research?" : "Continue the conversation..."}
               defaultMode={currentMode}
               onModeChange={setCurrentMode}
             />
