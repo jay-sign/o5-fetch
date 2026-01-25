@@ -1,4 +1,4 @@
-import { Mic } from "lucide-react";
+import { Mic, MicOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VoiceAmbientGlow, VoiceWaveform } from "./VoiceWaveform";
 import { useMicrophoneLevel } from "@/hooks/useMicrophoneLevel";
@@ -10,14 +10,15 @@ type VoiceInputButtonProps = {
 };
 
 /**
- * Isolated voice button so mic-level updates don't re-render the whole MessageInput.
+ * Premium voice input button with smooth wave visualization.
+ * Isolated component to prevent mic-level updates from re-rendering parent.
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level, bands } = useMicrophoneLevel({
     active: isListening,
-    bandCount: 5,
+    bandCount: 7,
     fps: 30,
-    responsiveness: 0.3,
+    responsiveness: 0.35,
   });
 
   return (
@@ -29,27 +30,40 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       className={cn(
         "relative flex items-center justify-center gap-2 rounded-xl",
         "transition-all duration-300 ease-out",
-        "focus:outline-none",
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
         isListening
-          ? "h-9 px-3 bg-gradient-to-r from-muted/35 to-muted/20 text-foreground border border-border"
-          : "w-8 h-8 bg-muted/20 border border-border text-muted-foreground hover:text-foreground hover:bg-muted/30",
+          ? "h-10 px-3 bg-gradient-to-r from-muted/40 to-muted/20 text-foreground border border-border/60"
+          : "w-9 h-9 bg-muted/20 border border-border/40 text-muted-foreground hover:text-foreground hover:bg-muted/30 hover:border-border/60",
         className
       )}
     >
-      {/* Ambient glow effects (reactive) */}
+      {/* Ambient glow (reactive to voice) */}
       <VoiceAmbientGlow isActive={isListening} intensity={level} />
 
       {/* Mic icon */}
-      <Mic
-        className={cn(
-          "relative z-10 transition-all duration-200",
-          isListening ? "w-3.5 h-3.5" : "w-4 h-4"
+      <span className="relative z-10 flex items-center justify-center">
+        {isListening ? (
+          <Mic
+            className={cn(
+              "w-4 h-4 transition-all duration-200",
+              level > 0.3 && "scale-110"
+            )}
+            strokeWidth={2}
+          />
+        ) : (
+          <Mic className="w-4 h-4" strokeWidth={2} />
         )}
-        strokeWidth={2}
-      />
+      </span>
 
-      {/* Waveform visualization (reactive) */}
-      <VoiceWaveform isActive={isListening} levels={bands} className="relative z-10" />
+      {/* Wave visualization (reactive) */}
+      {isListening && (
+        <VoiceWaveform 
+          isActive={isListening} 
+          level={level}
+          bands={bands} 
+          className="relative z-10" 
+        />
+      )}
     </button>
   );
 }
