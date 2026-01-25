@@ -379,7 +379,7 @@ export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewP
   const isUploading = attachment.isUploading && !hasError;
   
   return (
-    <div className={cn(
+    <div ref={ref} className={cn(
       "relative flex items-center gap-2 px-2.5 py-2 rounded-xl",
       "bg-white/[0.04] border",
       hasError ? "border-red-500/30" : "border-white/[0.08]",
@@ -475,3 +475,97 @@ export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewP
 });
 
 CompactFilePreview.displayName = 'CompactFilePreview';
+
+// Mini version for multiple attachments in grid
+interface MiniFilePreviewProps {
+  attachment: {
+    id: string;
+    name: string;
+    type: string;
+    uploadProgress?: number;
+  };
+  isUploading?: boolean;
+  isFailed?: boolean;
+  onRemove?: () => void;
+  onRetry?: () => void;
+}
+
+export const MiniFilePreview = forwardRef<HTMLDivElement, MiniFilePreviewProps>(
+  function MiniFilePreview({ attachment, isUploading, isFailed, onRemove, onRetry }, ref) {
+    const category = getFileCategory(attachment.type, attachment.name);
+    const ext = getFileExtension(attachment.name);
+    const { Icon, color } = getFileIcon(category);
+    
+    return (
+      <div
+        ref={ref}
+        className={cn(
+          "relative group w-12 h-12 rounded-lg",
+          "bg-white/[0.04] border flex items-center justify-center",
+          isFailed 
+            ? "border-red-500/30" 
+            : isUploading
+              ? "border-blue-500/20"
+              : "border-white/[0.06]"
+        )}
+        title={attachment.name}
+      >
+        {isUploading ? (
+          <div className="relative flex items-center justify-center">
+            <svg className="w-8 h-8 transform -rotate-90">
+              <circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" strokeWidth="2" className="text-white/10" />
+              <circle
+                cx="16" cy="16" r="12"
+                fill="none" stroke="currentColor" strokeWidth="2"
+                strokeDasharray={75.4}
+                strokeDashoffset={75.4 - (75.4 * (attachment.uploadProgress || 0)) / 100}
+                strokeLinecap="round"
+                className="text-blue-400 transition-all duration-200"
+              />
+            </svg>
+            <Icon className={cn("w-3 h-3 absolute", color)} strokeWidth={1.5} />
+          </div>
+        ) : isFailed ? (
+          <button 
+            onClick={(e) => { e.stopPropagation(); onRetry?.(); }}
+            className="w-full h-full flex items-center justify-center"
+            title="Retry upload"
+          >
+            <svg className="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M1 4v6h6M23 20v-6h-6" strokeLinecap="round" strokeLinejoin="round"/>
+              <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" strokeLinecap="round" strokeLinejoin="round"/>
+            </svg>
+          </button>
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-0.5">
+            <Icon className={cn("w-4 h-4", color)} strokeWidth={1.5} />
+            <span className="text-[7px] text-foreground/40 uppercase font-medium tracking-wide">
+              {ext.slice(0, 4)}
+            </span>
+          </div>
+        )}
+        
+        {/* Remove button */}
+        {onRemove && (
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onRemove(); }}
+            className={cn(
+              "absolute -top-0.5 -right-0.5 p-0.5 rounded-full",
+              "bg-background/90 border border-white/10",
+              "text-foreground/50 hover:text-foreground",
+              "opacity-0 group-hover:opacity-100 transition-all duration-200"
+            )}
+          >
+            <svg className="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        )}
+      </div>
+    );
+  }
+);
+
+MiniFilePreview.displayName = 'MiniFilePreview';
