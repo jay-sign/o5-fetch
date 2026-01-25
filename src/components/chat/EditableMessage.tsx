@@ -25,15 +25,19 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    // If we have initial dimensions, use them; otherwise calculate
+    // If we have initial dimensions, use them but ensure minimum sizes
+    // Otherwise calculate based on content
     if (initialDimensions) {
-      setDimensions(initialDimensions);
+      // Ensure edit box is at least 280px wide for comfortable editing
+      const width = Math.max(280, initialDimensions.width);
+      const height = Math.max(52, initialDimensions.height);
+      setDimensions({ width, height });
     } else {
       // Calculate based on content
       textarea.style.height = 'auto';
       textarea.style.width = 'auto';
-      const scrollHeight = Math.max(44, textarea.scrollHeight);
-      const scrollWidth = Math.min(600, Math.max(160, textarea.scrollWidth + 32));
+      const scrollHeight = Math.max(52, textarea.scrollHeight);
+      const scrollWidth = Math.min(600, Math.max(280, textarea.scrollWidth + 32));
       setDimensions({ width: scrollWidth, height: scrollHeight });
     }
     
@@ -109,14 +113,14 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
           height: dimensions?.height ? `${dimensions.height}px` : 'auto',
         }}
         className={cn(
-          "resize-none rounded-2xl px-4 py-3.5",
+          "resize-none rounded-2xl px-3.5 py-2.5",
           "bg-foreground/[0.07]",
           "border border-primary/20",
           "text-foreground/95 text-[15px] leading-relaxed",
           "whitespace-pre-wrap break-words",
           "focus:outline-none focus:border-primary/40",
           "placeholder:text-foreground/30",
-          "min-w-[160px] max-w-[600px]",
+          "min-w-[280px] max-w-[600px]",
           "transition-[height,border-color] duration-150 ease-out",
           "overflow-hidden" // Hide scrollbar - height auto-adjusts
         )}

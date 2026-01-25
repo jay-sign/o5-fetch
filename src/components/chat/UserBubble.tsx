@@ -93,15 +93,14 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   <div 
                     ref={bubbleRef}
                     className={cn(
-                      "rounded-2xl overflow-hidden w-full",
+                      "rounded-2xl overflow-hidden",
                       "bg-foreground/[0.07]",
                       "border border-white/[0.04]",
-                      "min-w-[120px]",
                       extractedUrls.length > 0 && "flex flex-col"
                     )}
                   >
                     {/* Message text */}
-                    <div className="px-4 py-3.5 min-w-0">
+                    <div className="px-3.5 py-2.5 min-w-0">
                       <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
                         {content}
                       </p>
