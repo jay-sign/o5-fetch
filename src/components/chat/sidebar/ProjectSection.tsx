@@ -230,7 +230,7 @@ export function ProjectSection({
               </DropdownMenuTrigger>
               <DropdownMenuContent 
                 align="end" 
-                className="w-44 bg-[#1a1a1a] border-white/[0.08]"
+                className="w-44 bg-popover border-border"
               >
                 <DropdownMenuItem onClick={() => setIsSettingsOpen(true)} className="text-foreground/70">
                   <Settings2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
@@ -240,7 +240,7 @@ export function ProjectSection({
                   <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
                   Rename
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-white/[0.06]" />
+                <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem 
                   onClick={onDeleteProject} 
                   className="text-destructive/70 focus:text-destructive focus:bg-destructive/10"

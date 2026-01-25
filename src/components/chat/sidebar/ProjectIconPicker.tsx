@@ -79,7 +79,7 @@ export function ProjectIconPicker({
         {children}
       </PopoverTrigger>
       <PopoverContent 
-        className="w-[220px] p-3 bg-[#1a1a1a] border-white/[0.08]" 
+        className="w-[220px] p-3 bg-popover border-border" 
         align="start"
         sideOffset={4}
       >

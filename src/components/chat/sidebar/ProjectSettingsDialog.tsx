@@ -118,7 +118,7 @@ export function ProjectSettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[360px] bg-[#151515] border-white/[0.08] gap-0 p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-[360px] bg-popover border-border gap-0 p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5 pb-4">
           <DialogTitle className="text-base font-medium text-foreground/90 flex items-center gap-2">
             <Settings2 className="w-4 h-4 text-foreground/50" strokeWidth={1.5} />

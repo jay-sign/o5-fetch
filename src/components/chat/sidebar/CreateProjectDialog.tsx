@@ -135,7 +135,7 @@ export function CreateProjectDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[380px] bg-[#151515] border-white/[0.08] gap-0 p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-[380px] bg-popover border-border gap-0 p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5 pb-4">
           <DialogTitle className="text-base font-medium text-foreground/90">
             New Project
@@ -144,7 +144,7 @@ export function CreateProjectDialog({
 
         <div className="px-5 pb-5 space-y-5">
           {/* Preview */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-border">
             <div 
               className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",

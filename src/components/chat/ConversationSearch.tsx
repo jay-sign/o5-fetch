@@ -67,13 +67,13 @@ export function ConversationSearch({
       {/* Modal */}
       <div className={cn(
         "relative w-full max-w-lg mx-4",
-        "bg-[#0d0d0d] border border-white/[0.08]",
-        "rounded-2xl shadow-2xl shadow-black/50",
+        "bg-popover border border-border",
+        "rounded-2xl shadow-2xl shadow-black/40",
         "overflow-hidden",
         "animate-in fade-in slide-in-from-top-4 duration-200"
       )}>
         {/* Search input */}
-        <div className="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
+        <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
           <Search className="w-4 h-4 text-foreground/30" />
           <input
             ref={inputRef}
@@ -128,9 +128,9 @@ export function ConversationSearch({
         </div>
         
         {/* Footer hint */}
-        <div className="px-4 py-2 border-t border-white/[0.06] bg-white/[0.02]">
+        <div className="px-4 py-2 border-t border-border bg-white/[0.01]">
           <p className="text-[10px] text-foreground/25 text-center">
-            Press <kbd className="px-1 py-0.5 rounded bg-white/[0.06] text-foreground/40">ESC</kbd> to close
+            Press <kbd className="px-1 py-0.5 rounded bg-white/[0.04] text-foreground/40">ESC</kbd> to close
           </p>
         </div>
       </div>

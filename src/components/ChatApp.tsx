@@ -462,7 +462,7 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-white/[0.08] bg-[#0a0a0a] relative z-20",
+            "border-t border-border bg-[#101010] relative z-20",
             isMobile ? "py-3" : "py-5",
             isEmpty && "border-t-0 bg-transparent"
           )}>

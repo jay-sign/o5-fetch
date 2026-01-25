@@ -70,7 +70,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         />
         
         {/* Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10 bg-[#0c0c0c]/80 backdrop-blur-sm">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-border relative z-10 bg-card/90 backdrop-blur-sm">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
               <FileText className="w-4 h-4 text-foreground/60" />
@@ -179,7 +179,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             hideCloseButton
             className={cn(
               "h-[92vh] p-0 flex flex-col",
-              "bg-[#0a0a0a] border-t border-white/[0.08]",
+              "bg-card border-t border-border",
               "rounded-t-2xl"
             )}
           >
@@ -210,7 +210,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             ref={ref}
             className={cn(
               "relative h-full flex flex-col overflow-hidden",
-              "bg-[#0a0a0a] border-l border-white/[0.08]",
+              "bg-card border-l border-border",
               "w-full max-w-[600px]",
               "animate-in slide-in-from-right duration-200"
             )}
@@ -226,8 +226,8 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
       <div
         ref={ref}
         className={cn(
-          "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-          "bg-[#0a0a0a]",
+          "h-full border-l border-border flex flex-col relative overflow-hidden",
+          "bg-card",
           "flex-shrink-0",
           isExpanded 
             ? "w-full absolute inset-0 z-50 border-l-0" 

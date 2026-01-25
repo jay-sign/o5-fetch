@@ -46,8 +46,8 @@ export function GroundingPanel({
         className={cn(
           "flex items-center gap-2.5 w-full text-left",
           "py-2.5 px-3.5 rounded-xl",
-          "bg-white/[0.02] hover:bg-white/[0.04]",
-          "border border-white/[0.04] hover:border-white/[0.08]",
+          "bg-white/[0.03] hover:bg-white/[0.05]",
+          "border border-border hover:border-white/[0.12]",
           "transition-all duration-300 group"
         )}
       >
@@ -87,7 +87,7 @@ export function GroundingPanel({
       {isExpanded && (
         <div className={cn(
           "p-4 rounded-xl space-y-4",
-          "bg-white/[0.015] border border-white/[0.05]",
+          "bg-white/[0.02] border border-border",
           "animate-in fade-in slide-in-from-top-2 duration-300"
         )}>
           {/* Search queries */}

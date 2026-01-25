@@ -119,7 +119,7 @@ export function SourcesPreview({
                 key={source.id}
                 className={cn(
                   "w-5 h-5 rounded flex items-center justify-center relative flex-shrink-0",
-                  "bg-background border border-white/[0.10]",
+                  "bg-background border border-border",
                   isLive && "animate-in fade-in slide-in-from-left-1 duration-150"
                 )}
                 style={{
@@ -142,14 +142,14 @@ export function SourcesPreview({
       {/* Image thumbnails - constrained */}
       {images.length > 0 && (
         <>
-          {enrichedSources.length > 0 && <div className="w-px h-3 bg-white/[0.08] flex-shrink-0" />}
+          {enrichedSources.length > 0 && <div className="w-px h-3 bg-border flex-shrink-0" />}
           <div className="flex items-center gap-0.5 flex-shrink-0">
             {visibleImages.slice(0, 3).map((img, i) => (
               <div
                 key={img.id}
                 className={cn(
                   "w-5 h-4 rounded overflow-hidden flex-shrink-0",
-                  "border border-white/[0.10]",
+                  "border border-border",
                   isLive && "animate-in fade-in zoom-in-95 duration-150"
                 )}
                 style={{ animationDelay: isLive ? `${(visibleSources.length + i) * 20}ms` : undefined }}
