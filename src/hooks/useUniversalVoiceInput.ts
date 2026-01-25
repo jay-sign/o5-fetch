@@ -13,18 +13,6 @@ interface UseUniversalVoiceInputReturn {
   isListening: boolean;
   isStopping: boolean;
   isSupported: boolean;
-  support: {
-    /** Web Speech API exists in this browser (may still be unreliable) */
-    nativeApiAvailable: boolean;
-    /** We trust native on this device/browser enough to use it */
-    native: boolean;
-    /** We can record audio and use cloud transcription */
-    cloud: boolean;
-    /** Human-readable explanation for why native isn't used (if applicable) */
-    nativeReason: string | null;
-    /** Human-readable explanation for why cloud isn't available (if applicable) */
-    cloudReason: string | null;
-  };
   error: string | null;
   startListening: () => void;
   stopListening: () => void;
@@ -64,7 +52,6 @@ export function useUniversalVoiceInput({
   const audioChunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const recordingStartRef = useRef<number>(0);
-  const recordingMimeTypeRef = useRef<string>('');
   const silenceDetectorRef = useRef<{
     audioContext: AudioContext | null;
     analyser: AnalyserNode | null;
@@ -77,101 +64,46 @@ export function useUniversalVoiceInput({
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
 
-  // Detect native Web Speech API availability vs. whether we trust it enough to use.
-  const nativeSupport = useCallback(() => {
-    if (typeof window === 'undefined') {
-      return {
-        nativeApiAvailable: false,
-        native: false,
-        nativeReason: 'Not running in a browser',
-      };
-    }
-
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    const nativeApiAvailable = !!SpeechRecognition;
-
-    if (!nativeApiAvailable) {
-      return {
-        nativeApiAvailable: false,
-        native: false,
-        nativeReason: 'On-device speech recognition is not supported in this browser',
-      };
-    }
-
-    // Some browsers expose the API but are unreliable in practice.
+  // Check native support - more thorough check
+  const checkNativeSupport = useCallback(() => {
+    if (typeof window === 'undefined') return false;
+    
+    // Check if SpeechRecognition exists
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return false;
+    
+    // iOS Safari and many mobile browsers claim support but don't work reliably
     const ua = navigator.userAgent.toLowerCase();
     const isIOS = /iphone|ipad|ipod/.test(ua);
+    const isAndroid = /android/.test(ua);
     const isChrome = /chrome/.test(ua) && !/edge|edg/.test(ua);
     const isSafari = /safari/.test(ua) && !/chrome/.test(ua);
     const isFirefox = /firefox/.test(ua);
-
-    if (isIOS) {
-      return {
-        nativeApiAvailable: true,
-        native: false,
-        nativeReason: 'iOS browsers do not reliably support on-device speech recognition',
-      };
-    }
-
-    if (isFirefox) {
-      return {
-        nativeApiAvailable: true,
-        native: false,
-        nativeReason: 'Firefox does not reliably support on-device speech recognition',
-      };
-    }
-
-    if (isSafari && !isIOS) {
-      return {
-        nativeApiAvailable: true,
-        native: false,
-        nativeReason: 'Safari does not reliably support on-device speech recognition',
-      };
-    }
-
-    // Trust Chrome on desktop and Android.
-    if (isChrome) {
-      return {
-        nativeApiAvailable: true,
-        native: true,
-        nativeReason: null,
-      };
-    }
-
-    // For other browsers, try a basic instantiation test.
+    
+    // Only trust Chrome on desktop and Android
+    if (isIOS) return false; // iOS doesn't support Web Speech API reliably
+    if (isFirefox) return false; // Firefox has limited support
+    if (isSafari && !isIOS) return false; // Safari desktop has issues too
+    
+    // Chrome on desktop or Android should work
+    if (isChrome) return true;
+    
+    // For other browsers, try to test it
     try {
       const testRecognition = new SpeechRecognition();
       testRecognition.abort();
-      return {
-        nativeApiAvailable: true,
-        native: true,
-        nativeReason: null,
-      };
+      return true;
     } catch {
-      return {
-        nativeApiAvailable: true,
-        native: false,
-        nativeReason: 'On-device speech recognition appears unavailable in this browser',
-      };
+      return false;
     }
   }, []);
-
-  const native = nativeSupport();
-  const isNativeSupported = native.native;
+  
+  const isNativeSupported = checkNativeSupport();
   
   // Cloud recording is supported if we have MediaRecorder
-  const isCloudSupported =
-    typeof window !== 'undefined' &&
-    'MediaRecorder' in window &&
+  const isCloudSupported = typeof window !== 'undefined' && 
+    'MediaRecorder' in window && 
     !!navigator.mediaDevices?.getUserMedia;
-
-  const cloudReason = (() => {
-    if (typeof window === 'undefined') return 'Not running in a browser';
-    if (!navigator.mediaDevices?.getUserMedia) return 'Microphone recording is not supported in this browser';
-    if (!('MediaRecorder' in window)) return 'Audio recording (MediaRecorder) is not supported in this browser';
-    return null;
-  })();
   
   const isSupported = isNativeSupported || isCloudSupported;
 
@@ -215,7 +147,6 @@ export function useUniversalVoiceInput({
     streamRef.current = null;
     mediaRecorderRef.current = null;
     audioChunksRef.current = [];
-    recordingMimeTypeRef.current = '';
   }, []);
 
   // Send audio to cloud for transcription
@@ -286,7 +217,6 @@ export function useUniversalVoiceInput({
       
       recorder.onstop = async () => {
         const chunks = audioChunksRef.current;
-        const recordedMimeType = recordingMimeTypeRef.current;
         cleanupCloudRecording();
         
         if (chunks.length === 0) {
@@ -296,8 +226,7 @@ export function useUniversalVoiceInput({
           return;
         }
         
-        const blobType = recordedMimeType || chunks[0]?.type || 'audio/webm';
-        const audioBlob = new Blob(chunks, { type: blobType });
+        const audioBlob = new Blob(chunks, { type: 'audio/webm' });
         
         // Only transcribe if recording was long enough (at least 500ms)
         const recordingDuration = Date.now() - recordingStartRef.current;
@@ -364,8 +293,6 @@ export function useUniversalVoiceInput({
       const recorder = new MediaRecorder(stream, {
         mimeType: selectedMimeType || undefined,
       });
-
-      recordingMimeTypeRef.current = recorder.mimeType || selectedMimeType || '';
       
       mediaRecorderRef.current = recorder;
       
@@ -637,13 +564,6 @@ export function useUniversalVoiceInput({
     isListening,
     isStopping,
     isSupported,
-    support: {
-      nativeApiAvailable: native.nativeApiAvailable,
-      native: isNativeSupported,
-      cloud: isCloudSupported,
-      nativeReason: native.nativeReason,
-      cloudReason,
-    },
     error,
     startListening,
     stopListening,
