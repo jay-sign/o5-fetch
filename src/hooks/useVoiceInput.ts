@@ -90,32 +90,47 @@ export function useVoiceInput({
   }, []);
 
   const requestStop = useCallback(() => {
-    if (!recognitionRef.current) {
-      setState('idle');
+    // Already idle, nothing to do
+    if (stateRef.current === 'idle') {
       return;
     }
-    if (stopRequestedRef.current) return;
+    
+    // Already stopping, don't double-stop
+    if (stopRequestedRef.current) {
+      return;
+    }
 
     stopRequestedRef.current = true;
     clearAllTimers();
     callbacksRef.current.onInterimTranscript?.('');
     setState('stopping');
 
-    try {
-      recognitionRef.current.stop();
-    } catch {
-      // ignore
+    const recognition = recognitionRef.current;
+    if (!recognition) {
+      // No recognition object, just reset state
+      stopRequestedRef.current = false;
+      setState('idle');
+      return;
     }
 
+    try {
+      recognition.stop();
+    } catch {
+      // ignore - might already be stopped
+    }
+
+    // Fallback: abort if stop doesn't trigger onend quickly
     stopFallbackTimerRef.current = setTimeout(() => {
       try {
         recognitionRef.current?.abort();
       } catch {
         // ignore
       }
-    }, 500);
+    }, 300); // Faster fallback
 
+    // Force reset if nothing works
     forceIdleTimerRef.current = setTimeout(() => {
+      console.log('[Voice] Force reset to idle');
       try {
         recognitionRef.current?.abort();
       } catch {
@@ -125,7 +140,7 @@ export function useVoiceInput({
       stopRequestedRef.current = false;
       callbacksRef.current.onInterimTranscript?.('');
       setState('idle');
-    }, 1500);
+    }, 800); // Faster force reset
   }, [clearAllTimers]);
 
   const stopListening = useCallback(() => {
@@ -134,7 +149,29 @@ export function useVoiceInput({
 
   const startListening = useCallback(() => {
     if (!isSupported) return;
-    if (stateRef.current !== 'idle') return;
+    
+    // Only start if truly idle
+    if (stateRef.current !== 'idle') {
+      console.log('[Voice] Cannot start - state is:', stateRef.current);
+      // If stuck in stopping, force reset
+      if (stateRef.current === 'stopping') {
+        console.log('[Voice] Forcing reset from stopping state');
+        clearAllTimers();
+        try {
+          recognitionRef.current?.abort();
+        } catch {}
+        recognitionRef.current = null;
+        stopRequestedRef.current = false;
+        setState('idle');
+        // Retry start after a tick
+        setTimeout(() => {
+          if (stateRef.current === 'idle') {
+            startListening();
+          }
+        }, 50);
+      }
+      return;
+    }
 
     setError(null);
     stopRequestedRef.current = false;
@@ -152,10 +189,12 @@ export function useVoiceInput({
       recognition.maxAlternatives = 1;
       
       recognition.onstart = () => {
+        console.log('[Voice] Recognition started');
         setState('listening');
       };
       
       recognition.onend = () => {
+        console.log('[Voice] Recognition ended');
         clearAllTimers();
         stopRequestedRef.current = false;
         callbacksRef.current.onInterimTranscript?.('');
@@ -164,6 +203,7 @@ export function useVoiceInput({
       };
       
       recognition.onerror = (e: any) => {
+        console.log('[Voice] Recognition error:', e.error);
         clearAllTimers();
         stopRequestedRef.current = false;
         
