@@ -107,16 +107,10 @@ export function MessageInput({
   const interimTextRef = useRef('');
   const [interimText, setInterimText] = useState('');
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
-  const lastCommittedRef = useRef(''); // Track what we've committed to prevent duplicates
   
   // Voice input callbacks - stable references
   const handleVoiceTranscript = useCallback((text: string) => {
-    // Prevent duplicate commits - check if this text was already committed
-    const trimmedText = text.trim();
-    if (trimmedText && trimmedText !== lastCommittedRef.current) {
-      setQuery(prev => prev ? `${prev} ${trimmedText}` : trimmedText);
-      lastCommittedRef.current = trimmedText;
-    }
+    setQuery(prev => prev ? `${prev} ${text}` : text);
     interimTextRef.current = '';
     setInterimText('');
     setVoiceHint(null);
@@ -131,7 +125,6 @@ export function MessageInput({
     if (!listening) {
       interimTextRef.current = '';
       setInterimText('');
-      lastCommittedRef.current = ''; // Reset on stop
     }
   }, []);
   
