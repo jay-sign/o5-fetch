@@ -81,10 +81,8 @@ export function useChat() {
   // Track artifact for auto-opening
   const [streamingArtifact, setStreamingArtifact] = useState<Artifact | null>(null);
   
-  // Track current mode - initialized from stored preference
-  const [currentMode, setCurrentModeState] = useState<ResponseMode>(() => 
-    store.getPreferredMode(store.activeConversationId)
-  );
+  // Track current mode - default to research, will sync from stored preference via effect
+  const [currentMode, setCurrentModeState] = useState<ResponseMode>('research');
   
   // Wrapper to persist mode changes
   const setCurrentMode = useCallback((mode: ResponseMode) => {
