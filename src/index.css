@@ -147,15 +147,6 @@
 }
 
 @layer utilities {
-  /* Hide scrollbar utility - cross-browser */
-  .scrollbar-none {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;     /* Firefox */
-  }
-  .scrollbar-none::-webkit-scrollbar {
-    display: none;             /* Chrome, Safari and Opera */
-  }
-
   /* ============================================
      ORGANIC AURORA MESH ANIMATIONS
      Floating orbs that drift and morph naturally
