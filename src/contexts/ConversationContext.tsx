@@ -186,6 +186,10 @@ interface ConversationStoreType {
   replaceConversations: (newConversations: Conversation[]) => void;
   clearConversations: () => void;
   
+  // Mode persistence
+  setPreferredMode: (conversationId: string, mode: ResponseMode) => void;
+  getPreferredMode: (conversationId: string | null) => ResponseMode;
+  
   // Branching
   editMessageAndBranch: (messageId: string, newContent: string, mode?: ResponseMode, attachments?: FileAttachment[]) => {
     conversationId: string;
@@ -342,6 +346,22 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       return filtered;
     });
   }, [activeConversationId]);
+
+  // Mode persistence - save user's preferred mode per conversation
+  const setPreferredMode = useCallback((conversationId: string, mode: ResponseMode) => {
+    setConversations(prev => prev.map(c => 
+      c.id === conversationId ? { ...c, preferredMode: mode, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const getPreferredMode = useCallback((conversationId: string | null): ResponseMode => {
+    if (!conversationId || conversationId.startsWith('temp-')) {
+      return 'research'; // New chats default to research
+    }
+    const conversation = conversations.find(c => c.id === conversationId);
+    // If no preference set yet, default to research
+    return conversation?.preferredMode ?? 'research';
+  }, [conversations]);
 
   // Queue management
   const queueMessage = useCallback((conversationId: string, content: string, mode: ResponseMode) => {
@@ -962,6 +982,8 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     getConversationStatus,
     replaceConversations,
     clearConversations,
+    setPreferredMode,
+    getPreferredMode,
     editMessageAndBranch,
     retryMessageAndBranch,
     navigateToBranch,
@@ -1002,6 +1024,8 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     getConversationStatus,
     replaceConversations,
     clearConversations,
+    setPreferredMode,
+    getPreferredMode,
     editMessageAndBranch,
     retryMessageAndBranch,
     navigateToBranch,
