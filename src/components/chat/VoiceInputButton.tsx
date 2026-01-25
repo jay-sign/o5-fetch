@@ -9,18 +9,18 @@ type VoiceInputButtonProps = {
 };
 
 /**
- * Minimal, elegant voice input button with clear listening feedback.
- * Fixed size - no layout shift. Soft pulsing glow when listening.
+ * Voice input button with clear, beautiful listening indicator.
+ * Shows animated ripples and color change when active.
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level } = useMicrophoneLevel({
     active: isListening,
     bandCount: 3,
-    fps: 24,
-    responsiveness: 0.35,
+    fps: 30,
+    responsiveness: 0.4,
   });
 
-  const smoothLevel = Math.pow(level, 0.6);
+  const intensity = Math.pow(level, 0.5);
 
   return (
     <button
@@ -29,42 +29,37 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       aria-pressed={isListening}
       aria-label={isListening ? "Stop voice input" : "Start voice input"}
       className={cn(
-        // Fixed size - never changes
         "relative w-9 h-9 flex items-center justify-center rounded-full",
-        "transition-all duration-200 ease-out",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        "transition-all duration-300 ease-out",
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40",
         isListening
-          ? "text-foreground"
-          : "text-muted-foreground hover:text-foreground hover:bg-muted/20",
+          ? "bg-red-500/90 text-white shadow-lg shadow-red-500/30"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
         className
       )}
     >
-      {/* Listening state indicator */}
+      {/* Ripple rings when listening */}
       {isListening && (
         <>
-          {/* Outer pulsing ring - always visible when listening */}
-          <span
-            className="absolute inset-0 rounded-full animate-[voice-pulse_1.5s_ease-in-out_infinite]"
-            style={{
-              boxShadow: `0 0 0 ${2 + smoothLevel * 4}px hsl(var(--foreground) / ${0.08 + smoothLevel * 0.12})`,
-            }}
+          {/* First ripple */}
+          <span 
+            className="absolute inset-0 rounded-full bg-red-500/40 animate-[ripple_1.5s_ease-out_infinite]"
+          />
+          {/* Second ripple - delayed */}
+          <span 
+            className="absolute inset-0 rounded-full bg-red-500/30 animate-[ripple_1.5s_ease-out_infinite_0.5s]"
+          />
+          {/* Third ripple - more delayed */}
+          <span 
+            className="absolute inset-0 rounded-full bg-red-500/20 animate-[ripple_1.5s_ease-out_infinite_1s]"
           />
           
-          {/* Inner reactive fill */}
+          {/* Voice-reactive inner glow */}
           <span
-            className="absolute inset-0 rounded-full bg-foreground/10 transition-all duration-100 ease-out"
+            className="absolute inset-0 rounded-full bg-white/20 transition-all duration-75"
             style={{
-              opacity: 0.6 + smoothLevel * 0.4,
-              transform: `scale(${1 + smoothLevel * 0.05})`,
-            }}
-          />
-          
-          {/* Core bright ring - reacts to voice */}
-          <span
-            className="absolute inset-1.5 rounded-full border-2 border-foreground/30 transition-all duration-75 ease-out"
-            style={{
-              borderColor: `hsl(var(--foreground) / ${0.2 + smoothLevel * 0.4})`,
-              transform: `scale(${1 + smoothLevel * 0.08})`,
+              transform: `scale(${1 + intensity * 0.15})`,
+              opacity: intensity * 0.5,
             }}
           />
         </>
@@ -73,13 +68,12 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       {/* Mic icon */}
       <Mic
         className={cn(
-          "relative z-10 w-4 h-4 transition-all duration-150 ease-out",
-          isListening && "text-foreground"
+          "relative z-10 w-4 h-4 transition-transform duration-100",
         )}
         style={{
-          transform: isListening ? `scale(${1 + smoothLevel * 0.12})` : undefined,
+          transform: isListening ? `scale(${1 + intensity * 0.15})` : undefined,
         }}
-        strokeWidth={isListening ? 2 : 1.75}
+        strokeWidth={2}
       />
     </button>
   );
