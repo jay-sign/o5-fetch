@@ -57,7 +57,6 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
 }>(({ attachment, url, onClick, className, overlay }, ref) => {
   const [failed, setFailed] = useState(false);
   const [videoPoster, setVideoPoster] = useState<string | null>(null);
-  const [isFullLoaded, setIsFullLoaded] = useState(false);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
   const isImage = category === 'image';
