@@ -359,13 +359,46 @@ export const LinkPreview = forwardRef<HTMLDivElement, LinkPreviewProps>(function
 });
 
 // Parse message content and extract URLs
+// Check if a string looks like code (method calls, property chains, etc.)
+function looksLikeCode(text: string): boolean {
+  // Method calls: something.method() or obj.prop.method()
+  if (/\w+\.\w+\([^)]*\)/.test(text)) return true;
+  
+  // Property chains with many dots (3+ segments typical of code): self.agent.project.data
+  if ((text.match(/\./g) || []).length >= 2 && /^[a-z_]\w*(\.[a-z_]\w*)+$/i.test(text)) return true;
+  
+  // Starts with self., this., or common code prefixes
+  if (/^(self|this|super|const|let|var|function|class|import|export)\./i.test(text)) return true;
+  
+  // Contains parentheses (function calls)
+  if (/\(.*\)/.test(text)) return true;
+  
+  // Contains brackets (array access)
+  if (/\[.*\]/.test(text)) return true;
+  
+  // Contains operators common in code
+  if (/[=+\-*/<>!&|]/.test(text)) return true;
+  
+  // Contains underscores (common in code, rare in domains)
+  if (/_/.test(text)) return true;
+  
+  return false;
+}
+
+// List of common valid TLDs to reduce false positives
+const COMMON_TLDS = new Set([
+  'com', 'org', 'net', 'edu', 'gov', 'io', 'co', 'dev', 'app', 'ai',
+  'me', 'us', 'uk', 'ca', 'de', 'fr', 'jp', 'cn', 'ru', 'br', 'in',
+  'xyz', 'info', 'biz', 'tech', 'online', 'site', 'blog', 'cloud'
+]);
+
 export function extractUrls(text: string): string[] {
   if (!text) return [];
 
   // Capture a few common formats:
   // 1) full urls: https://...
   // 2) www urls:  www.example.com/...
-  // 3) bare domains: example.com/path
+  // 3) bare domains: example.com/path (but we'll filter more strictly)
   const patterns: RegExp[] = [
     /https?:\/\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
     /\bwww\.[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
@@ -382,6 +415,9 @@ export function extractUrls(text: string): string[] {
   for (const raw of candidates) {
     let u = raw.trim();
 
+    // Skip if it looks like code
+    if (looksLikeCode(u)) continue;
+
     // Trim surrounding markdown/autolink wrappers.
     u = u.replace(/^[<([{]+/, '').replace(/[>\])}]+$/, '');
 
@@ -389,6 +425,14 @@ export function extractUrls(text: string): string[] {
     // e.g. "https://a.com)." -> "https://a.com"
     while (/[.,;:!?]+$/.test(u)) u = u.replace(/[.,;:!?]+$/, '');
     while (/[)\]}]+$/.test(u) && !u.includes('(')) u = u.replace(/[)\]}]+$/, '');
+
+    // For bare domains (no scheme), verify it has a valid TLD
+    const hasScheme = /^(https?:\/\/|www\.)/i.test(u);
+    if (!hasScheme) {
+      const parts = u.split('.');
+      const tld = parts[parts.length - 1]?.split('/')[0]?.toLowerCase();
+      if (!tld || !COMMON_TLDS.has(tld)) continue;
+    }
 
     // Normalize scheme.
     if (u.startsWith('www.')) u = `https://${u}`;

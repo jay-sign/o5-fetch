@@ -15,37 +15,15 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
   const [editedContent, setEditedContent] = useState(content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dimensions, setDimensions] = useState<{ width: number; height: number } | null>(
-    initialDimensions || null
-  );
   const [isReady, setIsReady] = useState(false);
 
   // Measure and set initial dimensions synchronously to prevent flash
   useLayoutEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    // If we have initial dimensions, use them but ensure minimum sizes
-    // Otherwise calculate based on content
-    if (initialDimensions) {
-      // Ensure edit box is at least 280px wide for comfortable editing
-      const width = Math.max(280, initialDimensions.width);
-      const height = Math.max(52, initialDimensions.height);
-      setDimensions({ width, height });
-    } else {
-      // Calculate based on content
-      textarea.style.height = 'auto';
-      textarea.style.width = 'auto';
-      const scrollHeight = Math.max(52, textarea.scrollHeight);
-      const scrollWidth = Math.min(600, Math.max(280, textarea.scrollWidth + 32));
-      setDimensions({ width: scrollWidth, height: scrollHeight });
-    }
-    
     // Small delay for smooth appearance
     requestAnimationFrame(() => {
       setIsReady(true);
     });
-  }, [initialDimensions]);
+  }, []);
 
   // Auto-focus on mount - place cursor at end
   useEffect(() => {
@@ -56,22 +34,14 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
     }
   }, [isReady]);
 
-  // Auto-resize height on content change (smooth transition)
+  // Auto-resize height on content change
   useEffect(() => {
     const textarea = textareaRef.current;
-    if (!textarea || !dimensions) return;
+    if (!textarea) return;
 
-    // Temporarily reset to measure actual content height
-    const currentHeight = textarea.style.height;
     textarea.style.height = 'auto';
-    const newHeight = Math.max(44, textarea.scrollHeight);
-    textarea.style.height = currentHeight; // Restore for transition
-
-    // Update dimensions with new height (width stays constant during edit)
-    if (newHeight !== dimensions.height) {
-      setDimensions(prev => prev ? { ...prev, height: newHeight } : null);
-    }
-  }, [editedContent, dimensions?.height]);
+    textarea.style.height = `${Math.max(80, textarea.scrollHeight)}px`;
+  }, [editedContent]);
 
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
@@ -97,70 +67,79 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
     <div 
       ref={ref || containerRef}
       className={cn(
-        "flex flex-col items-end",
+        "w-full max-w-3xl",
         "transition-opacity duration-150",
         isReady ? "opacity-100" : "opacity-0"
       )}
     >
-      {/* Textarea styled exactly like the message bubble */}
-      <textarea
-        ref={textareaRef}
-        value={editedContent}
-        onChange={(e) => setEditedContent(e.target.value)}
-        onKeyDown={handleKeyDown}
-        style={{
-          width: dimensions?.width ? `${dimensions.width}px` : 'auto',
-          height: dimensions?.height ? `${dimensions.height}px` : 'auto',
-        }}
-        className={cn(
-          "resize-none rounded-2xl px-3.5 py-2.5",
-          "bg-foreground/[0.07]",
-          "border border-primary/20",
-          "text-foreground/95 text-[15px] leading-relaxed",
-          "whitespace-pre-wrap break-words",
-          "focus:outline-none focus:border-primary/40",
-          "placeholder:text-foreground/30",
-          "min-w-[280px] max-w-[600px]",
-          "transition-[height,border-color] duration-150 ease-out",
-          "overflow-hidden" // Hide scrollbar - height auto-adjusts
-        )}
-        placeholder="Edit your message..."
-      />
-      
-      {/* Action buttons */}
+      {/* Full-width edit container */}
       <div className={cn(
-        "flex items-center gap-1 mt-2 px-1 justify-end",
-        "transition-opacity duration-150 delay-75",
-        isReady ? "opacity-100" : "opacity-0"
+        "w-full rounded-2xl overflow-hidden",
+        "bg-foreground/[0.04]",
+        "border border-primary/20",
+        "focus-within:border-primary/40",
+        "transition-colors duration-200"
       )}>
-        <button
-          onClick={onCancel}
+        <textarea
+          ref={textareaRef}
+          value={editedContent}
+          onChange={(e) => setEditedContent(e.target.value)}
+          onKeyDown={handleKeyDown}
           className={cn(
-            "p-2 rounded-lg",
-            "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
-            "transition-all duration-200",
-            "active:scale-95"
+            "w-full resize-none px-4 py-3.5",
+            "bg-transparent",
+            "text-foreground/95 text-[15px] leading-relaxed",
+            "whitespace-pre-wrap break-words",
+            "focus:outline-none",
+            "placeholder:text-foreground/30",
+            "min-h-[80px]",
+            "overflow-hidden"
           )}
-          title="Cancel (Esc)"
-        >
-          <X className="w-3.5 h-3.5" strokeWidth={1.5} />
-        </button>
+          placeholder="Edit your message..."
+        />
         
-        <button
-          onClick={handleSave}
-          disabled={!canSave}
-          className={cn(
-            "p-2 rounded-lg",
-            "transition-all duration-200",
-            "active:scale-95",
-            canSave
-              ? "text-primary hover:bg-primary/10"
-              : "text-foreground/20"
-          )}
-          title="Save (⌘+Enter)"
-        >
-          <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
-        </button>
+        {/* Action bar at bottom */}
+        <div className={cn(
+          "flex items-center justify-between px-3 py-2",
+          "border-t border-foreground/[0.06]",
+          "bg-foreground/[0.02]"
+        )}>
+          <span className="text-[11px] text-foreground/30">
+            <kbd className="px-1.5 py-0.5 rounded bg-foreground/[0.06] text-foreground/40 font-mono text-[10px]">⌘</kbd>
+            <span className="mx-1">+</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-foreground/[0.06] text-foreground/40 font-mono text-[10px]">Enter</kbd>
+            <span className="ml-1.5">to save</span>
+          </span>
+          
+          <div className="flex items-center gap-1">
+            <button
+              onClick={onCancel}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[13px] font-medium",
+                "text-foreground/50 hover:text-foreground/80 hover:bg-foreground/[0.06]",
+                "transition-all duration-200",
+                "active:scale-[0.98]"
+              )}
+            >
+              Cancel
+            </button>
+            
+            <button
+              onClick={handleSave}
+              disabled={!canSave}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[13px] font-medium",
+                "transition-all duration-200",
+                "active:scale-[0.98]",
+                canSave
+                  ? "bg-primary text-primary-foreground hover:opacity-90"
+                  : "bg-foreground/[0.06] text-foreground/25"
+              )}
+            >
+              Save
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
