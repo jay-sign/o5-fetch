@@ -113,7 +113,7 @@ export function useSourceMetadata(sources: Source[]): Source[] {
     const fetchPromise = (async () => {
       try {
         const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
-          body: { url },
+          body: { url, resolveRedirects: true },
         });
 
         if (!error && data?.success && data?.data) {
@@ -269,8 +269,8 @@ export function useSourceMetadata(sources: Source[]): Source[] {
 export function preloadSourceMetadata(urls: string[]) {
   urls.forEach(url => {
     if (!metadataCache.has(url) && !pendingFetches.has(url)) {
-      // Fire and forget
-      supabase.functions.invoke('fetch-link-preview', { body: { url } })
+      // Fire and forget with redirect resolution
+      supabase.functions.invoke('fetch-link-preview', { body: { url, resolveRedirects: true } })
         .then(({ data, error }) => {
           if (!error && data?.success && data?.data) {
             upsertCache(url, {
