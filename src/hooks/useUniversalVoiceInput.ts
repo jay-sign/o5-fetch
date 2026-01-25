@@ -1,5 +1,4 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 
 interface UseUniversalVoiceInputOptions {
   onTranscript: (text: string) => void;
@@ -17,16 +16,16 @@ interface UseUniversalVoiceInputReturn {
   startListening: () => void;
   stopListening: () => void;
   toggleListening: () => void;
-  mode: 'native' | 'cloud' | null;
+  mode: 'native' | null;
 }
 
-type ListeningState = 'idle' | 'listening' | 'stopping' | 'processing';
+type ListeningState = 'idle' | 'listening' | 'stopping';
 
 const SENTENCE_END_PATTERN = /[.!?。？！][\s]*$/;
 
 /**
- * Universal voice input that works on ALL devices.
- * Uses native Web Speech API where available, falls back to cloud transcription.
+ * Universal voice input using ONLY the native Web Speech API.
+ * Works on all devices that support the API with proper error handling.
  */
 export function useUniversalVoiceInput({
   onTranscript,
@@ -37,75 +36,30 @@ export function useUniversalVoiceInput({
 }: UseUniversalVoiceInputOptions): UseUniversalVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<'native' | 'cloud' | null>(null);
   
   // Refs for native speech recognition
   const recognitionRef = useRef<any>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const forceIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopRequestedRef = useRef(false);
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
   const lastInterimRef = useRef('');
+  const hasContentRef = useRef(false);
+  const restartCountRef = useRef(0);
+  const maxRestartsRef = useRef(3);
+  const shouldRestartRef = useRef(false);
   
-  // Refs for cloud-based recording
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
-  const streamRef = useRef<MediaStream | null>(null);
-  const recordingStartRef = useRef<number>(0);
-  const silenceDetectorRef = useRef<{
-    audioContext: AudioContext | null;
-    analyser: AnalyserNode | null;
-    checkInterval: ReturnType<typeof setInterval> | null;
-  }>({ audioContext: null, analyser: null, checkInterval: null });
-  
-  // Callbacks ref
+  // Callbacks ref to keep them fresh
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
   useEffect(() => {
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
 
-  // Check native support - more thorough check
-  const checkNativeSupport = useCallback(() => {
-    if (typeof window === 'undefined') return false;
-    
-    // Check if SpeechRecognition exists
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) return false;
-    
-    // iOS Safari and many mobile browsers claim support but don't work reliably
-    const ua = navigator.userAgent.toLowerCase();
-    const isIOS = /iphone|ipad|ipod/.test(ua);
-    const isAndroid = /android/.test(ua);
-    const isChrome = /chrome/.test(ua) && !/edge|edg/.test(ua);
-    const isSafari = /safari/.test(ua) && !/chrome/.test(ua);
-    const isFirefox = /firefox/.test(ua);
-    
-    // Only trust Chrome on desktop and Android
-    if (isIOS) return false; // iOS doesn't support Web Speech API reliably
-    if (isFirefox) return false; // Firefox has limited support
-    if (isSafari && !isIOS) return false; // Safari desktop has issues too
-    
-    // Chrome on desktop or Android should work
-    if (isChrome) return true;
-    
-    // For other browsers, try to test it
-    try {
-      const testRecognition = new SpeechRecognition();
-      testRecognition.abort();
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
-  
-  const isNativeSupported = checkNativeSupport();
-  
-  // Cloud recording is supported if we have MediaRecorder
-  const isCloudSupported = typeof window !== 'undefined' && 
-    'MediaRecorder' in window && 
-    !!navigator.mediaDevices?.getUserMedia;
-  
-  const isSupported = isNativeSupported || isCloudSupported;
+  // Check if Web Speech API is available
+  const isSupported = typeof window !== 'undefined' && 
+    ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
   // Sync state ref and notify listener
   useEffect(() => {
@@ -124,395 +78,258 @@ export function useUniversalVoiceInput({
     }
   }, []);
 
-  // Cleanup cloud recording resources
-  const cleanupCloudRecording = useCallback(() => {
-    if (silenceDetectorRef.current.checkInterval) {
-      clearInterval(silenceDetectorRef.current.checkInterval);
-      silenceDetectorRef.current.checkInterval = null;
+  const clearStopFallback = useCallback(() => {
+    if (stopFallbackTimerRef.current) {
+      clearTimeout(stopFallbackTimerRef.current);
+      stopFallbackTimerRef.current = null;
     }
-    
-    try {
-      silenceDetectorRef.current.analyser?.disconnect();
-      silenceDetectorRef.current.audioContext?.close();
-    } catch {}
-    
-    silenceDetectorRef.current.audioContext = null;
-    silenceDetectorRef.current.analyser = null;
-    
-    try {
-      mediaRecorderRef.current?.stop();
-    } catch {}
-    
-    streamRef.current?.getTracks().forEach(t => t.stop());
-    streamRef.current = null;
-    mediaRecorderRef.current = null;
-    audioChunksRef.current = [];
   }, []);
 
-  // Send audio to cloud for transcription
-  const transcribeAudio = useCallback(async (audioBlob: Blob): Promise<string> => {
-    try {
-      // Convert blob to base64
-      const arrayBuffer = await audioBlob.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
-      
-      const { data, error } = await supabase.functions.invoke('transcribe-audio', {
-        body: {
-          audio: base64,
-          mimeType: audioBlob.type,
-          language: language.split('-')[0], // Use just language code
-        },
-      });
-      
-      if (error) throw error;
-      return data?.text || '';
-    } catch (err) {
-      console.error('Cloud transcription failed:', err);
-      throw err;
+  const clearForceIdle = useCallback(() => {
+    if (forceIdleTimerRef.current) {
+      clearTimeout(forceIdleTimerRef.current);
+      forceIdleTimerRef.current = null;
     }
-  }, [language]);
+  }, []);
 
-  // Stop cloud recording and transcribe
-  const stopCloudRecording = useCallback(async () => {
-    if (stateRef.current !== 'listening') return;
-    
-    setState('processing');
-    callbacksRef.current.onInterimTranscript?.('Transcribing...');
-    
-    return new Promise<void>((resolve) => {
-      const recorder = mediaRecorderRef.current;
-      if (!recorder || recorder.state === 'inactive') {
-        cleanupCloudRecording();
-        setState('idle');
-        callbacksRef.current.onInterimTranscript?.('');
-        resolve();
-        return;
-      }
-      
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          audioChunksRef.current.push(e.data);
-        }
-      };
-      
-      recorder.onstop = async () => {
-        const chunks = audioChunksRef.current;
-        cleanupCloudRecording();
-        
-        if (chunks.length === 0) {
-          setState('idle');
-          callbacksRef.current.onInterimTranscript?.('');
-          resolve();
-          return;
-        }
-        
-        const audioBlob = new Blob(chunks, { type: 'audio/webm' });
-        
-        // Only transcribe if recording was long enough (at least 500ms)
-        const recordingDuration = Date.now() - recordingStartRef.current;
-        if (recordingDuration < 500) {
-          setState('idle');
-          callbacksRef.current.onInterimTranscript?.('');
-          resolve();
-          return;
-        }
-        
-        try {
-          const text = await transcribeAudio(audioBlob);
-          if (text.trim()) {
-            callbacksRef.current.onTranscript(text.trim());
-          }
-        } catch (err) {
-          setError('Transcription failed. Please try again.');
-        }
-        
-        callbacksRef.current.onInterimTranscript?.('');
-        setState('idle');
-        resolve();
-      };
-      
-      recorder.stop();
-    });
-  }, [cleanupCloudRecording, transcribeAudio]);
-
-  // Start cloud-based recording
-  const startCloudRecording = useCallback(async () => {
-    setError(null);
-    audioChunksRef.current = [];
-    recordingStartRef.current = Date.now();
-    
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
-      
-      streamRef.current = stream;
-      
-      // Determine best supported format
-      const mimeTypes = [
-        'audio/webm;codecs=opus',
-        'audio/webm',
-        'audio/mp4',
-        'audio/ogg;codecs=opus',
-      ];
-      
-      let selectedMimeType = '';
-      for (const type of mimeTypes) {
-        if (MediaRecorder.isTypeSupported(type)) {
-          selectedMimeType = type;
-          break;
-        }
-      }
-      
-      const recorder = new MediaRecorder(stream, {
-        mimeType: selectedMimeType || undefined,
-      });
-      
-      mediaRecorderRef.current = recorder;
-      
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          audioChunksRef.current.push(e.data);
-        }
-      };
-      
-      recorder.onerror = () => {
-        setError('Recording failed');
-        cleanupCloudRecording();
-        setState('idle');
-      };
-      
-      // Setup silence detection
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const source = audioContext.createMediaStreamSource(stream);
-      const analyser = audioContext.createAnalyser();
-      analyser.fftSize = 2048;
-      source.connect(analyser);
-      
-      silenceDetectorRef.current.audioContext = audioContext;
-      silenceDetectorRef.current.analyser = analyser;
-      
-      const dataArray = new Uint8Array(analyser.frequencyBinCount);
-      let silenceStart = 0;
-      let hasSpeech = false;
-      
-      // Show interim indicator
-      callbacksRef.current.onInterimTranscript?.('Listening...');
-      
-      silenceDetectorRef.current.checkInterval = setInterval(() => {
-        if (stateRef.current !== 'listening') return;
-        
-        analyser.getByteFrequencyData(dataArray);
-        const average = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-        
-        // Threshold for detecting speech (adjust as needed)
-        const speechThreshold = 15;
-        
-        if (average > speechThreshold) {
-          hasSpeech = true;
-          silenceStart = 0;
-          callbacksRef.current.onInterimTranscript?.('Listening...');
-        } else if (hasSpeech) {
-          if (!silenceStart) {
-            silenceStart = Date.now();
-          } else if (Date.now() - silenceStart > silenceTimeout) {
-            // Auto-stop after silence
-            stopCloudRecording();
-          }
-        }
-        
-        // Max recording time of 30 seconds
-        if (Date.now() - recordingStartRef.current > 30000) {
-          stopCloudRecording();
-        }
-      }, 100);
-      
-      recorder.start(1000); // Collect data every second
-      setState('listening');
-      setMode('cloud');
-    } catch (err: any) {
-      if (err.name === 'NotAllowedError') {
-        setError('Microphone access denied');
-      } else {
-        setError('Failed to start recording');
-      }
-      cleanupCloudRecording();
-      setState('idle');
-    }
-  }, [cleanupCloudRecording, silenceTimeout, stopCloudRecording]);
-
-  // Native speech recognition stop
-  const stopNativeRecognition = useCallback(() => {
-    if (!recognitionRef.current) {
-      setState('idle');
-      return;
-    }
-    
-    if (stopRequestedRef.current) return;
-    stopRequestedRef.current = true;
-    
-    clearSilenceTimer();
-    
-    // Commit pending interim
+  const commitPendingInterim = useCallback(() => {
     const pending = lastInterimRef.current.trim();
     if (pending) {
       callbacksRef.current.onTranscript(pending);
       lastInterimRef.current = '';
     }
     callbacksRef.current.onInterimTranscript?.('');
+  }, []);
+
+  const cleanupRecognition = useCallback(() => {
+    clearSilenceTimer();
+    clearStopFallback();
+    clearForceIdle();
+    stopRequestedRef.current = false;
+    lastInterimRef.current = '';
+    hasContentRef.current = false;
+    callbacksRef.current.onInterimTranscript?.('');
     
+    try {
+      recognitionRef.current?.abort();
+    } catch {}
+    recognitionRef.current = null;
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle]);
+
+  const requestStop = useCallback((commitInterim = true) => {
+    if (!recognitionRef.current) {
+      setState('idle');
+      return;
+    }
+    if (stopRequestedRef.current) return;
+
+    stopRequestedRef.current = true;
+    shouldRestartRef.current = false;
+    clearSilenceTimer();
+    clearStopFallback();
+    clearForceIdle();
+
+    if (commitInterim) {
+      commitPendingInterim();
+    } else {
+      callbacksRef.current.onInterimTranscript?.('');
+      lastInterimRef.current = '';
+    }
+
     setState('stopping');
-    
+
     try {
       recognitionRef.current.stop();
     } catch {}
-    
-    // Force cleanup after timeout
-    setTimeout(() => {
-      try { recognitionRef.current?.abort(); } catch {}
-      recognitionRef.current = null;
-      stopRequestedRef.current = false;
-      lastInterimRef.current = '';
-      callbacksRef.current.onInterimTranscript?.('');
+
+    // Force abort if browser doesn't respond
+    stopFallbackTimerRef.current = setTimeout(() => {
+      try {
+        recognitionRef.current?.abort();
+      } catch {}
+    }, 500);
+
+    // Ultimate fallback
+    forceIdleTimerRef.current = setTimeout(() => {
+      cleanupRecognition();
       setState('idle');
     }, 1500);
-  }, [clearSilenceTimer]);
-
-  // Start native speech recognition
-  const startNativeRecognition = useCallback(() => {
-    setError(null);
-    stopRequestedRef.current = false;
-    lastInterimRef.current = '';
-    clearSilenceTimer();
-    
-    try {
-      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-      const recognition = new SpeechRecognition();
-      
-      recognition.continuous = true;
-      recognition.interimResults = true;
-      recognition.lang = language;
-      
-      recognition.onstart = () => {
-        setState('listening');
-        setMode('native');
-      };
-      
-      recognition.onend = () => {
-        clearSilenceTimer();
-        stopRequestedRef.current = false;
-        lastInterimRef.current = '';
-        callbacksRef.current.onInterimTranscript?.('');
-        setState('idle');
-        recognitionRef.current = null;
-      };
-      
-      recognition.onerror = (e: any) => {
-        clearSilenceTimer();
-        stopRequestedRef.current = false;
-        lastInterimRef.current = '';
-        
-        if (e.error === 'not-allowed') {
-          setError('Microphone access denied');
-        } else if (e.error !== 'aborted' && e.error !== 'no-speech') {
-          // Fall back to cloud if native fails
-          if (isCloudSupported) {
-            startCloudRecording();
-            return;
-          }
-          setError(e.error);
-        }
-        
-        callbacksRef.current.onInterimTranscript?.('');
-        setState('idle');
-        recognitionRef.current = null;
-      };
-      
-      recognition.onresult = (event: any) => {
-        if (stopRequestedRef.current || stateRef.current !== 'listening') return;
-        
-        clearSilenceTimer();
-        
-        let finalText = '';
-        let interimText = '';
-        
-        const startIndex = event.resultIndex || 0;
-        for (let i = startIndex; i < event.results.length; i++) {
-          const result = event.results[i];
-          const transcript = result[0].transcript;
-          
-          if (result.isFinal) {
-            finalText += transcript + ' ';
-          } else {
-            interimText += transcript;
-          }
-        }
-        
-        if (finalText.trim()) {
-          callbacksRef.current.onTranscript(finalText.trim());
-        }
-        
-        lastInterimRef.current = interimText;
-        callbacksRef.current.onInterimTranscript?.(interimText || '');
-        
-        // Dynamic timeout
-        const combined = (finalText + interimText).trim();
-        let timeout = silenceTimeout;
-        
-        if (SENTENCE_END_PATTERN.test(combined)) {
-          timeout = 500;
-        } else if (combined.length > 100) {
-          timeout = silenceTimeout;
-        } else {
-          timeout = Math.max(800, silenceTimeout * 0.8);
-        }
-        
-        silenceTimerRef.current = setTimeout(() => {
-          if (!recognitionRef.current) return;
-          if (stopRequestedRef.current) return;
-          if (stateRef.current !== 'listening') return;
-          stopNativeRecognition();
-        }, timeout);
-      };
-      
-      recognitionRef.current = recognition;
-      recognition.start();
-    } catch (err) {
-      // Fall back to cloud if native fails
-      if (isCloudSupported) {
-        startCloudRecording();
-      } else {
-        setError('Voice input not available');
-        setState('idle');
-      }
-    }
-  }, [language, silenceTimeout, clearSilenceTimer, stopNativeRecognition, isCloudSupported, startCloudRecording]);
-
-  const startListening = useCallback(() => {
-    if (stateRef.current !== 'idle') return;
-    
-    if (isNativeSupported) {
-      startNativeRecognition();
-    } else if (isCloudSupported) {
-      startCloudRecording();
-    } else {
-      setError('Voice input not supported on this device');
-    }
-  }, [isNativeSupported, isCloudSupported, startNativeRecognition, startCloudRecording]);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, commitPendingInterim, cleanupRecognition]);
 
   const stopListening = useCallback(() => {
-    if (stateRef.current === 'idle') return;
-    
-    if (mode === 'native') {
-      stopNativeRecognition();
-    } else if (mode === 'cloud') {
-      stopCloudRecording();
+    requestStop(true);
+  }, [requestStop]);
+
+  const startListening = useCallback(() => {
+    if (!isSupported) {
+      setError('Voice input not supported on this device');
+      return;
     }
-  }, [mode, stopNativeRecognition, stopCloudRecording]);
+    if (stateRef.current !== 'idle') return;
+
+    setError(null);
+    stopRequestedRef.current = false;
+    shouldRestartRef.current = true;
+    hasContentRef.current = false;
+    lastInterimRef.current = '';
+    restartCountRef.current = 0;
+    clearSilenceTimer();
+    clearStopFallback();
+    clearForceIdle();
+    
+    const createRecognition = () => {
+      try {
+        // @ts-ignore - Standard API with webkit prefix fallback
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = new SpeechRecognitionAPI();
+        
+        // Configuration for maximum compatibility
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = language;
+        recognition.maxAlternatives = 1;
+        
+        recognition.onstart = () => {
+          setState('listening');
+          restartCountRef.current = 0; // Reset on successful start
+        };
+        
+        recognition.onend = () => {
+          // Auto-restart if we haven't requested stop and haven't exceeded restarts
+          if (shouldRestartRef.current && 
+              !stopRequestedRef.current && 
+              stateRef.current === 'listening' &&
+              restartCountRef.current < maxRestartsRef.current) {
+            restartCountRef.current++;
+            try {
+              recognition.start();
+              return;
+            } catch (e) {
+              // Fall through to cleanup
+            }
+          }
+          
+          cleanupRecognition();
+          setState('idle');
+        };
+        
+        recognition.onerror = (e: any) => {
+          const errorType = e.error;
+          
+          // Handle specific errors
+          switch (errorType) {
+            case 'not-allowed':
+            case 'permission-denied':
+              setError('Microphone access denied. Please allow microphone access.');
+              shouldRestartRef.current = false;
+              break;
+            case 'no-speech':
+              // No speech detected - this is normal, don't show error
+              // The recognition will auto-restart via onend
+              return;
+            case 'audio-capture':
+              setError('No microphone found. Please check your device.');
+              shouldRestartRef.current = false;
+              break;
+            case 'network':
+              // Some browsers require network for speech recognition
+              setError('Network error. Please check your connection.');
+              shouldRestartRef.current = false;
+              break;
+            case 'aborted':
+              // User or programmatic abort - normal, don't show error
+              return;
+            case 'service-not-allowed':
+              setError('Speech service not available. Please try again.');
+              shouldRestartRef.current = false;
+              break;
+            default:
+              // Unknown error - attempt restart
+              if (restartCountRef.current < maxRestartsRef.current) {
+                return; // Let onend handle restart
+              }
+              setError(`Voice input error: ${errorType || 'unknown'}`);
+              shouldRestartRef.current = false;
+          }
+        };
+        
+        recognition.onresult = (event: any) => {
+          if (stopRequestedRef.current || stateRef.current !== 'listening') return;
+
+          clearSilenceTimer();
+          
+          let finalText = '';
+          let interimText = '';
+          
+          const startIndex = typeof event.resultIndex === 'number' ? event.resultIndex : 0;
+          for (let i = startIndex; i < event.results.length; i++) {
+            const result = event.results[i];
+            const transcript = result[0].transcript;
+            
+            if (result.isFinal) {
+              finalText += transcript + ' ';
+            } else {
+              interimText += transcript;
+            }
+          }
+          
+          if (finalText.trim() || interimText.trim()) {
+            hasContentRef.current = true;
+          }
+          
+          if (finalText.trim()) {
+            callbacksRef.current.onTranscript(finalText.trim());
+          }
+          
+          lastInterimRef.current = interimText;
+          callbacksRef.current.onInterimTranscript?.(interimText || '');
+          
+          // Dynamic timeout based on content
+          const combined = (finalText + interimText).trim();
+          let dynamicTimeout: number;
+          
+          if (SENTENCE_END_PATTERN.test(combined)) {
+            dynamicTimeout = 500;
+          } else if (!hasContentRef.current) {
+            dynamicTimeout = 2500;
+          } else if (combined.length > 100) {
+            dynamicTimeout = silenceTimeout;
+          } else {
+            dynamicTimeout = Math.max(800, silenceTimeout * 0.8);
+          }
+          
+          silenceTimerRef.current = setTimeout(() => {
+            if (!recognitionRef.current) return;
+            if (stopRequestedRef.current) return;
+            if (stateRef.current !== 'listening') return;
+            requestStop(true);
+          }, dynamicTimeout);
+        };
+        
+        // iOS Safari specific: handle audiostart/audioend for better reliability
+        recognition.onaudiostart = () => {
+          // Audio capture started successfully
+        };
+        
+        recognition.onsoundstart = () => {
+          // Sound detected - good sign
+        };
+        
+        recognition.onspeechstart = () => {
+          // Speech detected - user is talking
+          hasContentRef.current = true;
+        };
+        
+        recognitionRef.current = recognition;
+        recognition.start();
+      } catch (err: any) {
+        setError('Failed to start voice input. Please try again.');
+        setState('idle');
+      }
+    };
+    
+    createRecognition();
+  }, [isSupported, language, silenceTimeout, clearSilenceTimer, clearStopFallback, clearForceIdle, requestStop, cleanupRecognition]);
 
   const toggleListening = useCallback(() => {
     if (stateRef.current !== 'idle') {
@@ -525,18 +342,14 @@ export function useUniversalVoiceInput({
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      clearSilenceTimer();
+      shouldRestartRef.current = false;
       stopRequestedRef.current = true;
-      
-      try { recognitionRef.current?.abort(); } catch {}
-      recognitionRef.current = null;
-      
-      cleanupCloudRecording();
+      cleanupRecognition();
     };
-  }, [clearSilenceTimer, cleanupCloudRecording]);
+  }, [cleanupRecognition]);
 
-  const isListening = state === 'listening' || state === 'processing';
-  const isStopping = state === 'stopping' || state === 'processing';
+  const isListening = state !== 'idle';
+  const isStopping = state === 'stopping';
 
   return {
     isListening,
@@ -546,6 +359,6 @@ export function useUniversalVoiceInput({
     startListening,
     stopListening,
     toggleListening,
-    mode,
+    mode: isListening ? 'native' : null,
   };
 }
