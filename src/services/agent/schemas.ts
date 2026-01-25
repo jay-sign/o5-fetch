@@ -17,7 +17,6 @@
 
 /** Stage 1: Research Plan */
 export interface ResearchPlan {
-  conversationTitle: string; // Agent-generated concise title for the chat
   coreQuestion: string;
   subQuestions: string[];
   searchQueries: Array<{
@@ -69,7 +68,6 @@ export interface CritiqueResult {
 
 /** Stage 5: Synthesis for Writing */
 export interface SynthesisResult {
-  documentFilename: string; // Agent-generated filename for the research artifact (without extension)
   executiveSummary: string;
   sections: Array<{
     title: string;
@@ -88,10 +86,6 @@ export interface SynthesisResult {
 export const PLANNING_SCHEMA = {
   type: 'object',
   properties: {
-    conversationTitle: {
-      type: 'string',
-      description: 'A concise, descriptive title for this research conversation (3-8 words, no quotes)'
-    },
     coreQuestion: { 
       type: 'string',
       description: 'The fundamental question the user is asking'
@@ -131,7 +125,7 @@ export const PLANNING_SCHEMA = {
       description: 'How to know when research is complete'
     }
   },
-  required: ['conversationTitle', 'coreQuestion', 'subQuestions', 'searchQueries', 'sourceTypes', 'perspectives', 'successCriteria'],
+  required: ['coreQuestion', 'subQuestions', 'searchQueries', 'sourceTypes', 'perspectives', 'successCriteria'],
   additionalProperties: false
 };
 
@@ -253,10 +247,6 @@ export const CRITIQUE_SCHEMA = {
 export const SYNTHESIS_SCHEMA = {
   type: 'object',
   properties: {
-    documentFilename: {
-      type: 'string',
-      description: 'A short, descriptive filename for this research document (lowercase, use hyphens, no extension, e.g., "climate-policy-analysis")'
-    },
     executiveSummary: { 
       type: 'string',
       description: '2-3 sentences capturing the main finding - lead with the direct answer to the core question'
@@ -291,7 +281,7 @@ export const SYNTHESIS_SCHEMA = {
       description: 'Actionable recommendations based on findings - can be empty if not applicable'
     }
   },
-  required: ['documentFilename', 'executiveSummary', 'sections', 'conclusions', 'limitations', 'recommendations'],
+  required: ['executiveSummary', 'sections', 'conclusions', 'limitations', 'recommendations'],
   additionalProperties: false
 };
 
@@ -301,7 +291,6 @@ export const SYNTHESIS_SCHEMA = {
 
 /** Default values for ResearchPlan */
 export const DEFAULT_PLAN: ResearchPlan = {
-  conversationTitle: '',
   coreQuestion: '',
   subQuestions: [],
   searchQueries: [],
@@ -333,7 +322,6 @@ export const DEFAULT_CRITIQUE: CritiqueResult = {
 
 /** Default values for SynthesisResult */
 export const DEFAULT_SYNTHESIS: SynthesisResult = {
-  documentFilename: '',
   executiveSummary: '',
   sections: [],
   limitations: [],
@@ -402,24 +390,22 @@ ROLE: Research Strategist
 Design an effective research strategy for the user's query.
 
 PROCESS:
-1. CONVERSATION TITLE - Create a concise, descriptive title (3-8 words) that captures the essence of this research topic. No quotes.
+1. CORE QUESTION - What is the user really asking? Identify the underlying need.
 
-2. CORE QUESTION - What is the user really asking? Identify the underlying need.
+2. SUB-QUESTIONS - Create 3-5 specific, answerable questions that together fully address the topic.
 
-3. SUB-QUESTIONS - Create 3-5 specific, answerable questions that together fully address the topic.
-
-4. SEARCH QUERIES - Design 6-8 diverse queries:
+3. SEARCH QUERIES - Design 6-8 diverse queries:
    • For current events: include "${currentYear}" or "latest"
    • Mix approaches: broad overview + specific details + opposing views
    • Target different source types: news, academic papers, official reports, expert analysis
    • Include queries that might reveal contradictions or nuances
 
-5. PERSPECTIVES - Identify whose viewpoint matters:
+4. PERSPECTIVES - Identify whose viewpoint matters:
    • Domain experts (academics, professionals)
    • Stakeholders (affected parties, decision-makers)
    • Critics (opposing viewpoints, skeptics)
 
-6. SUCCESS CRITERIA - How will we know the research is complete?
+5. SUCCESS CRITERIA - How will we know the research is complete?
    • Core question answered with evidence
    • Major perspectives represented
    • Key data points verified

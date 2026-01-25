@@ -156,7 +156,6 @@ interface ConversationStoreType {
   createConversation: () => string;
   selectConversation: (id: string) => void;
   deleteConversation: (id: string) => void;
-  renameConversation: (id: string, newTitle: string) => void;
   sendMessage: (content: string, mode: ResponseMode, attachments?: FileAttachment[]) => {
     conversationId: string;
     assistantMessageId: string;
@@ -396,13 +395,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
 
   const removeFromQueue = useCallback((queueId: string) => {
     setMessageQueue(prev => prev.filter(m => m.id !== queueId));
-  }, []);
-
-  // Rename conversation
-  const renameConversation = useCallback((id: string, newTitle: string) => {
-    setConversations(prev => prev.map(c => 
-      c.id === id ? { ...c, title: newTitle, updatedAt: Date.now() } : c
-    ));
   }, []);
 
   // Send message
@@ -1002,7 +994,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     cancelQueuedMessage,
     getNextQueuedMessage,
     removeFromQueue,
-    renameConversation,
   }), [
     conversations,
     activeConversation,
@@ -1045,7 +1036,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     cancelQueuedMessage,
     getNextQueuedMessage,
     removeFromQueue,
-    renameConversation,
   ]);
 
   return (

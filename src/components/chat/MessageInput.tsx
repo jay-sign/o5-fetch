@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload } from '@/hooks/useImmediateUpload';
 import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
@@ -194,23 +193,6 @@ export function MessageInput({
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     const maxNewFiles = 10 - totalCount;
-    
-    if (maxNewFiles <= 0) {
-      toast.error('Attachment limit reached', {
-        description: 'You can only attach up to 10 files per message.',
-        duration: 3000,
-      });
-      if (fileInputRef.current) fileInputRef.current.value = '';
-      return;
-    }
-    
-    if (files.length > maxNewFiles) {
-      toast.warning(`Only ${maxNewFiles} file${maxNewFiles === 1 ? '' : 's'} added`, {
-        description: `Limit is 10 files per message. ${files.length - maxNewFiles} file${files.length - maxNewFiles === 1 ? ' was' : 's were'} not added.`,
-        duration: 3000,
-      });
-    }
-    
     addFiles(files.slice(0, maxNewFiles));
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, [totalCount, addFiles]);

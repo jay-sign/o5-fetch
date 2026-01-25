@@ -405,7 +405,6 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
           }
           
           callbacks.onError(chunk.error);
-          callbacks.onComplete(); // CRITICAL: Always call onComplete to reset state
           return;
         }
         
@@ -462,8 +461,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
         } else if (msg.includes('429') || msg.includes('exhausted') || msg.includes('rate')) {
           callbacks.onError('Rate limit reached. Please wait a moment and try again.');
         } else if (msg.includes('aborted') || msg.includes('cancelled')) {
-          // User cancelled - still need to complete to reset state
-          callbacks.onComplete();
+          // User cancelled - don't show error
           return;
         } else {
           callbacks.onError(error.message);
@@ -471,9 +469,6 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
       } else {
         callbacks.onError('Something went wrong. Please try again.');
       }
-      
-      // CRITICAL: Always call onComplete after error to reset generation state
-      callbacks.onComplete();
     }
   }
   
@@ -486,7 +481,6 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
   ): Promise<void> {
     if (!this.researchPipeline) {
       callbacks.onError('Research not available');
-      callbacks.onComplete(); // Reset state even on early error
       return;
     }
     
@@ -504,8 +498,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
         } else if (msg.includes('429') || msg.includes('exhausted') || msg.includes('rate')) {
           callbacks.onError('Rate limit reached. Please wait a moment and try again.');
         } else if (msg.includes('aborted') || msg.includes('cancelled')) {
-          // User cancelled - still need to complete to reset state
-          callbacks.onComplete();
+          // User cancelled - don't show error
           return;
         } else {
           callbacks.onError(error.message);
@@ -513,9 +506,6 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
       } else {
         callbacks.onError('Research failed. Please try again.');
       }
-      
-      // CRITICAL: Always call onComplete after error to reset generation state
-      callbacks.onComplete();
     }
   }
   
