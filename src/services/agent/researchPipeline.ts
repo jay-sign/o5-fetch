@@ -578,12 +578,19 @@ Consider multiple perspectives and viewpoints.`;
       if (chunk.error) throw new Error(chunk.error);
     }
     
-    return parseStructuredResponse<ResearchPlan>(responseText, {
+    const plan = parseStructuredResponse<ResearchPlan>(responseText, {
       ...DEFAULT_PLAN,
       coreQuestion: context.query,
       searchQueries: [{ query: context.query, purpose: 'Main query', priority: 'high' as const }],
       sourceTypes: ['web'],
     });
+    
+    // Emit conversation title if the planner provided one
+    if (plan.conversationTitle && callbacks.onConversationTitle) {
+      callbacks.onConversationTitle(plan.conversationTitle);
+    }
+    
+    return plan;
   }
   
   // ==========================================================================
@@ -1232,8 +1239,16 @@ The writer will use your output to create the final artifact.`;
     // Build rich context for the writer
     const prompt = this.buildWriterPrompt(context);
     
-    const artifactTitle = `Research: ${context.query.slice(0, 50)}${context.query.length > 50 ? '...' : ''}`;
+    // Use synthesizer's filename or fallback to query-based name
+    const documentName = context.synthesis.documentFilename || 
+      context.query.slice(0, 50).replace(/[^a-zA-Z0-9\s]/g, '').trim();
+    const artifactTitle = documentName;
     const artifactId = callbacks.onArtifactStart(artifactTitle);
+    
+    // Emit document filename if available
+    if (context.synthesis.documentFilename && callbacks.onDocumentFilename) {
+      callbacks.onDocumentFilename(context.synthesis.documentFilename);
+    }
     
     try {
       for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
