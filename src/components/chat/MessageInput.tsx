@@ -110,6 +110,7 @@ export function MessageInput({
   
   const {
     isListening,
+    isStopping,
     isSupported: isVoiceSupported,
     error: voiceError,
     toggleListening,
@@ -458,7 +459,11 @@ export function MessageInput({
 
             {/* Voice input - premium fluid design */}
             {isVoiceSupported && (
-              <VoiceInputButton isListening={isListening} onToggle={toggleListening} />
+              <VoiceInputButton 
+                isListening={isListening} 
+                isStopping={isStopping}
+                onToggle={toggleListening} 
+              />
             )}
 
             {/* Queue indicator */}
