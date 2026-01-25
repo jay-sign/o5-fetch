@@ -1,11 +1,6 @@
 /**
- * Image optimization utilities
- * 
- * Server-side thumbnails are generated at upload time via the process-media edge function.
- * This file contains:
- * - Type checking utilities for media files
- * - Video poster generation (videos can't be processed server-side easily)
- * - Placeholder generation as fallback for images without server thumbnails
+ * Media utilities for file type checking and video poster generation.
+ * Images load directly from URLs with CSS lazy loading - no client-side processing needed.
  */
 
 // ============================================================================
@@ -210,79 +205,6 @@ export function generateVideoPoster(
     video.addEventListener('error', handleError);
 
     video.src = videoUrl;
-  });
-}
-
-// ============================================================================
-// PLACEHOLDER GENERATION (Fallback for images without server thumbnails)
-// ============================================================================
-
-/**
- * Generate a tiny placeholder from an image for blur-up effect
- * Only used as fallback when server-side thumbnailUrl isn't available
- */
-export function generatePlaceholder(
-  imageUrl: string,
-  size: number = 20
-): Promise<string | null> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-
-    const timeout = setTimeout(() => resolve(null), 5000);
-
-    img.onload = () => {
-      clearTimeout(timeout);
-      try {
-        const canvas = document.createElement('canvas');
-        const ctx = canvas.getContext('2d');
-        
-        if (!ctx) {
-          resolve(null);
-          return;
-        }
-
-        const aspectRatio = img.width / img.height;
-        let width: number;
-        let height: number;
-
-        if (aspectRatio > 1) {
-          width = size;
-          height = Math.round(size / aspectRatio);
-        } else {
-          height = size;
-          width = Math.round(size * aspectRatio);
-        }
-
-        canvas.width = width;
-        canvas.height = height;
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.3);
-        resolve(dataUrl);
-      } catch {
-        resolve(null);
-      }
-    };
-
-    img.onerror = () => {
-      clearTimeout(timeout);
-      resolve(null);
-    };
-    
-    img.src = imageUrl;
-  });
-}
-
-/**
- * Preload an image URL
- */
-export function preloadImage(url: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve();
-    img.onerror = reject;
-    img.src = url;
   });
 }
 
