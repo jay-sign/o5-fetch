@@ -9,8 +9,8 @@ type VoiceInputButtonProps = {
 };
 
 /**
- * Voice input button that transforms into a recording pill when active.
- * Slides left and expands to avoid send button overlap.
+ * Voice input button with an elegant waveform trail that extends left when active.
+ * The button itself stays circular while a wave indicator flows outward.
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level } = useMicrophoneLevel({
@@ -23,58 +23,68 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
   const intensity = Math.pow(level, 0.5);
 
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-pressed={isListening}
-      aria-label={isListening ? "Stop voice input" : "Start voice input"}
+    <div
       className={cn(
-        "relative flex items-center justify-center rounded-full",
-        "transition-all duration-300 ease-out origin-right",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
-        isListening
-          ? "w-20 h-9 bg-foreground/90 text-background shadow-lg shadow-foreground/20 gap-2"
-          : "w-9 h-9 text-muted-foreground hover:text-foreground hover:bg-muted/30",
+        "relative flex items-center justify-end",
+        "transition-all duration-300 ease-out",
+        isListening ? "w-[4.5rem]" : "w-9",
         className
       )}
     >
-      {/* Soft outer glow when listening */}
-      {isListening && (
-        <span
-          className="absolute inset-0 rounded-full transition-all duration-150"
-          style={{
-            boxShadow: `0 0 ${12 + intensity * 8}px ${2 + intensity * 2}px hsl(var(--foreground) / ${0.15 + intensity * 0.1})`,
-          }}
-        />
-      )}
-
-      {/* Voice-reactive bars */}
-      {isListening && (
-        <div className="relative z-10 flex items-center gap-[3px] h-4">
-          {[0.7, 1, 0.6].map((baseHeight, i) => (
-            <span
-              key={i}
-              className="w-[3px] rounded-full bg-background transition-all duration-75"
-              style={{
-                height: `${Math.max(6, (baseHeight + intensity * 0.5) * 16)}px`,
-                opacity: 0.7 + intensity * 0.3,
-              }}
-            />
-          ))}
-        </div>
-      )}
-
-      {/* Mic icon */}
-      <Mic
+      {/* Waveform trail - appears to the left when listening */}
+      <div
         className={cn(
-          "relative z-10 transition-transform duration-100",
-          isListening ? "w-3.5 h-3.5" : "w-4 h-4"
+          "absolute right-9 flex items-center gap-[3px] h-full pr-2",
+          "transition-all duration-300 ease-out",
+          isListening ? "opacity-100 translate-x-0" : "opacity-0 translate-x-2 pointer-events-none"
         )}
-        style={{
-          transform: isListening ? `scale(${1 + intensity * 0.1})` : undefined,
-        }}
-        strokeWidth={2}
-      />
-    </button>
+      >
+        {[0.5, 0.8, 0.6].map((baseHeight, i) => (
+          <span
+            key={i}
+            className="w-[2.5px] rounded-full bg-foreground/70 transition-all duration-75"
+            style={{
+              height: `${Math.max(4, (baseHeight + intensity * 0.6) * 14)}px`,
+              opacity: 0.5 + intensity * 0.4,
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Main circular button */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-pressed={isListening}
+        aria-label={isListening ? "Stop voice input" : "Start voice input"}
+        className={cn(
+          "relative flex items-center justify-center w-9 h-9 rounded-full",
+          "transition-all duration-200 ease-out",
+          "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+          isListening
+            ? "bg-foreground text-background shadow-lg shadow-foreground/25"
+            : "text-muted-foreground hover:text-foreground hover:bg-muted/30"
+        )}
+      >
+        {/* Soft breathing glow when listening */}
+        {isListening && (
+          <span
+            className="absolute inset-0 rounded-full animate-pulse"
+            style={{
+              boxShadow: `0 0 ${8 + intensity * 12}px ${2 + intensity * 4}px hsl(var(--foreground) / ${0.12 + intensity * 0.08})`,
+            }}
+          />
+        )}
+
+        {/* Mic icon with subtle reactive scale */}
+        <Mic
+          className="relative z-10 w-4 h-4 transition-transform duration-100"
+          style={{
+            transform: isListening ? `scale(${1 + intensity * 0.12})` : undefined,
+          }}
+          strokeWidth={2}
+        />
+      </button>
+    </div>
   );
 }
