@@ -224,49 +224,31 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                         key={artifact.id}
                         onClick={() => onOpenArtifact(artifact)}
                         className={cn(
-                          "w-full max-w-sm text-left rounded-xl overflow-hidden",
-                          "bg-gradient-to-br from-card/60 to-card/40",
-                          "border border-white/[0.06]",
-                          "hover:from-card/70 hover:to-card/50 hover:border-white/[0.1]",
-                          "transition-all duration-300 group"
+                          "w-full max-w-md text-left rounded-lg overflow-hidden",
+                          "bg-white/[0.03] hover:bg-white/[0.06]",
+                          "border border-white/[0.06] hover:border-white/[0.10]",
+                          "transition-all duration-200 group"
                         )}
                       >
-                        <div className="flex items-center gap-4 px-4 py-4">
+                        <div className="flex items-center gap-3 px-3.5 py-3">
                           <div className={cn(
-                            "w-11 h-11 rounded-xl flex items-center justify-center",
-                            isArtifactComplete 
-                              ? "bg-gradient-to-br from-emerald-500/20 to-teal-500/15"
-                              : "bg-gradient-to-br from-emerald-500/15 to-teal-500/10",
-                            "border",
-                            isArtifactComplete 
-                              ? "border-emerald-500/20" 
-                              : "border-emerald-500/10",
-                            "group-hover:from-emerald-500/25 group-hover:to-teal-500/20",
-                            "transition-all duration-300"
+                            "w-9 h-9 rounded-lg flex items-center justify-center",
+                            "bg-emerald-500/10",
+                            "transition-colors duration-200"
                           )}>
-                            <FileText className={cn(
-                              "w-5 h-5 strokeWidth={1.5}",
-                              isArtifactComplete 
-                                ? "text-emerald-400/80" 
-                                : "text-emerald-400/70"
-                            )} />
+                            <FileText className="w-4 h-4 text-emerald-400/70" strokeWidth={1.5} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[14px] font-medium text-foreground/75 truncate tracking-[-0.01em]">
+                            <p className="text-[13px] font-medium text-foreground/80 truncate">
                               {artifact.name}
                             </p>
-                            <p className={cn(
-                              "text-[12px]",
-                              isArtifactComplete 
-                                ? "text-emerald-400/60" 
-                                : "text-muted-foreground/45"
-                            )}>
-                              {isArtifactComplete ? 'Ready to view' : 'Generating...'}
+                            <p className="text-[11px] text-muted-foreground/50">
+                              {isArtifactComplete ? 'View report' : 'Generating...'}
                             </p>
                           </div>
-                          <div className="text-muted-foreground/30 group-hover:text-emerald-400/60 transition-colors duration-300">
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                          <div className="text-muted-foreground/25 group-hover:text-foreground/40 transition-colors duration-200">
+                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
                             </svg>
                           </div>
                         </div>
