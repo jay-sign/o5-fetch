@@ -5,7 +5,6 @@ import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload } from '@/hooks/useImmediateUpload';
 import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
 import { CompactFilePreview } from './FilePreview';
-import { AttachmentGrid } from './AttachmentGrid';
 import { VoiceInputButton } from './VoiceInputButton';
 import {
   DropdownMenu,
@@ -230,19 +229,19 @@ export function MessageInput({
             "transition-all duration-300"
           )}
         >
-          {/* Attachments preview - compact grid for multiple, detailed for single */}
-          {attachments.length === 1 ? (
-            // Single attachment - use original detailed preview
-            <div className="flex gap-2.5 px-4 pt-4">
-              {(() => {
-                const attachment = attachments[0];
+          {/* Attachments preview */}
+          {attachments.length > 0 && (
+            <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
+              {attachments.map(attachment => {
                 const isUploadingFile = attachment.uploadStatus === 'uploading' || attachment.uploadStatus === 'pending';
                 const isFailed = attachment.uploadStatus === 'failed';
                 const isComplete = attachment.uploadStatus === 'uploaded';
                 
+                // Use image preview for images, CompactFilePreview for others
                 if (isImageType(attachment.type)) {
                   return (
                     <div
+                      key={attachment.id}
                       className={cn(
                         "relative group rounded-xl overflow-hidden w-16 h-16",
                         "bg-white/[0.03] border",
@@ -262,6 +261,7 @@ export function MessageInput({
                           isUploadingFile && "opacity-50"
                         )}
                       />
+                      {/* Circular progress overlay for images */}
                       {!isComplete && (
                         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                           {isUploadingFile ? (
@@ -280,6 +280,7 @@ export function MessageInput({
                           ) : null}
                         </div>
                       )}
+                      {/* Remove button */}
                       <button
                         type="button"
                         onClick={() => removeAttachment(attachment.id)}
@@ -297,8 +298,10 @@ export function MessageInput({
                   );
                 }
                 
+                // Non-image files use CompactFilePreview
                 return (
                   <CompactFilePreview
+                    key={attachment.id}
                     attachment={{
                       id: attachment.id,
                       name: attachment.name,
@@ -313,16 +316,9 @@ export function MessageInput({
                     onRetry={isFailed ? () => retryUpload(attachment.id) : undefined}
                   />
                 );
-              })()}
+              })}
             </div>
-          ) : attachments.length > 1 ? (
-            // Multiple attachments - use compact grid
-            <AttachmentGrid 
-              attachments={attachments}
-              onRemove={removeAttachment}
-              onRetry={retryUpload}
-            />
-          ) : null}
+          )}
 
           <textarea
             ref={textareaRef}
