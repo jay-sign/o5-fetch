@@ -18,7 +18,7 @@ interface AttachmentLightboxProps {
   onClose: () => void;
 }
 
-// Progressive image component that loads thumbnail first, then full
+// Progressive image component with blur-to-sharp transition
 function ProgressiveImage({ 
   attachment, 
   thumbnailUrl,
@@ -28,55 +28,92 @@ function ProgressiveImage({
   thumbnailUrl: string | null;
   className?: string;
 }) {
-  const [isFullLoaded, setIsFullLoaded] = useState(false);
-  const [currentSrc, setCurrentSrc] = useState<string | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'thumbnail' | 'full'>('loading');
+  const [fullSrc, setFullSrc] = useState<string | null>(null);
   const fullUrl = getDisplayUrl(attachment);
   
-  // Start with thumbnail, upgrade to full
+  // Reset and load when attachment changes
   useEffect(() => {
-    setIsFullLoaded(false);
-    
-    // Show thumbnail immediately if available
-    if (thumbnailUrl) {
-      setCurrentSrc(thumbnailUrl);
-    }
+    setLoadState(thumbnailUrl ? 'thumbnail' : 'loading');
+    setFullSrc(null);
     
     // Preload full image in background
     if (fullUrl) {
-      preloadImage(fullUrl).then(() => {
-        setCurrentSrc(fullUrl);
-        setIsFullLoaded(true);
-      }).catch(() => {
-        // Keep thumbnail if full fails
+      const img = new Image();
+      img.onload = () => {
+        setFullSrc(fullUrl);
+        // Small delay for smoother transition
+        requestAnimationFrame(() => {
+          setLoadState('full');
+        });
+      };
+      img.onerror = () => {
+        // Fallback: show whatever we have
         if (!thumbnailUrl) {
-          setCurrentSrc(fullUrl);
+          setFullSrc(fullUrl);
+          setLoadState('full');
         }
-      });
+      };
+      img.src = fullUrl;
     }
   }, [attachment.id, fullUrl, thumbnailUrl]);
   
-  if (!currentSrc) {
+  // Loading skeleton
+  if (loadState === 'loading' && !thumbnailUrl) {
     return (
-      <div className={cn("bg-white/5 animate-pulse rounded-lg", className)} />
+      <div className={cn(
+        "bg-gradient-to-br from-white/[0.08] to-white/[0.03] rounded-lg animate-pulse",
+        "flex items-center justify-center",
+        className
+      )}>
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
+          <span className="text-xs text-white/40">Loading...</span>
+        </div>
+      </div>
     );
   }
   
   return (
-    <div className="relative">
+    <div className="relative overflow-hidden rounded-lg">
+      {/* Blurred thumbnail layer - always visible until full loads */}
+      {thumbnailUrl && loadState !== 'full' && (
+        <img
+          src={thumbnailUrl}
+          alt=""
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-0 w-full h-full object-contain",
+            "blur-xl scale-110 opacity-60",
+            className
+          )}
+          draggable={false}
+        />
+      )}
+      
+      {/* Main image with progressive enhancement */}
       <img
-        src={currentSrc}
+        src={loadState === 'full' ? fullSrc! : thumbnailUrl!}
         alt={attachment.name}
         className={cn(
-          "transition-all duration-300",
-          !isFullLoaded && "blur-sm scale-[1.02]",
+          "relative z-10 transition-all duration-500 ease-out",
+          loadState === 'thumbnail' && "blur-md scale-[1.02]",
+          loadState === 'full' && "blur-0 scale-100",
           className
         )}
         draggable={false}
       />
-      {/* Loading indicator for full resolution */}
-      {!isFullLoaded && thumbnailUrl && (
-        <div className="absolute bottom-2 right-2 px-2 py-1 rounded bg-black/50 backdrop-blur-sm">
-          <span className="text-xs text-white/70">Loading HD...</span>
+      
+      {/* Elegant loading indicator */}
+      {loadState !== 'full' && (
+        <div className={cn(
+          "absolute bottom-3 right-3 z-20",
+          "flex items-center gap-2 px-3 py-1.5 rounded-full",
+          "bg-black/60 backdrop-blur-md border border-white/10",
+          "transition-opacity duration-300"
+        )}>
+          <div className="w-3 h-3 rounded-full border-2 border-white/30 border-t-white/80 animate-spin" />
+          <span className="text-[11px] font-medium text-white/80">Loading HD</span>
         </div>
       )}
     </div>
