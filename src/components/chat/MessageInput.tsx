@@ -216,13 +216,11 @@ export function MessageInput({
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(
-            "relative rounded-2xl overflow-hidden",
-            "bg-[#0e0e0e]",
-            "border border-white/[0.08]",
-            "shadow-2xl shadow-black/50",
-            "focus-within:border-white/[0.12]",
-            "focus-within:shadow-black/60",
-            "transition-all duration-300"
+            "relative rounded-xl overflow-hidden",
+            "bg-foreground/[0.03]",
+            "border border-white/[0.06]",
+            "focus-within:border-white/[0.1]",
+            "transition-all duration-200"
           )}
         >
           {/* Attachments preview */}
@@ -324,17 +322,17 @@ export function MessageInput({
             placeholder={isListening ? "Speak now..." : placeholder}
             rows={1}
             className={cn(
-              "w-full bg-transparent px-5 py-4 pr-14",
-              "text-foreground/95 placeholder:text-foreground/30",
+              "w-full bg-transparent px-4 py-3 pr-12",
+              "text-foreground/90 placeholder:text-foreground/25",
               "focus:outline-none resize-none",
-              "text-[15px] leading-relaxed tracking-[-0.01em]",
-              "min-h-[56px] max-h-[160px]",
+              "text-sm leading-relaxed",
+              "min-h-[44px] max-h-[140px]",
               "font-sans"
             )}
           />
 
           {/* Bottom controls row */}
-          <div className="flex items-center gap-1.5 px-3 pb-3">
+          <div className="flex items-center gap-1 px-2.5 pb-2.5">
             {/* Hidden file input */}
             <input
               ref={fileInputRef}
@@ -351,15 +349,13 @@ export function MessageInput({
                 <button
                   type="button"
                   className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center",
-                    "bg-white/[0.04] border border-white/[0.06]",
-                    "text-foreground/50 hover:text-foreground/80",
-                    "hover:bg-white/[0.08] hover:border-white/[0.1]",
-                    "transition-all duration-200",
-                    "focus:outline-none focus:ring-1 focus:ring-white/10"
+                    "w-7 h-7 rounded-lg flex items-center justify-center",
+                    "text-foreground/40 hover:text-foreground/70",
+                    "hover:bg-white/[0.05]",
+                    "transition-all duration-150"
                   )}
                 >
-                  <Plus className="w-4 h-4" strokeWidth={2} />
+                  <Plus className="w-4 h-4" strokeWidth={1.5} />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent 
@@ -481,31 +477,31 @@ export function MessageInput({
               onClick={showStopButton ? handleStop : undefined}
               disabled={!showStopButton && !canSubmit}
               className={cn(
-                "w-9 h-9 rounded-xl flex items-center justify-center",
-                "transition-all duration-200",
+                "w-8 h-8 rounded-lg flex items-center justify-center",
+                "transition-all duration-150",
                 showStopButton
-                  ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1] hover:text-foreground"
+                  ? "text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.05]"
                   : canSubmit
-                    ? "bg-foreground text-background hover:opacity-90 shadow-lg shadow-white/5"
-                    : "bg-white/[0.03] text-foreground/20"
+                    ? "bg-foreground text-background hover:opacity-90"
+                    : "text-foreground/15"
               )}
               title={showStopButton ? "Stop generation" : isUploading ? "Uploading files..." : "Send message"}
             >
               {showStopButton ? (
-                <Square className="w-3.5 h-3.5 fill-current" />
+                <Square className="w-3 h-3 fill-current" />
               ) : isUploading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Send className="w-4 h-4" strokeWidth={1.5} />
+                <Send className="w-3.5 h-3.5" strokeWidth={1.5} />
               )}
             </button>
           </div>
         </div>
 
-        <p className="text-center text-foreground/25 text-[11px] mt-4 tracking-wide font-sans">
+        <p className="text-center text-foreground/20 text-[10px] mt-3 tracking-wide font-sans">
           {queueCount > 0
-            ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
-            : <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
+            ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued`
+            : <><span className="text-foreground/30">Enter</span> to send · <span className="text-foreground/30">Shift+Enter</span> new line</>
           }
         </p>
       </form>
