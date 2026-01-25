@@ -135,6 +135,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   
   // For videos: show server poster or fallback to client-generated
   const videoThumbnail = serverThumbnail || videoPoster;
+  const isLoading = !videoThumbnail;
   
   return (
     <div
@@ -145,17 +146,23 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         className
       )}
     >
-      {videoThumbnail ? (
+      {isLoading ? (
+        // Shimmer loading state
+        <div className="w-full h-full flex items-center justify-center relative bg-foreground/[0.03]">
+          {/* Shimmer animation */}
+          <div 
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-foreground/[0.06] to-transparent animate-shimmer"
+            style={{ backgroundSize: '200% 100%' }} 
+          />
+          <Film className="w-6 h-6 text-foreground/20" />
+        </div>
+      ) : (
         <img
           src={videoThumbnail}
           alt={attachment.name}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover animate-fade-in"
           draggable={false}
         />
-      ) : (
-        <div className="w-full h-full flex items-center justify-center bg-foreground/[0.04]">
-          <Film className="w-6 h-6 text-foreground/30 animate-pulse" />
-        </div>
       )}
       {/* Play button overlay */}
       <div className="absolute inset-0 flex items-center justify-center">
