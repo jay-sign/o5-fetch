@@ -352,37 +352,29 @@ export function UserLinkPreviews({ urls, className }: UserLinkPreviewsProps) {
 
 interface AttachedLinksInBubbleProps {
   urls: string[];
-  /** Connection colors matching the inline URL underlines */
-  connectionColors?: string[];
 }
 
 /**
  * Link previews designed to be embedded inside the user message bubble.
  * Seamlessly attached appearance with matching styling.
- * For multiple links, shows colored accent lines matching the inline URL underlines.
  */
-export function AttachedLinksInBubble({ urls, connectionColors }: AttachedLinksInBubbleProps) {
+export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
   if (!urls.length) return null;
 
-  // Single link: clean embedded card (no indicator needed)
+  // Single link: clean embedded card
   if (urls.length === 1) {
     return <InBubbleLinkCard url={urls[0]} />;
   }
 
-  // Multiple links: colored accent cards for visual linking
+  // Multiple links: stacked compact cards
   return (
-    <div className="flex flex-col gap-1">
-      {urls.slice(0, 5).map((url, idx) => (
-        <InBubbleLinkCard 
-          key={`${url}-${idx}`} 
-          url={url} 
-          compact 
-          accentColor={connectionColors?.[idx % (connectionColors?.length || 1)]}
-        />
+    <div className="flex flex-col gap-1.5">
+      {urls.slice(0, 4).map((url, idx) => (
+        <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact />
       ))}
-      {urls.length > 5 && (
-        <span className="text-[10px] text-foreground/40 px-1 pl-2">
-          +{urls.length - 5} more
+      {urls.length > 4 && (
+        <span className="text-[10px] text-foreground/40 px-1">
+          +{urls.length - 4} more
         </span>
       )}
     </div>
@@ -392,16 +384,13 @@ export function AttachedLinksInBubble({ urls, connectionColors }: AttachedLinksI
 interface InBubbleLinkCardProps {
   url: string;
   compact?: boolean;
-  /** Accent color for the left border line */
-  accentColor?: string;
 }
 
 /**
  * Minimal link card that lives inside the user bubble.
  * Uses subtle styling to feel attached rather than separate.
- * Shows colored accent line when accentColor is provided for multi-link context.
  */
-function InBubbleLinkCard({ url, compact = false, accentColor }: InBubbleLinkCardProps) {
+function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [faviconError, setFaviconError] = useState(false);
@@ -461,21 +450,17 @@ function InBubbleLinkCard({ url, compact = false, accentColor }: InBubbleLinkCar
   // Loading state
   if (isLoading && !youtubeId) {
     return (
-      <div 
-        className={cn(
-          "rounded-xl bg-foreground/[0.04]",
-          "flex items-center gap-2 px-2.5 py-2",
-          accentColor && "border-l-2"
-        )}
-        style={accentColor ? { borderLeftColor: accentColor } : undefined}
-      >
+      <div className={cn(
+        "rounded-xl bg-foreground/[0.04]",
+        "flex items-center gap-2.5 px-3 py-2.5"
+      )}>
         <Loader2 className="w-3.5 h-3.5 text-foreground/30 animate-spin shrink-0" />
         <span className="text-[12px] text-foreground/50 truncate">{domain}</span>
       </div>
     );
   }
 
-  // Compact variant: minimal row with colored left border
+  // Compact variant: minimal row
   if (compact) {
     return (
       <a
@@ -483,15 +468,12 @@ function InBubbleLinkCard({ url, compact = false, accentColor }: InBubbleLinkCar
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "group flex items-center gap-2 rounded-lg px-2.5 py-2",
-          "bg-foreground/[0.04] hover:bg-foreground/[0.07]",
-          "transition-all duration-200",
-          accentColor && "border-l-2"
+          "group flex items-center gap-2.5 rounded-xl px-3 py-2",
+          "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
+          "transition-all duration-200"
         )}
-        style={accentColor ? { borderLeftColor: accentColor } : undefined}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Favicon */}
         <span className="w-5 h-5 rounded-md overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
           {!faviconError ? (
             <img
@@ -505,12 +487,9 @@ function InBubbleLinkCard({ url, compact = false, accentColor }: InBubbleLinkCar
             <Globe className="w-3 h-3 text-foreground/40" />
           )}
         </span>
-        
-        {/* Title */}
         <span className="text-[12px] text-foreground/70 truncate flex-1 group-hover:text-foreground/90 transition-colors">
           {title}
         </span>
-        
         <ExternalLink className="w-3 h-3 text-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
       </a>
     );

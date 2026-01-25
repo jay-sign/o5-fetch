@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, Fragment } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Pencil, Copy, Check } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
@@ -8,9 +8,6 @@ import { FilePreview } from './FilePreview';
 import { copyToClipboard } from '@/lib/export';
 import { extractUrls } from './LinkPreview';
 import { AttachedLinksInBubble } from './AttachedLinkCard';
-
-// URL regex for splitting text
-const URL_REGEX = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/gi;
 
 interface UserBubbleProps {
   message: Message;
@@ -47,52 +44,6 @@ function hasValidSource(attachment: FileAttachment): boolean {
   if (attachment.url?.startsWith('http')) return true;
   if (attachment.file) return true;
   return false;
-}
-
-// Accent colors for connection lines (subtle, harmonious palette)
-const CONNECTION_COLORS = [
-  'hsl(var(--primary) / 0.5)',
-  'hsl(220 70% 60% / 0.5)',
-  'hsl(280 60% 55% / 0.5)',
-  'hsl(160 50% 45% / 0.5)',
-  'hsl(30 70% 50% / 0.5)',
-];
-
-/**
- * Renders message text with subtle colored underlines for each URL.
- * Creates visual link between inline URLs and their preview cards below.
- */
-function TextWithConnectionIndicators({ content, urls }: { content: string; urls: string[] }) {
-  // If no URLs or only one, render plain text (single link doesn't need indicator)
-  if (urls.length <= 1) {
-    return <>{content}</>;
-  }
-
-  // Split content by URLs and render with colored underlines
-  const parts = content.split(URL_REGEX);
-  
-  return (
-    <>
-      {parts.map((part, i) => {
-        const urlIndex = urls.indexOf(part);
-        if (urlIndex !== -1) {
-          // This part is a URL - render with colored underline
-          const color = CONNECTION_COLORS[urlIndex % CONNECTION_COLORS.length];
-          return (
-            <span 
-              key={i}
-              className="break-all border-b-2 pb-0.5"
-              style={{ borderColor: color }}
-            >
-              {part}
-            </span>
-          );
-        }
-        // Regular text
-        return <Fragment key={i}>{part}</Fragment>;
-      })}
-    </>
-  );
 }
 
 export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProps) {
@@ -202,17 +153,17 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     extractedUrls.length > 0 && "flex flex-col"
                   )}
                 >
-                  {/* Message text with inline link indicators */}
+                  {/* Message text */}
                   <div className="px-4 py-3.5">
                     <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                      <TextWithConnectionIndicators content={content} urls={extractedUrls} />
+                      {content}
                     </p>
                   </div>
                   
                   {/* Attached link previews - inside the bubble */}
                   {extractedUrls.length > 0 && (
                     <div className="px-2 pb-2">
-                      <AttachedLinksInBubble urls={extractedUrls} connectionColors={CONNECTION_COLORS} />
+                      <AttachedLinksInBubble urls={extractedUrls} />
                     </div>
                   )}
                 </div>
