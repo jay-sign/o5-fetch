@@ -46,6 +46,7 @@ export function useUniversalVoiceInput({
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
   const lastInterimRef = useRef('');
+  const lastFinalRef = useRef(''); // Track last emitted final to prevent duplicates
   const hasContentRef = useRef(false);
   const restartCountRef = useRef(0);
   const maxRestartsRef = useRef(3);
@@ -117,6 +118,7 @@ export function useUniversalVoiceInput({
     clearNoSpeechHint();
     stopRequestedRef.current = false;
     lastInterimRef.current = '';
+    lastFinalRef.current = ''; // Reset final tracking
     hasContentRef.current = false;
     callbacksRef.current.onInterimTranscript?.('');
     
@@ -219,9 +221,10 @@ export function useUniversalVoiceInput({
         const ua = navigator.userAgent.toLowerCase();
         const isIOS = /iphone|ipad|ipod/.test(ua);
         const isSafari = /safari/.test(ua) && !/chrome/.test(ua);
+        const isAndroid = /android/.test(ua);
         
         // iOS Safari works better with continuous=false and manual restart
-        // Other browsers work better with continuous=true
+        // Android Chrome and other browsers work better with continuous=true and NO restarts
         if (isIOS || isSafari) {
           recognition.continuous = false;
           recognition.interimResults = true;
@@ -229,7 +232,8 @@ export function useUniversalVoiceInput({
         } else {
           recognition.continuous = true;
           recognition.interimResults = true;
-          maxRestartsRef.current = 3;
+          // Android Chrome handles continuous mode well - don't restart
+          maxRestartsRef.current = isAndroid ? 0 : 1;
         }
         
         recognition.lang = language;
@@ -237,7 +241,10 @@ export function useUniversalVoiceInput({
         
         recognition.onstart = () => {
           setState('listening');
-          restartCountRef.current = 0;
+          // Only reset restart count for iOS which needs restarts
+          if (isIOS || isSafari) {
+            restartCountRef.current = 0;
+          }
 
           // If we get no speech events within a few seconds, surface a helpful hint.
           clearNoSpeechHint();
@@ -249,12 +256,15 @@ export function useUniversalVoiceInput({
         };
         
         recognition.onend = () => {
-          // Auto-restart if we haven't requested stop and haven't exceeded restarts
-          // This is especially important for iOS Safari which stops after each phrase
-          if (shouldRestartRef.current && 
+          // Auto-restart ONLY for iOS Safari which stops after each phrase
+          // Android and other browsers handle continuous mode properly
+          const shouldAutoRestart = (isIOS || isSafari) && 
+              shouldRestartRef.current && 
               !stopRequestedRef.current && 
               stateRef.current === 'listening' &&
-              restartCountRef.current < maxRestartsRef.current) {
+              restartCountRef.current < maxRestartsRef.current;
+              
+          if (shouldAutoRestart) {
             restartCountRef.current++;
             // Small delay before restart to prevent rapid cycling
             setTimeout(() => {
@@ -331,8 +341,9 @@ export function useUniversalVoiceInput({
           let finalText = '';
           let interimText = '';
           
-          const startIndex = typeof event.resultIndex === 'number' ? event.resultIndex : 0;
-          for (let i = startIndex; i < event.results.length; i++) {
+          // Process ALL results to build complete transcript
+          // This prevents duplication by always processing from the beginning
+          for (let i = 0; i < event.results.length; i++) {
             const result = event.results[i];
             const transcript = result[0].transcript;
             
@@ -347,8 +358,11 @@ export function useUniversalVoiceInput({
             hasContentRef.current = true;
           }
           
-          if (finalText.trim()) {
-            callbacksRef.current.onTranscript(finalText.trim());
+          // Only emit final text if it's new (not already sent)
+          const trimmedFinal = finalText.trim();
+          if (trimmedFinal && trimmedFinal !== lastFinalRef.current) {
+            lastFinalRef.current = trimmedFinal;
+            callbacksRef.current.onTranscript(trimmedFinal);
           }
           
           lastInterimRef.current = interimText;
