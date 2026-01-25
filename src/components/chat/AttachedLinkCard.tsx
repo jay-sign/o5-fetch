@@ -349,3 +349,216 @@ export function UserLinkPreviews({ urls, className }: UserLinkPreviewsProps) {
     </div>
   );
 }
+
+interface AttachedLinksInBubbleProps {
+  urls: string[];
+}
+
+/**
+ * Link previews designed to be embedded inside the user message bubble.
+ * Seamlessly attached appearance with matching styling.
+ */
+export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
+  if (!urls.length) return null;
+
+  // Single link: clean embedded card
+  if (urls.length === 1) {
+    return <InBubbleLinkCard url={urls[0]} />;
+  }
+
+  // Multiple links: stacked compact cards
+  return (
+    <div className="flex flex-col gap-1.5">
+      {urls.slice(0, 4).map((url, idx) => (
+        <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact />
+      ))}
+      {urls.length > 4 && (
+        <span className="text-[10px] text-foreground/40 px-1">
+          +{urls.length - 4} more
+        </span>
+      )}
+    </div>
+  );
+}
+
+interface InBubbleLinkCardProps {
+  url: string;
+  compact?: boolean;
+}
+
+/**
+ * Minimal link card that lives inside the user bubble.
+ * Uses subtle styling to feel attached rather than separate.
+ */
+function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
+  const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [faviconError, setFaviconError] = useState(false);
+
+  const domain = getDomain(url);
+  const youtubeId = extractYouTubeId(url);
+  const faviconSrc = metadata?.favicon || getFaviconUrl(domain);
+
+  const fetchMetadata = useCallback(async () => {
+    if (metadataCache.has(url)) {
+      const cached = metadataCache.get(url)!;
+      if (cached.title || cached.description || cached.image) {
+        setMetadata(cached);
+        setIsLoading(false);
+        return;
+      }
+      metadataCache.delete(url);
+    }
+
+    try {
+      const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
+        body: { url },
+      });
+
+      if (!error && data?.success && data?.data) {
+        const result: LinkMetadata = {
+          ...data.data,
+          domain: data.data.domain || domain,
+          favicon: data.data.favicon || getFaviconUrl(domain),
+        };
+        if (result.title || result.description || result.image) {
+          metadataCache.set(url, result);
+        }
+        setMetadata(result);
+      }
+    } catch (err) {
+      console.warn('Preview fetch failed:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [url, domain]);
+
+  useEffect(() => {
+    fetchMetadata();
+  }, [fetchMetadata]);
+
+  const isYouTube = !!youtubeId;
+  const thumbUrl = isYouTube
+    ? (metadata?.image || `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`)
+    : metadata?.image;
+  const hasImage = !!thumbUrl && !compact;
+  const isVideo = isYouTube || metadata?.type === 'video';
+  const title = metadata?.title || (isYouTube ? 'YouTube video' : domain);
+  const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
+  const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
+
+  // Loading state
+  if (isLoading && !youtubeId) {
+    return (
+      <div className={cn(
+        "rounded-xl bg-foreground/[0.04]",
+        "flex items-center gap-2.5 px-3 py-2.5"
+      )}>
+        <Loader2 className="w-3.5 h-3.5 text-foreground/30 animate-spin shrink-0" />
+        <span className="text-[12px] text-foreground/50 truncate">{domain}</span>
+      </div>
+    );
+  }
+
+  // Compact variant: minimal row
+  if (compact) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          "group flex items-center gap-2.5 rounded-xl px-3 py-2",
+          "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
+          "transition-all duration-200"
+        )}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span className="w-5 h-5 rounded-md overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
+          {!faviconError ? (
+            <img
+              src={cardFavicon}
+              alt=""
+              className="w-3.5 h-3.5 object-contain"
+              loading="lazy"
+              onError={() => setFaviconError(true)}
+            />
+          ) : (
+            <Globe className="w-3 h-3 text-foreground/40" />
+          )}
+        </span>
+        <span className="text-[12px] text-foreground/70 truncate flex-1 group-hover:text-foreground/90 transition-colors">
+          {title}
+        </span>
+        <ExternalLink className="w-3 h-3 text-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+      </a>
+    );
+  }
+
+  // Full variant: with optional image
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "group block rounded-xl overflow-hidden",
+        "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
+        "transition-all duration-200"
+      )}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {hasImage && (
+        <div className="relative aspect-[1.91/1] bg-foreground/[0.02]">
+          <img
+            src={thumbUrl}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+          {isVideo && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className={cn(
+                "w-10 h-10 rounded-full flex items-center justify-center",
+                "group-hover:scale-105 transition-transform duration-200",
+                isYouTube ? "bg-red-600/90" : "bg-white/80 backdrop-blur-sm"
+              )}>
+                <Play className={cn(
+                  "w-4 h-4 ml-0.5",
+                  isYouTube ? "text-white fill-white" : "text-foreground/90 fill-foreground/90"
+                )} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="px-3 py-2.5">
+        <p className="text-[12px] font-medium text-foreground/80 leading-snug line-clamp-2 mb-1 group-hover:text-foreground/95 transition-colors">
+          {title}
+        </p>
+        <div className="flex items-center gap-2">
+          <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
+            {!faviconError ? (
+              <img
+                src={cardFavicon}
+                alt=""
+                className="w-2.5 h-2.5 object-contain"
+                loading="lazy"
+                onError={() => setFaviconError(true)}
+              />
+            ) : (
+              <Globe className="w-2 h-2 text-foreground/40" />
+            )}
+          </span>
+          <span className="text-[10px] text-foreground/50 truncate">
+            {siteName}
+          </span>
+          <ExternalLink className="w-2.5 h-2.5 text-foreground/30 ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+        </div>
+      </div>
+    </a>
+  );
+}
