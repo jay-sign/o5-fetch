@@ -62,12 +62,12 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   const isVideo = category === 'video';
   const isImage = category === 'image';
   
-  // Server-generated thumbnail from upload
+  // Server-generated thumbnail from upload (works for both images and videos now)
   const serverThumbnail = attachment.thumbnailUrl;
   
-  // Generate video poster client-side (videos can't be processed server-side)
+  // Fallback: Generate video poster client-side only if no server thumbnail
   useEffect(() => {
-    if (!url || !isVideo || !isVideoType(attachment.type)) return;
+    if (!url || !isVideo || !isVideoType(attachment.type) || serverThumbnail) return;
     
     let cancelled = false;
     generateVideoPoster(url).then((poster) => {
@@ -75,7 +75,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     });
     
     return () => { cancelled = true; };
-  }, [url, isVideo, attachment.type]);
+  }, [url, isVideo, attachment.type, serverThumbnail]);
   
   if (!url || failed) {
     const Icon = getCategoryIcon(category);
@@ -133,7 +133,9 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     );
   }
   
-  // For videos: show poster with play button
+  // For videos: show server poster or fallback to client-generated
+  const videoThumbnail = serverThumbnail || videoPoster;
+  
   return (
     <div
       ref={ref}
@@ -143,9 +145,9 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         className
       )}
     >
-      {videoPoster ? (
+      {videoThumbnail ? (
         <img
-          src={videoPoster}
+          src={videoThumbnail}
           alt={attachment.name}
           className="w-full h-full object-cover"
           draggable={false}
