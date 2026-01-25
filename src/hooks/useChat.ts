@@ -577,7 +577,6 @@ export function useChat() {
     togglePinConversation: store.togglePinConversation,
     moveToProject: store.moveToProject,
     createProject: store.createProject,
-    renameProject: store.renameProject,
     deleteProject: store.deleteProject,
   };
 }

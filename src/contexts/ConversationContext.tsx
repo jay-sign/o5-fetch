@@ -259,7 +259,6 @@ interface ConversationStoreType {
   togglePinConversation: (conversationId: string) => void;
   moveToProject: (conversationId: string, projectId: string | null) => void;
   createProject: (name: string, color: string) => string;
-  renameProject: (projectId: string, newName: string) => void;
   deleteProject: (projectId: string) => void;
   replaceProjects: (projects: Project[]) => void;
 }
@@ -485,12 +484,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     };
     setProjects(prev => [...prev, newProject]);
     return id;
-  }, []);
-
-  const renameProject = useCallback((projectId: string, newName: string) => {
-    setProjects(prev => prev.map(p =>
-      p.id === projectId ? { ...p, name: newName } : p
-    ));
   }, []);
 
   const deleteProject = useCallback((projectId: string) => {
@@ -1109,7 +1102,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     togglePinConversation,
     moveToProject,
     createProject,
-    renameProject,
     deleteProject,
     replaceProjects,
   }), [
@@ -1159,7 +1151,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     togglePinConversation,
     moveToProject,
     createProject,
-    renameProject,
     deleteProject,
     replaceProjects,
   ]);

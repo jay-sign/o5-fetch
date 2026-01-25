@@ -1,7 +1,5 @@
 // Chat components - organized for easy maintenance
 export { ChatSidebar } from './ChatSidebar';
-export { ChatItemMenu } from './ChatItemMenu';
-export { ProjectItemMenu } from './ProjectItemMenu';
 export { BranchNavigator } from './BranchNavigator';
 export { EditableMessage } from './EditableMessage';
 export { MessageInput } from './MessageInput';
@@ -30,3 +28,4 @@ export { CitedText } from './CitedText';
 // Organization components
 export { RenameDialog } from './RenameDialog';
 export { ProjectDialog } from './ProjectDialog';
+export { ChatItemMenu } from './ChatItemMenu';
