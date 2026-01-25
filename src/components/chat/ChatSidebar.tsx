@@ -110,8 +110,8 @@ export function ChatSidebar({
         </div>
       </div>
 
-      {/* New Chat Button */}
-      <div className="p-3">
+      {/* New Chat & Project Buttons */}
+      <div className="p-3 space-y-2">
         <button
           onClick={onNewChat}
           className={cn(
@@ -125,8 +125,23 @@ export function ChatSidebar({
           )}
         >
           <Plus className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
-          {!isCollapsed && <span className="text-[13px] font-medium tracking-[-0.01em]">New</span>}
+          {!isCollapsed && <span className="text-[13px] font-medium tracking-[-0.01em]">New Chat</span>}
         </button>
+        
+        {!isCollapsed && (
+          <button
+            onClick={() => setIsCreateDialogOpen(true)}
+            className={cn(
+              "w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl",
+              "hover:bg-white/[0.04]",
+              "text-foreground/50 hover:text-foreground/70",
+              "transition-all duration-200"
+            )}
+          >
+            <FolderPlus className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+            <span className="text-[13px] font-medium tracking-[-0.01em]">New Project</span>
+          </button>
+        )}
       </div>
 
       {/* Conversations List */}
@@ -164,17 +179,10 @@ export function ChatSidebar({
         {/* Projects Section */}
         {!isCollapsed && projects.length > 0 && (
           <div>
-            <div className="flex items-center justify-between px-2 py-2 mb-1">
+            <div className="flex items-center px-2 py-2 mb-1">
               <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium">
                 Projects
               </span>
-              <button
-                onClick={() => setIsCreateDialogOpen(true)}
-                className="p-1 rounded text-foreground/30 hover:text-foreground/60 hover:bg-white/[0.06] transition-colors"
-                title="New project"
-              >
-                <FolderPlus className="w-3 h-3" strokeWidth={1.5} />
-              </button>
             </div>
 
             <div className="space-y-1">
@@ -252,7 +260,6 @@ export function ChatSidebar({
             ))}
           </div>
         )}
-
         {conversations.length === 0 && !isCollapsed && (
           <div className="text-center py-12 px-4">
             <p className="text-[13px] text-foreground/30">
@@ -261,19 +268,6 @@ export function ChatSidebar({
           </div>
         )}
       </div>
-
-      {/* Create Project Button (when no projects exist) */}
-      {!isCollapsed && projects.length === 0 && (
-        <div className="px-3 pb-2">
-          <button
-            onClick={() => setIsCreateDialogOpen(true)}
-            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-foreground/50 hover:text-foreground/70 bg-white/[0.02] hover:bg-white/[0.05] border border-white/[0.06] hover:border-white/[0.1] transition-all text-[12px]"
-          >
-            <FolderPlus className="w-4 h-4" strokeWidth={1.5} />
-            <span className="font-medium">New Project</span>
-          </button>
-        </div>
-      )}
 
       {/* Auth Button at bottom */}
       <div className="p-3 border-t border-white/[0.06]">
