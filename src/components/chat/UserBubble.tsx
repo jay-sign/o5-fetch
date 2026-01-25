@@ -105,8 +105,8 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   };
   
   return (
-    <div className="flex justify-end animate-fade-in">
-      <div className="max-w-[85%] min-w-0 flex flex-col items-end">
+    <div className="flex justify-end animate-fade-in w-full">
+      <div className="max-w-[85%] min-w-0 flex flex-col items-end overflow-hidden">
         {/* Attachments */}
         {attachments && attachments.length > 0 && (
           <div className="flex gap-2 flex-wrap justify-end mb-2">
@@ -141,28 +141,27 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
         ) : (
         <>
             {content && (
-              <div className="flex flex-col items-end w-full">
+              <div className="flex flex-col items-end w-full min-w-0">
                 <div 
                   ref={bubbleRef}
                   className={cn(
-                    "rounded-2xl overflow-hidden",
+                    "rounded-2xl overflow-hidden w-full",
                     "bg-foreground/[0.07]",
                     "border border-white/[0.04]",
-                    "min-w-[120px]", // Ensure minimum width for short messages
-                    // When there are links, we need more structured layout
+                    "min-w-[120px]",
                     extractedUrls.length > 0 && "flex flex-col"
                   )}
                 >
                   {/* Message text */}
-                  <div className="px-4 py-3.5">
-                    <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                  <div className="px-4 py-3.5 min-w-0">
+                    <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
                       {content}
                     </p>
                   </div>
                   
                   {/* Attached link previews - inside the bubble */}
                   {extractedUrls.length > 0 && (
-                    <div className="px-2 pb-2">
+                    <div className="px-2 pb-2 min-w-0">
                       <AttachedLinksInBubble urls={extractedUrls} />
                     </div>
                   )}
