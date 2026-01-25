@@ -80,7 +80,7 @@ export function MessageInput({
   isLoading, 
   isActiveGenerating,
   queueCount = 0,
-  placeholder = "Ask anything...",
+  placeholder = "What would you like to research?",
   defaultMode = 'research',
   onModeChange
 }: MessageInputProps) {
