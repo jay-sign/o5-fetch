@@ -282,7 +282,15 @@ export function MessageInput({
               "focus:outline-none resize-none",
               "text-[15px] leading-relaxed tracking-[-0.01em]",
               "min-h-[56px] max-h-[160px]",
-              "font-sans"
+              "font-sans",
+              // Hide scrollbar until content exceeds max-height
+              "overflow-y-auto scrollbar-none",
+              // Custom scrollbar styling for when it does appear
+              "[&::-webkit-scrollbar]:w-1.5",
+              "[&::-webkit-scrollbar-track]:bg-transparent",
+              "[&::-webkit-scrollbar-thumb]:bg-foreground/10",
+              "[&::-webkit-scrollbar-thumb]:rounded-full",
+              "[&::-webkit-scrollbar-thumb:hover]:bg-foreground/20"
             )}
           />
 
