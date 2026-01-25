@@ -64,38 +64,22 @@ export function useUniversalVoiceInput({
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
 
-  // Check native support - more thorough check
+  // Check native support - be permissive, let it try and fallback if it fails
   const checkNativeSupport = useCallback(() => {
     if (typeof window === 'undefined') return false;
     
-    // Check if SpeechRecognition exists
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) return false;
     
-    // iOS Safari and many mobile browsers claim support but don't work reliably
+    // iOS Safari genuinely doesn't support Web Speech API
     const ua = navigator.userAgent.toLowerCase();
-    const isIOS = /iphone|ipad|ipod/.test(ua);
-    const isAndroid = /android/.test(ua);
-    const isChrome = /chrome/.test(ua) && !/edge|edg/.test(ua);
-    const isSafari = /safari/.test(ua) && !/chrome/.test(ua);
-    const isFirefox = /firefox/.test(ua);
+    const isIOS = /iphone|ipad|ipod/.test(ua) && !(window as any).MSStream;
     
-    // Only trust Chrome on desktop and Android
-    if (isIOS) return false; // iOS doesn't support Web Speech API reliably
-    if (isFirefox) return false; // Firefox has limited support
-    if (isSafari && !isIOS) return false; // Safari desktop has issues too
+    if (isIOS) return false;
     
-    // Chrome on desktop or Android should work
-    if (isChrome) return true;
-    
-    // For other browsers, try to test it
-    try {
-      const testRecognition = new SpeechRecognition();
-      testRecognition.abort();
-      return true;
-    } catch {
-      return false;
-    }
+    // For everything else (Android, Chrome, Edge, Samsung Browser, etc.), try it
+    // The actual start will fallback to cloud if it fails
+    return true;
   }, []);
   
   const isNativeSupported = checkNativeSupport();
@@ -382,12 +366,23 @@ export function useUniversalVoiceInput({
     }, 1500);
   }, [clearSilenceTimer]);
 
+  // Track if we received any audio input
+  const receivedAudioRef = useRef(false);
+  const audioTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Start native speech recognition
   const startNativeRecognition = useCallback(() => {
     setError(null);
     stopRequestedRef.current = false;
     lastInterimRef.current = '';
+    receivedAudioRef.current = false;
     clearSilenceTimer();
+    
+    // Clear any previous audio timeout
+    if (audioTimeoutRef.current) {
+      clearTimeout(audioTimeoutRef.current);
+      audioTimeoutRef.current = null;
+    }
     
     try {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -400,9 +395,27 @@ export function useUniversalVoiceInput({
       recognition.onstart = () => {
         setState('listening');
         setMode('native');
+        
+        // Set a timeout to detect if no audio is being received
+        // This catches cases where native API starts but doesn't capture audio
+        audioTimeoutRef.current = setTimeout(() => {
+          if (!receivedAudioRef.current && stateRef.current === 'listening' && isCloudSupported) {
+            // No audio received after 3 seconds, fallback to cloud
+            console.log('No audio detected, falling back to cloud transcription');
+            try {
+              recognition.abort();
+            } catch {}
+            recognitionRef.current = null;
+            startCloudRecording();
+          }
+        }, 3000);
       };
       
       recognition.onend = () => {
+        if (audioTimeoutRef.current) {
+          clearTimeout(audioTimeoutRef.current);
+          audioTimeoutRef.current = null;
+        }
         clearSilenceTimer();
         stopRequestedRef.current = false;
         lastInterimRef.current = '';
@@ -412,14 +425,32 @@ export function useUniversalVoiceInput({
       };
       
       recognition.onerror = (e: any) => {
+        if (audioTimeoutRef.current) {
+          clearTimeout(audioTimeoutRef.current);
+          audioTimeoutRef.current = null;
+        }
         clearSilenceTimer();
         stopRequestedRef.current = false;
         lastInterimRef.current = '';
         
         if (e.error === 'not-allowed') {
           setError('Microphone access denied');
+        } else if (e.error === 'audio-capture') {
+          // Audio capture failed - fallback to cloud
+          if (isCloudSupported) {
+            startCloudRecording();
+            return;
+          }
+          setError('Microphone not available');
+        } else if (e.error === 'network') {
+          // Network error (native uses Google servers) - fallback to cloud
+          if (isCloudSupported) {
+            startCloudRecording();
+            return;
+          }
+          setError('Network error');
         } else if (e.error !== 'aborted' && e.error !== 'no-speech') {
-          // Fall back to cloud if native fails
+          // Other errors - try cloud fallback
           if (isCloudSupported) {
             startCloudRecording();
             return;
@@ -432,8 +463,20 @@ export function useUniversalVoiceInput({
         recognitionRef.current = null;
       };
       
+      recognition.onaudiostart = () => {
+        // Audio is being captured
+        receivedAudioRef.current = true;
+        if (audioTimeoutRef.current) {
+          clearTimeout(audioTimeoutRef.current);
+          audioTimeoutRef.current = null;
+        }
+      };
+      
       recognition.onresult = (event: any) => {
         if (stopRequestedRef.current || stateRef.current !== 'listening') return;
+        
+        // Mark that we received audio
+        receivedAudioRef.current = true;
         
         clearSilenceTimer();
         
@@ -527,6 +570,12 @@ export function useUniversalVoiceInput({
     return () => {
       clearSilenceTimer();
       stopRequestedRef.current = true;
+      
+      // Clear audio timeout
+      if (audioTimeoutRef.current) {
+        clearTimeout(audioTimeoutRef.current);
+        audioTimeoutRef.current = null;
+      }
       
       try { recognitionRef.current?.abort(); } catch {}
       recognitionRef.current = null;
