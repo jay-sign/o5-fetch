@@ -66,13 +66,17 @@ export function ChatSidebar({
     conversations.filter(c => c.projectId === projectId);
   const unorganizedConversations = conversations.filter(c => !c.isPinned && !c.projectId);
 
+  // For collapsed view, show limited recent conversations
+  const recentConversations = conversations.slice(0, 5);
+  const remainingCount = Math.max(0, conversations.length - 5);
+
   return (
     <aside
       className={cn(
         "h-full border-r border-white/[0.06] flex flex-col transition-all duration-200 ease-out",
         "bg-[#111111]",
         "z-20 relative",
-        isMobile ? "w-72" : isCollapsed ? "w-14" : "w-72"
+        isMobile ? "w-72" : isCollapsed ? "w-[52px]" : "w-72"
       )}
     >
       {/* Header */}
@@ -239,10 +243,10 @@ export function ChatSidebar({
           </div>
         )}
 
-        {/* Collapsed view - just dots */}
+        {/* Collapsed view - compact recent items */}
         {isCollapsed && conversations.length > 0 && (
-          <div className="space-y-0.5">
-            {conversations.map(conversation => (
+          <div className="flex flex-col items-center gap-1 pt-1">
+            {recentConversations.map((conversation, index) => (
               <ConversationItem
                 key={conversation.id}
                 conversation={conversation}
@@ -258,6 +262,15 @@ export function ChatSidebar({
                 onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
               />
             ))}
+            {remainingCount > 0 && (
+              <button
+                onClick={onToggleCollapse}
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-foreground/30 hover:text-foreground/50 hover:bg-white/[0.04] transition-colors mt-1"
+                title={`${remainingCount} more conversations`}
+              >
+                +{remainingCount}
+              </button>
+            )}
           </div>
         )}
         {conversations.length === 0 && !isCollapsed && (
