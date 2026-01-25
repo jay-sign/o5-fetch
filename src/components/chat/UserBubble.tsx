@@ -98,14 +98,14 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   <div 
                     ref={bubbleRef}
                     className={cn(
-                      "rounded-2xl overflow-hidden",
+                      "rounded-2xl",
                       "bg-foreground/[0.07]",
                       "border border-white/[0.04]",
-                      extractedUrls.length > 0 && "flex flex-col"
+                      "max-w-full"
                     )}
                   >
                     {/* Message text */}
-                    <div className="px-3.5 py-2.5 min-w-0">
+                    <div className="px-3.5 py-2.5">
                       <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
                         {content}
                       </p>
@@ -113,7 +113,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     
                     {/* Attached link previews - inside the bubble */}
                     {extractedUrls.length > 0 && (
-                      <div className="px-2 pb-2 min-w-0">
+                      <div className="px-2 pb-2">
                         <AttachedLinksInBubble urls={extractedUrls} />
                       </div>
                     )}
