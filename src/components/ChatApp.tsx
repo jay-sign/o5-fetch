@@ -77,8 +77,6 @@ export function ChatApp() {
     togglePinConversation,
     moveToProject,
     createProject,
-    renameProject,
-    updateProjectColor,
     deleteProject,
   } = useChat();
 
@@ -396,8 +394,6 @@ export function ChatApp() {
             onTogglePin={togglePinConversation}
             onMoveToProject={moveToProject}
             onCreateProject={createProject}
-            onRenameProject={renameProject}
-            onUpdateProjectColor={updateProjectColor}
             onDeleteProject={deleteProject}
           />
         </div>
