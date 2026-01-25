@@ -437,7 +437,7 @@ export function ChatApp() {
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/45 text-center max-w-md leading-relaxed",
+                  "text-foreground/45 text-center max-w-lg leading-relaxed",
                   isMobile ? "text-[14px]" : "text-[16px]"
                 )}>
                   A workspace for deep, structured research
