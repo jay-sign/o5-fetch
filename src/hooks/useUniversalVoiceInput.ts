@@ -46,14 +46,12 @@ export function useUniversalVoiceInput({
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
   const lastInterimRef = useRef('');
-  const lastFinalRef = useRef(''); // Track last final to prevent duplicates
   const hasContentRef = useRef(false);
   const restartCountRef = useRef(0);
   const maxRestartsRef = useRef(3);
   const shouldRestartRef = useRef(false);
   const noSpeechCountRef = useRef(0);
   const noSpeechHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const processedResultsRef = useRef<Set<string>>(new Set()); // Track processed result indices
   
   // Callbacks ref to keep them fresh
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
@@ -119,9 +117,7 @@ export function useUniversalVoiceInput({
     clearNoSpeechHint();
     stopRequestedRef.current = false;
     lastInterimRef.current = '';
-    lastFinalRef.current = '';
     hasContentRef.current = false;
-    processedResultsRef.current.clear();
     callbacksRef.current.onInterimTranscript?.('');
     
     try {
@@ -348,14 +344,8 @@ export function useUniversalVoiceInput({
           for (let i = startIndex; i < event.results.length; i++) {
             const result = event.results[i];
             const transcript = result[0].transcript;
-            const resultKey = `${i}-${result.isFinal}`;
             
             if (result.isFinal) {
-              // Skip if we already processed this exact result
-              if (processedResultsRef.current.has(resultKey)) {
-                continue;
-              }
-              processedResultsRef.current.add(resultKey);
               finalText += transcript + ' ';
             } else {
               interimText += transcript;
@@ -366,11 +356,8 @@ export function useUniversalVoiceInput({
             hasContentRef.current = true;
           }
           
-          // Only emit final text if it's different from the last one (prevents duplicates)
-          const trimmedFinal = finalText.trim();
-          if (trimmedFinal && trimmedFinal !== lastFinalRef.current) {
-            lastFinalRef.current = trimmedFinal;
-            callbacksRef.current.onTranscript(trimmedFinal);
+          if (finalText.trim()) {
+            callbacksRef.current.onTranscript(finalText.trim());
           }
           
           lastInterimRef.current = interimText;
