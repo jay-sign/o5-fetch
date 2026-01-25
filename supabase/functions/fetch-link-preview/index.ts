@@ -333,6 +333,60 @@ function extractCanonicalOrRefresh(html: string, baseUrl: string): string | null
   return null;
 }
 
+// Check if URL is a known binary/media file that we should skip fetching
+function isKnownBinaryUrl(url: string): boolean {
+  const binaryExtensions = [
+    '.mp4', '.mp3', '.avi', '.mov', '.wmv', '.flv', '.webm', '.mkv', '.m4v',
+    '.wav', '.ogg', '.aac', '.flac', '.m4a',
+    '.zip', '.rar', '.7z', '.tar', '.gz', '.bz2',
+    '.exe', '.dmg', '.pkg', '.deb', '.rpm', '.msi',
+    '.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx',
+    '.iso', '.bin', '.img',
+  ];
+  
+  const urlLower = url.toLowerCase();
+  const urlPath = urlLower.split('?')[0]; // Remove query params for extension check
+  
+  // Check file extensions
+  for (const ext of binaryExtensions) {
+    if (urlPath.endsWith(ext)) return true;
+  }
+  
+  // Check for known storage/CDN patterns with binary content
+  if (urlLower.includes('storage.googleapis.com') && 
+      (urlLower.includes('.mp4') || urlLower.includes('.mp3') || urlLower.includes('.mov'))) {
+    return true;
+  }
+  
+  return false;
+}
+
+// Get basic metadata for binary files without fetching
+function getBinaryFileMetadata(url: string): LinkMetadata {
+  const domain = getDomain(url);
+  const urlPath = url.split('?')[0];
+  const fileName = urlPath.split('/').pop() || 'File';
+  const decodedFileName = decodeURIComponent(fileName);
+  
+  // Detect type from extension
+  const ext = decodedFileName.split('.').pop()?.toLowerCase() || '';
+  let type: 'video' | 'article' | 'product' | 'website' = 'website';
+  if (['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', 'mkv', 'm4v'].includes(ext)) {
+    type = 'video';
+  }
+  
+  return {
+    url,
+    title: decodedFileName,
+    description: `${ext.toUpperCase()} file`,
+    image: null,
+    siteName: domain,
+    favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
+    domain,
+    type,
+  };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -354,8 +408,18 @@ Deno.serve(async (req) => {
       formattedUrl = `https://${formattedUrl}`;
     }
 
+    // Early exit for known binary files to avoid memory issues
+    if (isKnownBinaryUrl(formattedUrl)) {
+      console.log('Skipping binary file URL:', formattedUrl);
+      const metadata = getBinaryFileMetadata(formattedUrl);
+      return new Response(
+        JSON.stringify({ success: true, data: metadata }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    const timeoutId = setTimeout(() => controller.abort(), 10000); // Reduced timeout
 
     // Resolve redirects first if requested
     let targetUrl = formattedUrl;
@@ -418,6 +482,60 @@ Deno.serve(async (req) => {
     const isYouTubeNonVideo = isYouTubeChannelOrPlaylist(targetUrl);
     
     try {
+      // First, do a HEAD request to check content-type before fetching body
+      // This prevents loading large binary files into memory
+      try {
+        const headResponse = await fetch(targetUrl, {
+          method: 'HEAD',
+          signal: controller.signal,
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          },
+        });
+        
+        const contentType = headResponse.headers.get('content-type') || '';
+        const contentLength = headResponse.headers.get('content-length');
+        
+        // Skip if content is too large (> 5MB) or not HTML
+        const maxSize = 5 * 1024 * 1024;
+        if (contentLength && parseInt(contentLength) > maxSize) {
+          console.log('Skipping large file:', contentLength, 'bytes');
+          clearTimeout(timeoutId);
+          const resolvedDomain = getDomain(targetUrl);
+          return new Response(
+            JSON.stringify({ success: true, data: getBinaryFileMetadata(targetUrl) }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        
+        // Skip non-HTML content types entirely (don't even try to read body)
+        if (!contentType.includes('text/html') && 
+            !contentType.includes('application/xhtml') && 
+            !contentType.includes('text/plain') &&
+            contentType !== '') {
+          console.log('Skipping non-HTML content-type:', contentType);
+          clearTimeout(timeoutId);
+          const resolvedDomain = getDomain(targetUrl);
+          const metadata: LinkMetadata = {
+            url: formattedUrl,
+            title: null,
+            description: null,
+            image: null,
+            siteName: resolvedDomain,
+            favicon: `https://www.google.com/s2/favicons?domain=${resolvedDomain}&sz=64`,
+            domain: resolvedDomain,
+            type: 'website',
+            finalUrl: targetUrl !== formattedUrl ? targetUrl : undefined,
+          };
+          return new Response(
+            JSON.stringify({ success: true, data: metadata }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+      } catch (headErr) {
+        console.log('HEAD request failed, continuing with GET:', headErr);
+      }
+      
       const { response, finalUrl } = await fetchWithRetry(targetUrl, controller.signal);
       
       // Update target if we got a different final URL
@@ -432,7 +550,8 @@ Deno.serve(async (req) => {
 
       const contentType = response.headers.get('content-type') || '';
       if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
-        await response.text(); // Consume body
+        // For non-HTML, just return basic metadata without consuming potentially large body
+        response.body?.cancel(); // Cancel the body stream instead of reading it
         const metadata: LinkMetadata = {
           url: formattedUrl,
           title: null,
