@@ -50,8 +50,8 @@ function hasValidSource(attachment: FileAttachment): boolean {
 }
 
 /**
- * Renders message text with subtle favicon indicators next to each URL.
- * Creates visual connection between inline URLs and their preview cards.
+ * Renders message text with numbered indicators next to each URL.
+ * Creates visual link between inline URLs and their preview cards below.
  */
 function TextWithLinkIndicators({ content, urls }: { content: string; urls: string[] }) {
   // If no URLs or only one, render plain text (single link doesn't need indicator)
@@ -59,39 +59,31 @@ function TextWithLinkIndicators({ content, urls }: { content: string; urls: stri
     return <>{content}</>;
   }
 
-  // Split content by URLs and render with favicon indicators
+  // Split content by URLs and render with indicators
   const parts = content.split(URL_REGEX);
   
   return (
     <>
       {parts.map((part, i) => {
-        const isUrl = urls.includes(part);
-        if (isUrl) {
-          // Get domain for favicon
-          let domain = '';
-          try {
-            domain = new URL(part).hostname.replace('www.', '');
-          } catch { 
-            domain = part; 
-          }
-          const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
-          
+        const urlIndex = urls.indexOf(part);
+        if (urlIndex !== -1) {
+          // This part is a URL - render with indicator
           return (
             <Fragment key={i}>
               <span className="break-all">{part}</span>
-              <img 
-                src={faviconUrl}
-                alt=""
-                className={cn(
-                  "inline-block w-3 h-3 ml-1 rounded-sm",
-                  "align-baseline opacity-60",
-                  "translate-y-[1px]"
-                )}
-                loading="lazy"
-              />
+              <sup className={cn(
+                "inline-flex items-center justify-center",
+                "w-3.5 h-3.5 ml-0.5 -mr-0.5",
+                "rounded-full bg-foreground/15 text-foreground/70",
+                "text-[9px] font-medium tabular-nums",
+                "align-top translate-y-0.5"
+              )}>
+                {urlIndex + 1}
+              </sup>
             </Fragment>
           );
         }
+        // Regular text
         return <Fragment key={i}>{part}</Fragment>;
       })}
     </>
