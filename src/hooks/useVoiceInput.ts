@@ -52,6 +52,7 @@ export function useVoiceInput({
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
   const lastFinalTextRef = useRef('');
+  const pendingInterimRef = useRef(''); // Track interim text to commit on end
   
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
   useEffect(() => {
@@ -194,8 +195,16 @@ export function useVoiceInput({
       };
       
       recognition.onend = () => {
-        console.log('[Voice] Recognition ended');
+        console.log('[Voice] Recognition ended, pending interim:', pendingInterimRef.current);
         clearAllTimers();
+        
+        // Commit any pending interim text as final before ending
+        if (pendingInterimRef.current.trim()) {
+          console.log('[Voice] Committing pending interim text:', pendingInterimRef.current);
+          callbacksRef.current.onTranscript(pendingInterimRef.current.trim());
+        }
+        pendingInterimRef.current = '';
+        
         stopRequestedRef.current = false;
         callbacksRef.current.onInterimTranscript?.('');
         setState('idle');
@@ -249,6 +258,7 @@ export function useVoiceInput({
         // Commit final text immediately
         if (finalText.trim()) {
           lastFinalTextRef.current = finalText.trim();
+          pendingInterimRef.current = ''; // Clear pending since we got final
           callbacksRef.current.onTranscript(finalText.trim());
           
           // Smart stop: if sentence ends, stop quickly
@@ -260,6 +270,9 @@ export function useVoiceInput({
             }, 400); // Faster response after sentence ends
           }
         }
+        
+        // Track interim text so we can commit it if recognition ends abruptly
+        pendingInterimRef.current = interimText;
         
         // Update interim display immediately
         callbacksRef.current.onInterimTranscript?.(interimText || '');
