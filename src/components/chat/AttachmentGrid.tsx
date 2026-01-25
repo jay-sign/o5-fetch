@@ -1,6 +1,6 @@
 import { forwardRef, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
-import { FileText, Image, Film, Music, File, MoreHorizontal } from 'lucide-react';
+import { FileText, Image, Film, Music, File, MoreHorizontal, Play } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentGridProps {
@@ -95,9 +95,9 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
             onError={() => setFailed(true)}
           />
           {/* Play button overlay */}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-            <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
-              <Film className="w-4 h-4 text-white/90" />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
+              <Play className="w-5 h-5 text-white fill-white ml-0.5" />
             </div>
           </div>
         </>
