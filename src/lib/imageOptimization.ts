@@ -1,104 +1,192 @@
 /**
- * Image optimization utilities for progressive loading
- * Uses Supabase Storage image transformations for thumbnails
+ * Image & Video optimization utilities for progressive loading
+ * Uses client-side canvas-based thumbnail generation
  */
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-
-interface ImageSize {
-  width: number;
-  height: number;
-  quality?: number;
+interface CachedThumbnail {
+  dataUrl: string;
+  timestamp: number;
 }
+
+// In-memory cache for generated thumbnails
+const thumbnailCache = new Map<string, CachedThumbnail>();
+const CACHE_DURATION = 1000 * 60 * 30; // 30 minutes
 
 // Predefined sizes for different use cases
 export const IMAGE_SIZES = {
-  thumbnail: { width: 100, height: 100, quality: 60 },
-  preview: { width: 400, height: 400, quality: 75 },
-  medium: { width: 800, height: 800, quality: 80 },
-  full: { width: 1920, height: 1920, quality: 90 },
+  thumbnail: { width: 100, height: 100, quality: 0.5 },
+  preview: { width: 300, height: 300, quality: 0.7 },
+  medium: { width: 600, height: 600, quality: 0.8 },
 } as const;
 
 /**
- * Check if a URL is a Supabase Storage URL that supports transformations
+ * Check if a file type is an image that can be thumbnailed
  */
-export function isSupabaseStorageUrl(url: string): boolean {
-  if (!url || !SUPABASE_URL) return false;
-  return url.startsWith(SUPABASE_URL) && url.includes('/storage/v1/object/');
-}
-
-/**
- * Check if a file type supports image transformations
- */
-export function supportsTransformation(mimeType: string): boolean {
-  const supported = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+export function isImageType(mimeType: string): boolean {
+  const supported = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif', 'image/bmp'];
   return supported.includes(mimeType.toLowerCase());
 }
 
 /**
- * Generate an optimized image URL using Supabase transformations
- * Falls back to original URL if transformations aren't supported
+ * Check if a file type is a video
  */
-export function getOptimizedImageUrl(
-  originalUrl: string,
-  size: keyof typeof IMAGE_SIZES | ImageSize,
-  mimeType?: string
-): string {
-  // Return original if not a Supabase URL or transformations not supported
-  if (!isSupabaseStorageUrl(originalUrl)) {
-    return originalUrl;
-  }
-
-  // Check if mime type supports transformation
-  if (mimeType && !supportsTransformation(mimeType)) {
-    return originalUrl;
-  }
-
-  const sizeConfig = typeof size === 'string' ? IMAGE_SIZES[size] : size;
-  
-  try {
-    const url = new URL(originalUrl);
-    
-    // Convert /object/ to /render/image/ for transformations
-    // From: /storage/v1/object/public/bucket/path
-    // To:   /storage/v1/render/image/public/bucket/path?width=X&height=Y
-    const newPath = url.pathname.replace('/storage/v1/object/', '/storage/v1/render/image/');
-    
-    const transformUrl = new URL(url.origin + newPath);
-    transformUrl.searchParams.set('width', String(sizeConfig.width));
-    transformUrl.searchParams.set('height', String(sizeConfig.height));
-    if (sizeConfig.quality) {
-      transformUrl.searchParams.set('quality', String(sizeConfig.quality));
-    }
-    transformUrl.searchParams.set('resize', 'contain');
-    
-    return transformUrl.toString();
-  } catch (e) {
-    console.warn('Failed to generate optimized URL:', e);
-    return originalUrl;
-  }
+export function isVideoType(mimeType: string): boolean {
+  return mimeType.toLowerCase().startsWith('video/');
 }
 
 /**
- * Get thumbnail URL for an attachment
+ * Get cached thumbnail if available and not expired
  */
-export function getThumbnailUrl(url: string, mimeType?: string): string {
-  return getOptimizedImageUrl(url, 'thumbnail', mimeType);
+function getCachedThumbnail(key: string): string | null {
+  const cached = thumbnailCache.get(key);
+  if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    return cached.dataUrl;
+  }
+  if (cached) {
+    thumbnailCache.delete(key);
+  }
+  return null;
 }
 
 /**
- * Get preview URL for an attachment (medium quality for grids)
+ * Cache a generated thumbnail
  */
-export function getPreviewUrl(url: string, mimeType?: string): string {
-  return getOptimizedImageUrl(url, 'preview', mimeType);
+function cacheThumbnail(key: string, dataUrl: string): void {
+  // Limit cache size
+  if (thumbnailCache.size > 100) {
+    const oldestKey = thumbnailCache.keys().next().value;
+    if (oldestKey) thumbnailCache.delete(oldestKey);
+  }
+  thumbnailCache.set(key, { dataUrl, timestamp: Date.now() });
 }
 
 /**
- * Get full quality URL (original or high-quality transform)
+ * Generate a low-res thumbnail from an image URL using canvas
+ * Returns a data URL for immediate display
  */
-export function getFullUrl(url: string): string {
-  // For full quality, return original URL
-  return url;
+export function generateImageThumbnail(
+  imageUrl: string,
+  size: keyof typeof IMAGE_SIZES = 'thumbnail'
+): Promise<string | null> {
+  const cacheKey = `img:${size}:${imageUrl}`;
+  const cached = getCachedThumbnail(cacheKey);
+  if (cached) return Promise.resolve(cached);
+
+  const config = IMAGE_SIZES[size];
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+
+    const timeout = setTimeout(() => {
+      resolve(null);
+    }, 5000);
+
+    img.onload = () => {
+      clearTimeout(timeout);
+      try {
+        const canvas = document.createElement('canvas');
+        const ratio = Math.min(config.width / img.width, config.height / img.height, 1);
+        canvas.width = Math.max(1, Math.round(img.width * ratio));
+        canvas.height = Math.max(1, Math.round(img.height * ratio));
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', config.quality);
+          cacheThumbnail(cacheKey, dataUrl);
+          resolve(dataUrl);
+        } else {
+          resolve(null);
+        }
+      } catch (e) {
+        console.warn('Failed to generate image thumbnail:', e);
+        resolve(null);
+      }
+    };
+
+    img.onerror = () => {
+      clearTimeout(timeout);
+      resolve(null);
+    };
+
+    img.src = imageUrl;
+  });
+}
+
+/**
+ * Generate a poster frame from a video URL using canvas
+ * Captures a frame at the specified time (default: 0.5s)
+ */
+export function generateVideoPoster(
+  videoUrl: string,
+  captureTime: number = 0.5
+): Promise<string | null> {
+  const cacheKey = `vid:${captureTime}:${videoUrl}`;
+  const cached = getCachedThumbnail(cacheKey);
+  if (cached) return Promise.resolve(cached);
+
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.crossOrigin = 'anonymous';
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+
+    const timeout = setTimeout(() => {
+      video.src = '';
+      resolve(null);
+    }, 8000);
+
+    const cleanup = () => {
+      clearTimeout(timeout);
+      video.removeEventListener('loadeddata', handleLoaded);
+      video.removeEventListener('error', handleError);
+      video.removeEventListener('seeked', handleSeeked);
+    };
+
+    const handleSeeked = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const maxSize = 300;
+        const ratio = Math.min(maxSize / (video.videoWidth || 320), maxSize / (video.videoHeight || 180), 1);
+        canvas.width = Math.round((video.videoWidth || 320) * ratio);
+        canvas.height = Math.round((video.videoHeight || 180) * ratio);
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+          cacheThumbnail(cacheKey, dataUrl);
+          cleanup();
+          video.src = '';
+          resolve(dataUrl);
+        } else {
+          cleanup();
+          resolve(null);
+        }
+      } catch (e) {
+        console.warn('Failed to generate video poster:', e);
+        cleanup();
+        resolve(null);
+      }
+    };
+
+    const handleLoaded = () => {
+      video.currentTime = Math.min(captureTime, video.duration || captureTime);
+    };
+
+    const handleError = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    video.addEventListener('loadeddata', handleLoaded);
+    video.addEventListener('seeked', handleSeeked);
+    video.addEventListener('error', handleError);
+
+    video.src = videoUrl;
+  });
 }
 
 /**
@@ -114,36 +202,15 @@ export function preloadImage(url: string): Promise<void> {
 }
 
 /**
- * Generate a tiny placeholder (blur hash style) using canvas
- * Returns a data URL for immediate display
+ * Clear the thumbnail cache
  */
-export async function generateBlurPlaceholder(
-  originalUrl: string,
-  size: number = 20
-): Promise<string | null> {
-  try {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    
-    return new Promise((resolve) => {
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const ratio = Math.min(size / img.width, size / img.height, 1);
-        canvas.width = Math.max(1, img.width * ratio);
-        canvas.height = Math.max(1, img.height * ratio);
-        
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.3));
-        } else {
-          resolve(null);
-        }
-      };
-      img.onerror = () => resolve(null);
-      img.src = originalUrl;
-    });
-  } catch {
-    return null;
-  }
+export function clearThumbnailCache(): void {
+  thumbnailCache.clear();
 }
+
+// Legacy exports for compatibility
+export const supportsTransformation = isImageType;
+export const isSupabaseStorageUrl = () => false; // Disable server transforms
+export const getThumbnailUrl = (url: string) => url;
+export const getPreviewUrl = (url: string) => url;
+export const getFullUrl = (url: string) => url;
