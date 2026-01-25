@@ -458,7 +458,11 @@ export function MessageInput({
 
             {/* Voice input - premium fluid design */}
             {isVoiceSupported && (
-              <VoiceInputButton isListening={isListening} onToggle={toggleListening} />
+              <VoiceInputButton 
+                isListening={isListening} 
+                onToggle={toggleListening}
+                className="mr-1"
+              />
             )}
 
             {/* Queue indicator */}
