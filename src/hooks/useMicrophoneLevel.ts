@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type MicLevelState = {
-  level: number; // 0..1
-  bands: number[]; // 0..1, length = bandCount
+  level: number;
+  bands: number[];
 };
 
 export type UseMicrophoneLevelOptions = {
-  /** Start/stop the meter */
   active: boolean;
-  /** Number of bands to return for visualizers */
   bandCount?: number;
-  /** State update rate (lower = less UI churn) */
   fps?: number;
-  /** 0..1, higher = snappier, lower = smoother */
   responsiveness?: number;
 };
 
@@ -28,14 +24,14 @@ function clamp01(n: number) {
 }
 
 /**
- * Lightweight microphone level meter (Web Audio API) for UI visualizers.
- * Designed to be smooth + low-lag while limiting React re-renders.
+ * Smooth microphone level meter using Web Audio API.
+ * Optimized for fluid UI animations with proper smoothing.
  */
 export function useMicrophoneLevel({
   active,
   bandCount = 5,
-  fps = 30,
-  responsiveness = 0.25,
+  fps = 60,
+  responsiveness = 0.2,
 }: UseMicrophoneLevelOptions): UseMicrophoneLevelReturn {
   const AudioCtx =
     typeof window !== "undefined"
@@ -53,7 +49,6 @@ export function useMicrophoneLevel({
     bands: Array.from({ length: bandCount }, () => 0),
   }));
 
-  // Keep array length stable if bandCount changes.
   const emptyBands = useMemo(
     () => Array.from({ length: bandCount }, () => 0),
     [bandCount]
@@ -65,7 +60,19 @@ export function useMicrophoneLevel({
   useEffect(() => {
     if (!active) {
       setError(null);
-      setState({ level: 0, bands: emptyBands });
+      // Smooth fade out instead of instant
+      const fadeOut = () => {
+        setState(prev => {
+          const newLevel = prev.level * 0.85;
+          const newBands = prev.bands.map(b => b * 0.85);
+          if (newLevel < 0.01) {
+            return { level: 0, bands: emptyBands };
+          }
+          requestAnimationFrame(fadeOut);
+          return { level: newLevel, bands: newBands };
+        });
+      };
+      fadeOut();
       return;
     }
 
@@ -75,13 +82,13 @@ export function useMicrophoneLevel({
     }
 
     let mounted = true;
-
     let stream: MediaStream | null = null;
     let ctx: AudioContext | null = null;
     let analyser: AnalyserNode | null = null;
     let source: MediaStreamAudioSourceNode | null = null;
 
     const smoothedBands = new Float32Array(bandCount);
+    let smoothedLevel = 0;
 
     const stop = async () => {
       if (rafRef.current != null) {
@@ -92,21 +99,15 @@ export function useMicrophoneLevel({
       try {
         source?.disconnect();
         analyser?.disconnect();
-      } catch {
-        // ignore
-      }
+      } catch { /* ignore */ }
 
       try {
         stream?.getTracks().forEach((t) => t.stop());
-      } catch {
-        // ignore
-      }
+      } catch { /* ignore */ }
 
       try {
         if (ctx && ctx.state !== "closed") await ctx.close();
-      } catch {
-        // ignore
-      }
+      } catch { /* ignore */ }
 
       stream = null;
       ctx = null;
@@ -129,8 +130,8 @@ export function useMicrophoneLevel({
         ctx = new AudioCtx();
         source = ctx.createMediaStreamSource(stream);
         analyser = ctx.createAnalyser();
-        analyser.fftSize = 1024;
-        analyser.smoothingTimeConstant = 0.2;
+        analyser.fftSize = 512; // Smaller for faster response
+        analyser.smoothingTimeConstant = 0.4; // Built-in smoothing
         source.connect(analyser);
 
         const freq = new Uint8Array(analyser.frequencyBinCount);
@@ -140,7 +141,6 @@ export function useMicrophoneLevel({
 
           analyser.getByteFrequencyData(freq);
 
-          // Split into bandCount buckets
           const bucketSize = Math.max(1, Math.floor(freq.length / bandCount));
           let total = 0;
 
@@ -152,24 +152,28 @@ export function useMicrophoneLevel({
             for (let i = startIdx; i < endIdx; i++) sum += freq[i] ?? 0;
             const avg = sum / Math.max(1, endIdx - startIdx);
 
-            // Normalize + gate noise floor a bit
             let v = avg / 255;
-            const noiseFloor = 0.04;
+            const noiseFloor = 0.03;
             v = clamp01((v - noiseFloor) / (1 - noiseFloor));
 
-            // Smooth per band
-            smoothedBands[b] = smoothedBands[b] * (1 - responsiveness) + v * responsiveness;
+            // Smooth with asymmetric attack/release
+            const attack = responsiveness * 1.5;
+            const release = responsiveness * 0.5;
+            const factor = v > smoothedBands[b] ? attack : release;
+            smoothedBands[b] = smoothedBands[b] * (1 - factor) + v * factor;
             total += smoothedBands[b];
           }
 
-          const level = clamp01(total / bandCount);
+          const rawLevel = clamp01(total / bandCount);
+          // Same asymmetric smoothing for level
+          const levelFactor = rawLevel > smoothedLevel ? responsiveness * 1.5 : responsiveness * 0.5;
+          smoothedLevel = smoothedLevel * (1 - levelFactor) + rawLevel * levelFactor;
 
-          // Limit React updates
           const minDeltaMs = 1000 / fps;
           if (now - lastEmittedRef.current >= minDeltaMs) {
             lastEmittedRef.current = now;
             const nextBands = Array.from(smoothedBands, (x) => clamp01(x));
-            setState({ level, bands: nextBands });
+            setState({ level: clamp01(smoothedLevel), bands: nextBands });
           }
 
           rafRef.current = requestAnimationFrame(tick);
