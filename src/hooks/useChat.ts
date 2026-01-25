@@ -192,6 +192,14 @@ export function useChat() {
             // Auto-switch to chat mode after artifact is generated
             setCurrentMode('chat');
           },
+          onConversationTitle: (title) => {
+            if (abortSignal.aborted) return;
+            // Update conversation title with agent-generated name
+            store.renameConversation(convoId, title);
+          },
+          onDocumentFilename: (_filename) => {
+            // Filename is used by artifact, no additional action needed
+          },
           onComplete: () => {
             if (abortSignal.aborted) return;
             store.completeMessage(convoId, assistantMessageId);

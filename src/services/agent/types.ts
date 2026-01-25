@@ -61,6 +61,12 @@ export interface AgentCallbacks {
   /** Called when artifact completes */
   onArtifactComplete: (artifactId: string) => void;
   
+  /** Called when the planner generates a conversation title (research mode) */
+  onConversationTitle?: (title: string) => void;
+  
+  /** Called when the synthesizer generates a document filename (research mode) */
+  onDocumentFilename?: (filename: string) => void;
+  
   /** Called when response is complete */
   onComplete: () => void;
   
