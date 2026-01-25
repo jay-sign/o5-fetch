@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -394,7 +394,8 @@ interface InBubbleLinkCardProps {
  * Minimal link card that lives inside the user bubble.
  * Uses subtle styling to feel attached rather than separate.
  */
-function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
+const InBubbleLinkCard = forwardRef<HTMLDivElement, InBubbleLinkCardProps>(
+  function InBubbleLinkCard({ url, compact = false }, ref) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [faviconError, setFaviconError] = useState(false);
@@ -565,4 +566,6 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
       </div>
     </a>
   );
-}
+});
+
+InBubbleLinkCard.displayName = 'InBubbleLinkCard';
