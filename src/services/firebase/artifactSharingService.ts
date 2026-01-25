@@ -3,7 +3,9 @@ import { database } from '@/lib/firebase';
 import type { Artifact } from '@/types/conversation';
 import type { SharedArtifact } from '@/types/user';
 
-const SHARED_ARTIFACTS_PATH = 'shared-artifacts';
+// NOTE: Firebase rules in this project allow public sharing under `shared/`.
+// Using a new top-level path (e.g. `shared-artifacts/`) is blocked by rules and causes PERMISSION_DENIED.
+const SHARED_ARTIFACTS_PATH = 'shared';
 const USER_ARTIFACT_SHARES_PATH = (uid: string) => `users/${uid}/sharedArtifacts`;
 
 /**
@@ -76,7 +78,12 @@ export async function getSharedArtifact(shareId: string): Promise<SharedArtifact
       return null;
     }
     
-    const data = snapshot.val() as SharedArtifact;
+    const data = snapshot.val() as Partial<SharedArtifact>;
+
+    // Ensure this ID points to an artifact share (not a shared conversation)
+    if (typeof data.content !== 'string' || typeof data.title !== 'string') {
+      return null;
+    }
     
     // Check if revoked or expired
     if (data.isRevoked) {
@@ -87,7 +94,7 @@ export async function getSharedArtifact(shareId: string): Promise<SharedArtifact
       return null;
     }
     
-    return data;
+    return data as SharedArtifact;
   } catch (error) {
     console.error('Error getting shared artifact:', error);
     return null;
