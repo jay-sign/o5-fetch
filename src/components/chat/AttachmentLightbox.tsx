@@ -1,16 +1,8 @@
-import { useState, useEffect, useCallback, useMemo, memo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
-import { 
-  getDisplayUrl, 
-  getOptimizedImageUrl, 
-  getFileCategory, 
-  preloadFullResolution,
-  preloadImages,
-  type FileCategory 
-} from '@/lib/attachmentUtils';
 
 interface AttachmentLightboxProps {
   attachments: FileAttachment[];
@@ -19,88 +11,30 @@ interface AttachmentLightboxProps {
   onClose: () => void;
 }
 
-// Blur placeholder
-const BLUR_PLACEHOLDER = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHJlY3QgZmlsbD0iIzFhMWExYSIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIi8+PC9zdmc+';
+// Get display URL for an attachment
+function getDisplayUrl(attachment: FileAttachment): string | null {
+  if (attachment.url?.startsWith('http')) return attachment.url;
+  if (attachment.file) {
+    if (attachment.url?.startsWith('blob:')) return attachment.url;
+    return URL.createObjectURL(attachment.file);
+  }
+  return null;
+}
 
-// Progressive image component for lightbox
-const ProgressiveImage = memo(({ 
-  src, 
-  alt, 
-  className 
-}: { 
-  src: string; 
-  alt: string; 
-  className?: string;
-}) => {
-  const [currentSrc, setCurrentSrc] = useState<string | null>(null);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [quality, setQuality] = useState<'preview' | 'full'>('preview');
-
-  // Get URLs for different quality levels
-  const previewUrl = useMemo(() => getOptimizedImageUrl(src, 'preview'), [src]);
-  const fullUrl = src;
-
-  // Load preview first, then full
-  useEffect(() => {
-    setIsLoaded(false);
-    setQuality('preview');
-    setCurrentSrc(previewUrl || fullUrl);
-  }, [src, previewUrl, fullUrl]);
-
-  const handleLoad = useCallback(() => {
-    setIsLoaded(true);
-    // After preview loads, upgrade to full quality
-    if (quality === 'preview' && previewUrl !== fullUrl) {
-      // Preload full resolution in background
-      const img = new Image();
-      img.onload = () => {
-        setCurrentSrc(fullUrl);
-        setQuality('full');
-      };
-      img.src = fullUrl;
-    }
-  }, [quality, previewUrl, fullUrl]);
-
-  return (
-    <div className="relative">
-      {/* Blur placeholder */}
-      <div
-        className={cn(
-          "absolute inset-0 transition-opacity duration-500",
-          isLoaded ? "opacity-0" : "opacity-100"
-        )}
-        style={{
-          backgroundImage: `url(${BLUR_PLACEHOLDER})`,
-          backgroundSize: 'cover',
-          filter: 'blur(20px)',
-          transform: 'scale(1.1)',
-        }}
-      />
-      {/* Loading shimmer */}
-      {!isLoaded && (
-        <div className="absolute inset-0 overflow-hidden rounded-lg">
-          <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-        </div>
-      )}
-      {/* Actual image */}
-      {currentSrc && (
-        <img
-          src={currentSrc}
-          alt={alt}
-          className={cn(
-            "transition-opacity duration-500",
-            isLoaded ? "opacity-100" : "opacity-0",
-            className
-          )}
-          onLoad={handleLoad}
-          draggable={false}
-        />
-      )}
-    </div>
-  );
-});
-
-ProgressiveImage.displayName = 'ProgressiveImage';
+// Categorize file type
+function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio' | 'document' | 'other' {
+  const mimeType = type.toLowerCase();
+  if (mimeType.startsWith('image/')) return 'image';
+  if (mimeType.startsWith('video/')) return 'video';
+  if (mimeType.startsWith('audio/')) return 'audio';
+  
+  const ext = name.split('.').pop()?.toLowerCase() || '';
+  const docExts = ['pdf', 'doc', 'docx', 'txt', 'md', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'json', 'xml', 'yaml', 'yml'];
+  if (docExts.includes(ext) || mimeType.includes('document') || mimeType.includes('pdf') || mimeType.includes('text')) {
+    return 'document';
+  }
+  return 'other';
+}
 
 function LightboxContent({ attachments, initialIndex, onClose }: Omit<AttachmentLightboxProps, 'isOpen'>) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
@@ -110,28 +44,6 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   useEffect(() => {
     setCurrentIndex(initialIndex);
   }, [initialIndex]);
-
-  // Preload adjacent images for smooth navigation
-  useEffect(() => {
-    const urlsToPreload: string[] = [];
-    
-    // Preload next and previous images
-    [-1, 1, 2].forEach(offset => {
-      const idx = currentIndex + offset;
-      if (idx >= 0 && idx < attachments.length) {
-        const att = attachments[idx];
-        const category = getFileCategory(att.type, att.name);
-        if (category === 'image') {
-          const url = getDisplayUrl(att);
-          if (url) urlsToPreload.push(url);
-        }
-      }
-    });
-    
-    if (urlsToPreload.length > 0) {
-      preloadImages(urlsToPreload);
-    }
-  }, [currentIndex, attachments]);
   
   const handleClose = useCallback(() => {
     setIsClosing(true);
@@ -186,6 +98,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
       document.body.removeChild(a);
     }
   };
+  
   return (
     <div
       className={cn(
@@ -290,10 +203,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
           )}
         >
           {category === 'image' && url ? (
-            <ProgressiveImage
+            <img
               src={url}
               alt={current.name}
               className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl"
+              draggable={false}
             />
           ) : category === 'video' && url ? (
             <video
@@ -361,16 +275,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               const thumbUrl = getDisplayUrl(att);
               const thumbCategory = getFileCategory(att.type, att.name);
               const isActive = i === currentIndex;
-              // Use thumbnail-sized image for the strip
-              const optimizedThumbUrl = thumbCategory === 'image' && thumbUrl 
-                ? getOptimizedImageUrl(thumbUrl, 'thumbnail') 
-                : thumbUrl;
               
               return (
                 <button
                   key={att.id}
                   onClick={() => setCurrentIndex(i)}
-                  onMouseEnter={() => preloadFullResolution(att)}
                   className={cn(
                     "w-10 h-10 sm:w-14 sm:h-14 rounded-md sm:rounded-lg overflow-hidden shrink-0",
                     "border-2 transition-all duration-200",
@@ -381,11 +290,10 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                 >
                   {(thumbCategory === 'image' || thumbCategory === 'video') && thumbUrl ? (
                     <img
-                      src={optimizedThumbUrl || thumbUrl}
+                      src={thumbUrl}
                       alt={att.name}
                       className="w-full h-full object-cover"
                       draggable={false}
-                      loading="lazy"
                     />
                   ) : (
                     <div className="w-full h-full bg-white/10 flex items-center justify-center">
