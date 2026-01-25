@@ -220,7 +220,7 @@ export function ConversationItem({
           </DropdownMenuTrigger>
           <DropdownMenuContent 
             align="end" 
-            className="w-48 bg-[#1a1a1a] border-white/[0.08]"
+            className="w-48 bg-popover border-border"
             onClick={e => e.stopPropagation()}
           >
             <DropdownMenuItem onClick={handleStartEdit} className="text-foreground/70">
@@ -238,7 +238,7 @@ export function ConversationItem({
                   <FolderInput className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
                   Move to project
                 </DropdownMenuSubTrigger>
-                <DropdownMenuSubContent className="bg-[#1a1a1a] border-white/[0.08]">
+                <DropdownMenuSubContent className="bg-popover border-border">
                   {conversation.projectId && (
                     <DropdownMenuItem 
                       onClick={() => onMoveToProject(null)}

@@ -298,14 +298,14 @@ export function MessageInput({
           onDrop={handleDrop}
           className={cn(
             "relative rounded-2xl overflow-hidden",
-            "bg-[#0e0e0e]",
+            "bg-[#121212]",
             "border",
             isDragOver 
               ? "border-primary/50 bg-primary/[0.03]" 
-              : "border-white/[0.10]",
-            "shadow-2xl shadow-black/50",
-            "focus-within:border-white/[0.15]",
-            "focus-within:shadow-black/60",
+              : "border-border",
+            "shadow-xl shadow-black/40",
+            "focus-within:border-white/20",
+            "focus-within:shadow-black/50",
             "transition-all duration-200"
           )}
         >

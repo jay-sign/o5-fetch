@@ -77,13 +77,13 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   return (
     <div className={cn(
       "group relative rounded-xl overflow-hidden",
-      "bg-[#0a0a0a] border border-white/[0.08]",
+      "bg-card border border-border",
       "mb-4 last:mb-0"
     )}>
       {/* Header */}
       <div className={cn(
         "flex items-center justify-between px-4 py-2.5",
-        "bg-white/[0.03] border-b border-white/[0.06]"
+        "bg-white/[0.02] border-b border-border"
       )}>
         <div className="flex items-center gap-2">
           <Terminal className="w-3.5 h-3.5 text-foreground/30" />

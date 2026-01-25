@@ -73,14 +73,14 @@ export function ChatSidebar({
   return (
     <aside
       className={cn(
-        "h-full border-r border-white/[0.08] flex flex-col transition-all duration-200 ease-out",
-        "bg-[#0d0d0d]",
+        "h-full border-r border-border flex flex-col transition-all duration-200 ease-out",
+        "bg-[#101010]",
         "z-20 relative",
         isMobile ? "w-72" : isCollapsed ? "w-[52px]" : "w-72"
       )}
     >
       {/* Header */}
-      <div className="h-14 px-3.5 border-b border-white/[0.08] flex items-center justify-between">
+      <div className="h-14 px-3.5 border-b border-border flex items-center justify-between">
         {!isCollapsed && (
           <span className="font-serif text-base tracking-tight text-foreground/90">
             o5 <span className="text-foreground/55">Fetch</span>

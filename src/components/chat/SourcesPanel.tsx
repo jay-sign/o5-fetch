@@ -70,7 +70,7 @@ export function SourcesPanel({
   const panelContent = (
     <>
       {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-white/[0.06] relative z-10 bg-[#0a0a0a]/80 backdrop-blur-sm">
+      <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-border relative z-10 bg-card/90 backdrop-blur-sm">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
             <Link2 className="w-4 h-4 text-emerald-400/70" />
@@ -119,7 +119,7 @@ export function SourcesPanel({
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 px-4 py-3 border-b border-white/[0.04] bg-[#0a0a0a]/60">
+      <div className="flex items-center gap-1 px-4 py-3 border-b border-border bg-card/60">
         <button
           onClick={() => setActiveTab('sources')}
           className={cn(
@@ -295,7 +295,7 @@ export function SourcesPanel({
           hideCloseButton
           className={cn(
             "h-[85vh] p-0 flex flex-col",
-            "bg-[#0a0a0a] border-t border-white/[0.08]",
+            "bg-card border-t border-border",
             "rounded-t-2xl"
           )}
         >
@@ -325,7 +325,7 @@ export function SourcesPanel({
         <div
           className={cn(
             "relative h-full flex flex-col overflow-hidden",
-            "bg-[#0a0a0a] border-l border-white/[0.08]",
+            "bg-card border-l border-border",
             "w-full max-w-[500px]",
             "animate-in slide-in-from-right duration-200"
           )}
@@ -340,8 +340,8 @@ export function SourcesPanel({
   return (
     <div
       className={cn(
-        "h-full border-l border-white/[0.06] flex flex-col relative overflow-hidden",
-        "bg-[#0a0a0a]",
+        "h-full border-l border-border flex flex-col relative overflow-hidden",
+        "bg-card",
         "flex-shrink-0",
         isExpanded 
           ? "w-full absolute inset-0 z-50 border-l-0" 

@@ -292,8 +292,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   className={cn(
                     "max-w-full h-auto",
                     isArtifact
-                      ? "rounded-xl border border-white/[0.1] shadow-xl shadow-black/30"
-                      : "rounded-xl border border-white/[0.08] shadow-lg shadow-black/20"
+                      ? "rounded-xl border border-border shadow-xl shadow-black/30"
+                      : "rounded-xl border border-border shadow-lg shadow-black/20"
                   )}
                   loading="lazy"
                 />
@@ -323,8 +323,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             table: ({ children }) => (
               <div className={cn(
                 "last:mb-0 overflow-x-auto",
-                "rounded-xl border border-white/[0.1]",
-                "bg-white/[0.02]",
+                "rounded-xl border border-border",
+                "bg-white/[0.01]",
                 isArtifact ? "my-8" : "mb-5"
               )}>
                 <table className={cn(
@@ -336,12 +336,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               </div>
             ),
             thead: ({ children }) => (
-              <thead className="bg-white/[0.05] border-b border-white/[0.08]">
+              <thead className="bg-white/[0.03] border-b border-border">
                 {children}
               </thead>
             ),
             tbody: ({ children }) => (
-              <tbody className="divide-y divide-white/[0.06]">
+              <tbody className="divide-y divide-border">
                 {children}
               </tbody>
             ),
