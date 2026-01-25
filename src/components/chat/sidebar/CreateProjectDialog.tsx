@@ -135,16 +135,16 @@ export function CreateProjectDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[380px] gap-0 p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-[380px] bg-popover border-border gap-0 p-0 overflow-hidden">
         <DialogHeader className="px-5 pt-5 pb-4">
-          <DialogTitle className="text-base font-medium text-foreground">
+          <DialogTitle className="text-base font-medium text-foreground/90">
             New Project
           </DialogTitle>
         </DialogHeader>
 
         <div className="px-5 pb-5 space-y-5">
           {/* Preview */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/30 border border-border">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.02] border border-border">
             <div 
               className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
@@ -159,16 +159,16 @@ export function CreateProjectDialog({
               />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
+              <p className="text-sm font-medium text-foreground/80 truncate">
                 {name || 'Project name'}
               </p>
-              <p className="text-[11px] text-muted-foreground">0 conversations</p>
+              <p className="text-[11px] text-foreground/40">0 conversations</p>
             </div>
           </div>
 
           {/* Name Input */}
           <div className="space-y-2">
-            <label className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
+            <label className="text-[11px] text-foreground/50 uppercase tracking-wider font-medium">
               Name
             </label>
             <input
@@ -177,13 +177,13 @@ export function CreateProjectDialog({
               onKeyDown={handleKeyDown}
               placeholder="Enter project name..."
               autoFocus
-              className="w-full bg-input border border-border rounded-lg px-3 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-ring transition-colors"
+              className="w-full bg-white/[0.05] border border-white/[0.08] rounded-lg px-3 py-2.5 text-sm text-foreground/90 placeholder:text-foreground/30 outline-none focus:border-primary/40 transition-colors"
             />
           </div>
 
           {/* Icon Selection */}
           <div className="space-y-2">
-            <label className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
+            <label className="text-[11px] text-foreground/50 uppercase tracking-wider font-medium">
               Icon
             </label>
             <div className="grid grid-cols-10 gap-1">
@@ -194,14 +194,14 @@ export function CreateProjectDialog({
                   className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
                     selectedIcon === icon 
-                      ? "ring-1 ring-ring bg-accent"
-                      : "hover:bg-accent text-muted-foreground hover:text-foreground"
+                      ? "ring-1 ring-primary/50 bg-white/[0.08]"
+                      : "hover:bg-white/[0.06] text-foreground/40 hover:text-foreground/60"
                   )}
                 >
                   <Icon 
                     className={cn(
                       "w-4 h-4",
-                      selectedIcon === icon && "text-foreground"
+                      selectedIcon === icon && "text-foreground/80"
                     )} 
                     strokeWidth={1.5} 
                   />
@@ -212,7 +212,7 @@ export function CreateProjectDialog({
 
           {/* Color Selection */}
           <div className="space-y-2">
-            <label className="text-[11px] text-muted-foreground uppercase tracking-wider font-medium">
+            <label className="text-[11px] text-foreground/50 uppercase tracking-wider font-medium">
               Color
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -235,15 +235,15 @@ export function CreateProjectDialog({
                 onClick={openColorPicker}
                 className={cn(
                   "w-7 h-7 rounded-full transition-all flex items-center justify-center relative overflow-hidden",
-                  "border-2 border-dashed border-border hover:border-muted-foreground",
+                  "border-2 border-dashed border-white/20 hover:border-white/40",
                   selectedColor === 'custom' 
-                    ? "ring-2 ring-foreground/40 ring-offset-2 ring-offset-popover scale-110" 
+                    ? "ring-2 ring-white/40 ring-offset-2 ring-offset-popover scale-110" 
                     : "hover:scale-105"
                 )}
                 style={selectedColor === 'custom' ? { backgroundColor: customColor } : undefined}
               >
                 {selectedColor !== 'custom' && (
-                  <Plus className="w-3 h-3 text-muted-foreground" strokeWidth={2} />
+                  <Plus className="w-3 h-3 text-foreground/40" strokeWidth={2} />
                 )}
               </button>
               
@@ -264,7 +264,7 @@ export function CreateProjectDialog({
             {selectedColor === 'custom' && (
               <div className="flex items-center gap-2 mt-2">
                 <div 
-                  className="w-5 h-5 rounded-md border border-border"
+                  className="w-5 h-5 rounded-md border border-white/10"
                   style={{ backgroundColor: customColor }}
                 />
                 <input
@@ -276,7 +276,7 @@ export function CreateProjectDialog({
                       setCustomColor(val);
                     }
                   }}
-                  className="flex-1 bg-input border border-border rounded-md px-2 py-1 text-xs text-foreground font-mono uppercase outline-none focus:border-ring"
+                  className="flex-1 bg-white/[0.05] border border-white/[0.08] rounded-md px-2 py-1 text-xs text-foreground/70 font-mono uppercase outline-none focus:border-primary/40"
                   placeholder="#000000"
                   maxLength={7}
                 />
@@ -288,7 +288,7 @@ export function CreateProjectDialog({
           <div className="flex gap-2 pt-2">
             <button
               onClick={() => onOpenChange(false)}
-              className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
+              className="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium text-foreground/60 hover:text-foreground/80 hover:bg-white/[0.04] transition-colors"
             >
               Cancel
             </button>
@@ -300,7 +300,7 @@ export function CreateProjectDialog({
                 "flex items-center justify-center gap-2",
                 name.trim()
                   ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                  : "bg-muted text-muted-foreground"
+                  : "bg-white/[0.06] text-foreground/30"
               )}
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} />
