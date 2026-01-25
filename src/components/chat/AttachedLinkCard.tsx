@@ -460,26 +460,7 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
     );
   }
 
-  // Helper to create a short, readable URL snippet
-  const getUrlSnippet = (fullUrl: string): string => {
-    try {
-      const parsed = new URL(fullUrl);
-      // Get path without leading slash, truncate if too long
-      const path = parsed.pathname.replace(/^\//, '').replace(/\/$/, '');
-      if (!path || path === '') return parsed.hostname.replace('www.', '');
-      // For YouTube, show video ID nicely
-      if (youtubeId) return `youtu.be/${youtubeId}`;
-      // Truncate long paths
-      const shortPath = path.length > 20 ? path.slice(0, 20) + '…' : path;
-      return shortPath;
-    } catch {
-      return domain;
-    }
-  };
-
-  const urlSnippet = getUrlSnippet(url);
-
-  // Compact variant: minimal row with URL indicator
+  // Compact variant: minimal row
   if (compact) {
     return (
       <a
@@ -506,15 +487,9 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
             <Globe className="w-3 h-3 text-foreground/40" />
           )}
         </span>
-        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="text-[12px] text-foreground/70 truncate group-hover:text-foreground/90 transition-colors leading-tight">
-            {title}
-          </span>
-          {/* URL snippet for identification */}
-          <span className="text-[10px] text-foreground/35 truncate leading-tight font-mono">
-            {urlSnippet}
-          </span>
-        </div>
+        <span className="text-[12px] text-foreground/70 truncate flex-1 group-hover:text-foreground/90 transition-colors">
+          {title}
+        </span>
         <ExternalLink className="w-3 h-3 text-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
       </a>
     );
