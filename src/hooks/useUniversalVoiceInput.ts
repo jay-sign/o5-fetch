@@ -52,6 +52,9 @@ export function useUniversalVoiceInput({
   const shouldRestartRef = useRef(false);
   const noSpeechCountRef = useRef(0);
   const processedResultsRef = useRef(0); // Track which results we've already committed
+  const lastCommittedRef = useRef('');
+  const pendingInterimCommitRef = useRef('');
+  const pendingInterimCommitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noSpeechHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Callbacks ref to keep them fresh
@@ -102,20 +105,34 @@ export function useUniversalVoiceInput({
     }
   }, []);
 
-  const commitPendingInterim = useCallback(() => {
-    const pending = lastInterimRef.current.trim();
-    if (pending) {
-      callbacksRef.current.onTranscript(pending);
-      lastInterimRef.current = '';
+  const clearPendingInterimCommit = useCallback(() => {
+    if (pendingInterimCommitTimerRef.current) {
+      clearTimeout(pendingInterimCommitTimerRef.current);
+      pendingInterimCommitTimerRef.current = null;
     }
-    callbacksRef.current.onInterimTranscript?.('');
+    pendingInterimCommitRef.current = '';
   }, []);
+
+  const normalizeForCompare = useCallback((s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase(), []);
+
+  const emitTranscript = useCallback((text: string) => {
+    const t = text.trim();
+    if (!t) return;
+
+    const nextNorm = normalizeForCompare(t);
+    const lastNorm = normalizeForCompare(lastCommittedRef.current);
+    if (lastNorm && nextNorm === lastNorm) return;
+
+    callbacksRef.current.onTranscript(t);
+    lastCommittedRef.current = t;
+  }, [normalizeForCompare]);
 
   const cleanupRecognition = useCallback(() => {
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
     clearNoSpeechHint();
+    clearPendingInterimCommit();
     stopRequestedRef.current = false;
     lastInterimRef.current = '';
     hasContentRef.current = false;
@@ -125,7 +142,7 @@ export function useUniversalVoiceInput({
       recognitionRef.current?.abort();
     } catch {}
     recognitionRef.current = null;
-  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, clearNoSpeechHint]);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, clearNoSpeechHint, clearPendingInterimCommit]);
 
   const requestStop = useCallback((commitInterim = true) => {
     if (!recognitionRef.current) {
@@ -141,11 +158,23 @@ export function useUniversalVoiceInput({
     clearForceIdle();
     clearNoSpeechHint();
 
-    if (commitInterim) {
-      commitPendingInterim();
-    } else {
-      callbacksRef.current.onInterimTranscript?.('');
-      lastInterimRef.current = '';
+    // IMPORTANT: On Android/Chrome with continuous=true, a final result often arrives
+    // shortly AFTER we stop recognition. If we commit interim immediately here, it can
+    // duplicate the final text ("hi hi"). So we defer committing interim briefly and
+    // cancel it if a final result arrives.
+    clearPendingInterimCommit();
+    const pending = lastInterimRef.current.trim();
+    callbacksRef.current.onInterimTranscript?.('');
+    lastInterimRef.current = '';
+
+    if (commitInterim && pending) {
+      pendingInterimCommitRef.current = pending;
+      pendingInterimCommitTimerRef.current = setTimeout(() => {
+        const toCommit = pendingInterimCommitRef.current.trim();
+        pendingInterimCommitRef.current = '';
+        pendingInterimCommitTimerRef.current = null;
+        if (toCommit) emitTranscript(toCommit);
+      }, 500);
     }
 
     setState('stopping');
@@ -166,7 +195,7 @@ export function useUniversalVoiceInput({
       cleanupRecognition();
       setState('idle');
     }, 1500);
-  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, clearNoSpeechHint, commitPendingInterim, cleanupRecognition]);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, clearNoSpeechHint, clearPendingInterimCommit, emitTranscript, cleanupRecognition]);
 
   const stopListening = useCallback(() => {
     requestStop(true);
@@ -187,6 +216,8 @@ export function useUniversalVoiceInput({
     restartCountRef.current = 0;
     noSpeechCountRef.current = 0;
     processedResultsRef.current = 0;
+    lastCommittedRef.current = '';
+    clearPendingInterimCommit();
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
@@ -331,13 +362,19 @@ export function useUniversalVoiceInput({
         };
         
         recognition.onresult = (event: any) => {
-          if (stopRequestedRef.current || stateRef.current !== 'listening') return;
+          // Some browsers (notably Android Chrome) can deliver a final result shortly
+          // AFTER stop() is called. We still want to consume that final result.
+          if (stateRef.current === 'idle') return;
 
-          clearSilenceTimer();
-          clearNoSpeechHint();
-          noSpeechCountRef.current = 0;
-          // Clear any previous error once we receive results
-          setError((prev) => (prev ? null : prev));
+          const isStoppingPhase = stopRequestedRef.current || stateRef.current === 'stopping';
+
+          if (!isStoppingPhase) {
+            clearSilenceTimer();
+            clearNoSpeechHint();
+            noSpeechCountRef.current = 0;
+            // Clear any previous error once we receive results
+            setError((prev) => (prev ? null : prev));
+          }
           
           let finalText = '';
           let interimText = '';
@@ -362,12 +399,22 @@ export function useUniversalVoiceInput({
           }
           
           if (finalText.trim()) {
-            callbacksRef.current.onTranscript(finalText.trim());
+            // If we were about to commit interim due to stop(), cancel it:
+            // the final result is the authoritative text.
+            clearPendingInterimCommit();
+            emitTranscript(finalText.trim());
           }
           
-          lastInterimRef.current = interimText;
-          callbacksRef.current.onInterimTranscript?.(interimText || '');
+          if (!isStoppingPhase) {
+            lastInterimRef.current = interimText;
+            callbacksRef.current.onInterimTranscript?.(interimText || '');
+          } else {
+            lastInterimRef.current = '';
+            callbacksRef.current.onInterimTranscript?.('');
+          }
           
+          if (isStoppingPhase) return;
+
           // Dynamic timeout based on content - longer on mobile for better accuracy
           const combined = (finalText + interimText).trim();
           let dynamicTimeout: number;
