@@ -331,7 +331,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                 
                 {isEditingUsername ? (
                   <div className="mt-2 space-y-2">
-                    <div className="flex items-center gap-1.5 bg-black/30 rounded-xl px-3 py-1.5 border border-white/[0.04]">
+                    <div className="flex items-center gap-1.5 bg-input rounded-xl px-3 py-1.5 border border-border">
                       <span className="text-[11px] text-foreground/30">@</span>
                       <input
                         ref={inputRef}

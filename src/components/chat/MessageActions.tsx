@@ -24,7 +24,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
   
   return (
     <div className={cn(
-      "flex items-center gap-1 mt-3 pt-3 border-t border-foreground/[0.04]",
+      "flex items-center gap-1 mt-3 pt-3 border-t border-border",
       className
     )}>
       {/* Branch navigator - at the start */}
@@ -43,7 +43,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
           "transition-all duration-200",
           copied 
             ? "bg-emerald-500/10 text-emerald-400" 
-            : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]"
+            : "text-foreground/40 hover:text-foreground/65 hover:bg-accent/50"
         )}
       >
         {copied ? (
@@ -66,7 +66,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
           className={cn(
             "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
             "text-[12px] font-medium",
-            "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.04]",
+            "text-foreground/40 hover:text-foreground/65 hover:bg-accent/50",
             "transition-all duration-200"
           )}
         >

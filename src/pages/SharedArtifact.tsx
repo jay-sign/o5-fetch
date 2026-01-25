@@ -112,7 +112,7 @@ export default function SharedArtifact() {
   return (
     <div className="h-screen bg-background flex flex-col overflow-hidden">
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#0a0a0a]/95 backdrop-blur-lg border-b border-white/[0.06]">
+      <header className="sticky top-0 z-50 bg-card/95 backdrop-blur-lg border-b border-border">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-16">
             {/* Left: Back + Meta */}
@@ -122,7 +122,7 @@ export default function SharedArtifact() {
                 className={cn(
                   "p-2 -ml-2 rounded-xl flex-shrink-0",
                   "text-foreground/50 hover:text-foreground/80",
-                  "hover:bg-white/[0.06] transition-colors"
+                  "hover:bg-accent transition-colors"
                 )}
                 title="Go to o5 Fetch"
               >

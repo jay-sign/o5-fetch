@@ -65,8 +65,8 @@ export function GroundingSources({
             className={cn(
               "inline-flex items-center gap-1.5 px-2 py-1 rounded-lg",
               "text-[11px] text-foreground/60",
-              "bg-white/[0.03] border border-white/[0.06]",
-              "hover:bg-white/[0.06] hover:border-white/[0.1]",
+              "bg-secondary/50 border border-border",
+              "hover:bg-secondary hover:border-white/15",
               "transition-all duration-200",
               "max-w-[120px] min-w-0 flex-shrink"
             )}
@@ -112,15 +112,15 @@ export function GroundingSources({
             }}
             className={cn(
               "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl",
-              "bg-white/[0.02] border border-white/[0.05]",
-              "hover:bg-white/[0.04] hover:border-white/[0.08]",
+              "bg-secondary/30 border border-border",
+              "hover:bg-secondary/50 hover:border-white/15",
               "transition-all duration-200 group text-left"
             )}
           >
             {/* Favicon */}
             <div className={cn(
               "w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0",
-              "bg-background border border-white/[0.08]"
+              "bg-background border border-border"
             )}>
               <img 
                 src={getFaviconUrl(chunk.domain)} 

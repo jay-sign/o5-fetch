@@ -100,8 +100,8 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           className={cn(
             "flex items-center gap-2.5 w-full text-left",
             "py-2.5 px-3.5 rounded-xl",
-            "bg-white/[0.03] hover:bg-white/[0.05]",
-            "border border-border hover:border-white/[0.12]",
+            "bg-secondary/40 hover:bg-secondary/60",
+            "border border-border hover:border-white/18",
             "transition-all duration-300 group"
           )}
         >
@@ -123,13 +123,13 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
       {isExpanded && hasThoughts && (
         <div className={cn(
           "space-y-4 p-5 rounded-xl",
-          "bg-white/[0.03] border border-border",
+          "bg-secondary/30 border border-border",
           "animate-in fade-in slide-in-from-top-2 duration-300"
         )}>
           {thoughtsWithContent.map((step, i) => (
             <div 
               key={i} 
-              className="pl-4 border-l-2 border-white/[0.08] hover:border-emerald-500/30 transition-colors"
+              className="pl-4 border-l-2 border-border hover:border-emerald-500/30 transition-colors"
             >
               {step.topic && (
                 <span className="text-[10px] font-medium text-emerald-400/60 uppercase tracking-wider mb-2 block">
