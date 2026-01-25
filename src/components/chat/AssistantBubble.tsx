@@ -216,7 +216,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
               
               {/* Artifact cards - show completion state correctly */}
               {hasArtifacts && (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   {artifacts.map((artifact) => {
                     const isArtifactComplete = !artifact.isStreaming;
                     return (
@@ -224,48 +224,37 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                         key={artifact.id}
                         onClick={() => onOpenArtifact(artifact)}
                         className={cn(
-                          "w-full max-w-sm text-left rounded-xl overflow-hidden",
-                          "bg-gradient-to-br from-card/60 to-card/40",
-                          "border border-white/[0.06]",
-                          "hover:from-card/70 hover:to-card/50 hover:border-white/[0.1]",
+                          "w-full max-w-md text-left rounded-2xl overflow-hidden",
+                          "bg-secondary/50 hover:bg-secondary/70",
+                          "border border-border/60 hover:border-emerald-500/20",
                           "transition-all duration-300 group"
                         )}
                       >
-                        <div className="flex items-center gap-4 px-4 py-4">
+                        <div className="flex items-center gap-4 px-5 py-4">
                           <div className={cn(
-                            "w-11 h-11 rounded-xl flex items-center justify-center",
-                            isArtifactComplete 
-                              ? "bg-gradient-to-br from-emerald-500/20 to-teal-500/15"
-                              : "bg-gradient-to-br from-emerald-500/15 to-teal-500/10",
-                            "border",
-                            isArtifactComplete 
-                              ? "border-emerald-500/20" 
-                              : "border-emerald-500/10",
-                            "group-hover:from-emerald-500/25 group-hover:to-teal-500/20",
+                            "w-12 h-12 rounded-xl flex items-center justify-center",
+                            "bg-emerald-500/10",
+                            "border border-emerald-500/15",
+                            "group-hover:bg-emerald-500/15 group-hover:border-emerald-500/25",
                             "transition-all duration-300"
                           )}>
-                            <FileText className={cn(
-                              "w-5 h-5 strokeWidth={1.5}",
-                              isArtifactComplete 
-                                ? "text-emerald-400/80" 
-                                : "text-emerald-400/70"
-                            )} />
+                            <FileText className="w-5 h-5 text-emerald-400/70 group-hover:text-emerald-400 transition-colors" strokeWidth={1.5} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[14px] font-medium text-foreground/75 truncate tracking-[-0.01em]">
+                            <p className="text-[14px] font-medium text-foreground/80 truncate tracking-[-0.01em] group-hover:text-foreground transition-colors">
                               {artifact.name}
                             </p>
                             <p className={cn(
-                              "text-[12px]",
+                              "text-[12px] mt-0.5",
                               isArtifactComplete 
-                                ? "text-emerald-400/60" 
-                                : "text-muted-foreground/45"
+                                ? "text-emerald-400/50 group-hover:text-emerald-400/70" 
+                                : "text-muted-foreground/40"
                             )}>
                               {isArtifactComplete ? 'Ready to view' : 'Generating...'}
                             </p>
                           </div>
-                          <div className="text-muted-foreground/30 group-hover:text-emerald-400/60 transition-colors duration-300">
-                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-transparent group-hover:bg-emerald-500/10 transition-all duration-300">
+                            <svg className="w-4 h-4 text-muted-foreground/30 group-hover:text-emerald-400/70 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                             </svg>
                           </div>
