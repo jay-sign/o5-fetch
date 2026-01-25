@@ -509,7 +509,7 @@ export function MessageInput({
         {/* Voice error hint or standard hint */}
         <p className={cn(
           "text-center text-[11px] mt-4 tracking-wide font-sans transition-colors duration-200",
-          voiceHint ? "text-amber-400/70" : "text-foreground/25"
+          voiceHint ? "text-destructive/80" : "text-foreground/25"
         )}>
           {voiceHint ? (
             <span className="flex items-center justify-center gap-1.5">

@@ -50,6 +50,8 @@ export function useUniversalVoiceInput({
   const restartCountRef = useRef(0);
   const maxRestartsRef = useRef(3);
   const shouldRestartRef = useRef(false);
+  const noSpeechCountRef = useRef(0);
+  const noSpeechHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Callbacks ref to keep them fresh
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
@@ -92,6 +94,13 @@ export function useUniversalVoiceInput({
     }
   }, []);
 
+  const clearNoSpeechHint = useCallback(() => {
+    if (noSpeechHintTimerRef.current) {
+      clearTimeout(noSpeechHintTimerRef.current);
+      noSpeechHintTimerRef.current = null;
+    }
+  }, []);
+
   const commitPendingInterim = useCallback(() => {
     const pending = lastInterimRef.current.trim();
     if (pending) {
@@ -105,6 +114,7 @@ export function useUniversalVoiceInput({
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
+    clearNoSpeechHint();
     stopRequestedRef.current = false;
     lastInterimRef.current = '';
     hasContentRef.current = false;
@@ -114,7 +124,7 @@ export function useUniversalVoiceInput({
       recognitionRef.current?.abort();
     } catch {}
     recognitionRef.current = null;
-  }, [clearSilenceTimer, clearStopFallback, clearForceIdle]);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, clearNoSpeechHint]);
 
   const requestStop = useCallback((commitInterim = true) => {
     if (!recognitionRef.current) {
@@ -128,6 +138,7 @@ export function useUniversalVoiceInput({
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
+    clearNoSpeechHint();
 
     if (commitInterim) {
       commitPendingInterim();
@@ -154,13 +165,13 @@ export function useUniversalVoiceInput({
       cleanupRecognition();
       setState('idle');
     }, 1500);
-  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, commitPendingInterim, cleanupRecognition]);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, clearNoSpeechHint, commitPendingInterim, cleanupRecognition]);
 
   const stopListening = useCallback(() => {
     requestStop(true);
   }, [requestStop]);
 
-  const startListening = useCallback(() => {
+  const startListening = useCallback(async () => {
     if (!isSupported) {
       setError('Voice input not supported on this browser');
       return;
@@ -173,9 +184,30 @@ export function useUniversalVoiceInput({
     hasContentRef.current = false;
     lastInterimRef.current = '';
     restartCountRef.current = 0;
+    noSpeechCountRef.current = 0;
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
+    clearNoSpeechHint();
+
+    // Preflight microphone permission (helps Android Chrome surface permission issues)
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+      } catch (e: any) {
+        const name = e?.name;
+        if (name === 'NotAllowedError' || name === 'SecurityError') {
+          setError('Microphone access denied. Please enable mic permissions.');
+        } else if (name === 'NotFoundError') {
+          setError('No microphone found on this device.');
+        } else {
+          setError('Could not access your microphone.');
+        }
+        setState('idle');
+        return;
+      }
+    }
     
     const createRecognition = () => {
       try {
@@ -206,6 +238,14 @@ export function useUniversalVoiceInput({
         recognition.onstart = () => {
           setState('listening');
           restartCountRef.current = 0;
+
+          // If we get no speech events within a few seconds, surface a helpful hint.
+          clearNoSpeechHint();
+          noSpeechHintTimerRef.current = setTimeout(() => {
+            if (stateRef.current !== 'listening') return;
+            if (hasContentRef.current) return;
+            setError("I can't hear anything — check mic permission and try again.");
+          }, 4000);
         };
         
         recognition.onend = () => {
@@ -247,8 +287,11 @@ export function useUniversalVoiceInput({
               shouldRestartRef.current = false;
               break;
             case 'no-speech':
-              // No speech detected - this is normal, don't show error
-              // The recognition will auto-restart via onend
+              // No speech detected - surface a hint after a couple occurrences
+              noSpeechCountRef.current += 1;
+              if (!hasContentRef.current && noSpeechCountRef.current >= 2) {
+                setError("I can't hear anything — check mic permission and try again.");
+              }
               return;
             case 'audio-capture':
               setError('No microphone found. Please check your device.');
@@ -280,6 +323,10 @@ export function useUniversalVoiceInput({
           if (stopRequestedRef.current || stateRef.current !== 'listening') return;
 
           clearSilenceTimer();
+          clearNoSpeechHint();
+          noSpeechCountRef.current = 0;
+          // Clear any previous error once we receive results
+          setError((prev) => (prev ? null : prev));
           
           let finalText = '';
           let interimText = '';
@@ -336,11 +383,13 @@ export function useUniversalVoiceInput({
         
         recognition.onsoundstart = () => {
           // Sound detected - good sign
+          clearNoSpeechHint();
         };
         
         recognition.onspeechstart = () => {
           // Speech detected - user is talking
           hasContentRef.current = true;
+          clearNoSpeechHint();
         };
         
         recognitionRef.current = recognition;
@@ -352,7 +401,7 @@ export function useUniversalVoiceInput({
     };
     
     createRecognition();
-  }, [isSupported, language, silenceTimeout, clearSilenceTimer, clearStopFallback, clearForceIdle, requestStop, cleanupRecognition]);
+  }, [isSupported, language, silenceTimeout, clearSilenceTimer, clearStopFallback, clearForceIdle, clearNoSpeechHint, requestStop, cleanupRecognition]);
 
   const toggleListening = useCallback(() => {
     if (stateRef.current !== 'idle') {
