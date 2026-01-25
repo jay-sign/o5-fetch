@@ -80,6 +80,7 @@ export function ChatApp() {
     createProject,
     renameProject,
     deleteProject,
+    updateProject,
   } = useChat();
 
   const artifactViewer = useArtifactViewer();
@@ -397,6 +398,7 @@ export function ChatApp() {
             onCreateProject={createProject}
             onRenameProject={renameProject}
             onDeleteProject={deleteProject}
+            onUpdateProject={updateProject}
           />
         </div>
 

@@ -246,9 +246,10 @@ interface ConversationStoreType {
   moveConversationToProject: (conversationId: string, projectId: string | null) => void;
   
   // Project management
-  createProject: (name: string) => string;
+  createProject: (name: string, icon?: import('@/types/conversation').ProjectIcon, color?: import('@/types/conversation').ProjectColor) => string;
   renameProject: (projectId: string, newName: string) => void;
   deleteProject: (projectId: string) => void;
+  updateProject: (projectId: string, updates: Partial<Pick<import('@/types/conversation').Project, 'icon' | 'color'>>) => void;
   replaceProjects: (newProjects: Project[]) => void;
 }
 
@@ -484,13 +485,15 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   // PROJECT MANAGEMENT
   // ============================================================================
 
-  const createProject = useCallback((name: string) => {
+  const createProject = useCallback((name: string, icon?: import('@/types/conversation').ProjectIcon, color?: import('@/types/conversation').ProjectColor) => {
     const newProject: Project = {
       id: crypto.randomUUID(),
       name,
       createdAt: Date.now(),
       updatedAt: Date.now(),
       order: projects.length,
+      icon: icon || 'folder',
+      color: color || 'blue',
     };
     setProjects(prev => [...prev, newProject]);
     return newProject.id;
@@ -508,6 +511,12 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       c.projectId === projectId ? { ...c, projectId: undefined, updatedAt: Date.now() } : c
     ));
     setProjects(prev => prev.filter(p => p.id !== projectId));
+  }, []);
+
+  const updateProject = useCallback((projectId: string, updates: Partial<Pick<Project, 'icon' | 'color'>>) => {
+    setProjects(prev => prev.map(p =>
+      p.id === projectId ? { ...p, ...updates, updatedAt: Date.now() } : p
+    ));
   }, []);
 
   const replaceProjects = useCallback((newProjects: Project[]) => {
@@ -1122,6 +1131,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     createProject,
     renameProject,
     deleteProject,
+    updateProject,
     replaceProjects,
   }), [
     conversations,
@@ -1172,6 +1182,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     createProject,
     renameProject,
     deleteProject,
+    updateProject,
     replaceProjects,
   ]);
 

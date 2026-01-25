@@ -1,10 +1,9 @@
-import { useState, useRef, useEffect } from 'react';
-import { Clock, Plus, PanelLeftClose, PanelLeft, Search, FolderPlus, Check, X } from 'lucide-react';
+import { useState } from 'react';
+import { Clock, Plus, PanelLeftClose, PanelLeft, Search, FolderPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Conversation, QueuedMessage, ConversationStatus, Project } from '@/types/conversation';
+import type { Conversation, QueuedMessage, ConversationStatus, Project, ProjectIcon, ProjectColor } from '@/types/conversation';
 import { AuthButton } from '@/components/auth/AuthButton';
-import { ConversationItem } from './sidebar/ConversationItem';
-import { ProjectSection } from './sidebar/ProjectSection';
+import { ConversationItem, ProjectSection, CreateProjectDialog } from './sidebar';
 
 interface ChatSidebarProps {
   conversations: Conversation[];
@@ -27,9 +26,10 @@ interface ChatSidebarProps {
   onRenameConversation: (id: string, newTitle: string) => void;
   onTogglePinConversation: (id: string) => void;
   onMoveConversationToProject: (conversationId: string, projectId: string | null) => void;
-  onCreateProject: (name: string) => string;
+  onCreateProject: (name: string, icon?: ProjectIcon, color?: ProjectColor) => string;
   onRenameProject: (projectId: string, newName: string) => void;
   onDeleteProject: (projectId: string) => void;
+  onUpdateProject: (projectId: string, updates: Partial<Pick<Project, 'icon' | 'color'>>) => void;
 }
 
 export function ChatSidebar({
@@ -51,39 +51,9 @@ export function ChatSidebar({
   onCreateProject,
   onRenameProject,
   onDeleteProject,
+  onUpdateProject,
 }: ChatSidebarProps) {
-  const [isCreatingProject, setIsCreatingProject] = useState(false);
-  const [newProjectName, setNewProjectName] = useState('');
-  const projectInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isCreatingProject && projectInputRef.current) {
-      projectInputRef.current.focus();
-    }
-  }, [isCreatingProject]);
-
-  const handleCreateProject = () => {
-    const trimmed = newProjectName.trim();
-    if (trimmed) {
-      onCreateProject(trimmed);
-      setNewProjectName('');
-      setIsCreatingProject(false);
-    }
-  };
-
-  const handleCancelCreateProject = () => {
-    setNewProjectName('');
-    setIsCreatingProject(false);
-  };
-
-  const handleProjectKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      handleCreateProject();
-    } else if (e.key === 'Escape') {
-      handleCancelCreateProject();
-    }
-  };
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
 
   // Get queued messages for a conversation
   const getQueuedMessages = (conversationId: string) => {
@@ -192,46 +162,20 @@ export function ChatSidebar({
         )}
 
         {/* Projects Section */}
-        {!isCollapsed && (projects.length > 0 || isCreatingProject) && (
+        {!isCollapsed && projects.length > 0 && (
           <div>
             <div className="flex items-center justify-between px-2 py-2 mb-1">
               <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium">
                 Projects
               </span>
               <button
-                onClick={() => setIsCreatingProject(true)}
+                onClick={() => setIsCreateDialogOpen(true)}
                 className="p-1 rounded text-foreground/30 hover:text-foreground/60 hover:bg-white/[0.06] transition-colors"
                 title="New project"
               >
                 <FolderPlus className="w-3 h-3" strokeWidth={1.5} />
               </button>
             </div>
-
-            {/* New Project Input */}
-            {isCreatingProject && (
-              <div className="flex items-center gap-1 px-2 py-1 mb-1">
-                <input
-                  ref={projectInputRef}
-                  value={newProjectName}
-                  onChange={e => setNewProjectName(e.target.value)}
-                  onKeyDown={handleProjectKeyDown}
-                  placeholder="Project name..."
-                  className="flex-1 bg-white/[0.08] border border-white/[0.12] rounded px-2 py-1 text-[11px] text-foreground/70 placeholder:text-foreground/30 outline-none focus:border-primary/40"
-                />
-                <button 
-                  onClick={handleCreateProject}
-                  className="p-1 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
-                >
-                  <Check className="w-3 h-3" />
-                </button>
-                <button 
-                  onClick={handleCancelCreateProject}
-                  className="p-1 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            )}
 
             <div className="space-y-1">
               {projects.map(project => (
@@ -250,6 +194,7 @@ export function ChatSidebar({
                   onMoveConversationToProject={onMoveConversationToProject}
                   onRenameProject={(newName) => onRenameProject(project.id, newName)}
                   onDeleteProject={() => onDeleteProject(project.id)}
+                  onUpdateProject={(updates) => onUpdateProject(project.id, updates)}
                 />
               ))}
             </div>
@@ -318,14 +263,14 @@ export function ChatSidebar({
       </div>
 
       {/* Create Project Button (when no projects exist) */}
-      {!isCollapsed && projects.length === 0 && !isCreatingProject && (
+      {!isCollapsed && projects.length === 0 && (
         <div className="px-3 pb-2">
           <button
-            onClick={() => setIsCreatingProject(true)}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.04] transition-colors text-[12px]"
+            onClick={() => setIsCreateDialogOpen(true)}
+            className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-foreground/50 hover:text-foreground/70 bg-white/[0.02] hover:bg-white/[0.05] border border-white/[0.06] hover:border-white/[0.1] transition-all text-[12px]"
           >
-            <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
-            <span>Create project</span>
+            <FolderPlus className="w-4 h-4" strokeWidth={1.5} />
+            <span className="font-medium">New Project</span>
           </button>
         </div>
       )}
@@ -334,6 +279,13 @@ export function ChatSidebar({
       <div className="p-3 border-t border-white/[0.06]">
         <AuthButton isCollapsed={isCollapsed} />
       </div>
+
+      {/* Create Project Dialog */}
+      <CreateProjectDialog
+        open={isCreateDialogOpen}
+        onOpenChange={setIsCreateDialogOpen}
+        onCreateProject={onCreateProject}
+      />
     </aside>
   );
 }

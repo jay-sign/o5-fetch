@@ -1,8 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
-import { ChevronRight, FolderOpen, Pencil, Trash2, Check, X, MoreHorizontal } from 'lucide-react';
+import { 
+  ChevronRight, Pencil, Trash2, Check, X, MoreHorizontal,
+  Folder, Briefcase, Rocket, Star, Heart, 
+  Zap, Target, Compass, Gem, Crown,
+  Flame, Leaf, Moon, Sun, Cloud,
+  Book, Code, Palette, Music, Camera,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Conversation, ConversationStatus, QueuedMessage, Project } from '@/types/conversation';
+import type { Conversation, ConversationStatus, QueuedMessage, Project, ProjectIcon, ProjectColor } from '@/types/conversation';
 import { ConversationItem } from './ConversationItem';
+import { ProjectIconPicker } from './ProjectIconPicker';
 import {
   Collapsible,
   CollapsibleContent,
@@ -29,7 +36,47 @@ interface ProjectSectionProps {
   onMoveConversationToProject: (conversationId: string, projectId: string | null) => void;
   onRenameProject: (newName: string) => void;
   onDeleteProject: () => void;
+  onUpdateProject: (updates: Partial<Pick<Project, 'icon' | 'color'>>) => void;
 }
+
+const ICON_MAP: Record<ProjectIcon, typeof Folder> = {
+  folder: Folder,
+  briefcase: Briefcase,
+  rocket: Rocket,
+  star: Star,
+  heart: Heart,
+  zap: Zap,
+  target: Target,
+  compass: Compass,
+  gem: Gem,
+  crown: Crown,
+  flame: Flame,
+  leaf: Leaf,
+  moon: Moon,
+  sun: Sun,
+  cloud: Cloud,
+  book: Book,
+  code: Code,
+  palette: Palette,
+  music: Music,
+  camera: Camera,
+};
+
+const COLOR_MAP: Record<ProjectColor, { text: string; bg: string }> = {
+  slate: { text: 'text-slate-400', bg: 'bg-slate-500/20' },
+  red: { text: 'text-red-400', bg: 'bg-red-500/20' },
+  orange: { text: 'text-orange-400', bg: 'bg-orange-500/20' },
+  amber: { text: 'text-amber-400', bg: 'bg-amber-500/20' },
+  lime: { text: 'text-lime-400', bg: 'bg-lime-500/20' },
+  emerald: { text: 'text-emerald-400', bg: 'bg-emerald-500/20' },
+  teal: { text: 'text-teal-400', bg: 'bg-teal-500/20' },
+  cyan: { text: 'text-cyan-400', bg: 'bg-cyan-500/20' },
+  blue: { text: 'text-blue-400', bg: 'bg-blue-500/20' },
+  violet: { text: 'text-violet-400', bg: 'bg-violet-500/20' },
+  purple: { text: 'text-purple-400', bg: 'bg-purple-500/20' },
+  pink: { text: 'text-pink-400', bg: 'bg-pink-500/20' },
+  rose: { text: 'text-rose-400', bg: 'bg-rose-500/20' },
+};
 
 export function ProjectSection({
   project,
@@ -45,6 +92,7 @@ export function ProjectSection({
   onMoveConversationToProject,
   onRenameProject,
   onDeleteProject,
+  onUpdateProject,
 }: ProjectSectionProps) {
   const [isOpen, setIsOpen] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -88,9 +136,15 @@ export function ProjectSection({
   // Filter out current project from move options
   const otherProjects = projects.filter(p => p.id !== project.id);
 
+  // Get icon and color
+  const iconName = project.icon || 'folder';
+  const colorName = project.color || 'blue';
+  const IconComponent = ICON_MAP[iconName] || Folder;
+  const colorStyles = COLOR_MAP[colorName] || COLOR_MAP.blue;
+
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      <div className="group flex items-center gap-1 px-2 py-1.5 rounded-lg hover:bg-white/[0.03] transition-colors">
+      <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.03] transition-colors">
         <CollapsibleTrigger className="flex items-center gap-2 flex-1 min-w-0">
           <ChevronRight 
             className={cn(
@@ -99,7 +153,25 @@ export function ProjectSection({
             )} 
             strokeWidth={1.5} 
           />
-          <FolderOpen className="w-3.5 h-3.5 text-primary/50 flex-shrink-0" strokeWidth={1.5} />
+          
+          {/* Project Icon */}
+          <ProjectIconPicker
+            icon={iconName}
+            color={colorName}
+            onIconChange={(icon) => onUpdateProject({ icon })}
+            onColorChange={(color) => onUpdateProject({ color })}
+          >
+            <button
+              onClick={(e) => e.stopPropagation()}
+              className={cn(
+                "w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 transition-all",
+                colorStyles.bg,
+                "hover:ring-1 hover:ring-white/20"
+              )}
+            >
+              <IconComponent className={cn("w-3.5 h-3.5", colorStyles.text)} strokeWidth={1.5} />
+            </button>
+          </ProjectIconPicker>
           
           {isEditing ? (
             <div className="flex items-center gap-1 flex-1" onClick={e => e.stopPropagation()}>
@@ -109,7 +181,7 @@ export function ProjectSection({
                 onChange={e => setEditValue(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onBlur={handleSaveEdit}
-                className="flex-1 bg-white/[0.08] border border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] text-foreground/70 outline-none focus:border-primary/40"
+                className="flex-1 bg-white/[0.08] border border-white/[0.12] rounded px-1.5 py-0.5 text-[12px] text-foreground/70 outline-none focus:border-primary/40"
               />
               <button 
                 onClick={handleSaveEdit}
@@ -125,7 +197,7 @@ export function ProjectSection({
               </button>
             </div>
           ) : (
-            <span className="text-[11px] text-foreground/50 uppercase tracking-[0.06em] font-medium truncate">
+            <span className="text-[12px] text-foreground/60 font-medium truncate">
               {project.name}
             </span>
           )}
@@ -161,30 +233,32 @@ export function ProjectSection({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        
-        <span className="text-[10px] text-foreground/25 tabular-nums opacity-0 group-hover:opacity-100 transition-opacity">
-          {conversations.length}
-        </span>
       </div>
 
       <CollapsibleContent>
-        <div className="pl-3 space-y-0.5">
-          {conversations.map(conversation => (
-            <ConversationItem
-              key={conversation.id}
-              conversation={conversation}
-              isActive={conversation.id === activeConversationId}
-              isCollapsed={false}
-              status={getConversationStatus(conversation.id)}
-              queuedMessages={getQueuedMessages(conversation.id)}
-              projects={otherProjects}
-              onSelect={() => onSelectConversation(conversation.id)}
-              onDelete={() => onDeleteConversation(conversation.id)}
-              onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
-              onTogglePin={() => onTogglePinConversation(conversation.id)}
-              onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
-            />
-          ))}
+        <div className="pl-5 space-y-0.5">
+          {conversations.length === 0 ? (
+            <p className="text-[11px] text-foreground/25 px-2 py-2 italic">
+              No conversations yet
+            </p>
+          ) : (
+            conversations.map(conversation => (
+              <ConversationItem
+                key={conversation.id}
+                conversation={conversation}
+                isActive={conversation.id === activeConversationId}
+                isCollapsed={false}
+                status={getConversationStatus(conversation.id)}
+                queuedMessages={getQueuedMessages(conversation.id)}
+                projects={otherProjects}
+                onSelect={() => onSelectConversation(conversation.id)}
+                onDelete={() => onDeleteConversation(conversation.id)}
+                onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
+                onTogglePin={() => onTogglePinConversation(conversation.id)}
+                onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
+              />
+            ))
+          )}
         </div>
       </CollapsibleContent>
     </Collapsible>
