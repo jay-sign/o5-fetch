@@ -358,32 +358,36 @@ interface AttachedLinksInBubbleProps {
  * Link previews designed to be embedded inside the user message bubble.
  * Seamlessly attached appearance with matching styling.
  */
-export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
-  if (!urls.length) return null;
+export const AttachedLinksInBubble = forwardRef<HTMLDivElement, AttachedLinksInBubbleProps>(
+  function AttachedLinksInBubble({ urls }, ref) {
+    if (!urls.length) return null;
 
-  // Single link: clean embedded card
-  if (urls.length === 1) {
+    // Single link: clean embedded card
+    if (urls.length === 1) {
+      return (
+        <div ref={ref} className="w-full min-w-0 overflow-hidden">
+          <InBubbleLinkCard url={urls[0]} />
+        </div>
+      );
+    }
+
+    // Multiple links: stacked compact cards
     return (
-      <div className="w-full min-w-0 overflow-hidden">
-        <InBubbleLinkCard url={urls[0]} />
+      <div ref={ref} className="flex flex-col gap-1.5 w-full min-w-0 overflow-hidden">
+        {urls.slice(0, 4).map((url, idx) => (
+          <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact />
+        ))}
+        {urls.length > 4 && (
+          <span className="text-[10px] text-foreground/40 px-1">
+            +{urls.length - 4} more
+          </span>
+        )}
       </div>
     );
   }
+);
 
-  // Multiple links: stacked compact cards
-  return (
-    <div className="flex flex-col gap-1.5 w-full min-w-0 overflow-hidden">
-      {urls.slice(0, 4).map((url, idx) => (
-        <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact />
-      ))}
-      {urls.length > 4 && (
-        <span className="text-[10px] text-foreground/40 px-1">
-          +{urls.length - 4} more
-        </span>
-      )}
-    </div>
-  );
-}
+AttachedLinksInBubble.displayName = 'AttachedLinksInBubble';
 
 interface InBubbleLinkCardProps {
   url: string;
