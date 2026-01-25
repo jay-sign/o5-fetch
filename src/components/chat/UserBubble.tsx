@@ -67,7 +67,12 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   return (
     <>
       <div className="flex justify-end animate-fade-in w-full">
-        <div className="max-w-[85%] min-w-0 flex flex-col items-end overflow-hidden">
+        <div
+          className={cn(
+            "min-w-0 flex flex-col overflow-hidden",
+            isEditing ? "w-full max-w-none items-stretch" : "max-w-[85%] items-end"
+          )}
+        >
           {/* Attachments - using compact grid */}
           {attachments && attachments.length > 0 && (
             <div className="mb-2 flex justify-end w-full">
