@@ -76,9 +76,30 @@ function computeVisibleThread(
 // STORAGE HELPERS
 // ============================================================================
 
-function generateTitle(content: string): string {
-  const cleaned = content.trim().slice(0, 50);
-  return cleaned.length < content.trim().length ? `${cleaned}...` : cleaned;
+function generateTitle(content: string, attachments?: FileAttachment[]): string {
+  const trimmedContent = content.trim();
+  
+  // If there's text content, use it
+  if (trimmedContent) {
+    const cleaned = trimmedContent.slice(0, 50);
+    return cleaned.length < trimmedContent.length ? `${cleaned}...` : cleaned;
+  }
+  
+  // If no text but has attachments, generate title from attachments
+  if (attachments && attachments.length > 0) {
+    if (attachments.length === 1) {
+      // Single attachment: use filename (truncated if needed)
+      const filename = attachments[0].name;
+      const cleaned = filename.slice(0, 40);
+      return cleaned.length < filename.length ? `${cleaned}...` : filename;
+    } else {
+      // Multiple attachments: show count
+      return `${attachments.length} files`;
+    }
+  }
+  
+  // Fallback
+  return 'New conversation';
 }
 
 function loadConversations(): Conversation[] {
@@ -410,7 +431,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       conversationId = crypto.randomUUID();
       const newConversation: Conversation = {
         id: conversationId,
-        title: generateTitle(content),
+        title: generateTitle(content, attachments),
         messages: [],
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -457,7 +478,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       const isFirstMessage = c.messages.length === 0;
       return {
         ...c,
-        title: isFirstMessage ? generateTitle(content) : c.title,
+        title: isFirstMessage ? generateTitle(content, attachments) : c.title,
         messages: [...c.messages, userMessage, assistantMessage],
         updatedAt: Date.now(),
         status: 'generating' as ConversationStatus,
