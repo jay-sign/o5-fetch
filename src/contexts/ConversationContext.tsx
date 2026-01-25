@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import type { 
   Conversation, 
+  ConversationFolder,
   Message, 
   Artifact, 
   Source,
@@ -14,6 +15,7 @@ import type {
 } from '@/types/conversation';
 
 const STORAGE_KEY = 'o5-fetch-conversations';
+const FOLDERS_STORAGE_KEY = 'o5-fetch-folders';
 const SAVE_DEBOUNCE_MS = 1000;
 
 // ============================================================================
@@ -138,6 +140,26 @@ function saveConversations(conversations: Conversation[]) {
   }
 }
 
+function loadFolders(): ConversationFolder[] {
+  try {
+    const stored = localStorage.getItem(FOLDERS_STORAGE_KEY);
+    if (stored) {
+      return JSON.parse(stored);
+    }
+  } catch (e) {
+    console.error('Failed to load folders:', e);
+  }
+  return [];
+}
+
+function saveFolders(folders: ConversationFolder[]) {
+  try {
+    localStorage.setItem(FOLDERS_STORAGE_KEY, JSON.stringify(folders));
+  } catch (e) {
+    console.error('Failed to save folders:', e);
+  }
+}
+
 // ============================================================================
 // CONTEXT TYPE
 // ============================================================================
@@ -145,6 +167,7 @@ function saveConversations(conversations: Conversation[]) {
 interface ConversationStoreType {
   // State
   conversations: Conversation[];
+  folders: ConversationFolder[];
   activeConversation: Conversation | null;
   activeConversationId: string | null;
   isProcessing: boolean;
@@ -157,6 +180,8 @@ interface ConversationStoreType {
   selectConversation: (id: string) => void;
   deleteConversation: (id: string) => void;
   renameConversation: (id: string, newTitle: string) => void;
+  pinConversation: (id: string, isPinned: boolean) => void;
+  moveToFolder: (conversationId: string, folderId: string | null) => void;
   sendMessage: (content: string, mode: ResponseMode, attachments?: FileAttachment[]) => {
     conversationId: string;
     assistantMessageId: string;
@@ -190,6 +215,11 @@ interface ConversationStoreType {
   // Mode persistence
   setPreferredMode: (conversationId: string, mode: ResponseMode) => void;
   getPreferredMode: (conversationId: string | null) => ResponseMode;
+  
+  // Folder management
+  createFolder: (name: string) => string;
+  renameFolder: (id: string, newName: string) => void;
+  deleteFolder: (id: string) => void;
   
   // Branching
   editMessageAndBranch: (messageId: string, newContent: string, mode?: ResponseMode, attachments?: FileAttachment[]) => {
@@ -235,6 +265,7 @@ export function useConversationStore(): ConversationStoreType {
 export function ConversationProvider({ children }: { children: React.ReactNode }) {
   // Start with empty conversations - Firebase sync will populate if user is logged in
   const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
+  const [folders, setFolders] = useState<ConversationFolder[]>(() => loadFolders());
   const [activeConversationId, setActiveConversationId] = useState<string | null>(() => {
     const loaded = loadConversations();
     return loaded.length > 0 ? loaded[0].id : null;
@@ -246,6 +277,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   
   const abortControllerRef = useRef<AbortController | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const foldersSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Debounced persist to localStorage (backup)
   useEffect(() => {
@@ -404,6 +436,55 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       c.id === id ? { ...c, title: newTitle, updatedAt: Date.now() } : c
     ));
   }, []);
+
+  // Pin/unpin conversation
+  const pinConversation = useCallback((id: string, isPinned: boolean) => {
+    setConversations(prev => prev.map(c => 
+      c.id === id ? { ...c, isPinned, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  // Move conversation to folder
+  const moveToFolder = useCallback((conversationId: string, folderId: string | null) => {
+    setConversations(prev => prev.map(c => 
+      c.id === conversationId ? { ...c, folderId: folderId || undefined, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  // Create new folder
+  const createFolder = useCallback((name: string) => {
+    const id = crypto.randomUUID();
+    const folder: ConversationFolder = {
+      id,
+      name,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+    setFolders(prev => [...prev, folder]);
+    return id;
+  }, []);
+
+  // Rename folder
+  const renameFolder = useCallback((id: string, newName: string) => {
+    setFolders(prev => prev.map(f => 
+      f.id === id ? { ...f, name: newName, updatedAt: Date.now() } : f
+    ));
+  }, []);
+
+  // Delete folder (conversations in it become unfiled)
+  const deleteFolder = useCallback((id: string) => {
+    setFolders(prev => prev.filter(f => f.id !== id));
+    setConversations(prev => prev.map(c => 
+      c.folderId === id ? { ...c, folderId: undefined } : c
+    ));
+  }, []);
+
+  // Persist folders
+  useEffect(() => {
+    if (foldersSaveTimeoutRef.current) clearTimeout(foldersSaveTimeoutRef.current);
+    foldersSaveTimeoutRef.current = setTimeout(() => saveFolders(folders), SAVE_DEBOUNCE_MS);
+    return () => { if (foldersSaveTimeoutRef.current) clearTimeout(foldersSaveTimeoutRef.current); };
+  }, [folders]);
 
   // Send message
   const sendMessage = useCallback((content: string, mode: ResponseMode = 'chat', attachments?: FileAttachment[]) => {
@@ -1003,8 +1084,15 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     getNextQueuedMessage,
     removeFromQueue,
     renameConversation,
+    folders,
+    pinConversation,
+    moveToFolder,
+    createFolder,
+    renameFolder,
+    deleteFolder,
   }), [
     conversations,
+    folders,
     activeConversation,
     activeConversationId,
     isProcessing,
@@ -1046,6 +1134,11 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     getNextQueuedMessage,
     removeFromQueue,
     renameConversation,
+    pinConversation,
+    moveToFolder,
+    createFolder,
+    renameFolder,
+    deleteFolder,
   ]);
 
   return (

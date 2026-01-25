@@ -439,6 +439,12 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
         callbacks.onContent("I couldn't generate a response. Please try again.");
       }
       
+      // Generate title for first message in conversation (chat mode)
+      const isFirstMessage = messages.filter(m => m.role === 'user').length === 1;
+      if (isFirstMessage && callbacks.onConversationTitle) {
+        this.generateChatTitle(query, callbacks);
+      }
+      
       callbacks.onComplete();
     } catch (error) {
       console.error('[Orchestrator] Chat error:', error);
@@ -521,6 +527,49 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
   
   clearMemory(): void {
     this.chatAgent?.clearMemory();
+  }
+  
+  /**
+   * Generate a concise title for chat conversations
+   */
+  private async generateChatTitle(query: string, callbacks: AgentCallbacks): Promise<void> {
+    try {
+      // Skip for very short queries
+      if (query.length < 10) return;
+      
+      const credentials = getCredentials('GEMINI-CLI');
+      const titleAgent = await createAgent({
+        model: FALLBACK_MODEL, // Use fast model for title generation
+        clientType: 'GEMINI-CLI',
+        systemPrompt: `Generate a concise, descriptive title (3-8 words) for a conversation. 
+No quotes, no punctuation at the end. Just the title.
+Example: "What's the weather like today?" → Weather Today
+Example: "Help me write a poem about nature" → Nature Poetry Writing
+Example: "Can you explain quantum computing?" → Quantum Computing Explained`,
+        credentials,
+      });
+      
+      titleAgent.responseFormat = null;
+      titleAgent.tools = null;
+      
+      let title = '';
+      for await (const chunk of titleAgent.ask(`Generate title for: "${query.slice(0, 100)}"`, {})) {
+        if (chunk.text) {
+          title += chunk.text;
+        }
+        if (chunk.finishReason) break;
+      }
+      
+      // Clean up the title
+      title = title.trim().replace(/^["']|["']$/g, '').replace(/[.!?]$/, '');
+      
+      if (title && title.length > 2 && title.length < 80) {
+        callbacks.onConversationTitle?.(title);
+      }
+    } catch (error) {
+      // Silently fail - title generation is not critical
+      console.warn('[Orchestrator] Title generation failed:', error);
+    }
   }
 }
 
