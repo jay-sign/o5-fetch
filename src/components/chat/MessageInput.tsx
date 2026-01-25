@@ -302,9 +302,9 @@ export function MessageInput({
             "border",
             isDragOver 
               ? "border-primary/50 bg-primary/[0.03]" 
-              : "border-white/[0.08]",
+              : "border-white/[0.10]",
             "shadow-2xl shadow-black/50",
-            "focus-within:border-white/[0.12]",
+            "focus-within:border-white/[0.15]",
             "focus-within:shadow-black/60",
             "transition-all duration-200"
           )}
@@ -442,16 +442,16 @@ export function MessageInput({
 
             {/* Plus button with dropdown */}
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center",
-                    "bg-white/[0.04] border border-white/[0.06]",
-                    "text-foreground/50 hover:text-foreground/80",
-                    "hover:bg-white/[0.08] hover:border-white/[0.1]",
-                    "transition-all duration-200",
-                    "focus:outline-none focus:ring-1 focus:ring-white/10"
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  "w-8 h-8 rounded-lg flex items-center justify-center",
+                  "bg-white/[0.05] border border-white/[0.08]",
+                  "text-foreground/55 hover:text-foreground/85",
+                  "hover:bg-white/[0.10] hover:border-white/[0.12]",
+                  "transition-all duration-200",
+                  "focus:outline-none focus:ring-1 focus:ring-white/10"
                   )}
                 >
                   <Plus className="w-4 h-4" strokeWidth={2} />
@@ -463,7 +463,7 @@ export function MessageInput({
                 className={cn(
                   "w-56 p-2",
                   "bg-[#141414] backdrop-blur-xl",
-                  "border border-white/[0.08]",
+                  "border border-white/[0.10]",
                   "shadow-2xl shadow-black/60",
                   "rounded-xl"
                 )}
@@ -472,18 +472,18 @@ export function MessageInput({
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
-                    "text-foreground/80 hover:text-foreground",
-                    "hover:bg-white/[0.06]",
+                    "text-foreground/85 hover:text-foreground",
+                    "hover:bg-white/[0.08]",
                     "transition-colors duration-150",
-                    "focus:bg-white/[0.06]"
+                    "focus:bg-white/[0.08]"
                   )}
                 >
-                  <div className="w-7 h-7 rounded-md bg-white/[0.04] flex items-center justify-center">
-                    <Paperclip className="w-3.5 h-3.5 text-foreground/60" strokeWidth={2} />
+                  <div className="w-7 h-7 rounded-md bg-white/[0.05] flex items-center justify-center">
+                    <Paperclip className="w-3.5 h-3.5 text-foreground/65" strokeWidth={2} />
                   </div>
                   <div className="flex flex-col">
                     <span className="text-[13px] font-medium">Attach files</span>
-                    <span className="text-[10px] text-foreground/40">Images, PDFs, documents</span>
+                    <span className="text-[10px] text-foreground/50">Images, PDFs, documents</span>
                   </div>
                 </DropdownMenuItem>
                 <DropdownMenuItem
@@ -491,26 +491,26 @@ export function MessageInput({
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer mt-1",
                     "transition-colors duration-150",
-                    "focus:bg-white/[0.06]",
+                    "focus:bg-white/[0.08]",
                     isDeepResearch 
-                      ? "bg-white/[0.08] text-foreground border border-white/[0.1]" 
-                      : "text-foreground/80 hover:text-foreground hover:bg-white/[0.06]"
+                      ? "bg-white/[0.10] text-foreground border border-white/[0.12]" 
+                      : "text-foreground/85 hover:text-foreground hover:bg-white/[0.08]"
                   )}
                 >
                   <div className={cn(
                     "w-7 h-7 rounded-md flex items-center justify-center",
-                    isDeepResearch ? "bg-emerald-500/20" : "bg-white/[0.04]"
+                    isDeepResearch ? "bg-emerald-500/20" : "bg-white/[0.05]"
                   )}>
                     <Search className={cn(
                       "w-3.5 h-3.5",
-                      isDeepResearch ? "text-emerald-400" : "text-foreground/60"
+                      isDeepResearch ? "text-emerald-400" : "text-foreground/65"
                     )} strokeWidth={2} />
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className="text-[13px] font-medium">Deep Research</span>
                     <span className={cn(
                       "text-[10px]",
-                      isDeepResearch ? "text-emerald-400/70" : "text-foreground/40"
+                      isDeepResearch ? "text-emerald-400/80" : "text-foreground/50"
                     )}>
                       {isDeepResearch ? "Active" : "Comprehensive analysis"}
                     </span>
@@ -531,18 +531,18 @@ export function MessageInput({
                 onClick={toggleDeepResearch}
                 className={cn(
                   "group flex items-center gap-1.5 h-7 pl-2.5 pr-2 rounded-md",
-                  "bg-white/[0.05] hover:bg-white/[0.08]",
-                  "border border-white/[0.06] hover:border-white/[0.1]",
+                  "bg-white/[0.06] hover:bg-white/[0.10]",
+                  "border border-white/[0.08] hover:border-white/[0.12]",
                   "transition-all duration-200"
                 )}
               >
-                <Search className="w-3 h-3 text-foreground/50" strokeWidth={2} />
-                <span className="text-[11px] font-medium text-foreground/60 tracking-wide">
+                <Search className="w-3 h-3 text-foreground/55" strokeWidth={2} />
+                <span className="text-[11px] font-medium text-foreground/65 tracking-wide">
                   Research
                 </span>
                 <X className={cn(
-                  "w-3 h-3 text-foreground/25 ml-0.5",
-                  "group-hover:text-foreground/50",
+                  "w-3 h-3 text-foreground/30 ml-0.5",
+                  "group-hover:text-foreground/55",
                   "transition-colors duration-200"
                 )} strokeWidth={2} />
               </button>
@@ -600,7 +600,7 @@ export function MessageInput({
         {/* Voice error hint or standard hint */}
         <p className={cn(
           "text-center text-[11px] mt-4 tracking-wide font-sans transition-colors duration-200",
-          voiceHint ? "text-destructive/80" : "text-foreground/25"
+          voiceHint ? "text-destructive/85" : "text-foreground/35"
         )}>
           {voiceHint ? (
             <span className="flex items-center justify-center gap-1.5">
@@ -610,7 +610,7 @@ export function MessageInput({
           ) : queueCount > 0 ? (
             `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
           ) : (
-            <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
+            <><span className="text-foreground/45">Enter</span> to send · <span className="text-foreground/45">Shift + Enter</span> for new line</>
           )}
         </p>
       </form>

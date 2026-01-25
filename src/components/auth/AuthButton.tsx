@@ -298,10 +298,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             </div>
             {!isCollapsed && (
               <div className="flex-1 text-left min-w-0 overflow-hidden">
-                <p className="text-[11px] text-foreground/60 truncate leading-tight font-medium">
+                <p className="text-[11px] text-foreground/70 truncate leading-tight font-medium">
                   {profile.displayName}
                 </p>
-                <p className="text-[10px] text-foreground/30 truncate leading-tight">
+                <p className="text-[10px] text-foreground/40 truncate leading-tight">
                   @{profile.username}
                 </p>
               </div>
@@ -382,7 +382,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                   </div>
                 ) : (
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[12px] text-foreground/35">@{profile.username}</span>
+                    <span className="text-[12px] text-foreground/45">@{profile.username}</span>
                     <button 
                       onClick={startEditingUsername}
                       className="p-1 rounded-lg hover:bg-accent transition-all"
@@ -437,7 +437,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           disabled={isSigningIn}
           className={cn(
             "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
-            "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]",
+            "text-foreground/50 hover:text-foreground/70 hover:bg-white/[0.05]",
             isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
           )}
         >

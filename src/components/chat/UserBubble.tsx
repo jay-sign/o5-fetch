@@ -111,12 +111,12 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           <>
               {content && (
                 <div className="flex flex-col items-end w-full min-w-0">
-                  <div 
-                    ref={bubbleRef}
-                    className={cn(
-                      "rounded-2xl",
-                      "bg-foreground/[0.07]",
-                      "border border-white/[0.04]",
+                    <div 
+                      ref={bubbleRef}
+                      className={cn(
+                        "rounded-2xl",
+                        "bg-foreground/[0.08]",
+                        "border border-white/[0.06]",
                       "max-w-full"
                     )}
                   >
@@ -135,7 +135,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                           onClick={() => setIsExpanded(!isExpanded)}
                           className={cn(
                             "flex items-center gap-1 mt-2",
-                            "text-[13px] text-foreground/50 hover:text-foreground/70",
+                            "text-[13px] text-foreground/55 hover:text-foreground/75",
                             "transition-colors duration-200"
                           )}
                         >
@@ -183,7 +183,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       onClick={handleStartEdit}
                       className={cn(
                         "p-2 rounded-lg",
-                        "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
+                        "text-foreground/40 hover:text-foreground/65 hover:bg-foreground/[0.06]",
                         "transition-all duration-200"
                       )}
                       title="Edit"
@@ -200,7 +200,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       "transition-all duration-200",
                       copied 
                         ? "text-emerald-400" 
-                        : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]"
+                        : "text-foreground/40 hover:text-foreground/65 hover:bg-foreground/[0.06]"
                     )}
                     title={copied ? "Copied" : "Copy"}
                   >

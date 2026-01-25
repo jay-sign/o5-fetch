@@ -100,20 +100,20 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           className={cn(
             "flex items-center gap-2.5 w-full text-left",
             "py-2.5 px-3.5 rounded-xl",
-            "bg-white/[0.02] hover:bg-white/[0.04]",
-            "border border-white/[0.04] hover:border-white/[0.08]",
+            "bg-white/[0.03] hover:bg-white/[0.06]",
+            "border border-white/[0.06] hover:border-white/[0.10]",
             "transition-all duration-300 group"
           )}
         >
           {isExpanded ? (
-            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
+            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
           ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
           )}
-          <span className="text-[12px] text-muted-foreground/50 group-hover:text-muted-foreground/70 tracking-wide transition-colors">
+          <span className="text-[12px] text-muted-foreground/60 group-hover:text-muted-foreground/80 tracking-wide transition-colors">
             {isExpanded ? 'Hide' : 'View'} {summaryLabel}
           </span>
-          <span className="text-[10px] text-muted-foreground/30 ml-auto tabular-nums">
+          <span className="text-[10px] text-muted-foreground/40 ml-auto tabular-nums">
             {thoughtsWithContent.length} {thoughtsWithContent.length === 1 ? 'step' : 'steps'}
           </span>
         </button>
@@ -123,20 +123,20 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
       {isExpanded && hasThoughts && (
         <div className={cn(
           "space-y-4 p-5 rounded-xl",
-          "bg-white/[0.015] border border-white/[0.05]",
+          "bg-white/[0.025] border border-white/[0.08]",
           "animate-in fade-in slide-in-from-top-2 duration-300"
         )}>
           {thoughtsWithContent.map((step, i) => (
             <div 
               key={i} 
-              className="pl-4 border-l-2 border-white/[0.06] hover:border-emerald-500/25 transition-colors"
+              className="pl-4 border-l-2 border-white/[0.08] hover:border-emerald-500/30 transition-colors"
             >
               {step.topic && (
-                <span className="text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-2 block">
+                <span className="text-[10px] font-medium text-emerald-400/60 uppercase tracking-wider mb-2 block">
                   {step.topic}
                 </span>
               )}
-              <div className="text-foreground/50">
+              <div className="text-foreground/55">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"

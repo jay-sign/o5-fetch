@@ -94,14 +94,14 @@ export function SourcesPreview({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-2 py-1.5 px-2.5 rounded-lg",
-        "bg-white/[0.02] hover:bg-white/[0.04]",
-        "border border-white/[0.04] hover:border-white/[0.08]",
+        "bg-white/[0.03] hover:bg-white/[0.06]",
+        "border border-white/[0.06] hover:border-white/[0.10]",
         "transition-all duration-200 group",
         "max-w-full overflow-hidden flex-shrink min-w-0"
       )}
     >
       {/* Label */}
-      <span className="text-[10px] uppercase tracking-wider font-medium text-foreground/35 flex-shrink-0">
+      <span className="text-[10px] uppercase tracking-wider font-medium text-foreground/45 flex-shrink-0">
         Sources
       </span>
 
@@ -119,7 +119,7 @@ export function SourcesPreview({
                 key={source.id}
                 className={cn(
                   "w-5 h-5 rounded flex items-center justify-center relative flex-shrink-0",
-                  "bg-background border border-white/[0.08]",
+                  "bg-background border border-white/[0.10]",
                   isLive && "animate-in fade-in slide-in-from-left-1 duration-150"
                 )}
                 style={{
@@ -132,7 +132,7 @@ export function SourcesPreview({
             );
           })}
           {(hiddenSourceCount > 0 || visibleSources.length > 6) && (
-            <span className="text-[9px] text-foreground/30 ml-1.5 flex-shrink-0">
+            <span className="text-[9px] text-foreground/40 ml-1.5 flex-shrink-0">
               +{Math.max(hiddenSourceCount, visibleSources.length - 6 + hiddenSourceCount)}
             </span>
           )}
@@ -142,14 +142,14 @@ export function SourcesPreview({
       {/* Image thumbnails - constrained */}
       {images.length > 0 && (
         <>
-          {enrichedSources.length > 0 && <div className="w-px h-3 bg-white/[0.06] flex-shrink-0" />}
+          {enrichedSources.length > 0 && <div className="w-px h-3 bg-white/[0.08] flex-shrink-0" />}
           <div className="flex items-center gap-0.5 flex-shrink-0">
             {visibleImages.slice(0, 3).map((img, i) => (
               <div
                 key={img.id}
                 className={cn(
                   "w-5 h-4 rounded overflow-hidden flex-shrink-0",
-                  "border border-white/[0.08]",
+                  "border border-white/[0.10]",
                   isLive && "animate-in fade-in zoom-in-95 duration-150"
                 )}
                 style={{ animationDelay: isLive ? `${(visibleSources.length + i) * 20}ms` : undefined }}
@@ -158,7 +158,7 @@ export function SourcesPreview({
               </div>
             ))}
             {(hiddenImageCount > 0 || visibleImages.length > 3) && (
-              <span className="text-[9px] text-foreground/30 ml-0.5 flex-shrink-0">
+              <span className="text-[9px] text-foreground/40 ml-0.5 flex-shrink-0">
                 +{Math.max(hiddenImageCount, visibleImages.length - 3 + hiddenImageCount)}
               </span>
             )}
@@ -168,8 +168,8 @@ export function SourcesPreview({
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-3 h-3 text-muted-foreground/20 group-hover:text-foreground/40 transition-colors flex-shrink-0" 
-        strokeWidth={1.5} 
+        className="w-3 h-3 text-muted-foreground/30 group-hover:text-foreground/50 transition-colors flex-shrink-0" 
+        strokeWidth={1.5}
       />
     </button>
   );
