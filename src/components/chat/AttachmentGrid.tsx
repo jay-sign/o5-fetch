@@ -1,38 +1,18 @@
-import { forwardRef, useMemo, useState } from 'react';
+import { forwardRef, useMemo, useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import { FileText, Image, Film, Music, File, MoreHorizontal } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
+import { 
+  useAttachmentThumbnails, 
+  getDisplayUrl, 
+  getFileCategory,
+  revokeDisplayUrl 
+} from '@/hooks/useOptimizedMedia';
 
 interface AttachmentGridProps {
   attachments: FileAttachment[];
   onOpenGallery?: (index: number) => void;
   className?: string;
-}
-
-// Get display URL for an attachment
-function getDisplayUrl(attachment: FileAttachment): string | null {
-  if (attachment.url?.startsWith('http')) return attachment.url;
-  if (attachment.file) {
-    if (attachment.url?.startsWith('blob:')) return attachment.url;
-    return URL.createObjectURL(attachment.file);
-  }
-  if (attachment.url?.startsWith('blob:')) return null;
-  return null;
-}
-
-// Categorize file type
-function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio' | 'document' | 'other' {
-  const mimeType = type.toLowerCase();
-  if (mimeType.startsWith('image/')) return 'image';
-  if (mimeType.startsWith('video/')) return 'video';
-  if (mimeType.startsWith('audio/')) return 'audio';
-  
-  const ext = name.split('.').pop()?.toLowerCase() || '';
-  const docExts = ['pdf', 'doc', 'docx', 'txt', 'md', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'json', 'xml', 'yaml', 'yml'];
-  if (docExts.includes(ext) || mimeType.includes('document') || mimeType.includes('pdf') || mimeType.includes('text')) {
-    return 'document';
-  }
-  return 'other';
 }
 
 // Get icon for category
@@ -46,19 +26,23 @@ function getCategoryIcon(category: ReturnType<typeof getFileCategory>) {
   }
 }
 
-// Single image/video thumbnail
+// Optimized media thumbnail with progressive loading
 const MediaThumbnail = forwardRef<HTMLDivElement, {
   attachment: FileAttachment;
-  url: string | null;
+  thumbnailUrl: string | null;
   onClick?: () => void;
   className?: string;
   overlay?: React.ReactNode;
-}>(({ attachment, url, onClick, className, overlay }, ref) => {
+}>(({ attachment, thumbnailUrl, onClick, className, overlay }, ref) => {
   const [failed, setFailed] = useState(false);
+  const [isLoaded, setIsLoaded] = useState(false);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
   
-  if (!url || failed) {
+  // Fallback to full URL only if thumbnail failed
+  const displayUrl = thumbnailUrl || getDisplayUrl(attachment);
+  
+  if (!displayUrl || failed) {
     const Icon = getCategoryIcon(category);
     return (
       <div
@@ -84,32 +68,33 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         className
       )}
     >
-      {isVideo ? (
-        <>
-          <video
-            src={url}
-            className="w-full h-full object-cover"
-            muted
-            playsInline
-            preload="metadata"
-            onError={() => setFailed(true)}
-          />
-          {/* Play button overlay */}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-            <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
-              <Film className="w-4 h-4 text-white/90" />
-            </div>
-          </div>
-        </>
-      ) : (
-        <img
-          src={url}
-          alt={attachment.name}
-          className="w-full h-full object-cover"
-          onError={() => setFailed(true)}
-          loading="lazy"
-        />
+      {/* Low-quality placeholder while loading */}
+      {!isLoaded && (
+        <div className="absolute inset-0 bg-foreground/[0.06] animate-pulse" />
       )}
+      
+      <img
+        src={displayUrl}
+        alt={attachment.name}
+        className={cn(
+          "w-full h-full object-cover transition-opacity duration-200",
+          isLoaded ? "opacity-100" : "opacity-0"
+        )}
+        onLoad={() => setIsLoaded(true)}
+        onError={() => setFailed(true)}
+        loading="lazy"
+        decoding="async"
+      />
+      
+      {/* Video play overlay */}
+      {isVideo && isLoaded && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+          <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
+            <Film className="w-4 h-4 text-white/90" />
+          </div>
+        </div>
+      )}
+      
       {overlay}
     </div>
   );
@@ -148,16 +133,20 @@ const FileChip = forwardRef<HTMLDivElement, {
 
 FileChip.displayName = 'FileChip';
 
-// Main grid component
+// Main grid component with optimized thumbnail loading
 export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
   ({ attachments, onOpenGallery, className }, ref) => {
-    // Compute display URLs
-    const displayUrls = useMemo(() => {
-      const urls: Record<string, string | null> = {};
-      for (const att of attachments) {
-        urls[att.id] = getDisplayUrl(att);
-      }
-      return urls;
+    // Use optimized thumbnail generation
+    const thumbnails = useAttachmentThumbnails(attachments);
+    
+    // Cleanup blob URLs on unmount
+    const attachmentsRef = useRef(attachments);
+    useEffect(() => {
+      attachmentsRef.current = attachments;
+      return () => {
+        // Revoke any blob URLs we created
+        attachmentsRef.current.forEach(revokeDisplayUrl);
+      };
     }, [attachments]);
     
     // Separate media (images/videos) from files
@@ -189,7 +178,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
           <div ref={ref} className={cn("w-full max-w-[280px]", className)}>
             <MediaThumbnail
               attachment={att}
-              url={displayUrls[att.id]}
+              thumbnailUrl={thumbnails.get(att.id) || null}
               onClick={() => onOpenGallery?.(0)}
               className="w-full aspect-[4/3]"
             />
@@ -212,7 +201,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
             <MediaThumbnail
               key={att.id}
               attachment={att}
-              url={displayUrls[att.id]}
+              thumbnailUrl={thumbnails.get(att.id) || null}
               onClick={() => onOpenGallery?.(i)}
               className="flex-1 aspect-square"
             />
@@ -227,7 +216,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
         <div ref={ref} className={cn("flex gap-1.5 max-w-[280px]", className)}>
           <MediaThumbnail
             attachment={media[0]}
-            url={displayUrls[media[0].id]}
+            thumbnailUrl={thumbnails.get(media[0].id) || null}
             onClick={() => onOpenGallery?.(0)}
             className="flex-1 aspect-[3/4]"
           />
@@ -236,7 +225,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               <MediaThumbnail
                 key={att.id}
                 attachment={att}
-                url={displayUrls[att.id]}
+                thumbnailUrl={thumbnails.get(att.id) || null}
                 onClick={() => onOpenGallery?.(i + 1)}
                 className="flex-1"
               />
@@ -257,7 +246,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
             <MediaThumbnail
               key={att.id}
               attachment={att}
-              url={displayUrls[att.id]}
+              thumbnailUrl={thumbnails.get(att.id) || null}
               onClick={() => onOpenGallery?.(i)}
               className="aspect-square"
               overlay={
@@ -289,7 +278,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               <MediaThumbnail
                 key={att.id}
                 attachment={att}
-                url={displayUrls[att.id]}
+                thumbnailUrl={thumbnails.get(att.id) || null}
                 onClick={() => onOpenGallery?.(i)}
                 className="w-16 h-16"
               />

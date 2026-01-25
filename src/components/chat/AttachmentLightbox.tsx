@@ -1,8 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
+import { 
+  getDisplayUrl, 
+  getFileCategory, 
+  useAttachmentThumbnails,
+  preloadImage,
+  revokeDisplayUrl
+} from '@/hooks/useOptimizedMedia';
 
 interface AttachmentLightboxProps {
   attachments: FileAttachment[];
@@ -11,34 +18,104 @@ interface AttachmentLightboxProps {
   onClose: () => void;
 }
 
-// Get display URL for an attachment
-function getDisplayUrl(attachment: FileAttachment): string | null {
-  if (attachment.url?.startsWith('http')) return attachment.url;
-  if (attachment.file) {
-    if (attachment.url?.startsWith('blob:')) return attachment.url;
-    return URL.createObjectURL(attachment.file);
-  }
-  return null;
-}
-
-// Categorize file type
-function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio' | 'document' | 'other' {
-  const mimeType = type.toLowerCase();
-  if (mimeType.startsWith('image/')) return 'image';
-  if (mimeType.startsWith('video/')) return 'video';
-  if (mimeType.startsWith('audio/')) return 'audio';
+// Progressive image component that loads thumbnail first, then full
+function ProgressiveImage({ 
+  attachment, 
+  thumbnailUrl,
+  className 
+}: { 
+  attachment: FileAttachment; 
+  thumbnailUrl: string | null;
+  className?: string;
+}) {
+  const [isFullLoaded, setIsFullLoaded] = useState(false);
+  const [currentSrc, setCurrentSrc] = useState<string | null>(null);
+  const fullUrl = getDisplayUrl(attachment);
   
-  const ext = name.split('.').pop()?.toLowerCase() || '';
-  const docExts = ['pdf', 'doc', 'docx', 'txt', 'md', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'json', 'xml', 'yaml', 'yml'];
-  if (docExts.includes(ext) || mimeType.includes('document') || mimeType.includes('pdf') || mimeType.includes('text')) {
-    return 'document';
+  // Start with thumbnail, upgrade to full
+  useEffect(() => {
+    setIsFullLoaded(false);
+    
+    // Show thumbnail immediately if available
+    if (thumbnailUrl) {
+      setCurrentSrc(thumbnailUrl);
+    }
+    
+    // Preload full image in background
+    if (fullUrl) {
+      preloadImage(fullUrl).then(() => {
+        setCurrentSrc(fullUrl);
+        setIsFullLoaded(true);
+      }).catch(() => {
+        // Keep thumbnail if full fails
+        if (!thumbnailUrl) {
+          setCurrentSrc(fullUrl);
+        }
+      });
+    }
+  }, [attachment.id, fullUrl, thumbnailUrl]);
+  
+  if (!currentSrc) {
+    return (
+      <div className={cn("bg-white/5 animate-pulse rounded-lg", className)} />
+    );
   }
-  return 'other';
+  
+  return (
+    <div className="relative">
+      <img
+        src={currentSrc}
+        alt={attachment.name}
+        className={cn(
+          "transition-all duration-300",
+          !isFullLoaded && "blur-sm scale-[1.02]",
+          className
+        )}
+        draggable={false}
+      />
+      {/* Loading indicator for full resolution */}
+      {!isFullLoaded && thumbnailUrl && (
+        <div className="absolute bottom-2 right-2 px-2 py-1 rounded bg-black/50 backdrop-blur-sm">
+          <span className="text-xs text-white/70">Loading HD...</span>
+        </div>
+      )}
+    </div>
+  );
 }
 
 function LightboxContent({ attachments, initialIndex, onClose }: Omit<AttachmentLightboxProps, 'isOpen'>) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isClosing, setIsClosing] = useState(false);
+  
+  // Get all thumbnails
+  const thumbnails = useAttachmentThumbnails(attachments);
+  
+  // Preload adjacent images for smooth navigation
+  const preloadedRef = useRef(new Set<string>());
+  
+  useEffect(() => {
+    const preloadAdjacent = () => {
+      [-1, 1, 2].forEach(offset => {
+        const idx = currentIndex + offset;
+        if (idx >= 0 && idx < attachments.length) {
+          const att = attachments[idx];
+          const category = getFileCategory(att.type, att.name);
+          if (category === 'image' && !preloadedRef.current.has(att.id)) {
+            const url = getDisplayUrl(att);
+            if (url) {
+              preloadImage(url).then(() => {
+                preloadedRef.current.add(att.id);
+              }).catch(() => {});
+            }
+          }
+        }
+      });
+    };
+    
+    // Delay preloading to prioritize current image
+    const timer = setTimeout(preloadAdjacent, 300);
+    return () => clearTimeout(timer);
+  }, [currentIndex, attachments]);
   
   // Reset state when opening
   useEffect(() => {
@@ -74,6 +151,13 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
       document.body.style.overflow = original;
     };
   }, []);
+  
+  // Cleanup blob URLs on close
+  useEffect(() => {
+    return () => {
+      attachments.forEach(revokeDisplayUrl);
+    };
+  }, [attachments]);
   
   const goToPrev = useCallback(() => {
     setCurrentIndex(prev => (prev > 0 ? prev - 1 : attachments.length - 1));
@@ -203,17 +287,17 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
           )}
         >
           {category === 'image' && url ? (
-            <img
-              src={url}
-              alt={current.name}
+            <ProgressiveImage
+              attachment={current}
+              thumbnailUrl={thumbnails.get(current.id) || null}
               className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl"
-              draggable={false}
             />
           ) : category === 'video' && url ? (
             <video
               src={url}
               controls
               autoPlay
+              preload="metadata"
               className="max-w-full max-h-[65vh] sm:max-h-[75vh] rounded-lg shadow-2xl"
             />
           ) : category === 'audio' && url ? (
@@ -225,7 +309,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                 <p className="text-white/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">{current.name}</p>
                 <p className="text-white/40 text-xs sm:text-sm mt-1">{(current.size / 1024).toFixed(1)} KB</p>
               </div>
-              <audio src={url} controls autoPlay className="w-full max-w-[280px] sm:w-80" />
+              <audio src={url} controls autoPlay preload="metadata" className="w-full max-w-[280px] sm:w-80" />
             </div>
           ) : (
             <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
@@ -264,7 +348,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         </div>
       </div>
       
-      {/* Bottom thumbnail strip */}
+      {/* Bottom thumbnail strip - uses low-res thumbnails */}
       {hasMultiple && (
         <div 
           className="py-2 sm:py-4 px-3 sm:px-6 bg-gradient-to-t from-black/60 to-transparent"
@@ -272,7 +356,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         >
           <div className="flex justify-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
             {attachments.map((att, i) => {
-              const thumbUrl = getDisplayUrl(att);
+              const thumbUrl = thumbnails.get(att.id) || null;
               const thumbCategory = getFileCategory(att.type, att.name);
               const isActive = i === currentIndex;
               
@@ -288,13 +372,18 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                       : "border-white/20 opacity-50 hover:opacity-80 hover:border-white/40"
                   )}
                 >
-                  {(thumbCategory === 'image' || thumbCategory === 'video') && thumbUrl ? (
-                    <img
-                      src={thumbUrl}
-                      alt={att.name}
-                      className="w-full h-full object-cover"
-                      draggable={false}
-                    />
+                  {(thumbCategory === 'image' || thumbCategory === 'video') ? (
+                    thumbUrl ? (
+                      <img
+                        src={thumbUrl}
+                        alt={att.name}
+                        className="w-full h-full object-cover"
+                        draggable={false}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-white/10 animate-pulse" />
+                    )
                   ) : (
                     <div className="w-full h-full bg-white/10 flex items-center justify-center">
                       {thumbCategory === 'document' ? (
