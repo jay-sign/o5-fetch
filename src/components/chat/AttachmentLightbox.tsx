@@ -18,7 +18,7 @@ interface AttachmentLightboxProps {
   onClose: () => void;
 }
 
-// Progressive image component that loads thumbnail first, then full
+// Progressive image component with beautiful blur-to-sharp transition
 function ProgressiveImage({ 
   attachment, 
   thumbnailUrl,
@@ -28,55 +28,176 @@ function ProgressiveImage({
   thumbnailUrl: string | null;
   className?: string;
 }) {
-  const [isFullLoaded, setIsFullLoaded] = useState(false);
-  const [currentSrc, setCurrentSrc] = useState<string | null>(null);
+  const [loadState, setLoadState] = useState<'loading' | 'thumbnail' | 'transitioning' | 'full'>('loading');
   const fullUrl = getDisplayUrl(attachment);
+  const fullImageRef = useRef<HTMLImageElement>(null);
   
-  // Start with thumbnail, upgrade to full
+  // Reset state when attachment changes
   useEffect(() => {
-    setIsFullLoaded(false);
-    
-    // Show thumbnail immediately if available
-    if (thumbnailUrl) {
-      setCurrentSrc(thumbnailUrl);
-    }
+    setLoadState('loading');
     
     // Preload full image in background
     if (fullUrl) {
-      preloadImage(fullUrl).then(() => {
-        setCurrentSrc(fullUrl);
-        setIsFullLoaded(true);
-      }).catch(() => {
-        // Keep thumbnail if full fails
-        if (!thumbnailUrl) {
-          setCurrentSrc(fullUrl);
-        }
-      });
+      const img = new Image();
+      img.onload = () => {
+        // Small delay for smoother visual transition
+        setTimeout(() => {
+          setLoadState(prev => prev === 'thumbnail' ? 'transitioning' : 'full');
+          // Complete transition after animation
+          setTimeout(() => setLoadState('full'), 500);
+        }, 100);
+      };
+      img.onerror = () => {
+        // Show thumbnail or placeholder on error
+        if (thumbnailUrl) setLoadState('thumbnail');
+      };
+      img.src = fullUrl;
+    }
+    
+    // Show thumbnail immediately if available
+    if (thumbnailUrl) {
+      setLoadState('thumbnail');
     }
   }, [attachment.id, fullUrl, thumbnailUrl]);
   
-  if (!currentSrc) {
-    return (
-      <div className={cn("bg-white/5 animate-pulse rounded-lg", className)} />
-    );
-  }
+  const showThumbnail = loadState === 'thumbnail' || loadState === 'transitioning';
+  const showFull = loadState === 'transitioning' || loadState === 'full';
+  const isTransitioning = loadState === 'transitioning';
   
   return (
-    <div className="relative">
-      <img
-        src={currentSrc}
-        alt={attachment.name}
+    <div className="relative overflow-hidden rounded-lg shadow-2xl">
+      {/* Loading skeleton */}
+      {loadState === 'loading' && !thumbnailUrl && (
+        <div className={cn(
+          "bg-gradient-to-br from-white/5 to-white/10 animate-pulse flex items-center justify-center",
+          className
+        )}>
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 rounded-full border-2 border-white/20 border-t-white/60 animate-spin" />
+            <span className="text-xs text-white/40">Loading...</span>
+          </div>
+        </div>
+      )}
+      
+      {/* Thumbnail layer (blurred, scaled up slightly) */}
+      {showThumbnail && thumbnailUrl && (
+        <img
+          src={thumbnailUrl}
+          alt=""
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-0 w-full h-full object-contain",
+            "blur-md scale-105",
+            "transition-opacity duration-500",
+            isTransitioning ? "opacity-0" : "opacity-100",
+            className
+          )}
+          draggable={false}
+        />
+      )}
+      
+      {/* Full resolution layer */}
+      {showFull && fullUrl && (
+        <img
+          ref={fullImageRef}
+          src={fullUrl}
+          alt={attachment.name}
+          className={cn(
+            "transition-all duration-500 ease-out",
+            isTransitioning 
+              ? "blur-sm scale-[1.02] opacity-80" 
+              : "blur-0 scale-100 opacity-100",
+            className
+          )}
+          draggable={false}
+        />
+      )}
+      
+      {/* Thumbnail-only fallback (when full isn't ready) */}
+      {loadState === 'thumbnail' && thumbnailUrl && (
+        <img
+          src={thumbnailUrl}
+          alt={attachment.name}
+          className={cn(
+            "blur-md scale-105",
+            className
+          )}
+          draggable={false}
+        />
+      )}
+      
+      {/* Loading HD indicator with progress animation */}
+      {(loadState === 'thumbnail' || loadState === 'transitioning') && (
+        <div className="absolute bottom-3 right-3 flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10">
+          <div className="w-3 h-3 rounded-full border-2 border-white/30 border-t-white/80 animate-spin" />
+          <span className="text-xs text-white/80 font-medium">
+            {isTransitioning ? 'Enhancing...' : 'Loading HD'}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Progressive video component with poster thumbnail and loading transition
+function ProgressiveVideo({ 
+  attachment, 
+  thumbnailUrl,
+  className 
+}: { 
+  attachment: FileAttachment; 
+  thumbnailUrl: string | null;
+  className?: string;
+}) {
+  const [loadState, setLoadState] = useState<'loading' | 'ready'>('loading');
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const fullUrl = getDisplayUrl(attachment);
+  
+  const handleLoadedData = useCallback(() => {
+    setLoadState('ready');
+  }, []);
+  
+  return (
+    <div className="relative overflow-hidden rounded-lg shadow-2xl">
+      {/* Thumbnail poster while video loads */}
+      {loadState === 'loading' && thumbnailUrl && (
+        <img
+          src={thumbnailUrl}
+          alt=""
+          aria-hidden="true"
+          className={cn(
+            "absolute inset-0 w-full h-full object-contain blur-md scale-105",
+            className
+          )}
+          draggable={false}
+        />
+      )}
+      
+      {/* Video element */}
+      <video
+        ref={videoRef}
+        src={fullUrl || undefined}
+        poster={thumbnailUrl || undefined}
+        controls
+        autoPlay
+        preload="auto"
+        onLoadedData={handleLoadedData}
         className={cn(
-          "transition-all duration-300",
-          !isFullLoaded && "blur-sm scale-[1.02]",
+          "transition-all duration-500",
+          loadState === 'loading' 
+            ? "opacity-0 blur-sm" 
+            : "opacity-100 blur-0",
           className
         )}
-        draggable={false}
       />
-      {/* Loading indicator for full resolution */}
-      {!isFullLoaded && thumbnailUrl && (
-        <div className="absolute bottom-2 right-2 px-2 py-1 rounded bg-black/50 backdrop-blur-sm">
-          <span className="text-xs text-white/70">Loading HD...</span>
+      
+      {/* Loading indicator */}
+      {loadState === 'loading' && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3 px-4 py-3 rounded-xl bg-black/60 backdrop-blur-md">
+            <div className="w-8 h-8 rounded-full border-2 border-white/30 border-t-white/80 animate-spin" />
+            <span className="text-xs text-white/80">Loading video...</span>
+          </div>
         </div>
       )}
     </div>
@@ -290,15 +411,13 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
             <ProgressiveImage
               attachment={current}
               thumbnailUrl={thumbnails.get(current.id) || null}
-              className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl"
+              className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain"
             />
           ) : category === 'video' && url ? (
-            <video
-              src={url}
-              controls
-              autoPlay
-              preload="metadata"
-              className="max-w-full max-h-[65vh] sm:max-h-[75vh] rounded-lg shadow-2xl"
+            <ProgressiveVideo
+              attachment={current}
+              thumbnailUrl={thumbnails.get(current.id) || null}
+              className="max-w-full max-h-[65vh] sm:max-h-[75vh]"
             />
           ) : category === 'audio' && url ? (
             <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
