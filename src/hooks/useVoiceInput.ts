@@ -21,16 +21,24 @@ interface UseVoiceInputReturn {
 
 type ListeningState = 'idle' | 'listening' | 'stopping';
 
+// Sentence-ending punctuation patterns (English + CJK)
+const SENTENCE_END_PATTERN = /[.!?。？！][\s]*$/;
+const QUESTION_PATTERN = /\?[\s]*$/;
+
 /**
- * Rock-solid voice input with proper state sync.
- * Fixes: mic running after UI shows stopped, weird text duplication.
+ * Production-grade voice input with smart auto-stop.
+ * Features:
+ * - Dynamic silence timeout based on content type
+ * - Fast stop after sentence-ending punctuation
+ * - Commits pending interim text on manual stop
+ * - Robust state synchronization
  */
 export function useVoiceInput({
   onTranscript,
   onInterimTranscript,
   onListeningChange,
   language = 'en-US',
-  silenceTimeout = 1200, // Faster default: 1.2s silence
+  silenceTimeout = 1200,
 }: UseVoiceInputOptions): UseVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -42,15 +50,19 @@ export function useVoiceInput({
   const stopRequestedRef = useRef(false);
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
-  const lastSpeechTimeRef = useRef<number>(Date.now());
-  const hasContentRef = useRef(false);
   
-  // Keep callbacks fresh
+  // Content tracking for smarter auto-stop
+  const hasContentRef = useRef(false);
+  const lastInterimRef = useRef('');
+  const speechStartTimeRef = useRef<number>(0);
+  
+  // Keep callbacks fresh without triggering re-renders
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
   useEffect(() => {
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
 
+  // Sync state ref and notify listener
   useEffect(() => {
     stateRef.current = state;
     const nextIsListening = state !== 'idle';
@@ -84,8 +96,20 @@ export function useVoiceInput({
     }
   }, []);
 
-  const requestStop = useCallback(() => {
-    // If we're already stopping/idle, do nothing.
+  /**
+   * Commit any pending interim text before stopping.
+   * This ensures nothing gets lost on manual stop or auto-stop.
+   */
+  const commitPendingInterim = useCallback(() => {
+    const pending = lastInterimRef.current.trim();
+    if (pending) {
+      callbacksRef.current.onTranscript(pending);
+      lastInterimRef.current = '';
+    }
+    callbacksRef.current.onInterimTranscript?.('');
+  }, []);
+
+  const requestStop = useCallback((commitInterim = true) => {
     if (!recognitionRef.current) {
       setState('idle');
       return;
@@ -97,10 +121,15 @@ export function useVoiceInput({
     clearStopFallback();
     clearForceIdle();
 
-    // Immediately clear interim UI so we don't keep "typing weirdly" after stop.
-    callbacksRef.current.onInterimTranscript?.('');
+    // Commit pending interim text if requested (e.g., on auto-stop)
+    if (commitInterim) {
+      commitPendingInterim();
+    } else {
+      // Just clear interim without committing (manual stop mid-word)
+      callbacksRef.current.onInterimTranscript?.('');
+      lastInterimRef.current = '';
+    }
 
-    // Keep UI in a listening-like state until we truly end (prevents mismatch).
     setState('stopping');
 
     try {
@@ -109,16 +138,16 @@ export function useVoiceInput({
       // ignore
     }
 
-    // Some browsers can keep running longer than expected; force abort if it doesn't end quickly.
+    // Force abort if browser doesn't respond quickly
     stopFallbackTimerRef.current = setTimeout(() => {
       try {
         recognitionRef.current?.abort();
       } catch {
         // ignore
       }
-    }, 750);
+    }, 500);
 
-    // Absolute last resort: ensure UI + refs don't get stuck in "stopping".
+    // Ultimate fallback: force idle state
     forceIdleTimerRef.current = setTimeout(() => {
       try {
         recognitionRef.current?.abort();
@@ -127,13 +156,15 @@ export function useVoiceInput({
       }
       recognitionRef.current = null;
       stopRequestedRef.current = false;
+      lastInterimRef.current = '';
       callbacksRef.current.onInterimTranscript?.('');
       setState('idle');
-    }, 2000);
-  }, [clearSilenceTimer, clearStopFallback, clearForceIdle]);
+    }, 1500);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle, commitPendingInterim]);
 
   const stopListening = useCallback(() => {
-    requestStop();
+    // On manual stop, commit any pending interim text
+    requestStop(true);
   }, [requestStop]);
 
   const startListening = useCallback(() => {
@@ -143,7 +174,8 @@ export function useVoiceInput({
     setError(null);
     stopRequestedRef.current = false;
     hasContentRef.current = false;
-    lastSpeechTimeRef.current = Date.now();
+    lastInterimRef.current = '';
+    speechStartTimeRef.current = Date.now();
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
@@ -156,9 +188,12 @@ export function useVoiceInput({
       recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = language;
+      // Increase max alternatives for better accuracy
+      recognition.maxAlternatives = 1;
       
       recognition.onstart = () => {
         setState('listening');
+        speechStartTimeRef.current = Date.now();
       };
       
       recognition.onend = () => {
@@ -166,10 +201,8 @@ export function useVoiceInput({
         clearStopFallback();
         clearForceIdle();
         stopRequestedRef.current = false;
-
-        // Ensure interim is cleared on end.
+        lastInterimRef.current = '';
         callbacksRef.current.onInterimTranscript?.('');
-
         setState('idle');
         recognitionRef.current = null;
       };
@@ -179,6 +212,7 @@ export function useVoiceInput({
         clearStopFallback();
         clearForceIdle();
         stopRequestedRef.current = false;
+        lastInterimRef.current = '';
         
         if (e.error === 'not-allowed') {
           setError('Microphone access denied');
@@ -195,12 +229,11 @@ export function useVoiceInput({
         if (stopRequestedRef.current || stateRef.current !== 'listening') return;
 
         clearSilenceTimer();
-        lastSpeechTimeRef.current = Date.now();
         
         let finalText = '';
         let interimText = '';
         
-        // Process only new results to avoid duplication.
+        // Process only new results to avoid duplication
         const startIndex = typeof event.resultIndex === 'number' ? event.resultIndex : 0;
         for (let i = startIndex; i < event.results.length; i++) {
           const result = event.results[i];
@@ -213,7 +246,7 @@ export function useVoiceInput({
           }
         }
         
-        // Track if we have meaningful content
+        // Track content for dynamic timeout
         if (finalText.trim() || interimText.trim()) {
           hasContentRef.current = true;
         }
@@ -223,20 +256,39 @@ export function useVoiceInput({
           callbacksRef.current.onTranscript(finalText.trim());
         }
         
-        // Update interim display
+        // Update interim display and track for potential commit
+        lastInterimRef.current = interimText;
         callbacksRef.current.onInterimTranscript?.(interimText || '');
         
-        // Smart auto-stop: detect sentence endings for faster stop
+        // Calculate dynamic timeout based on content analysis
         const combined = (finalText + interimText).trim();
-        const endsWithPunctuation = /[.!?。？！]$/.test(combined);
-        const dynamicTimeout = endsWithPunctuation ? 600 : (hasContentRef.current ? silenceTimeout : 2500);
+        let dynamicTimeout: number;
         
-        // Reset silence timer with dynamic timeout
+        if (SENTENCE_END_PATTERN.test(combined)) {
+          // Fast stop after clear sentence ending
+          dynamicTimeout = 500;
+        } else if (QUESTION_PATTERN.test(combined)) {
+          // Slightly longer for questions (user might add more)
+          dynamicTimeout = 600;
+        } else if (!hasContentRef.current) {
+          // Longer timeout when waiting for first speech
+          dynamicTimeout = 2500;
+        } else if (combined.length > 100) {
+          // Longer content = user is dictating, use normal timeout
+          dynamicTimeout = silenceTimeout;
+        } else {
+          // Short content, use slightly shorter timeout
+          dynamicTimeout = Math.max(800, silenceTimeout * 0.8);
+        }
+        
+        // Set silence timer with calculated timeout
         silenceTimerRef.current = setTimeout(() => {
           if (!recognitionRef.current) return;
           if (stopRequestedRef.current) return;
           if (stateRef.current !== 'listening') return;
-          requestStop();
+          
+          // Auto-stop commits pending interim
+          requestStop(true);
         }, dynamicTimeout);
       };
       
@@ -246,7 +298,7 @@ export function useVoiceInput({
       setError('Failed to start voice input');
       setState('idle');
     }
-  }, [isSupported, language, silenceTimeout, clearSilenceTimer, clearStopFallback, requestStop]);
+  }, [isSupported, language, silenceTimeout, clearSilenceTimer, clearStopFallback, clearForceIdle, requestStop]);
 
   const toggleListening = useCallback(() => {
     if (stateRef.current !== 'idle') {

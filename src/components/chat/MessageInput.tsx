@@ -133,7 +133,7 @@ export function MessageInput({
         setInterimText('');
       }
     },
-    silenceTimeout: 2000,
+    silenceTimeout: 1200, // Match hook default for consistency
   });
   
   // Display value: committed query + interim speech
