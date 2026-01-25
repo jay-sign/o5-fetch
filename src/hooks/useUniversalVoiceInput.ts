@@ -52,6 +52,7 @@ export function useUniversalVoiceInput({
   const audioChunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const recordingStartRef = useRef<number>(0);
+  const recordingMimeTypeRef = useRef<string>('audio/webm');
   const silenceDetectorRef = useRef<{
     audioContext: AudioContext | null;
     analyser: AnalyserNode | null;
@@ -226,7 +227,9 @@ export function useUniversalVoiceInput({
           return;
         }
         
-        const audioBlob = new Blob(chunks, { type: 'audio/webm' });
+        // IMPORTANT: preserve the actual recorder mimeType (iOS/Safari often uses audio/mp4)
+        const blobMimeType = recordingMimeTypeRef.current || recorder.mimeType || 'audio/webm';
+        const audioBlob = new Blob(chunks, { type: blobMimeType });
         
         // Only transcribe if recording was long enough (at least 500ms)
         const recordingDuration = Date.now() - recordingStartRef.current;
@@ -293,6 +296,10 @@ export function useUniversalVoiceInput({
       const recorder = new MediaRecorder(stream, {
         mimeType: selectedMimeType || undefined,
       });
+
+      // Persist the actual mimeType we’re recording with so we send the correct format to the backend.
+      // (Some browsers pick a different mimeType than what was requested.)
+      recordingMimeTypeRef.current = recorder.mimeType || selectedMimeType || 'audio/webm';
       
       mediaRecorderRef.current = recorder;
       
