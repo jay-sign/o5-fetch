@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, forwardRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Globe, ExternalLink, CircleAlert, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { supabase } from '@/integrations/supabase/client';
@@ -39,8 +39,7 @@ function getFaviconUrl(domain: string): string {
  * Rich source preview card with image, title, description.
  * Automatically fetches and displays metadata with redirect resolution.
  */
-export const RichSourceCard = forwardRef<HTMLAnchorElement, RichSourceCardProps>(
-  function RichSourceCard({ source, className }, ref) {
+export function RichSourceCard({ source, className }: RichSourceCardProps) {
   const [meta, setMeta] = useState<SourceMeta | null>(null);
   const [loading, setLoading] = useState(true);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -153,7 +152,6 @@ export const RichSourceCard = forwardRef<HTMLAnchorElement, RichSourceCardProps>
 
   return (
     <a
-      ref={ref}
       href={source.url}
       target="_blank"
       rel="noopener noreferrer"
@@ -270,6 +268,4 @@ export const RichSourceCard = forwardRef<HTMLAnchorElement, RichSourceCardProps>
       </div>
     </a>
   );
-});
-
-RichSourceCard.displayName = 'RichSourceCard';
+}
