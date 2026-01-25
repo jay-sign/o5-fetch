@@ -68,6 +68,9 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
     return urls;
   }, [attachments]);
   
+  // Extract URLs for link previews - must be at top level (Rules of Hooks)
+  const extractedUrls = useMemo(() => extractUrls(content), [content]);
+  
   const handleStartEdit = () => {
     if (bubbleRef.current) {
       const rect = bubbleRef.current.getBoundingClientRect();
@@ -154,10 +157,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 </div>
                 
                 {/* Attached link previews - matches bubble width */}
-                {useMemo(() => {
-                  const urls = extractUrls(content);
-                  return <UserLinkPreviews urls={urls} />;
-                }, [content])}
+                <UserLinkPreviews urls={extractedUrls} />
               </div>
             )}
             
