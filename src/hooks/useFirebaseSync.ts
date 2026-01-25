@@ -7,8 +7,13 @@ import {
   subscribeToConversations,
   deleteConversationFromFirebase,
   mergeConversations,
-} from '@/services/firebase/conversationSync';
-import type { Conversation } from '@/types/conversation';
+  saveProjectToFirebase,
+  loadProjectsFromFirebase,
+  subscribeToProjects,
+  deleteProjectFromFirebase,
+  mergeProjects,
+} from '@/services/firebase';
+import type { Conversation, Project } from '@/types/conversation';
 
 // Faster baseline now that we do incremental saves (per-conversation),
 // but keep slower during streaming to avoid churn.
@@ -22,31 +27,45 @@ export function useFirebaseSync() {
     replaceConversations, 
     clearConversations,
     isProcessing,
+    projects,
+    replaceProjects,
   } = useConversationStore();
 
-  // Keep latest conversations available to subscription callbacks without re-subscribing.
+  // Keep latest conversations and projects available to subscription callbacks without re-subscribing.
   const conversationsRef = useRef<Conversation[]>(conversations);
   useEffect(() => {
     conversationsRef.current = conversations;
   }, [conversations]);
+
+  const projectsRef = useRef<Project[]>(projects);
+  useEffect(() => {
+    projectsRef.current = projects;
+  }, [projects]);
   
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const projectsSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialLoadRef = useRef(true);
   const hasLoadedRef = useRef(false);
-  const unsubscribeRef = useRef<(() => void) | null>(null);
+  const unsubscribeConvsRef = useRef<(() => void) | null>(null);
+  const unsubscribeProjectsRef = useRef<(() => void) | null>(null);
   const lastUserIdRef = useRef<string | null>(null);
 
-  // Track last saved updatedAt per conversation (incremental saves)
-  const lastSavedUpdatedAtRef = useRef<Record<string, number>>({});
-  const lastAppliedRemoteHashRef = useRef<string>('');
+  // Track last saved updatedAt per conversation and project (incremental saves)
+  const lastSavedConvUpdatedAtRef = useRef<Record<string, number>>({});
+  const lastSavedProjectUpdatedAtRef = useRef<Record<string, number>>({});
+  const lastAppliedRemoteConvHashRef = useRef<string>('');
+  const lastAppliedRemoteProjectHashRef = useRef<string>('');
   
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSynced, setLastSynced] = useState<number | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  const getListHash = useCallback((convs: Conversation[]) => {
-    // Cheap hash: ids + updatedAt only
+  const getConvListHash = useCallback((convs: Conversation[]) => {
     return JSON.stringify(convs.map(c => `${c.id}:${c.updatedAt}`));
+  }, []);
+
+  const getProjectListHash = useCallback((projs: Project[]) => {
+    return JSON.stringify(projs.map(p => `${p.id}:${p.updatedAt}`));
   }, []);
 
   // Handle user logout - clear local data
@@ -56,21 +75,27 @@ export function useFirebaseSync() {
       clearConversations();
       hasLoadedRef.current = false;
       isInitialLoadRef.current = true;
-      lastSavedUpdatedAtRef.current = {};
-      lastAppliedRemoteHashRef.current = '';
+      lastSavedConvUpdatedAtRef.current = {};
+      lastSavedProjectUpdatedAtRef.current = {};
+      lastAppliedRemoteConvHashRef.current = '';
+      lastAppliedRemoteProjectHashRef.current = '';
       setLastSynced(null);
       setSyncError(null);
       
       // Unsubscribe from real-time updates
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
+      if (unsubscribeConvsRef.current) {
+        unsubscribeConvsRef.current();
+        unsubscribeConvsRef.current = null;
+      }
+      if (unsubscribeProjectsRef.current) {
+        unsubscribeProjectsRef.current();
+        unsubscribeProjectsRef.current = null;
       }
     }
     lastUserIdRef.current = user?.uid || null;
   }, [user, clearConversations]);
 
-  // Load and subscribe to conversations on sign in
+  // Load and subscribe to conversations + projects on sign in
   useEffect(() => {
     if (!user) {
       isInitialLoadRef.current = true;
@@ -88,47 +113,79 @@ export function useFirebaseSync() {
       setSyncError(null);
       
       try {
-        const remoteConversations = await loadConversationsFromFirebase(user.uid);
+        // Load both conversations and projects in parallel
+        const [remoteConversations, remoteProjects] = await Promise.all([
+          loadConversationsFromFirebase(user.uid),
+          loadProjectsFromFirebase(user.uid),
+        ]);
         
         if (!isMounted) return;
         
+        // Handle conversations
         if (remoteConversations.length > 0) {
           replaceConversations(remoteConversations);
-          lastAppliedRemoteHashRef.current = getListHash(remoteConversations);
-          lastSavedUpdatedAtRef.current = Object.fromEntries(
+          lastAppliedRemoteConvHashRef.current = getConvListHash(remoteConversations);
+          lastSavedConvUpdatedAtRef.current = Object.fromEntries(
             remoteConversations.map(c => [c.id, c.updatedAt])
           );
-          setLastSynced(Date.now());
         } else {
-          // Clear any stale local data for new users
           clearConversations();
-          lastSavedUpdatedAtRef.current = {};
-          lastAppliedRemoteHashRef.current = '[]';
+          lastSavedConvUpdatedAtRef.current = {};
+          lastAppliedRemoteConvHashRef.current = '[]';
         }
-        
+
+        // Handle projects
+        if (remoteProjects.length > 0) {
+          replaceProjects(remoteProjects);
+          lastAppliedRemoteProjectHashRef.current = getProjectListHash(remoteProjects);
+          lastSavedProjectUpdatedAtRef.current = Object.fromEntries(
+            remoteProjects.map(p => [p.id, p.updatedAt])
+          );
+        } else {
+          replaceProjects([]);
+          lastSavedProjectUpdatedAtRef.current = {};
+          lastAppliedRemoteProjectHashRef.current = '[]';
+        }
+
+        setLastSynced(Date.now());
         isInitialLoadRef.current = false;
         
-        // Subscribe to real-time updates for cross-device sync
-        unsubscribeRef.current = subscribeToConversations(user.uid, (updatedConversations) => {
+        // Subscribe to real-time conversation updates
+        unsubscribeConvsRef.current = subscribeToConversations(user.uid, (updatedConversations) => {
           if (!isMounted || isInitialLoadRef.current) return;
 
-          // Merge local + remote to avoid clobbering in-progress streaming updates.
-          // Local wins if it has newer updatedAt.
           const localNow = conversationsRef.current;
           const merged = mergeConversations(localNow, updatedConversations);
-          const mergedHash = getListHash(merged);
-          const localHash = getListHash(localNow);
+          const mergedHash = getConvListHash(merged);
+          const localHash = getConvListHash(localNow);
 
-          // Avoid re-applying the same remote snapshot repeatedly
-          if (mergedHash === localHash || mergedHash === lastAppliedRemoteHashRef.current) return;
+          if (mergedHash === localHash || mergedHash === lastAppliedRemoteConvHashRef.current) return;
 
-          // If currently generating, still allow merge (local should win if newer)
           replaceConversations(merged);
-          lastAppliedRemoteHashRef.current = mergedHash;
+          lastAppliedRemoteConvHashRef.current = mergedHash;
 
-          // Keep lastSavedUpdatedAt in sync with remote snapshot too
           for (const c of updatedConversations) {
-            lastSavedUpdatedAtRef.current[c.id] = Math.max(lastSavedUpdatedAtRef.current[c.id] || 0, c.updatedAt);
+            lastSavedConvUpdatedAtRef.current[c.id] = Math.max(lastSavedConvUpdatedAtRef.current[c.id] || 0, c.updatedAt);
+          }
+          setLastSynced(Date.now());
+        });
+
+        // Subscribe to real-time project updates
+        unsubscribeProjectsRef.current = subscribeToProjects(user.uid, (updatedProjects) => {
+          if (!isMounted || isInitialLoadRef.current) return;
+
+          const localNow = projectsRef.current;
+          const merged = mergeProjects(localNow, updatedProjects);
+          const mergedHash = getProjectListHash(merged);
+          const localHash = getProjectListHash(localNow);
+
+          if (mergedHash === localHash || mergedHash === lastAppliedRemoteProjectHashRef.current) return;
+
+          replaceProjects(merged);
+          lastAppliedRemoteProjectHashRef.current = mergedHash;
+
+          for (const p of updatedProjects) {
+            lastSavedProjectUpdatedAtRef.current[p.id] = Math.max(lastSavedProjectUpdatedAtRef.current[p.id] || 0, p.updatedAt);
           }
           setLastSynced(Date.now());
         });
@@ -148,21 +205,24 @@ export function useFirebaseSync() {
 
     return () => {
       isMounted = false;
-      if (unsubscribeRef.current) {
-        unsubscribeRef.current();
-        unsubscribeRef.current = null;
+      if (unsubscribeConvsRef.current) {
+        unsubscribeConvsRef.current();
+        unsubscribeConvsRef.current = null;
+      }
+      if (unsubscribeProjectsRef.current) {
+        unsubscribeProjectsRef.current();
+        unsubscribeProjectsRef.current = null;
       }
     };
-  }, [user?.uid, replaceConversations, clearConversations, getListHash]);
+  }, [user?.uid, replaceConversations, replaceProjects, clearConversations, getConvListHash, getProjectListHash]);
 
-  // Incremental save (only conversations that changed)
-  const saveToFirebase = useCallback(async (convs: Conversation[], uid: string) => {
+  // Incremental save for conversations
+  const saveConversationsToFirebase = useCallback(async (convs: Conversation[], uid: string) => {
     if (isInitialLoadRef.current) return;
 
-    // Determine changed conversations
-    const toSave = convs.filter(c => (lastSavedUpdatedAtRef.current[c.id] || 0) < c.updatedAt);
+    const toSave = convs.filter(c => (lastSavedConvUpdatedAtRef.current[c.id] || 0) < c.updatedAt);
     const currentIds = new Set(convs.map(c => c.id));
-    const toDelete = Object.keys(lastSavedUpdatedAtRef.current).filter(id => !currentIds.has(id));
+    const toDelete = Object.keys(lastSavedConvUpdatedAtRef.current).filter(id => !currentIds.has(id));
 
     if (toSave.length === 0 && toDelete.length === 0) return;
 
@@ -170,32 +230,67 @@ export function useFirebaseSync() {
     setSyncError(null);
 
     try {
-      // Save changed conversations in parallel
       if (toSave.length > 0) {
         await Promise.all(toSave.map(c => saveConversationToFirebase(uid, c)));
         for (const c of toSave) {
-          lastSavedUpdatedAtRef.current[c.id] = c.updatedAt;
+          lastSavedConvUpdatedAtRef.current[c.id] = c.updatedAt;
         }
       }
 
-      // Delete removed conversations
       if (toDelete.length > 0) {
         await Promise.all(toDelete.map(id => deleteConversationFromFirebase(uid, id)));
         for (const id of toDelete) {
-          delete lastSavedUpdatedAtRef.current[id];
+          delete lastSavedConvUpdatedAtRef.current[id];
         }
       }
 
       setLastSynced(Date.now());
     } catch (error) {
-      console.error('[FirebaseSync] Error saving:', error);
+      console.error('[FirebaseSync] Error saving conversations:', error);
       setSyncError('Failed to save to cloud');
     } finally {
       setIsSyncing(false);
     }
   }, []);
 
-  // Debounced save effect
+  // Incremental save for projects
+  const saveProjectsToFirebase = useCallback(async (projs: Project[], uid: string) => {
+    if (isInitialLoadRef.current) return;
+
+    const toSave = projs.filter(p => (lastSavedProjectUpdatedAtRef.current[p.id] || 0) < p.updatedAt);
+    const currentIds = new Set(projs.map(p => p.id));
+    const toDelete = Object.keys(lastSavedProjectUpdatedAtRef.current).filter(id => !currentIds.has(id));
+
+    if (toSave.length === 0 && toDelete.length === 0) return;
+
+    setIsSyncing(true);
+    setSyncError(null);
+
+    try {
+      if (toSave.length > 0) {
+        await Promise.all(toSave.map(p => saveProjectToFirebase(uid, p)));
+        for (const p of toSave) {
+          lastSavedProjectUpdatedAtRef.current[p.id] = p.updatedAt;
+        }
+      }
+
+      if (toDelete.length > 0) {
+        await Promise.all(toDelete.map(id => deleteProjectFromFirebase(uid, id)));
+        for (const id of toDelete) {
+          delete lastSavedProjectUpdatedAtRef.current[id];
+        }
+      }
+
+      setLastSynced(Date.now());
+    } catch (error) {
+      console.error('[FirebaseSync] Error saving projects:', error);
+      setSyncError('Failed to save to cloud');
+    } finally {
+      setIsSyncing(false);
+    }
+  }, []);
+
+  // Debounced save effect for conversations
   useEffect(() => {
     if (!user || isInitialLoadRef.current) return;
     
@@ -206,7 +301,7 @@ export function useFirebaseSync() {
     const uid = user.uid;
     const delay = isProcessing ? SAVE_DEBOUNCE_GENERATING : SAVE_DEBOUNCE_IDLE;
     saveTimeoutRef.current = setTimeout(() => {
-      saveToFirebase(conversations, uid);
+      saveConversationsToFirebase(conversations, uid);
     }, delay);
 
     return () => {
@@ -214,7 +309,27 @@ export function useFirebaseSync() {
         clearTimeout(saveTimeoutRef.current);
       }
     };
-  }, [user?.uid, conversations, saveToFirebase, isProcessing]);
+  }, [user?.uid, conversations, saveConversationsToFirebase, isProcessing]);
+
+  // Debounced save effect for projects
+  useEffect(() => {
+    if (!user || isInitialLoadRef.current) return;
+    
+    if (projectsSaveTimeoutRef.current) {
+      clearTimeout(projectsSaveTimeoutRef.current);
+    }
+
+    const uid = user.uid;
+    projectsSaveTimeoutRef.current = setTimeout(() => {
+      saveProjectsToFirebase(projects, uid);
+    }, SAVE_DEBOUNCE_IDLE);
+
+    return () => {
+      if (projectsSaveTimeoutRef.current) {
+        clearTimeout(projectsSaveTimeoutRef.current);
+      }
+    };
+  }, [user?.uid, projects, saveProjectsToFirebase]);
 
   // Force save before page unload
   useEffect(() => {
