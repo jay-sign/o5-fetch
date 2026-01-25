@@ -165,10 +165,6 @@ export interface Conversation {
   isPinned?: boolean;
   /** Project/folder ID this conversation belongs to */
   projectId?: string;
-  /** Whether this conversation is archived */
-  isArchived?: boolean;
-  /** Timestamp when conversation was archived */
-  archivedAt?: number;
 }
 
 // ============================================================================

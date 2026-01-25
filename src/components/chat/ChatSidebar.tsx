@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Clock, Plus, PanelLeftClose, PanelLeft, Search, FolderPlus, Archive } from 'lucide-react';
+import { Clock, Plus, PanelLeftClose, PanelLeft, Search, FolderPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Conversation, QueuedMessage, ConversationStatus, Project, ProjectIcon, ProjectColor } from '@/types/conversation';
 import { AuthButton } from '@/components/auth/AuthButton';
@@ -26,8 +26,6 @@ interface ChatSidebarProps {
   onRenameConversation: (id: string, newTitle: string) => void;
   onTogglePinConversation: (id: string) => void;
   onMoveConversationToProject: (conversationId: string, projectId: string | null) => void;
-  onArchiveConversation: (id: string) => void;
-  onUnarchiveConversation: (id: string) => void;
   onCreateProject: (name: string, icon?: ProjectIcon, color?: ProjectColor, customColor?: string) => string;
   onRenameProject: (projectId: string, newName: string) => void;
   onDeleteProject: (projectId: string) => void;
@@ -50,30 +48,23 @@ export function ChatSidebar({
   onRenameConversation,
   onTogglePinConversation,
   onMoveConversationToProject,
-  onArchiveConversation,
-  onUnarchiveConversation,
   onCreateProject,
   onRenameProject,
   onDeleteProject,
   onUpdateProject,
 }: ChatSidebarProps) {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [showArchived, setShowArchived] = useState(false);
 
   // Get queued messages for a conversation
   const getQueuedMessages = (conversationId: string) => {
     return messageQueue.filter(m => m.conversationId === conversationId);
   };
 
-  // Filter out archived conversations for main view
-  const activeConversations = conversations.filter(c => !c.isArchived);
-  const archivedConversations = conversations.filter(c => c.isArchived);
-
   // Separate conversations by category
-  const pinnedConversations = activeConversations.filter(c => c.isPinned && !c.projectId);
+  const pinnedConversations = conversations.filter(c => c.isPinned && !c.projectId);
   const projectConversations = (projectId: string) => 
-    activeConversations.filter(c => c.projectId === projectId);
-  const unorganizedConversations = activeConversations.filter(c => !c.isPinned && !c.projectId);
+    conversations.filter(c => c.projectId === projectId);
+  const unorganizedConversations = conversations.filter(c => !c.isPinned && !c.projectId);
 
   return (
     <aside
@@ -179,7 +170,6 @@ export function ChatSidebar({
                   onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
                   onTogglePin={() => onTogglePinConversation(conversation.id)}
                   onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
-                  onArchive={() => onArchiveConversation(conversation.id)}
                 />
               ))}
             </div>

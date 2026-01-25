@@ -244,8 +244,6 @@ interface ConversationStoreType {
   renameConversation: (conversationId: string, newTitle: string) => void;
   togglePinConversation: (conversationId: string) => void;
   moveConversationToProject: (conversationId: string, projectId: string | null) => void;
-  archiveConversation: (conversationId: string) => void;
-  unarchiveConversation: (conversationId: string) => void;
   
   // Project management
   createProject: (name: string, icon?: import('@/types/conversation').ProjectIcon, color?: import('@/types/conversation').ProjectColor, customColor?: string) => string;
@@ -253,7 +251,6 @@ interface ConversationStoreType {
   deleteProject: (projectId: string) => void;
   updateProject: (projectId: string, updates: Partial<Pick<import('@/types/conversation').Project, 'icon' | 'color' | 'customColor'>>) => void;
   replaceProjects: (newProjects: Project[]) => void;
-  reorderProjects: (projectIds: string[]) => void;
 }
 
 const ConversationContext = createContext<ConversationStoreType | null>(null);
@@ -484,18 +481,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     ));
   }, []);
 
-  const archiveConversation = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(c =>
-      c.id === conversationId ? { ...c, isArchived: true, archivedAt: Date.now(), updatedAt: Date.now() } : c
-    ));
-  }, []);
-
-  const unarchiveConversation = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(c =>
-      c.id === conversationId ? { ...c, isArchived: false, archivedAt: undefined, updatedAt: Date.now() } : c
-    ));
-  }, []);
-
   // ============================================================================
   // PROJECT MANAGEMENT
   // ============================================================================
@@ -529,7 +514,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     setProjects(prev => prev.filter(p => p.id !== projectId));
   }, []);
 
-  const updateProject = useCallback((projectId: string, updates: Partial<Pick<Project, 'icon' | 'color' | 'customColor'>>) => {
+  const updateProject = useCallback((projectId: string, updates: Partial<Pick<Project, 'icon' | 'color'>>) => {
     setProjects(prev => prev.map(p =>
       p.id === projectId ? { ...p, ...updates, updatedAt: Date.now() } : p
     ));
@@ -540,16 +525,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     try {
       localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(newProjects));
     } catch { /* ignore */ }
-  }, []);
-
-  const reorderProjects = useCallback((projectIds: string[]) => {
-    setProjects(prev => {
-      const reordered = projectIds.map((id, index) => {
-        const project = prev.find(p => p.id === id);
-        return project ? { ...project, order: index, updatedAt: Date.now() } : null;
-      }).filter(Boolean) as Project[];
-      return reordered;
-    });
   }, []);
 
 
@@ -1154,14 +1129,11 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     renameConversation,
     togglePinConversation,
     moveConversationToProject,
-    archiveConversation,
-    unarchiveConversation,
     createProject,
     renameProject,
     deleteProject,
     updateProject,
     replaceProjects,
-    reorderProjects,
   }), [
     conversations,
     activeConversation,
@@ -1208,14 +1180,11 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     renameConversation,
     togglePinConversation,
     moveConversationToProject,
-    archiveConversation,
-    unarchiveConversation,
     createProject,
     renameProject,
     deleteProject,
     updateProject,
     replaceProjects,
-    reorderProjects,
   ]);
 
   return (
