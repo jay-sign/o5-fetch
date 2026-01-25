@@ -104,9 +104,9 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input - fast and lag-free
-  const liveTextRef = useRef('');
-  const [, forceUpdate] = useState(0);
+  // Voice input - rock solid with proper state sync
+  const interimTextRef = useRef('');
+  const [interimText, setInterimText] = useState('');
   
   const {
     isListening,
@@ -115,21 +115,28 @@ export function MessageInput({
     toggleListening,
   } = useVoiceInput({
     onTranscript: (text) => {
-      setQuery(prev => {
-        const cleaned = prev.replace(liveTextRef.current, '').trim();
-        liveTextRef.current = '';
-        return cleaned ? `${cleaned} ${text}` : text;
-      });
+      // Append final transcript to query
+      setQuery(prev => prev ? `${prev} ${text}` : text);
+      // Clear interim
+      interimTextRef.current = '';
+      setInterimText('');
     },
     onInterimTranscript: (text) => {
-      liveTextRef.current = text;
-      forceUpdate(n => n + 1);
+      interimTextRef.current = text;
+      setInterimText(text);
+    },
+    onListeningChange: (listening) => {
+      // When mic stops, clear any lingering interim text
+      if (!listening) {
+        interimTextRef.current = '';
+        setInterimText('');
+      }
     },
     silenceTimeout: 2000,
   });
   
-  // Combine query with live interim text
-  const displayValue = query + (liveTextRef.current ? (query ? ' ' : '') + liveTextRef.current : '');
+  // Display value: committed query + interim speech
+  const displayValue = query + (interimText ? (query ? ' ' : '') + interimText : '');
 
   // Show voice errors as toasts
   useEffect(() => {

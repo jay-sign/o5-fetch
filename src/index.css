@@ -609,59 +609,26 @@
 
 /* =============================================
    VOICE INPUT ANIMATIONS
-   Premium fluid waveform and reactive glow
+   Smooth wave visualization + ambient glow
    ============================================= */
 
-/* Waveform bar animation - fluid height changes */
-@keyframes voiceWave {
+/* Ambient breathing pulse for voice glow */
+@keyframes voice-ambient-pulse {
   0%, 100% {
-    height: 4px;
-    opacity: 0.6;
-  }
-  25% {
-    height: 16px;
-    opacity: 1;
-  }
-  50% {
-    height: 8px;
-    opacity: 0.8;
-  }
-  75% {
-    height: 20px;
-    opacity: 1;
-  }
-}
-
-/* Ambient outer glow - breathing effect */
-@keyframes voiceGlow {
-  0%, 100% {
-    opacity: 0.4;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.7;
-    transform: scale(1.15);
-  }
-}
-
-/* Pulse ring - expanding ring effect */
-@keyframes voicePulseRing {
-  0% {
-    opacity: 0.5;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-}
-
-/* Core glow - subtle inner pulse */
-@keyframes voiceCoreGlow {
-  0%, 100% {
-    opacity: 0.15;
-  }
-  50% {
     opacity: 0.3;
+    transform: scale(1);
   }
+  50% {
+    opacity: 0.6;
+    transform: scale(1.08);
+  }
+}
+
+.animate-\[voice-ambient-pulse_2s_ease-in-out_infinite\] {
+  animation: voice-ambient-pulse 2s ease-in-out infinite;
+}
+
+/* Radial gradient utility for voice glow */
+.bg-gradient-radial {
+  background: radial-gradient(circle, var(--tw-gradient-stops));
 }

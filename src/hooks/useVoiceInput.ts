@@ -3,6 +3,7 @@ import { useState, useCallback, useRef, useEffect } from 'react';
 interface UseVoiceInputOptions {
   onTranscript: (text: string) => void;
   onInterimTranscript?: (text: string) => void;
+  onListeningChange?: (listening: boolean) => void;
   language?: string;
   silenceTimeout?: number;
 }
@@ -17,12 +18,13 @@ interface UseVoiceInputReturn {
 }
 
 /**
- * Fast, lag-free voice input using Web Speech API
- * Auto-stops intelligently when user finishes speaking
+ * Rock-solid voice input with proper state sync.
+ * Fixes: mic running after UI shows stopped, weird text duplication.
  */
 export function useVoiceInput({
   onTranscript,
   onInterimTranscript,
+  onListeningChange,
   language = 'en-US',
   silenceTimeout = 2000,
 }: UseVoiceInputOptions): UseVoiceInputReturn {
@@ -31,12 +33,14 @@ export function useVoiceInput({
   
   const recognitionRef = useRef<any>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const callbacksRef = useRef({ onTranscript, onInterimTranscript });
+  const isStoppingRef = useRef(false);
+  const accumulatedTextRef = useRef('');
   
-  // Keep callbacks fresh without re-creating recognition
+  // Keep callbacks fresh
+  const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
   useEffect(() => {
-    callbacksRef.current = { onTranscript, onInterimTranscript };
-  }, [onTranscript, onInterimTranscript]);
+    callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
+  }, [onTranscript, onInterimTranscript, onListeningChange]);
   
   const isSupported = typeof window !== 'undefined' && 
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
@@ -48,18 +52,44 @@ export function useVoiceInput({
     }
   }, []);
 
+  const updateListeningState = useCallback((listening: boolean) => {
+    setIsListening(listening);
+    callbacksRef.current.onListeningChange?.(listening);
+  }, []);
+
   const stopListening = useCallback(() => {
+    if (isStoppingRef.current) return;
+    isStoppingRef.current = true;
+    
     clearTimer();
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch {}
+    
+    // Commit any remaining interim text
+    if (accumulatedTextRef.current) {
+      callbacksRef.current.onTranscript(accumulatedTextRef.current.trim());
+      accumulatedTextRef.current = '';
     }
-    setIsListening(false);
-  }, [clearTimer]);
+    
+    // Clear interim display
+    callbacksRef.current.onInterimTranscript?.('');
+    
+    if (recognitionRef.current) {
+      try { 
+        recognitionRef.current.stop(); 
+      } catch {
+        // Already stopped
+      }
+      recognitionRef.current = null;
+    }
+    
+    updateListeningState(false);
+    isStoppingRef.current = false;
+  }, [clearTimer, updateListeningState]);
 
   const startListening = useCallback(() => {
-    if (!isSupported || isListening) return;
+    if (!isSupported || isListening || isStoppingRef.current) return;
     
     setError(null);
+    accumulatedTextRef.current = '';
     
     try {
       // @ts-ignore
@@ -70,58 +100,84 @@ export function useVoiceInput({
       recognition.interimResults = true;
       recognition.lang = language;
       
-      recognition.onstart = () => setIsListening(true);
+      recognition.onstart = () => {
+        updateListeningState(true);
+      };
+      
       recognition.onend = () => {
         clearTimer();
-        setIsListening(false);
+        
+        // Commit any remaining text
+        if (accumulatedTextRef.current) {
+          callbacksRef.current.onTranscript(accumulatedTextRef.current.trim());
+          accumulatedTextRef.current = '';
+        }
+        callbacksRef.current.onInterimTranscript?.('');
+        
+        updateListeningState(false);
         recognitionRef.current = null;
       };
       
       recognition.onerror = (e: any) => {
         clearTimer();
-        setIsListening(false);
+        
         if (e.error === 'not-allowed') {
           setError('Microphone access denied');
         } else if (e.error !== 'aborted' && e.error !== 'no-speech') {
           setError(e.error);
         }
+        
+        accumulatedTextRef.current = '';
+        callbacksRef.current.onInterimTranscript?.('');
+        updateListeningState(false);
+        recognitionRef.current = null;
       };
       
       recognition.onresult = (event: any) => {
         clearTimer();
         
-        let interim = '';
-        let final = '';
+        let finalText = '';
+        let interimText = '';
         
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          const t = event.results[i][0].transcript;
-          if (event.results[i].isFinal) {
-            final += t;
+        // Process all results
+        for (let i = 0; i < event.results.length; i++) {
+          const result = event.results[i];
+          const transcript = result[0].transcript;
+          
+          if (result.isFinal) {
+            finalText += transcript + ' ';
           } else {
-            interim += t;
+            interimText += transcript;
           }
         }
         
-        if (final) {
-          callbacksRef.current.onTranscript(final.trim());
+        // Commit final text immediately
+        if (finalText.trim()) {
+          callbacksRef.current.onTranscript(finalText.trim());
         }
         
-        if (interim) {
-          callbacksRef.current.onInterimTranscript?.(interim);
+        // Update interim display
+        if (interimText) {
+          callbacksRef.current.onInterimTranscript?.(interimText);
+        } else {
+          callbacksRef.current.onInterimTranscript?.('');
         }
         
-        // Auto-stop after silence
+        // Reset silence timer
         silenceTimerRef.current = setTimeout(() => {
-          recognition.stop();
+          if (recognitionRef.current) {
+            recognitionRef.current.stop();
+          }
         }, silenceTimeout);
       };
       
       recognitionRef.current = recognition;
       recognition.start();
-    } catch {
+    } catch (err) {
       setError('Failed to start voice input');
+      updateListeningState(false);
     }
-  }, [isSupported, isListening, language, silenceTimeout, clearTimer]);
+  }, [isSupported, isListening, language, silenceTimeout, clearTimer, updateListeningState]);
 
   const toggleListening = useCallback(() => {
     if (isListening) {
@@ -131,11 +187,13 @@ export function useVoiceInput({
     }
   }, [isListening, startListening, stopListening]);
 
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
       clearTimer();
       if (recognitionRef.current) {
         try { recognitionRef.current.abort(); } catch {}
+        recognitionRef.current = null;
       }
     };
   }, [clearTimer]);
