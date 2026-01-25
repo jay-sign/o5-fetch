@@ -132,7 +132,7 @@ export function MessageInput({
         setInterimText('');
       }
     },
-    silenceTimeout: 1200, // Faster auto-stop
+    silenceTimeout: 1000, // Fast auto-stop after silence
     smartStop: true, // Auto-stop after sentences
   });
   
