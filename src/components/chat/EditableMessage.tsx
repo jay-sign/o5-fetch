@@ -98,47 +98,32 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
           placeholder="Edit your message..."
         />
         
-        {/* Action bar at bottom */}
-        <div className={cn(
-          "flex items-center justify-between px-3 py-2",
-          "border-t border-foreground/[0.06]",
-          "bg-foreground/[0.02]"
-        )}>
-          <span className="text-[11px] text-foreground/30">
-            <kbd className="px-1.5 py-0.5 rounded bg-foreground/[0.06] text-foreground/40 font-mono text-[10px]">⌘</kbd>
-            <span className="mx-1">+</span>
-            <kbd className="px-1.5 py-0.5 rounded bg-foreground/[0.06] text-foreground/40 font-mono text-[10px]">Enter</kbd>
-            <span className="ml-1.5">to save</span>
-          </span>
+        {/* Minimal action bar */}
+        <div className="flex items-center justify-end gap-2 px-3 py-2.5">
+          <button
+            onClick={onCancel}
+            className={cn(
+              "px-4 py-1.5 rounded-full text-[13px] font-medium",
+              "text-foreground/50 hover:text-foreground/70",
+              "transition-colors duration-200"
+            )}
+          >
+            Cancel
+          </button>
           
-          <div className="flex items-center gap-1">
-            <button
-              onClick={onCancel}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-[13px] font-medium",
-                "text-foreground/50 hover:text-foreground/80 hover:bg-foreground/[0.06]",
-                "transition-all duration-200",
-                "active:scale-[0.98]"
-              )}
-            >
-              Cancel
-            </button>
-            
-            <button
-              onClick={handleSave}
-              disabled={!canSave}
-              className={cn(
-                "px-3 py-1.5 rounded-lg text-[13px] font-medium",
-                "transition-all duration-200",
-                "active:scale-[0.98]",
-                canSave
-                  ? "bg-primary text-primary-foreground hover:opacity-90"
-                  : "bg-foreground/[0.06] text-foreground/25"
-              )}
-            >
-              Save
-            </button>
-          </div>
+          <button
+            onClick={handleSave}
+            disabled={!canSave}
+            className={cn(
+              "px-4 py-1.5 rounded-full text-[13px] font-medium",
+              "transition-all duration-200",
+              canSave
+                ? "bg-foreground/90 text-background hover:bg-foreground"
+                : "bg-foreground/10 text-foreground/25"
+            )}
+          >
+            Save
+          </button>
         </div>
       </div>
     </div>
