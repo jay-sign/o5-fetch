@@ -10,10 +10,12 @@ import type {
   QueuedMessage,
   ConversationStatus,
   FileAttachment,
-  GroundingMetadata
+  GroundingMetadata,
+  Project
 } from '@/types/conversation';
 
 const STORAGE_KEY = 'o5-fetch-conversations';
+const PROJECTS_STORAGE_KEY = 'o5-fetch-projects';
 const SAVE_DEBOUNCE_MS = 1000;
 
 // ============================================================================
@@ -172,6 +174,7 @@ interface ConversationStoreType {
   generatingConversationId: string | null;
   messageQueue: QueuedMessage[];
   isActiveConversationGenerating: boolean;
+  projects: Project[];
   
   // Actions
   createConversation: () => string;
@@ -236,6 +239,17 @@ interface ConversationStoreType {
   cancelQueuedMessage: (queueId: string) => void;
   getNextQueuedMessage: () => QueuedMessage | null;
   removeFromQueue: (queueId: string) => void;
+  
+  // Organization features
+  renameConversation: (conversationId: string, newTitle: string) => void;
+  togglePinConversation: (conversationId: string) => void;
+  moveConversationToProject: (conversationId: string, projectId: string | null) => void;
+  
+  // Project management
+  createProject: (name: string) => string;
+  renameProject: (projectId: string, newName: string) => void;
+  deleteProject: (projectId: string) => void;
+  replaceProjects: (newProjects: Project[]) => void;
 }
 
 const ConversationContext = createContext<ConversationStoreType | null>(null);
@@ -263,9 +277,18 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   const [messageQueue, setMessageQueue] = useState<QueuedMessage[]>([]);
   const [generatingConversationId, setGeneratingConversationId] = useState<string | null>(null);
   const [branchSelections, setBranchSelections] = useState<Record<string, Record<string, number>>>({});
+  const [projects, setProjects] = useState<Project[]>(() => {
+    try {
+      const stored = localStorage.getItem(PROJECTS_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
   
   const abortControllerRef = useRef<AbortController | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const projectsSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Debounced persist to localStorage (backup)
   useEffect(() => {
@@ -273,15 +296,32 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     saveTimeoutRef.current = setTimeout(() => saveConversations(conversations), SAVE_DEBOUNCE_MS);
     return () => { if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current); };
   }, [conversations]);
+
+  // Debounced persist projects to localStorage
+  useEffect(() => {
+    if (projectsSaveTimeoutRef.current) clearTimeout(projectsSaveTimeoutRef.current);
+    projectsSaveTimeoutRef.current = setTimeout(() => {
+      try {
+        localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+      } catch (e) {
+        console.error('Failed to save projects:', e);
+      }
+    }, SAVE_DEBOUNCE_MS);
+    return () => { if (projectsSaveTimeoutRef.current) clearTimeout(projectsSaveTimeoutRef.current); };
+  }, [projects]);
   
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       saveConversations(conversations);
+      if (projectsSaveTimeoutRef.current) clearTimeout(projectsSaveTimeoutRef.current);
+      try {
+        localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+      } catch { /* ignore */ }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [conversations]);
+  }, [conversations, projects]);
 
   // Replace all conversations (used by Firebase sync)
   const replaceConversations = useCallback((newConversations: Conversation[]) => {
@@ -417,6 +457,66 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   const removeFromQueue = useCallback((queueId: string) => {
     setMessageQueue(prev => prev.filter(m => m.id !== queueId));
   }, []);
+
+  // ============================================================================
+  // ORGANIZATION FEATURES
+  // ============================================================================
+
+  const renameConversation = useCallback((conversationId: string, newTitle: string) => {
+    setConversations(prev => prev.map(c =>
+      c.id === conversationId ? { ...c, customTitle: newTitle, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const togglePinConversation = useCallback((conversationId: string) => {
+    setConversations(prev => prev.map(c =>
+      c.id === conversationId ? { ...c, isPinned: !c.isPinned, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const moveConversationToProject = useCallback((conversationId: string, projectId: string | null) => {
+    setConversations(prev => prev.map(c =>
+      c.id === conversationId ? { ...c, projectId: projectId ?? undefined, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  // ============================================================================
+  // PROJECT MANAGEMENT
+  // ============================================================================
+
+  const createProject = useCallback((name: string) => {
+    const newProject: Project = {
+      id: crypto.randomUUID(),
+      name,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      order: projects.length,
+    };
+    setProjects(prev => [...prev, newProject]);
+    return newProject.id;
+  }, [projects.length]);
+
+  const renameProject = useCallback((projectId: string, newName: string) => {
+    setProjects(prev => prev.map(p =>
+      p.id === projectId ? { ...p, name: newName, updatedAt: Date.now() } : p
+    ));
+  }, []);
+
+  const deleteProject = useCallback((projectId: string) => {
+    // Remove project but keep conversations (just unassign them)
+    setConversations(prev => prev.map(c =>
+      c.projectId === projectId ? { ...c, projectId: undefined, updatedAt: Date.now() } : c
+    ));
+    setProjects(prev => prev.filter(p => p.id !== projectId));
+  }, []);
+
+  const replaceProjects = useCallback((newProjects: Project[]) => {
+    setProjects(newProjects);
+    try {
+      localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(newProjects));
+    } catch { /* ignore */ }
+  }, []);
+
 
   // Send message
   const sendMessage = useCallback((content: string, mode: ResponseMode = 'chat', attachments?: FileAttachment[]) => {
@@ -981,6 +1081,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     generatingConversationId,
     messageQueue,
     isActiveConversationGenerating,
+    projects,
     createConversation,
     selectConversation,
     deleteConversation,
@@ -1015,6 +1116,13 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     cancelQueuedMessage,
     getNextQueuedMessage,
     removeFromQueue,
+    renameConversation,
+    togglePinConversation,
+    moveConversationToProject,
+    createProject,
+    renameProject,
+    deleteProject,
+    replaceProjects,
   }), [
     conversations,
     activeConversation,
@@ -1023,6 +1131,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     generatingConversationId,
     messageQueue,
     isActiveConversationGenerating,
+    projects,
     createConversation,
     selectConversation,
     deleteConversation,
@@ -1057,6 +1166,13 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     cancelQueuedMessage,
     getNextQueuedMessage,
     removeFromQueue,
+    renameConversation,
+    togglePinConversation,
+    moveConversationToProject,
+    createProject,
+    renameProject,
+    deleteProject,
+    replaceProjects,
   ]);
 
   return (

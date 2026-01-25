@@ -72,6 +72,14 @@ export function ChatApp() {
     resumeQueuedMessage,
     cancelQueuedMessage,
     getVisibleMessages,
+    // Organization features
+    projects,
+    renameConversation,
+    togglePinConversation,
+    moveConversationToProject,
+    createProject,
+    renameProject,
+    deleteProject,
   } = useChat();
 
   const artifactViewer = useArtifactViewer();
@@ -369,7 +377,6 @@ export function ChatApp() {
             isCollapsed={isMobile ? false : sidebarCollapsed}
             onToggleCollapse={isMobile ? () => setSidebarOpen(false) : () => {
               const newCollapsed = !sidebarCollapsed;
-              // When expanding sidebar while both panels are open, close sources panel
               if (!newCollapsed && panelLayout.isArtifactOpen && panelLayout.isSourcesOpen) {
                 panelLayout.closeSources();
               }
@@ -383,6 +390,13 @@ export function ChatApp() {
             onCancelQueued={cancelQueuedMessage}
             onOpenSearch={() => setIsSearchOpen(true)}
             isMobile={isMobile}
+            projects={projects}
+            onRenameConversation={renameConversation}
+            onTogglePinConversation={togglePinConversation}
+            onMoveConversationToProject={moveConversationToProject}
+            onCreateProject={createProject}
+            onRenameProject={renameProject}
+            onDeleteProject={deleteProject}
           />
         </div>
 
