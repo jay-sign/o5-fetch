@@ -4,163 +4,124 @@ interface UseVoiceInputOptions {
   onTranscript: (text: string) => void;
   onInterimTranscript?: (text: string) => void;
   language?: string;
-  silenceTimeout?: number; // Auto-stop after silence (ms)
+  silenceTimeout?: number;
 }
 
 interface UseVoiceInputReturn {
   isListening: boolean;
   isSupported: boolean;
   error: string | null;
-  interimText: string;
   startListening: () => void;
   stopListening: () => void;
   toggleListening: () => void;
 }
 
 /**
- * Hook for voice input using the Web Speech API
- * Auto-stops when user stops talking
+ * Fast, lag-free voice input using Web Speech API
+ * Auto-stops intelligently when user finishes speaking
  */
 export function useVoiceInput({
   onTranscript,
   onInterimTranscript,
   language = 'en-US',
-  silenceTimeout = 1500, // Stop after 1.5s of silence
+  silenceTimeout = 2000,
 }: UseVoiceInputOptions): UseVoiceInputReturn {
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [interimText, setInterimText] = useState('');
+  
   const recognitionRef = useRef<any>(null);
-  const silenceTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const hasReceivedSpeechRef = useRef(false);
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const callbacksRef = useRef({ onTranscript, onInterimTranscript });
+  
+  // Keep callbacks fresh without re-creating recognition
+  useEffect(() => {
+    callbacksRef.current = { onTranscript, onInterimTranscript };
+  }, [onTranscript, onInterimTranscript]);
   
   const isSupported = typeof window !== 'undefined' && 
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
-  const clearSilenceTimer = useCallback(() => {
+  const clearTimer = useCallback(() => {
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
     }
   }, []);
 
-  const startSilenceTimer = useCallback(() => {
-    clearSilenceTimer();
-    silenceTimerRef.current = setTimeout(() => {
-      // Auto-stop after silence if we received some speech
-      if (hasReceivedSpeechRef.current && recognitionRef.current) {
-        recognitionRef.current.stop();
-      }
-    }, silenceTimeout);
-  }, [silenceTimeout, clearSilenceTimer]);
-
   const stopListening = useCallback(() => {
-    clearSilenceTimer();
+    clearTimer();
     if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch (e) {
-        // Ignore if already stopped
-      }
+      try { recognitionRef.current.stop(); } catch {}
     }
     setIsListening(false);
-    setInterimText('');
-  }, [clearSilenceTimer]);
+  }, [clearTimer]);
 
   const startListening = useCallback(() => {
-    if (!isSupported) {
-      setError('Speech recognition not supported in this browser');
-      return;
-    }
+    if (!isSupported || isListening) return;
     
     setError(null);
-    setInterimText('');
-    hasReceivedSpeechRef.current = false;
     
     try {
-      // @ts-ignore - SpeechRecognition API varies by browser
+      // @ts-ignore
       const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
       const recognition = new SpeechRecognitionAPI();
       
-      recognition.continuous = false; // Stop after final result for smart auto-stop
+      recognition.continuous = true;
       recognition.interimResults = true;
       recognition.lang = language;
-      recognition.maxAlternatives = 1;
       
-      recognition.onstart = () => {
-        setIsListening(true);
-        setError(null);
-        startSilenceTimer(); // Start initial silence timer
-      };
-      
+      recognition.onstart = () => setIsListening(true);
       recognition.onend = () => {
-        clearSilenceTimer();
+        clearTimer();
         setIsListening(false);
-        setInterimText('');
         recognitionRef.current = null;
       };
       
-      recognition.onerror = (event: any) => {
-        console.error('Speech recognition error:', event.error);
-        clearSilenceTimer();
+      recognition.onerror = (e: any) => {
+        clearTimer();
         setIsListening(false);
-        setInterimText('');
-        
-        switch (event.error) {
-          case 'not-allowed':
-            setError('Microphone access denied. Please enable it in your browser settings.');
-            break;
-          case 'no-speech':
-            // Silent end - not an error to show
-            break;
-          case 'network':
-            setError('Network error. Please check your connection.');
-            break;
-          case 'aborted':
-            // User cancelled, not an error
-            break;
-          default:
-            setError(`Speech recognition error: ${event.error}`);
+        if (e.error === 'not-allowed') {
+          setError('Microphone access denied');
+        } else if (e.error !== 'aborted' && e.error !== 'no-speech') {
+          setError(e.error);
         }
       };
       
       recognition.onresult = (event: any) => {
-        hasReceivedSpeechRef.current = true;
+        clearTimer();
         
-        let interimTranscript = '';
-        let finalTranscript = '';
+        let interim = '';
+        let final = '';
         
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          const transcript = event.results[i][0].transcript;
+          const t = event.results[i][0].transcript;
           if (event.results[i].isFinal) {
-            finalTranscript += transcript;
+            final += t;
           } else {
-            interimTranscript += transcript;
+            interim += t;
           }
         }
         
-        // Reset silence timer on any speech
-        startSilenceTimer();
-        
-        if (finalTranscript) {
-          onTranscript(finalTranscript.trim());
-          setInterimText('');
-          // After final result, stop automatically
-          recognition.stop();
-        } else if (interimTranscript) {
-          setInterimText(interimTranscript);
-          onInterimTranscript?.(interimTranscript);
+        if (final) {
+          callbacksRef.current.onTranscript(final.trim());
         }
+        
+        if (interim) {
+          callbacksRef.current.onInterimTranscript?.(interim);
+        }
+        
+        // Auto-stop after silence
+        silenceTimerRef.current = setTimeout(() => {
+          recognition.stop();
+        }, silenceTimeout);
       };
       
       recognitionRef.current = recognition;
       recognition.start();
-    } catch (err) {
-      console.error('Failed to start speech recognition:', err);
+    } catch {
       setError('Failed to start voice input');
-      setIsListening(false);
     }
-  }, [isSupported, language, onTranscript, onInterimTranscript, startSilenceTimer, clearSilenceTimer]);
+  }, [isSupported, isListening, language, silenceTimeout, clearTimer]);
 
   const toggleListening = useCallback(() => {
     if (isListening) {
@@ -170,25 +131,19 @@ export function useVoiceInput({
     }
   }, [isListening, startListening, stopListening]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      clearSilenceTimer();
+      clearTimer();
       if (recognitionRef.current) {
-        try {
-          recognitionRef.current.abort();
-        } catch (e) {
-          // Ignore
-        }
+        try { recognitionRef.current.abort(); } catch {}
       }
     };
-  }, [clearSilenceTimer]);
+  }, [clearTimer]);
 
   return {
     isListening,
     isSupported,
     error,
-    interimText,
     startListening,
     stopListening,
     toggleListening,
