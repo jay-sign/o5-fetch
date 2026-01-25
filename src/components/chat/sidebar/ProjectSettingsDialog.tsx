@@ -128,7 +128,7 @@ export function ProjectSettingsDialog({
 
         <div className="px-5 pb-5 space-y-5">
           {/* Preview */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-secondary/30 border border-border">
             <div 
               className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
@@ -163,8 +163,8 @@ export function ProjectSettingsDialog({
                   className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
                     selectedIcon === icon 
-                      ? "ring-1 ring-primary/50 bg-white/[0.08]"
-                      : "hover:bg-white/[0.06] text-foreground/40 hover:text-foreground/60"
+                      ? "ring-1 ring-primary/50 bg-accent"
+                      : "hover:bg-accent text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <Icon 
@@ -204,15 +204,15 @@ export function ProjectSettingsDialog({
                 onClick={openColorPicker}
                 className={cn(
                   "w-7 h-7 rounded-full transition-all flex items-center justify-center relative overflow-hidden",
-                  "border-2 border-dashed border-white/20 hover:border-white/40",
+                  "border-2 border-dashed border-border hover:border-foreground/40",
                   selectedColor === 'custom' 
-                    ? "ring-2 ring-white/40 ring-offset-2 ring-offset-popover scale-110" 
+                    ? "ring-2 ring-foreground/40 ring-offset-2 ring-offset-popover scale-110" 
                     : "hover:scale-105"
                 )}
                 style={selectedColor === 'custom' ? { backgroundColor: customColor } : undefined}
               >
-                {selectedColor !== 'custom' && (
-                  <Plus className="w-3 h-3 text-foreground/40" strokeWidth={2} />
+              {selectedColor !== 'custom' && (
+                  <Plus className="w-3 h-3 text-muted-foreground" strokeWidth={2} />
                 )}
               </button>
               
@@ -230,7 +230,7 @@ export function ProjectSettingsDialog({
             {selectedColor === 'custom' && (
               <div className="flex items-center gap-2 mt-2">
                 <div 
-                  className="w-5 h-5 rounded-md border border-white/10"
+                  className="w-5 h-5 rounded-md border border-border"
                   style={{ backgroundColor: customColor }}
                 />
                 <input
@@ -245,7 +245,7 @@ export function ProjectSettingsDialog({
                       }
                     }
                   }}
-                  className="flex-1 bg-white/[0.05] border border-white/[0.08] rounded-md px-2 py-1 text-xs text-foreground/70 font-mono uppercase outline-none focus:border-primary/40"
+                  className="flex-1 bg-secondary/40 border border-border rounded-md px-2 py-1 text-xs text-foreground font-mono uppercase outline-none focus:border-primary/40"
                   placeholder="#000000"
                   maxLength={7}
                 />
@@ -257,7 +257,7 @@ export function ProjectSettingsDialog({
           <div className="pt-2">
             <button
               onClick={() => onOpenChange(false)}
-              className="w-full px-4 py-2.5 rounded-lg text-sm font-medium bg-white/[0.06] text-foreground/70 hover:bg-white/[0.1] hover:text-foreground/90 transition-colors"
+              className="w-full px-4 py-2.5 rounded-lg text-sm font-medium bg-secondary text-foreground hover:bg-accent transition-colors"
             >
               Done
             </button>

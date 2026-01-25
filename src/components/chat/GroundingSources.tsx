@@ -64,9 +64,9 @@ export function GroundingSources({
             }}
             className={cn(
               "inline-flex items-center gap-1.5 px-2 py-1 rounded-lg",
-              "text-[11px] text-foreground/60",
+              "text-[11px] text-foreground/70",
               "bg-secondary/50 border border-border",
-              "hover:bg-secondary hover:border-white/15",
+              "hover:bg-secondary hover:border-border/60",
               "transition-all duration-200",
               "max-w-[120px] min-w-0 flex-shrink"
             )}
@@ -83,7 +83,7 @@ export function GroundingSources({
           </button>
         ))}
         {uniqueChunks.length > 4 && (
-          <span className="text-[10px] text-foreground/30 flex-shrink-0">
+          <span className="text-[10px] text-muted-foreground flex-shrink-0">
             +{uniqueChunks.length - 4} more
           </span>
         )}
@@ -113,7 +113,7 @@ export function GroundingSources({
             className={cn(
               "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl",
               "bg-secondary/30 border border-border",
-              "hover:bg-secondary/50 hover:border-white/15",
+              "hover:bg-secondary/50 hover:border-border/60",
               "transition-all duration-200 group text-left"
             )}
           >

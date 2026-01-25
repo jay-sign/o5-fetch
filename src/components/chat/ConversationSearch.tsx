@@ -113,13 +113,13 @@ export function ConversationSearch({
                 }}
                 className={cn(
                   "w-full text-left px-4 py-2.5",
-                  "hover:bg-white/[0.04] transition-colors"
+                  "hover:bg-accent transition-colors"
                 )}
               >
-                <p className="text-[14px] text-foreground/70 truncate">
+                <p className="text-[14px] text-foreground truncate">
                   {c.title}
                 </p>
-                <p className="text-[11px] text-foreground/30 mt-0.5">
+                <p className="text-[11px] text-muted-foreground mt-0.5">
                   {c.messages.length} messages
                 </p>
               </button>
@@ -128,9 +128,9 @@ export function ConversationSearch({
         </div>
         
         {/* Footer hint */}
-        <div className="px-4 py-2 border-t border-border bg-white/[0.01]">
-          <p className="text-[10px] text-foreground/25 text-center">
-            Press <kbd className="px-1 py-0.5 rounded bg-white/[0.04] text-foreground/40">ESC</kbd> to close
+        <div className="px-4 py-2 border-t border-border bg-secondary/20">
+          <p className="text-[10px] text-muted-foreground text-center">
+            Press <kbd className="px-1 py-0.5 rounded bg-accent text-foreground/80">ESC</kbd> to close
           </p>
         </div>
       </div>
