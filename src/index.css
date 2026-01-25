@@ -609,42 +609,33 @@
 
 /* =============================================
    VOICE INPUT ANIMATIONS
-   Smooth wave visualization + ambient glow
    ============================================= */
 
-/* Ambient breathing pulse for voice glow */
-@keyframes voice-ambient-pulse {
-  0%, 100% {
-    opacity: 0.3;
+/* Ripple effect for listening state */
+@keyframes ripple {
+  0% {
     transform: scale(1);
-  }
-  50% {
     opacity: 0.6;
-    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(2);
+    opacity: 0;
   }
 }
 
-/* Gentle pulsing ring for active listening state */
-@keyframes voice-pulse {
-  0%, 100% {
-    opacity: 0.7;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
+.animate-\[ripple_1\.5s_ease-out_infinite\] {
+  animation: ripple 1.5s ease-out infinite;
 }
 
-.animate-\[voice-ambient-pulse_2s_ease-in-out_infinite\] {
-  animation: voice-ambient-pulse 2s ease-in-out infinite;
+.animate-\[ripple_1\.5s_ease-out_infinite_0\.5s\] {
+  animation: ripple 1.5s ease-out infinite 0.5s;
 }
 
-.animate-\[voice-pulse_1\.5s_ease-in-out_infinite\] {
-  animation: voice-pulse 1.5s ease-in-out infinite;
+.animate-\[ripple_1\.5s_ease-out_infinite_1s\] {
+  animation: ripple 1.5s ease-out infinite 1s;
 }
 
-/* Radial gradient utility for voice glow */
+/* Radial gradient utility */
 .bg-gradient-radial {
   background: radial-gradient(circle, var(--tw-gradient-stops));
 }
