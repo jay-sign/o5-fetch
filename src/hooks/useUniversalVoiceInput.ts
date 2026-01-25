@@ -51,6 +51,7 @@ export function useUniversalVoiceInput({
   const maxRestartsRef = useRef(3);
   const shouldRestartRef = useRef(false);
   const noSpeechCountRef = useRef(0);
+  const processedResultsRef = useRef(0); // Track which results we've already committed
   const noSpeechHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Callbacks ref to keep them fresh
@@ -185,6 +186,7 @@ export function useUniversalVoiceInput({
     lastInterimRef.current = '';
     restartCountRef.current = 0;
     noSpeechCountRef.current = 0;
+    processedResultsRef.current = 0;
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
@@ -340,13 +342,16 @@ export function useUniversalVoiceInput({
           let finalText = '';
           let interimText = '';
           
-          const startIndex = typeof event.resultIndex === 'number' ? event.resultIndex : 0;
-          for (let i = startIndex; i < event.results.length; i++) {
+          // Only process results we haven't committed yet
+          // This prevents duplication with continuous=true
+          for (let i = processedResultsRef.current; i < event.results.length; i++) {
             const result = event.results[i];
             const transcript = result[0].transcript;
             
             if (result.isFinal) {
               finalText += transcript + ' ';
+              // Mark this result as processed so we don't commit it again
+              processedResultsRef.current = i + 1;
             } else {
               interimText += transcript;
             }
