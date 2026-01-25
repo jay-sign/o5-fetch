@@ -30,7 +30,7 @@ export function useVoiceInput({
   onInterimTranscript,
   onListeningChange,
   language = 'en-US',
-  silenceTimeout = 2000,
+  silenceTimeout = 1200, // Faster default: 1.2s silence
 }: UseVoiceInputOptions): UseVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +42,8 @@ export function useVoiceInput({
   const stopRequestedRef = useRef(false);
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
+  const lastSpeechTimeRef = useRef<number>(Date.now());
+  const hasContentRef = useRef(false);
   
   // Keep callbacks fresh
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
@@ -140,6 +142,8 @@ export function useVoiceInput({
 
     setError(null);
     stopRequestedRef.current = false;
+    hasContentRef.current = false;
+    lastSpeechTimeRef.current = Date.now();
     clearSilenceTimer();
     clearStopFallback();
     clearForceIdle();
@@ -191,6 +195,7 @@ export function useVoiceInput({
         if (stopRequestedRef.current || stateRef.current !== 'listening') return;
 
         clearSilenceTimer();
+        lastSpeechTimeRef.current = Date.now();
         
         let finalText = '';
         let interimText = '';
@@ -208,6 +213,11 @@ export function useVoiceInput({
           }
         }
         
+        // Track if we have meaningful content
+        if (finalText.trim() || interimText.trim()) {
+          hasContentRef.current = true;
+        }
+        
         // Commit final text immediately
         if (finalText.trim()) {
           callbacksRef.current.onTranscript(finalText.trim());
@@ -216,13 +226,18 @@ export function useVoiceInput({
         // Update interim display
         callbacksRef.current.onInterimTranscript?.(interimText || '');
         
-        // Reset silence timer
+        // Smart auto-stop: detect sentence endings for faster stop
+        const combined = (finalText + interimText).trim();
+        const endsWithPunctuation = /[.!?。？！]$/.test(combined);
+        const dynamicTimeout = endsWithPunctuation ? 600 : (hasContentRef.current ? silenceTimeout : 2500);
+        
+        // Reset silence timer with dynamic timeout
         silenceTimerRef.current = setTimeout(() => {
           if (!recognitionRef.current) return;
           if (stopRequestedRef.current) return;
           if (stateRef.current !== 'listening') return;
           requestStop();
-        }, silenceTimeout);
+        }, dynamicTimeout);
       };
       
       recognitionRef.current = recognition;
