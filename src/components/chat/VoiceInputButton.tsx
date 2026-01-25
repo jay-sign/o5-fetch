@@ -30,50 +30,41 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       aria-label={isListening ? "Stop voice input" : "Start voice input"}
       className={cn(
         "relative flex items-center justify-center",
-        "transition-all duration-300 ease-out",
+        "transition-all duration-300 ease-out origin-right",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         isListening
-          ? "h-8 px-3 gap-2 rounded-lg bg-white/[0.08] border border-white/[0.12] mr-1"
+          ? "h-8 pl-2.5 pr-3 gap-2 rounded-full bg-foreground text-background shadow-md"
           : "w-9 h-9 rounded-xl text-foreground/40 hover:text-foreground/70 hover:bg-white/[0.04]",
         className
       )}
     >
-      {/* Waveform bars - only when listening */}
+      {/* Recording dot - pulsing indicator */}
       {isListening && (
-        <div className="flex items-center gap-[2px] h-4">
-          {[0.5, 0.8, 1, 0.75, 0.55].map((baseHeight, i) => (
+        <span className="relative flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
+        </span>
+      )}
+
+      {/* Waveform bars - voice reactive */}
+      {isListening && (
+        <div className="flex items-center gap-[2px] h-3.5">
+          {[0.5, 0.85, 1, 0.75, 0.5].map((baseHeight, i) => (
             <span
               key={i}
-              className="w-[2.5px] rounded-full bg-foreground/60 transition-all duration-75"
+              className="w-[2px] rounded-full bg-background/80 transition-all duration-75"
               style={{
-                height: `${Math.max(4, (baseHeight + intensity * 0.6) * 14)}px`,
-                opacity: 0.5 + intensity * 0.4,
+                height: `${Math.max(3, (baseHeight + intensity * 0.5) * 12)}px`,
+                opacity: 0.6 + intensity * 0.4,
               }}
             />
           ))}
         </div>
       )}
 
-      {/* Mic icon */}
-      <Mic
-        className={cn(
-          "transition-all duration-150",
-          isListening 
-            ? "w-3.5 h-3.5 text-foreground/70" 
-            : "w-4 h-4"
-        )}
-        style={{
-          transform: isListening ? `scale(${1 + intensity * 0.08})` : undefined,
-        }}
-        strokeWidth={isListening ? 2.5 : 1.5}
-      />
-
-      {/* Subtle pulse ring when listening */}
-      {isListening && (
-        <span 
-          className="absolute inset-0 rounded-lg border border-white/[0.08] animate-pulse"
-          style={{ animationDuration: '2s' }}
-        />
+      {/* Mic icon - hidden when listening (replaced by waveform) */}
+      {!isListening && (
+        <Mic className="w-4 h-4" strokeWidth={1.5} />
       )}
     </button>
   );
