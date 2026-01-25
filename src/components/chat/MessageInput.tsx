@@ -3,7 +3,7 @@ import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-r
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
-import { useVoiceInput } from '@/hooks/useVoiceInput';
+import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
 import { CompactFilePreview } from './FilePreview';
 import { VoiceInputButton } from './VoiceInputButton';
 import { toast } from '@/hooks/use-toast';
@@ -114,7 +114,7 @@ export function MessageInput({
     isSupported: isVoiceSupported,
     error: voiceError,
     toggleListening,
-  } = useVoiceInput({
+  } = useUniversalVoiceInput({
     onTranscript: (text) => {
       // Append final transcript to query
       setQuery(prev => prev ? `${prev} ${text}` : text);
