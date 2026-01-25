@@ -30,23 +30,32 @@ export async function createArtifactShareLink(
       title: artifact.name,
       content: artifact.content,
       createdAt: Date.now(),
-      expiresAt: expiresInDays ? Date.now() + (expiresInDays * 24 * 60 * 60 * 1000) : undefined,
       isRevoked: false
     };
+    
+    // Only add expiresAt if specified (Firebase doesn't accept undefined)
+    if (expiresInDays) {
+      shareData.expiresAt = Date.now() + (expiresInDays * 24 * 60 * 60 * 1000);
+    }
     
     // Store in public shared path
     await set(newShareRef, shareData);
     
-    // Track in user's shared artifacts
+    // Track in user's shared artifacts (minimal data)
     const userShareRef = ref(database, `${USER_ARTIFACT_SHARES_PATH(uid)}/${shareId}`);
-    await set(userShareRef, {
+    const userShareData: Record<string, any> = {
       id: shareId,
       artifactId: artifact.id,
       title: artifact.name,
       createdAt: shareData.createdAt,
-      expiresAt: shareData.expiresAt,
       isRevoked: false
-    });
+    };
+    
+    if (shareData.expiresAt) {
+      userShareData.expiresAt = shareData.expiresAt;
+    }
+    
+    await set(userShareRef, userShareData);
     
     return shareId;
   } catch (error) {
