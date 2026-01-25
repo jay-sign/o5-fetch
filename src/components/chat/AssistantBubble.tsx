@@ -66,7 +66,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
   return (
     <div className="flex justify-start animate-ink-in">
       <div className={cn(
-        "relative w-full max-w-2xl rounded-2xl overflow-hidden",
+        "relative w-full max-w-3xl rounded-2xl overflow-hidden", // Match input box width
         "transition-all duration-500 ease-out",
         isActive && "bg-card/20"
       )}>
