@@ -100,10 +100,16 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
         
         {/* Action bar at bottom */}
         <div className={cn(
-          "flex items-center justify-end px-3 py-2",
+          "flex items-center justify-between px-3 py-2",
           "border-t border-foreground/[0.06]",
           "bg-foreground/[0.02]"
         )}>
+          <span className="text-[11px] text-foreground/30">
+            <kbd className="px-1.5 py-0.5 rounded bg-foreground/[0.06] text-foreground/40 font-mono text-[10px]">⌘</kbd>
+            <span className="mx-1">+</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-foreground/[0.06] text-foreground/40 font-mono text-[10px]">Enter</kbd>
+            <span className="ml-1.5">to save</span>
+          </span>
           
           <div className="flex items-center gap-1">
             <button
