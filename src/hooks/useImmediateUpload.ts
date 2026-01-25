@@ -57,13 +57,32 @@ export function useImmediateUpload() {
     // Validate and create attachments
     const validFiles: File[] = [];
     const oversizedFiles: string[] = [];
+    const duplicateFiles: string[] = [];
+    
+    // Get current attachment names and sizes for duplicate detection
+    const existingFiles = new Set(
+      attachments.map(a => `${a.name}:${a.size}`)
+    );
     
     for (const file of files) {
-      if (file.size > MAX_FILE_SIZE) {
+      const fileKey = `${file.name}:${file.size}`;
+      
+      if (existingFiles.has(fileKey)) {
+        duplicateFiles.push(file.name);
+      } else if (file.size > MAX_FILE_SIZE) {
         oversizedFiles.push(file.name);
       } else {
         validFiles.push(file);
+        existingFiles.add(fileKey); // Prevent duplicates within same batch
       }
+    }
+    
+    // Show toast for duplicates
+    if (duplicateFiles.length > 0) {
+      toast.warning('Duplicate files skipped', {
+        description: `${duplicateFiles.join(', ')} ${duplicateFiles.length === 1 ? 'is' : 'are'} already attached.`,
+        duration: 3000,
+      });
     }
     
     // Show toast for oversized files
@@ -96,7 +115,7 @@ export function useImmediateUpload() {
         uploadSingleFile(att, user.uid);
       });
     }
-  }, [user]);
+  }, [user, attachments]);
 
   /**
    * Upload a single file to Supabase Storage with progress tracking

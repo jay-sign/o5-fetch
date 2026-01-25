@@ -5,6 +5,7 @@ import type { Message } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
 import { AttachmentGrid } from './AttachmentGrid';
+import { AttachmentLightbox } from './AttachmentLightbox';
 import { copyToClipboard } from '@/lib/export';
 import { extractUrls } from './LinkPreview';
 import { AttachedLinksInBubble } from './AttachedLinkCard';
@@ -19,6 +20,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   const { content, attachments, siblingIds, siblingIndex } = message;
   const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [editDimensions, setEditDimensions] = useState<{ width: number; height: number } | null>(null);
   
@@ -58,102 +60,121 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
     }
   };
   
+  const handleOpenGallery = (index: number) => {
+    setLightboxIndex(index);
+  };
+  
   return (
-    <div className="flex justify-end animate-fade-in w-full">
-      <div className="max-w-[85%] min-w-0 flex flex-col items-end overflow-hidden">
-        {/* Attachments - using compact grid */}
-        {attachments && attachments.length > 0 && (
-          <div className="mb-2 flex justify-end w-full">
-            <AttachmentGrid attachments={attachments} />
-          </div>
-        )}
-        
-        {/* Text content or edit mode */}
-        {isEditing ? (
-          <EditableMessage
-            content={content}
-            onSave={handleEditSave}
-            onCancel={handleEditCancel}
-            initialDimensions={editDimensions || undefined}
-          />
-        ) : (
-        <>
-            {content && (
-              <div className="flex flex-col items-end w-full min-w-0">
-                <div 
-                  ref={bubbleRef}
-                  className={cn(
-                    "rounded-2xl overflow-hidden w-full",
-                    "bg-foreground/[0.07]",
-                    "border border-white/[0.04]",
-                    "min-w-[120px]",
-                    extractedUrls.length > 0 && "flex flex-col"
-                  )}
-                >
-                  {/* Message text */}
-                  <div className="px-4 py-3.5 min-w-0">
-                    <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
-                      {content}
-                    </p>
-                  </div>
-                  
-                  {/* Attached link previews - inside the bubble */}
-                  {extractedUrls.length > 0 && (
-                    <div className="px-2 pb-2 min-w-0">
-                      <AttachedLinksInBubble urls={extractedUrls} />
+    <>
+      <div className="flex justify-end animate-fade-in w-full">
+        <div className="max-w-[85%] min-w-0 flex flex-col items-end overflow-hidden">
+          {/* Attachments - using compact grid */}
+          {attachments && attachments.length > 0 && (
+            <div className="mb-2 flex justify-end w-full">
+              <AttachmentGrid 
+                attachments={attachments} 
+                onOpenGallery={handleOpenGallery}
+              />
+            </div>
+          )}
+          
+          {/* Text content or edit mode */}
+          {isEditing ? (
+            <EditableMessage
+              content={content}
+              onSave={handleEditSave}
+              onCancel={handleEditCancel}
+              initialDimensions={editDimensions || undefined}
+            />
+          ) : (
+          <>
+              {content && (
+                <div className="flex flex-col items-end w-full min-w-0">
+                  <div 
+                    ref={bubbleRef}
+                    className={cn(
+                      "rounded-2xl overflow-hidden w-full",
+                      "bg-foreground/[0.07]",
+                      "border border-white/[0.04]",
+                      "min-w-[120px]",
+                      extractedUrls.length > 0 && "flex flex-col"
+                    )}
+                  >
+                    {/* Message text */}
+                    <div className="px-4 py-3.5 min-w-0">
+                      <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
+                        {content}
+                      </p>
                     </div>
-                  )}
+                    
+                    {/* Attached link previews - inside the bubble */}
+                    {extractedUrls.length > 0 && (
+                      <div className="px-2 pb-2 min-w-0">
+                        <AttachedLinksInBubble urls={extractedUrls} />
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
-            
-            {/* Message actions */}
-            {content && (
-              <div className="flex items-center gap-1 mt-2 px-1 justify-end">
-                {/* Branch navigator */}
-                {hasBranches && onNavigateBranch && (
-                  <BranchNavigator
-                    currentIndex={currentIndex}
-                    totalBranches={totalBranches}
-                    onNavigate={onNavigateBranch}
-                    className="mr-auto"
-                  />
-                )}
-                
-                {/* Edit button */}
-                {onEdit && (
+              )}
+              
+              {/* Message actions */}
+              {content && (
+                <div className="flex items-center gap-1 mt-2 px-1 justify-end">
+                  {/* Branch navigator */}
+                  {hasBranches && onNavigateBranch && (
+                    <BranchNavigator
+                      currentIndex={currentIndex}
+                      totalBranches={totalBranches}
+                      onNavigate={onNavigateBranch}
+                      className="mr-auto"
+                    />
+                  )}
+                  
+                  {/* Edit button */}
+                  {onEdit && (
+                    <button
+                      onClick={handleStartEdit}
+                      className={cn(
+                        "p-2 rounded-lg",
+                        "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
+                        "transition-all duration-200"
+                      )}
+                      title="Edit"
+                    >
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    </button>
+                  )}
+                  
+                  {/* Copy button */}
                   <button
-                    onClick={handleStartEdit}
+                    onClick={handleCopy}
                     className={cn(
                       "p-2 rounded-lg",
-                      "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]",
-                      "transition-all duration-200"
+                      "transition-all duration-200",
+                      copied 
+                        ? "text-emerald-400" 
+                        : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]"
                     )}
-                    title="Edit"
+                    title={copied ? "Copied" : "Copy"}
                   >
-                    <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    {copied ? <Check className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   </button>
-                )}
-                
-                {/* Copy button */}
-                <button
-                  onClick={handleCopy}
-                  className={cn(
-                    "p-2 rounded-lg",
-                    "transition-all duration-200",
-                    copied 
-                      ? "text-emerald-400" 
-                      : "text-foreground/35 hover:text-foreground/60 hover:bg-foreground/[0.05]"
-                  )}
-                  title={copied ? "Copied" : "Copy"}
-                >
-                  {copied ? <Check className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
-                </button>
-              </div>
-            )}
-          </>
-        )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
-    </div>
+      
+      {/* Lightbox for expanded view */}
+      {attachments && attachments.length > 0 && (
+        <AttachmentLightbox
+          attachments={attachments}
+          initialIndex={lightboxIndex ?? 0}
+          isOpen={lightboxIndex !== null}
+          onClose={() => setLightboxIndex(null)}
+        />
+      )}
+    </>
   );
 }
