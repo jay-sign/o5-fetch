@@ -1,6 +1,6 @@
 import { useState, useRef, useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import { Pencil, Copy, Check } from 'lucide-react';
+import { Pencil, Copy, Check, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Message } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
@@ -9,6 +9,11 @@ import { AttachmentLightbox } from './AttachmentLightbox';
 import { copyToClipboard } from '@/lib/export';
 import { extractUrls } from './LinkPreview';
 import { AttachedLinksInBubble } from './AttachedLinkCard';
+
+// Threshold for truncating long messages (characters)
+const TRUNCATE_THRESHOLD = 500;
+// How many characters to show when truncated
+const TRUNCATE_LENGTH = 350;
 
 interface UserBubbleProps {
   message: Message;
@@ -21,6 +26,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [editDimensions, setEditDimensions] = useState<{ width: number; height: number } | null>(null);
   
@@ -28,7 +34,17 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   const totalBranches = siblingIds?.length || 1;
   const currentIndex = siblingIndex ?? 0;
   
-  // Extract URLs for link previews - must be at top level (Rules of Hooks)
+  // Check if message is long enough to truncate
+  const isLongMessage = content.length > TRUNCATE_THRESHOLD;
+  const displayContent = useMemo(() => {
+    if (!isLongMessage || isExpanded) return content;
+    // Truncate at word boundary
+    const truncated = content.slice(0, TRUNCATE_LENGTH);
+    const lastSpace = truncated.lastIndexOf(' ');
+    return lastSpace > TRUNCATE_LENGTH - 50 ? truncated.slice(0, lastSpace) : truncated;
+  }, [content, isLongMessage, isExpanded]);
+  
+  // Extract URLs for link previews - use full content for URL extraction
   const extractedUrls = useMemo(() => extractUrls(content), [content]);
   
   const handleStartEdit = () => {
@@ -107,8 +123,35 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     {/* Message text */}
                     <div className="px-3.5 py-2.5">
                       <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
-                        {content}
+                        {displayContent}
+                        {isLongMessage && !isExpanded && (
+                          <span className="text-foreground/40">...</span>
+                        )}
                       </p>
+                      
+                      {/* Show more/less toggle */}
+                      {isLongMessage && (
+                        <button
+                          onClick={() => setIsExpanded(!isExpanded)}
+                          className={cn(
+                            "flex items-center gap-1 mt-2",
+                            "text-[13px] text-foreground/50 hover:text-foreground/70",
+                            "transition-colors duration-200"
+                          )}
+                        >
+                          {isExpanded ? (
+                            <>
+                              <ChevronUp className="w-3.5 h-3.5" />
+                              <span>Show less</span>
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDown className="w-3.5 h-3.5" />
+                              <span>Show more</span>
+                            </>
+                          )}
+                        </button>
+                      )}
                     </div>
                     
                     {/* Attached link previews - inside the bubble */}
