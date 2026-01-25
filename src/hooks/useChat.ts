@@ -596,5 +596,6 @@ export function useChat() {
     createProject: store.createProject,
     renameProject: store.renameProject,
     deleteProject: store.deleteProject,
+    updateProject: store.updateProject,
   };
 }

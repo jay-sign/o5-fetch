@@ -171,6 +171,17 @@ export interface Conversation {
 // PROJECT/FOLDER TYPES
 // ============================================================================
 
+export type ProjectIcon = 
+  | 'folder' | 'briefcase' | 'rocket' | 'star' | 'heart' 
+  | 'zap' | 'target' | 'compass' | 'gem' | 'crown'
+  | 'flame' | 'leaf' | 'moon' | 'sun' | 'cloud'
+  | 'book' | 'code' | 'palette' | 'music' | 'camera';
+
+export type ProjectColor = 
+  | 'slate' | 'red' | 'orange' | 'amber' | 'lime'
+  | 'emerald' | 'teal' | 'cyan' | 'blue' | 'violet'
+  | 'purple' | 'pink' | 'rose';
+
 export interface Project {
   id: string;
   name: string;
@@ -178,6 +189,10 @@ export interface Project {
   updatedAt: number;
   /** Order for manual sorting */
   order?: number;
+  /** Project icon */
+  icon?: ProjectIcon;
+  /** Project theme color */
+  color?: ProjectColor;
 }
 
 // Note: Agent-related types (AgentRequest, StreamChunk, AgentCallbacks) 
