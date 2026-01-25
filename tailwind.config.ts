@@ -84,10 +84,35 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        "voice-glow": {
+          "0%, 100%": { boxShadow: "0 0 0 0 hsl(var(--foreground) / 0)" },
+          "50%": { boxShadow: "0 0 20px 2px hsl(var(--foreground) / 0.15)" },
+        },
+        "text-appear": {
+          "0%": { opacity: "0.5", transform: "translateY(2px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
+        },
+        "ripple_1": {
+          "0%": { transform: "scale(1)", opacity: "0.4" },
+          "100%": { transform: "scale(1.8)", opacity: "0" },
+        },
+        "ripple_2": {
+          "0%": { transform: "scale(1)", opacity: "0.3" },
+          "100%": { transform: "scale(2.2)", opacity: "0" },
+        },
+        "ripple_3": {
+          "0%": { transform: "scale(1)", opacity: "0.2" },
+          "100%": { transform: "scale(2.6)", opacity: "0" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "voice-glow": "voice-glow 1.5s ease-in-out infinite",
+        "text-appear": "text-appear 0.15s ease-out",
+        "ripple_1": "ripple_1 1.2s ease-out infinite",
+        "ripple_2": "ripple_2 1.4s ease-out infinite 0.15s",
+        "ripple_3": "ripple_3 1.6s ease-out infinite 0.3s",
       },
     },
   },
