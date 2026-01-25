@@ -1,19 +1,10 @@
-import { ref, set, get, update, remove } from 'firebase/database';
+import { ref, set, get, update, remove, push } from 'firebase/database';
 import { database } from '@/lib/firebase';
-import { nanoid } from 'nanoid';
 import type { Conversation } from '@/types/conversation';
 import type { SharedResearch } from '@/types/user';
 
 const SHARED_PATH = 'shared';
 const USER_SHARES_PATH = (uid: string) => `users/${uid}/sharedResearch`;
-
-/**
- * Generate a clean, readable share ID
- * Format: 8 character alphanumeric (e.g., "Xk9mP2nQ")
- */
-function generateShareId(): string {
-  return nanoid(8);
-}
 
 // Generate a share link for a conversation
 export async function createShareLink(
@@ -23,9 +14,10 @@ export async function createShareLink(
   expiresInDays?: number
 ): Promise<string> {
   try {
-    // Generate a clean, short share ID
-    const shareId = generateShareId();
-    const shareRef = ref(database, `${SHARED_PATH}/${shareId}`);
+    // Create share record in public shared path
+    const sharedRef = ref(database, SHARED_PATH);
+    const newShareRef = push(sharedRef);
+    const shareId = newShareRef.key!;
     
     const shareData: SharedResearch = {
       id: shareId,
@@ -43,7 +35,7 @@ export async function createShareLink(
     }
     
     // Store the share metadata
-    await set(shareRef, shareData);
+    await set(newShareRef, shareData);
     
     // Store a copy of the conversation for sharing (read-only snapshot)
     // Filter out undefined values recursively to prevent Firebase errors
