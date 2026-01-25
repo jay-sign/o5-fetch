@@ -159,19 +159,6 @@ export interface Conversation {
   status?: ConversationStatus;
   /** User's preferred mode for this conversation (persists toggle state) */
   preferredMode?: ResponseMode;
-  /** Whether this conversation is pinned to the top */
-  isPinned?: boolean;
-  /** ID of the folder/project this conversation belongs to */
-  folderId?: string;
-}
-
-/** Folder/Project for organizing conversations */
-export interface ConversationFolder {
-  id: string;
-  name: string;
-  color?: string; // Optional accent color
-  createdAt: number;
-  updatedAt: number;
 }
 
 // Note: Agent-related types (AgentRequest, StreamChunk, AgentCallbacks) 

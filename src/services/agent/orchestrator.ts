@@ -439,15 +439,6 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
         callbacks.onContent("I couldn't generate a response. Please try again.");
       }
       
-      // Generate title for first message in conversation (chat mode)
-      // Count user messages to determine if this is the first message
-      const userMessageCount = messages.filter(m => m.role === 'user').length;
-      console.log('[Orchestrator] User message count:', userMessageCount);
-      if (userMessageCount === 1 && callbacks.onConversationTitle) {
-        console.log('[Orchestrator] Triggering title generation for first message');
-        this.generateChatTitle(query, callbacks);
-      }
-      
       callbacks.onComplete();
     } catch (error) {
       console.error('[Orchestrator] Chat error:', error);
@@ -530,55 +521,6 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
   
   clearMemory(): void {
     this.chatAgent?.clearMemory();
-  }
-  
-  /**
-   * Generate a concise title for chat conversations
-   */
-  private async generateChatTitle(query: string, callbacks: AgentCallbacks): Promise<void> {
-    try {
-      console.log('[Orchestrator] Generating chat title for:', query.slice(0, 50));
-      
-      const credentials = getCredentials('GEMINI-CLI');
-      const titleAgent = await createAgent({
-        model: FALLBACK_MODEL, // Use fast model for title generation
-        clientType: 'GEMINI-CLI',
-        systemPrompt: `Generate a concise, descriptive title (2-6 words) for a conversation based on the user's first message.
-No quotes, no punctuation at the end. Just the title.
-
-Examples:
-"hi" → Greeting
-"hello there" → Hello
-"What's the weather like today?" → Weather Today
-"Help me write a poem" → Poetry Writing Help
-"Can you explain quantum computing?" → Quantum Computing Explained
-"thanks for helping" → Thanks`,
-        credentials,
-      });
-      
-      titleAgent.responseFormat = null;
-      titleAgent.tools = []; // Must be an array, not null
-      
-      let title = '';
-      for await (const chunk of titleAgent.ask(`Generate a short title for this message: "${query.slice(0, 100)}"`, {})) {
-        if (chunk.text) {
-          title += chunk.text;
-        }
-        if (chunk.finishReason) break;
-      }
-      
-      // Clean up the title
-      title = title.trim().replace(/^["']|["']$/g, '').replace(/[.!?]$/, '');
-      
-      console.log('[Orchestrator] Generated title:', title);
-      
-      if (title && title.length > 1 && title.length < 80) {
-        callbacks.onConversationTitle?.(title);
-      }
-    } catch (error) {
-      // Silently fail - title generation is not critical
-      console.warn('[Orchestrator] Title generation failed:', error);
-    }
   }
 }
 

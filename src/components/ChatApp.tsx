@@ -50,7 +50,6 @@ export function ChatApp() {
   
   const {
     conversations,
-    folders,
     activeConversation,
     isProcessing,
     streamingArtifact,
@@ -68,12 +67,6 @@ export function ChatApp() {
     createConversation,
     selectConversation,
     deleteConversation,
-    renameConversation,
-    pinConversation,
-    moveToFolder,
-    createFolder,
-    renameFolder,
-    deleteFolder,
     getConversationStatus,
     pauseQueuedMessage,
     resumeQueuedMessage,
@@ -369,20 +362,14 @@ export function ChatApp() {
         )}>
           <ChatSidebar
             conversations={conversations}
-            folders={folders}
             activeConversationId={activeConversation?.id || null}
             onSelectConversation={handleSelectConversation}
             onDeleteConversation={deleteConversation}
-            onRenameConversation={renameConversation}
-            onPinConversation={pinConversation}
-            onMoveToFolder={moveToFolder}
-            onCreateFolder={createFolder}
-            onRenameFolder={renameFolder}
-            onDeleteFolder={deleteFolder}
             onNewChat={handleNewChat}
             isCollapsed={isMobile ? false : sidebarCollapsed}
             onToggleCollapse={isMobile ? () => setSidebarOpen(false) : () => {
               const newCollapsed = !sidebarCollapsed;
+              // When expanding sidebar while both panels are open, close sources panel
               if (!newCollapsed && panelLayout.isArtifactOpen && panelLayout.isSourcesOpen) {
                 panelLayout.closeSources();
               }

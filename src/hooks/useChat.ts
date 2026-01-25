@@ -562,7 +562,6 @@ export function useChat() {
   return {
     // Conversation state
     conversations: store.conversations,
-    folders: store.folders,
     activeConversation: store.activeConversation,
     activeConversationId: store.activeConversationId,
     isProcessing: store.isProcessing,
@@ -587,12 +586,6 @@ export function useChat() {
     createConversation: store.createConversation,
     selectConversation: store.selectConversation,
     deleteConversation: store.deleteConversation,
-    renameConversation: store.renameConversation,
-    pinConversation: store.pinConversation,
-    moveToFolder: store.moveToFolder,
-    createFolder: store.createFolder,
-    renameFolder: store.renameFolder,
-    deleteFolder: store.deleteFolder,
     clearMessages: store.clearCurrentMessages,
     getMessagesForLLM: store.getMessagesForLLM,
     getConversationStatus: store.getConversationStatus,
