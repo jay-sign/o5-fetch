@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useRef } from "react";
-import { Mic } from "lucide-react";
+import React, { forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import { Mic, MicOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface VoiceButtonProps {
@@ -8,216 +8,215 @@ interface VoiceButtonProps {
   className?: string;
 }
 
-function clamp01(n: number) {
-  return Math.max(0, Math.min(1, n));
-}
+/**
+ * Premium voice button with reactive orb visualization
+ * Uses Web Audio API to analyze actual microphone volume
+ */
+export const VoiceButton = forwardRef<HTMLButtonElement, VoiceButtonProps>(
+  function VoiceButton({ isListening, onToggle, className }, ref) {
+    const [audioLevel, setAudioLevel] = useState(0);
+    const audioCtxRef = useRef<AudioContext | null>(null);
+    const analyserRef = useRef<AnalyserNode | null>(null);
+    const streamRef = useRef<MediaStream | null>(null);
+    const rafRef = useRef<number | null>(null);
+    const smoothLevelRef = useRef(0);
 
-export const VoiceButton = memo(function VoiceButton({
-  isListening,
-  onToggle,
-  className,
-}: VoiceButtonProps) {
-  const barsRef = useRef<Array<HTMLSpanElement | null>>([]);
-  const rafRef = useRef<number | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const dataRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const smoothLevelRef = useRef(0);
-  const isMeterRunningRef = useRef(false);
+    const stopAudioAnalysis = useCallback(() => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
 
-  const stopMeter = useCallback(() => {
-    isMeterRunningRef.current = false;
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
 
-    if (rafRef.current != null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
+      if (audioCtxRef.current) {
+        audioCtxRef.current.close().catch(() => {});
+        audioCtxRef.current = null;
+      }
 
-    if (streamRef.current) {
-      for (const track of streamRef.current.getTracks()) track.stop();
-      streamRef.current = null;
-    }
+      analyserRef.current = null;
+      smoothLevelRef.current = 0;
+      setAudioLevel(0);
+    }, []);
 
-    const ctx = audioCtxRef.current;
-    audioCtxRef.current = null;
-    analyserRef.current = null;
-    dataRef.current = null;
+    const startAudioAnalysis = useCallback(async () => {
+      try {
+        const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+        if (!AudioCtx || !navigator.mediaDevices?.getUserMedia) return;
 
-    // close() can reject on some browsers if already closed
-    if (ctx) ctx.close().catch(() => {});
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
 
-    smoothLevelRef.current = 0;
-    // Reset bars to calm state
-    for (const el of barsRef.current) {
-      if (!el) continue;
-      el.style.height = "4px";
-      el.style.opacity = "0.5";
-    }
-  }, []);
+        const ctx = new AudioCtx();
+        await ctx.resume();
 
-  const startMeter = useCallback(async () => {
-    if (isMeterRunningRef.current) return;
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.4;
+        source.connect(analyser);
 
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-    if (!AudioCtx || !navigator.mediaDevices?.getUserMedia) return;
+        streamRef.current = stream;
+        audioCtxRef.current = ctx;
+        analyserRef.current = analyser;
 
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
 
-      const ctx: AudioContext = new AudioCtx();
-      // Some browsers start suspended; try to resume (safe to ignore)
-      ctx.resume?.().catch(() => {});
+        const tick = () => {
+          if (!analyserRef.current) return;
 
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 512;
-      analyser.smoothingTimeConstant = 0.85;
-      source.connect(analyser);
+          analyserRef.current.getByteFrequencyData(dataArray);
+          
+          // Calculate average volume from frequency data
+          let sum = 0;
+          for (let i = 0; i < dataArray.length; i++) {
+            sum += dataArray[i];
+          }
+          const avg = sum / dataArray.length;
+          const normalizedLevel = Math.min(1, avg / 128);
 
-      streamRef.current = stream;
-      audioCtxRef.current = ctx;
-      analyserRef.current = analyser;
-      // Ensure ArrayBuffer-backed TypedArray (avoids SharedArrayBuffer typing issues)
-      dataRef.current = new Uint8Array<ArrayBuffer>(new ArrayBuffer(analyser.fftSize));
-      isMeterRunningRef.current = true;
+          // Smooth the level with fast attack, slower decay
+          const prev = smoothLevelRef.current;
+          const smoothing = normalizedLevel > prev ? 0.4 : 0.15;
+          const smoothed = prev + (normalizedLevel - prev) * smoothing;
+          smoothLevelRef.current = smoothed;
 
-      const multipliers = [0.55, 0.85, 1.15, 0.9, 0.65];
-      const phases = [0, 1.3, 2.1, 0.7, 1.9];
-      const minH = 4;
-      const maxH = 18;
-
-      const tick = (tMs: number) => {
-        const a = analyserRef.current;
-        const data = dataRef.current;
-        if (!isMeterRunningRef.current || !a || !data) return;
-
-        a.getByteTimeDomainData(data);
-
-        // RMS level (0..~1)
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) {
-          const v = (data[i] - 128) / 128;
-          sum += v * v;
-        }
-        const rms = Math.sqrt(sum / data.length);
-        let level = clamp01(rms * 2.8);
-
-        // Smooth to prevent jitter (fast attack, slower release feel)
-        const prev = smoothLevelRef.current;
-        const lerp = level > prev ? 0.35 : 0.18;
-        level = prev + (level - prev) * lerp;
-        smoothLevelRef.current = level;
-
-        const t = tMs / 180;
-        const opacity = 0.35 + level * 0.65;
-
-        for (let i = 0; i < barsRef.current.length; i++) {
-          const el = barsRef.current[i];
-          if (!el) continue;
-
-          const wobble = Math.sin(t + phases[i]) * 0.18;
-          const v = clamp01(level * (1 + wobble));
-          const h = minH + (maxH - minH) * v * multipliers[i];
-
-          el.style.height = `${h.toFixed(1)}px`;
-          el.style.opacity = `${opacity.toFixed(3)}`;
-        }
+          setAudioLevel(smoothed);
+          rafRef.current = requestAnimationFrame(tick);
+        };
 
         rafRef.current = requestAnimationFrame(tick);
-      };
+      } catch (err) {
+        console.error("Failed to start audio analysis:", err);
+        stopAudioAnalysis();
+      }
+    }, [stopAudioAnalysis]);
 
-      rafRef.current = requestAnimationFrame(tick);
-    } catch {
-      // If mic permission is denied/unavailable, keep UI calm (no fake randomness)
-      stopMeter();
-    }
-  }, [stopMeter]);
+    // Start/stop audio analysis based on listening state
+    useEffect(() => {
+      if (isListening) {
+        startAudioAnalysis();
+      } else {
+        stopAudioAnalysis();
+      }
 
-  useEffect(() => {
-    if (!isListening) stopMeter();
-    return () => stopMeter();
-  }, [isListening, stopMeter]);
+      return () => stopAudioAnalysis();
+    }, [isListening, startAudioAnalysis, stopAudioAnalysis]);
 
-  const handleClick = useCallback(async () => {
-    // Ensure AudioContext + mic access starts from a user gesture for best compatibility
-    if (!isListening) {
-      await startMeter();
-    } else {
-      stopMeter();
-    }
-    onToggle();
-  }, [isListening, onToggle, startMeter, stopMeter]);
+    // Dynamic styles based on audio level
+    const orbScale = 1 + audioLevel * 0.4;
+    const glowIntensity = 0.3 + audioLevel * 0.7;
+    const pulseScale = 1 + audioLevel * 0.6;
 
-  return (
-    <button
-      type="button"
-      onClick={handleClick}
-      aria-pressed={isListening}
-      aria-label={isListening ? "Stop voice input" : "Start voice input"}
-      className={cn(
-        "relative flex items-center justify-center gap-2 rounded-xl",
-        "transition-all duration-300 ease-out",
-        "focus:outline-none",
-        isListening
-          ? "h-9 px-3 bg-muted/30 text-foreground border border-border/60"
-          : "w-8 h-8 bg-muted/25 border border-border/40 text-foreground/50 hover:text-foreground/80 hover:bg-muted/35",
-        className
-      )}
-    >
-      {isListening && (
-        <>
-          <span
-            className={cn(
-              "absolute -inset-2 rounded-2xl blur-xl",
-              "bg-[hsl(var(--phase-synthesis)/0.16)]",
-              "animate-[voiceGlow_2.2s_ease-in-out_infinite]"
-            )}
-          />
-          <span
-            className={cn(
-              "absolute -inset-1 rounded-xl",
-              "bg-[hsl(var(--phase-thinking)/0.10)]",
-              "animate-[voiceCoreGlow_0.9s_ease-in-out_infinite]"
-            )}
-          />
-        </>
-      )}
-
-      <Mic
+    return (
+      <button
+        ref={ref}
+        type="button"
+        onClick={onToggle}
+        aria-pressed={isListening}
+        aria-label={isListening ? "Stop voice input" : "Start voice input"}
         className={cn(
-          "relative z-10 transition-all duration-200",
-          isListening ? "w-3.5 h-3.5" : "w-4 h-4"
+          "relative flex items-center justify-center",
+          "rounded-full transition-all duration-300 ease-out",
+          "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+          isListening
+            ? "w-14 h-14 bg-gradient-to-br from-rose-500/90 via-pink-500/80 to-purple-600/90"
+            : "w-10 h-10 bg-muted/30 border border-border/50 hover:bg-muted/50 hover:border-border",
+          className
         )}
-        strokeWidth={2}
-      />
-
-      {isListening && (
-        <div className="relative z-10 flex items-center gap-[3px] h-5">
-          {Array.from({ length: 5 }).map((_, i) => (
+        style={isListening ? { transform: `scale(${orbScale})` } : undefined}
+      >
+        {/* Outer glow ring - reacts to voice */}
+        {isListening && (
+          <>
+            {/* Pulsing outer ring */}
             <span
-              // eslint-disable-next-line react/no-array-index-key
-              key={i}
-              ref={(el) => {
-                barsRef.current[i] = el;
+              className="absolute inset-0 rounded-full bg-gradient-to-br from-rose-400/40 via-pink-400/30 to-purple-500/40"
+              style={{
+                transform: `scale(${pulseScale})`,
+                opacity: glowIntensity * 0.6,
+                transition: "transform 0.1s ease-out, opacity 0.1s ease-out",
               }}
-              className={cn(
-                "w-[3px] rounded-full",
-                "bg-gradient-to-t from-foreground/25 via-foreground/60 to-foreground",
-                "transition-[height,opacity] duration-75 ease-out",
-                "will-change-[height,opacity]"
-              )}
-              style={{ height: "4px", opacity: 0.5 }}
             />
-          ))}
-        </div>
-      )}
-    </button>
-  );
-});
+            
+            {/* Blur glow */}
+            <span
+              className="absolute -inset-3 rounded-full blur-xl"
+              style={{
+                background: `radial-gradient(circle, rgba(244,114,182,${glowIntensity * 0.5}) 0%, rgba(168,85,247,${glowIntensity * 0.3}) 50%, transparent 70%)`,
+                transition: "background 0.1s ease-out",
+              }}
+            />
+
+            {/* Inner reactive core */}
+            <span
+              className="absolute inset-1 rounded-full bg-gradient-to-br from-white/30 to-transparent"
+              style={{
+                opacity: 0.4 + audioLevel * 0.6,
+                transition: "opacity 0.1s ease-out",
+              }}
+            />
+
+            {/* Animated ripples when speaking */}
+            {audioLevel > 0.1 && (
+              <>
+                <span
+                  className="absolute inset-0 rounded-full border-2 border-white/20 animate-ping"
+                  style={{ animationDuration: "1s" }}
+                />
+                <span
+                  className="absolute -inset-2 rounded-full border border-pink-400/30 animate-ping"
+                  style={{ animationDuration: "1.5s", animationDelay: "0.2s" }}
+                />
+              </>
+            )}
+          </>
+        )}
+
+        {/* Mic icon */}
+        {isListening ? (
+          <Mic
+            className="relative z-10 w-6 h-6 text-white drop-shadow-lg"
+            strokeWidth={2.5}
+            style={{
+              transform: `scale(${1 + audioLevel * 0.15})`,
+              transition: "transform 0.1s ease-out",
+            }}
+          />
+        ) : (
+          <Mic
+            className="w-4 h-4 text-foreground/60 transition-colors group-hover:text-foreground/80"
+            strokeWidth={2}
+          />
+        )}
+
+        {/* Volume level indicator bars */}
+        {isListening && (
+          <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex items-end gap-0.5 h-3">
+            {[0.2, 0.4, 0.6, 0.8, 1.0].map((threshold, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "w-1 rounded-full transition-all duration-75",
+                  audioLevel >= threshold
+                    ? "bg-gradient-to-t from-pink-500 to-rose-400"
+                    : "bg-white/20"
+                )}
+                style={{
+                  height: `${4 + i * 2}px`,
+                  opacity: audioLevel >= threshold ? 1 : 0.3,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </button>
+    );
+  }
+);
+
+VoiceButton.displayName = "VoiceButton";

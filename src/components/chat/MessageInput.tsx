@@ -449,15 +449,17 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input - reactive mic-level waveform */}
+            {/* Voice input - reactive orb */}
             {isVoiceSupported && (
-              <VoiceButton
-                isListening={isListening}
-                onToggle={() => {
-                  toggleListening();
-                  textareaRef.current?.focus();
-                }}
-              />
+              <div className="relative flex items-center justify-center">
+                <VoiceButton
+                  isListening={isListening}
+                  onToggle={() => {
+                    toggleListening();
+                    textareaRef.current?.focus();
+                  }}
+                />
+              </div>
             )}
 
             {/* Queue indicator */}
