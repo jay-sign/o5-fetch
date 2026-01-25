@@ -124,19 +124,21 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
         <div className={cn(
           "space-y-4 p-5 rounded-xl",
           "bg-white/[0.015] border border-white/[0.05]",
-          "animate-in fade-in slide-in-from-top-2 duration-300"
+          "animate-in fade-in slide-in-from-top-2 duration-300",
+          // Prevent content overflow
+          "overflow-hidden"
         )}>
           {thoughtsWithContent.map((step, i) => (
             <div 
               key={i} 
-              className="pl-4 border-l-2 border-white/[0.06] hover:border-emerald-500/25 transition-colors"
+              className="pl-4 border-l-2 border-white/[0.06] hover:border-emerald-500/25 transition-colors min-w-0"
             >
               {step.topic && (
                 <span className="text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-2 block">
                   {step.topic}
                 </span>
               )}
-              <div className="text-foreground/50">
+              <div className="text-foreground/50 min-w-0 overflow-hidden [overflow-wrap:anywhere]">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"
