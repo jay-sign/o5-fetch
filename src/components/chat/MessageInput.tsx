@@ -5,6 +5,7 @@ import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { CompactFilePreview } from './FilePreview';
+import { VoiceWaveform, VoiceAmbientGlow } from './VoiceWaveform';
 import { toast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -448,24 +449,31 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input - ultra minimal */}
+            {/* Voice input - premium fluid design */}
             {isVoiceSupported && (
               <button
                 type="button"
                 onClick={toggleListening}
                 className={cn(
-                  "relative w-8 h-8 rounded-xl flex items-center justify-center",
-                  "transition-all duration-200",
+                  "relative flex items-center justify-center gap-2 rounded-xl",
+                  "transition-all duration-300 ease-out",
+                  "focus:outline-none",
                   isListening
-                    ? "bg-white/10 text-foreground"
-                    : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08]",
-                  "focus:outline-none"
+                    ? "h-9 px-3 bg-gradient-to-r from-white/[0.08] to-white/[0.04] text-foreground border border-white/[0.12]"
+                    : "w-8 h-8 bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08]"
                 )}
               >
-                {isListening && (
-                  <span className="absolute inset-0 rounded-xl bg-white/10 animate-[voice-pulse_1.5s_ease-in-out_infinite]" />
-                )}
-                <Mic className="w-4 h-4 relative z-10" strokeWidth={2} />
+                {/* Ambient glow effects */}
+                <VoiceAmbientGlow isActive={isListening} />
+                
+                {/* Mic icon */}
+                <Mic className={cn(
+                  "relative z-10 transition-all duration-200",
+                  isListening ? "w-3.5 h-3.5" : "w-4 h-4"
+                )} strokeWidth={2} />
+                
+                {/* Waveform visualization */}
+                <VoiceWaveform isActive={isListening} className="relative z-10 h-5" />
               </button>
             )}
 
