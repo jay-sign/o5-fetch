@@ -125,7 +125,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   const [isClosing, setIsClosing] = useState(false);
   
   // Get all thumbnails
-  const { thumbnails } = useAttachmentThumbnails(attachments);
+  const thumbnails = useAttachmentThumbnails(attachments);
   
   // Preload adjacent images for smooth navigation
   const preloadedRef = useRef(new Set<string>());
