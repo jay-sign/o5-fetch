@@ -197,7 +197,8 @@ export function MessageInput({
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(
-            "relative rounded-2xl overflow-hidden",
+            // Outer wrapper stays overflow-visible so the voice plasma can bloom outside the input box
+            "relative rounded-2xl",
             "bg-[#0e0e0e]",
             "border border-white/[0.08]",
             "shadow-2xl shadow-black/50",
@@ -206,6 +207,7 @@ export function MessageInput({
             "transition-all duration-300"
           )}
         >
+          <div className="relative rounded-2xl overflow-hidden">
           {/* Attachments preview */}
           {attachments.length > 0 && (
             <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
@@ -479,6 +481,7 @@ export function MessageInput({
                 <Send className="w-4 h-4" strokeWidth={1.5} />
               )}
             </button>
+          </div>
           </div>
         </div>
 
