@@ -78,9 +78,24 @@ function computeVisibleThread(
 // STORAGE HELPERS
 // ============================================================================
 
-function generateTitle(content: string): string {
-  const cleaned = content.trim().slice(0, 50);
-  return cleaned.length < content.trim().length ? `${cleaned}...` : cleaned;
+function generateTitle(content: string, attachments?: FileAttachment[]): string {
+  const trimmed = content.trim();
+  
+  // If no text content, use attachment info
+  if (!trimmed && attachments && attachments.length > 0) {
+    if (attachments.length === 1) {
+      // Use file name (without extension for cleaner look)
+      const name = attachments[0].name;
+      const baseName = name.replace(/\.[^/.]+$/, ''); // Remove extension
+      return baseName.length > 40 ? `${baseName.slice(0, 40)}...` : baseName;
+    }
+    // Multiple files
+    return `${attachments.length} files`;
+  }
+  
+  // Normal text-based title
+  const cleaned = trimmed.slice(0, 50);
+  return cleaned.length < trimmed.length ? `${cleaned}...` : cleaned;
 }
 
 function loadConversations(): Conversation[] {
@@ -498,7 +513,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       conversationId = crypto.randomUUID();
       const newConversation: Conversation = {
         id: conversationId,
-        title: generateTitle(content),
+        title: generateTitle(content, attachments),
         messages: [],
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -545,7 +560,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       const isFirstMessage = c.messages.length === 0;
       return {
         ...c,
-        title: isFirstMessage ? generateTitle(content) : c.title,
+        title: isFirstMessage ? generateTitle(content, attachments) : c.title,
         messages: [...c.messages, userMessage, assistantMessage],
         updatedAt: Date.now(),
         status: 'generating' as ConversationStatus,
