@@ -33,7 +33,7 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
         "transition-all duration-300 ease-out origin-right",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         isListening
-          ? "w-20 h-9 bg-foreground/90 text-background shadow-lg shadow-foreground/20 gap-2"
+          ? "w-20 h-9 bg-foreground/90 text-background shadow-lg shadow-foreground/20 gap-2 mr-1"
           : "w-9 h-9 text-muted-foreground hover:text-foreground hover:bg-muted/30",
         className
       )}
