@@ -77,8 +77,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   return (
     <div className={cn(
       "group relative rounded-xl overflow-hidden",
-      "bg-card border border-border",
-      "mb-4 last:mb-0"
+      "bg-[hsl(var(--card))] border border-border"
     )}>
       {/* Header */}
       <div className={cn(
@@ -121,10 +120,11 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
       {/* Code content */}
       <div className="overflow-x-auto">
         <pre className={cn(
-          "p-4 font-mono text-[13px] leading-[1.6]",
-          "text-foreground/85"
+          "p-4 font-mono text-[13px] leading-[1.65]",
+          "text-foreground/85",
+          "whitespace-pre-wrap break-words"
         )}>
-          <code>{code}</code>
+          <code className="block">{code}</code>
         </pre>
       </div>
     </div>
