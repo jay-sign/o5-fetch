@@ -1,7 +1,7 @@
 import { forwardRef, useMemo, useState, useCallback, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { FileText, Image, Film, Music, File, MoreHorizontal, Play } from 'lucide-react';
-import { generateImageThumbnail, generateVideoPoster, isImageType, isVideoType } from '@/lib/imageOptimization';
+import { generateVideoPoster, isVideoType } from '@/lib/imageOptimization';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentGridProps {
@@ -56,30 +56,26 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   overlay?: React.ReactNode;
 }>(({ attachment, url, onClick, className, overlay }, ref) => {
   const [failed, setFailed] = useState(false);
-  const [thumbnail, setThumbnail] = useState<string | null>(null);
+  const [videoPoster, setVideoPoster] = useState<string | null>(null);
   const [isFullLoaded, setIsFullLoaded] = useState(false);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
   const isImage = category === 'image';
   
-  // Generate client-side thumbnail for images and video poster
+  // Server-generated thumbnail from upload
+  const serverThumbnail = attachment.thumbnailUrl;
+  
+  // Generate video poster client-side (videos can't be processed server-side)
   useEffect(() => {
-    if (!url) return;
+    if (!url || !isVideo || !isVideoType(attachment.type)) return;
     
     let cancelled = false;
-    
-    if (isImage && isImageType(attachment.type)) {
-      generateImageThumbnail(url, 'preview').then((thumb) => {
-        if (!cancelled && thumb) setThumbnail(thumb);
-      });
-    } else if (isVideo && isVideoType(attachment.type)) {
-      generateVideoPoster(url).then((poster) => {
-        if (!cancelled && poster) setThumbnail(poster);
-      });
-    }
+    generateVideoPoster(url).then((poster) => {
+      if (!cancelled && poster) setVideoPoster(poster);
+    });
     
     return () => { cancelled = true; };
-  }, [url, isImage, isVideo, attachment.type]);
+  }, [url, isVideo, attachment.type]);
   
   if (!url || failed) {
     const Icon = getCategoryIcon(category);
@@ -98,6 +94,46 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     );
   }
   
+  // For images: use server thumbnail if available, otherwise show original
+  if (isImage) {
+    const displayUrl = serverThumbnail || url;
+    
+    return (
+      <div
+        ref={ref}
+        onClick={onClick}
+        className={cn(
+          "relative overflow-hidden rounded-lg cursor-pointer bg-foreground/[0.04]",
+          className
+        )}
+      >
+        {/* Low-res server thumbnail while full loads */}
+        {serverThumbnail && serverThumbnail !== url && !isFullLoaded && (
+          <img
+            src={serverThumbnail}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+            aria-hidden="true"
+          />
+        )}
+        {/* Full quality image - loads lazily */}
+        <img
+          src={url}
+          alt={attachment.name}
+          className={cn(
+            "w-full h-full object-cover transition-opacity duration-300",
+            serverThumbnail && serverThumbnail !== url && !isFullLoaded ? "opacity-0" : "opacity-100"
+          )}
+          onLoad={() => setIsFullLoaded(true)}
+          onError={() => setFailed(true)}
+          loading="lazy"
+        />
+        {overlay}
+      </div>
+    );
+  }
+  
+  // For videos: show poster with play button
   return (
     <div
       ref={ref}
@@ -107,53 +143,24 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         className
       )}
     >
-      {isVideo ? (
-        <>
-          {/* Video poster - lazy loaded, no video element until clicked */}
-          {thumbnail ? (
-            <img
-              src={thumbnail}
-              alt={attachment.name}
-              className="w-full h-full object-cover"
-              draggable={false}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-foreground/[0.04]">
-              <Film className="w-6 h-6 text-foreground/30 animate-pulse" />
-            </div>
-          )}
-          {/* Play button overlay */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
-              <Play className="w-5 h-5 text-white fill-white ml-0.5" />
-            </div>
-          </div>
-        </>
+      {videoPoster ? (
+        <img
+          src={videoPoster}
+          alt={attachment.name}
+          className="w-full h-full object-cover"
+          draggable={false}
+        />
       ) : (
-        <>
-          {/* Low-res thumbnail (shows while full image loads) */}
-          {thumbnail && !isFullLoaded && (
-            <img
-              src={thumbnail}
-              alt=""
-              className="absolute inset-0 w-full h-full object-cover"
-              aria-hidden="true"
-            />
-          )}
-          {/* Full quality image - loads lazily */}
-          <img
-            src={url}
-            alt={attachment.name}
-            className={cn(
-              "w-full h-full object-cover transition-opacity duration-300",
-              thumbnail && !isFullLoaded ? "opacity-0" : "opacity-100"
-            )}
-            onLoad={() => setIsFullLoaded(true)}
-            onError={() => setFailed(true)}
-            loading="lazy"
-          />
-        </>
+        <div className="w-full h-full flex items-center justify-center bg-foreground/[0.04]">
+          <Film className="w-6 h-6 text-foreground/30 animate-pulse" />
+        </div>
       )}
+      {/* Play button overlay */}
+      <div className="absolute inset-0 flex items-center justify-center">
+        <div className="w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
+          <Play className="w-5 h-5 text-white fill-white ml-0.5" />
+        </div>
+      </div>
       {overlay}
     </div>
   );

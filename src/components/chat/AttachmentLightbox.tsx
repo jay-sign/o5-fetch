@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, Film, Loader2 } from 'lucide-react';
-import { generateImageThumbnail, generateVideoPoster, isImageType, isVideoType } from '@/lib/imageOptimization';
+import { generateVideoPoster, isImageType, isVideoType } from '@/lib/imageOptimization';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentLightboxProps {
@@ -51,7 +51,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
     return urls;
   }, [attachments]);
   
-  // Client-side thumbnails for the strip
+  // Client-side thumbnails for the strip (videos only, images use server thumbnails)
   const [stripThumbnails, setStripThumbnails] = useState<Record<string, string | null>>({});
   
   useEffect(() => {
@@ -63,9 +63,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
           thumbs[att.id] = null;
           continue;
         }
+        // For images: use server thumbnail if available, otherwise the full URL
         if (isImageType(att.type)) {
-          thumbs[att.id] = await generateImageThumbnail(url, 'thumbnail');
+          thumbs[att.id] = att.thumbnailUrl || url;
         } else if (isVideoType(att.type)) {
+          // Videos: generate poster client-side
           thumbs[att.id] = await generateVideoPoster(url);
         } else {
           thumbs[att.id] = null;
@@ -127,34 +129,12 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   
   const current = attachments[currentIndex];
   const url = displayUrls[current.id];
-  const [currentThumbnail, setCurrentThumbnail] = useState<string | null>(null);
   const category = getFileCategory(current.type, current.name);
   const hasMultiple = attachments.length > 1;
   
-  // Generate thumbnail for current item
-  useEffect(() => {
-    if (!url) {
-      setCurrentThumbnail(null);
-      return;
-    }
-    let cancelled = false;
-    
-    if (isImageType(current.type)) {
-      generateImageThumbnail(url, 'preview').then((thumb) => {
-        if (!cancelled) setCurrentThumbnail(thumb);
-      });
-    } else if (isVideoType(current.type)) {
-      generateVideoPoster(url).then((poster) => {
-        if (!cancelled) setCurrentThumbnail(poster);
-      });
-    } else {
-      setCurrentThumbnail(null);
-    }
-    
-    return () => { cancelled = true; };
-  }, [url, current.type]);
-  
-  const hasPreview = currentThumbnail && currentThumbnail !== url;
+  // For images: use server thumbnail as blur preview
+  const serverThumbnail = current.thumbnailUrl;
+  const hasPreview = category === 'image' && serverThumbnail && serverThumbnail !== url;
   
   const handleDownload = () => {
     if (url) {
@@ -272,10 +252,10 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         >
           {category === 'image' && url ? (
             <div className="relative">
-              {/* Low-res preview (shows while full loads) */}
+              {/* Low-res server thumbnail (shows while full loads) */}
               {hasPreview && !isFullLoaded && (
                 <img
-                  src={currentThumbnail}
+                  src={serverThumbnail}
                   alt=""
                   className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl blur-sm scale-[1.02]"
                   aria-hidden="true"
@@ -363,7 +343,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         >
           <div className="flex justify-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
             {attachments.map((att, i) => {
-              const thumbUrl = stripThumbnails[att.id] || displayUrls[att.id];
+              const thumbUrl = stripThumbnails[att.id] || att.thumbnailUrl || displayUrls[att.id];
               const thumbCategory = getFileCategory(att.type, att.name);
               const isActive = i === currentIndex;
               
