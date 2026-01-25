@@ -142,6 +142,7 @@ export function useVoiceInput({
     stopRequestedRef.current = false;
     clearSilenceTimer();
     clearStopFallback();
+    clearForceIdle();
     
     try {
       // @ts-ignore

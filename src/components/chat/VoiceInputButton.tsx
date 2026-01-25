@@ -10,15 +10,18 @@ type VoiceInputButtonProps = {
 
 /**
  * Minimal, elegant voice input button.
- * When listening: shows a subtle reactive ring that pulses with voice.
+ * Fixed size - no layout shift. Subtle reactive glow when listening.
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level } = useMicrophoneLevel({
     active: isListening,
     bandCount: 3,
-    fps: 24,
-    responsiveness: 0.4,
+    fps: 20,
+    responsiveness: 0.3,
   });
+
+  // Smooth the level for gentler UI transitions
+  const smoothLevel = Math.pow(level, 0.7);
 
   return (
     <button
@@ -27,65 +30,46 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       aria-pressed={isListening}
       aria-label={isListening ? "Stop voice input" : "Start voice input"}
       className={cn(
-        "relative flex items-center justify-center rounded-full",
-        "transition-all duration-300 ease-out",
+        // Fixed size - never changes
+        "relative w-9 h-9 flex items-center justify-center rounded-full",
+        "transition-colors duration-200 ease-out",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         isListening
-          ? "w-10 h-10 bg-foreground/[0.08] text-foreground"
-          : "w-9 h-9 text-muted-foreground hover:text-foreground hover:bg-muted/30",
+          ? "text-foreground"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted/20",
         className
       )}
     >
-      {/* Reactive rings - only when listening */}
-      {isListening && (
-        <>
-          {/* Outer pulse ring */}
-          <span
-            className="absolute inset-0 rounded-full border border-foreground/20 transition-all duration-150 ease-out"
-            style={{
-              transform: `scale(${1 + level * 0.4})`,
-              opacity: 0.15 + level * 0.25,
-            }}
-          />
-          {/* Middle reactive ring */}
-          <span
-            className="absolute inset-1 rounded-full border border-foreground/30 transition-all duration-100 ease-out"
-            style={{
-              transform: `scale(${1 + level * 0.2})`,
-              opacity: 0.2 + level * 0.4,
-            }}
-          />
-          {/* Inner glow */}
-          <span
-            className="absolute inset-2 rounded-full bg-foreground/5 transition-all duration-75"
-            style={{
-              opacity: 0.1 + level * 0.3,
-              transform: `scale(${1 + level * 0.1})`,
-            }}
-          />
-        </>
-      )}
-
-      {/* Mic icon */}
-      <Mic
+      {/* Background glow - contained within button, no overflow */}
+      <span
         className={cn(
-          "relative z-10 transition-all duration-200",
-          isListening ? "w-4 h-4" : "w-4 h-4"
+          "absolute inset-0 rounded-full transition-all duration-200 ease-out",
+          isListening ? "bg-foreground/[0.06]" : "bg-transparent"
         )}
-        style={isListening ? { transform: `scale(${1 + level * 0.15})` } : undefined}
-        strokeWidth={1.75}
+        style={isListening ? {
+          opacity: 0.4 + smoothLevel * 0.6,
+        } : undefined}
       />
 
-      {/* Subtle active dot indicator */}
+      {/* Single subtle ring - stays within bounds */}
       {isListening && (
         <span
-          className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-foreground/60 transition-all duration-150"
+          className="absolute inset-1 rounded-full border border-foreground/20 transition-all duration-150 ease-out"
           style={{
-            transform: `scale(${0.8 + level * 0.4})`,
-            opacity: 0.6 + level * 0.4,
+            opacity: 0.3 + smoothLevel * 0.5,
+            transform: `scale(${1 + smoothLevel * 0.08})`,
           }}
         />
       )}
+
+      {/* Mic icon - subtle scale reaction */}
+      <Mic
+        className="relative z-10 w-4 h-4 transition-transform duration-150 ease-out"
+        style={{
+          transform: isListening ? `scale(${1 + smoothLevel * 0.1})` : undefined,
+        }}
+        strokeWidth={1.75}
+      />
     </button>
   );
 }
