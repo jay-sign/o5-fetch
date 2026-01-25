@@ -282,7 +282,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           <button
             className={cn(
               "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
-              "hover:bg-white/[0.04]",
+              "hover:bg-accent",
               isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
             )}
           >
@@ -312,7 +312,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           align="start" 
           side="top"
           sideOffset={8}
-          className="w-64 bg-background border-border/40 rounded-2xl p-0 overflow-hidden shadow-xl"
+          className="w-64 bg-popover border-border rounded-2xl p-0 overflow-hidden shadow-xl"
         >
           {/* User header - clean, no gradients */}
           <div className="p-4">
@@ -362,7 +362,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                     <div className="flex gap-1.5">
                       <button
                         onClick={(e) => { e.stopPropagation(); cancelEditingUsername(); }}
-                        className="flex-1 px-3 py-1.5 text-[11px] text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03] rounded-xl transition-all"
+                        className="flex-1 px-3 py-1.5 text-[11px] text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-all"
                       >
                         Cancel
                       </button>
@@ -373,7 +373,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                           "flex-1 px-3 py-1.5 text-[11px] rounded-xl transition-all",
                           usernameStatus === 'available'
                             ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15"
-                            : "text-foreground/20 bg-white/[0.02]"
+                            : "text-muted-foreground/50 bg-muted/30"
                         )}
                       >
                         {isSavingUsername ? '...' : 'Save'}
@@ -437,7 +437,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           disabled={isSigningIn}
           className={cn(
             "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
-            "text-foreground/50 hover:text-foreground/70 hover:bg-white/[0.05]",
+            "text-muted-foreground hover:text-foreground hover:bg-accent",
             isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
           )}
         >
@@ -457,7 +457,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         align="start" 
         side="top"
         sideOffset={8}
-        className="w-52 bg-background border-border/40 rounded-2xl p-1.5 shadow-xl"
+        className="w-52 bg-popover border-border rounded-2xl p-1.5 shadow-xl"
       >
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
