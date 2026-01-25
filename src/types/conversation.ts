@@ -157,6 +157,8 @@ export interface Conversation {
   createdAt: number;
   updatedAt: number;
   status?: ConversationStatus;
+  /** User's preferred mode for this conversation (persists toggle state) */
+  preferredMode?: ResponseMode;
 }
 
 // Note: Agent-related types (AgentRequest, StreamChunk, AgentCallbacks) 

@@ -81,8 +81,19 @@ export function useChat() {
   // Track artifact for auto-opening
   const [streamingArtifact, setStreamingArtifact] = useState<Artifact | null>(null);
   
-  // Track current mode per conversation (defaults to research for new chats)
-  const [currentMode, setCurrentMode] = useState<ResponseMode>('research');
+  // Track current mode - initialized from stored preference
+  const [currentMode, setCurrentModeState] = useState<ResponseMode>(() => 
+    store.getPreferredMode(store.activeConversationId)
+  );
+  
+  // Wrapper to persist mode changes
+  const setCurrentMode = useCallback((mode: ResponseMode) => {
+    setCurrentModeState(mode);
+    // Persist to conversation if we have an active one
+    if (store.activeConversationId && !store.activeConversationId.startsWith('temp-')) {
+      store.setPreferredMode(store.activeConversationId, mode);
+    }
+  }, [store]);
 
   // Process a message (either directly or from queue)
   const processMessage = useCallback(async (
@@ -366,10 +377,11 @@ export function useChat() {
     await processMessage(activeId || '', content, mode, false, attachments);
   }, [store, processMessage]);
 
-  // Reset mode to research when switching conversations or creating new chat
+  // Load stored mode preference when switching conversations
   useEffect(() => {
-    setCurrentMode('research');
-  }, [store.activeConversationId]);
+    const storedMode = store.getPreferredMode(store.activeConversationId);
+    setCurrentModeState(storedMode);
+  }, [store.activeConversationId, store.getPreferredMode]);
 
   // SAFETY: Sync isRunningRef with store's isProcessing state
   // This prevents the stop button from getting stuck if there's a state mismatch
