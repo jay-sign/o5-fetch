@@ -608,22 +608,31 @@
 }
 
 /* =============================================
-   VOICE INPUT ANIMATIONS - Ultra Smooth
+   VOICE INPUT ANIMATIONS
    ============================================= */
 
-/* Smooth ripple with ease-out for natural decay */
-@keyframes voice-ripple {
+/* Ripple effect for listening state */
+@keyframes ripple {
   0% {
     transform: scale(1);
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 0.3;
+    opacity: 0.6;
   }
   100% {
-    transform: scale(2.2);
+    transform: scale(2);
     opacity: 0;
   }
+}
+
+.animate-\[ripple_1\.5s_ease-out_infinite\] {
+  animation: ripple 1.5s ease-out infinite;
+}
+
+.animate-\[ripple_1\.5s_ease-out_infinite_0\.5s\] {
+  animation: ripple 1.5s ease-out infinite 0.5s;
+}
+
+.animate-\[ripple_1\.5s_ease-out_infinite_1s\] {
+  animation: ripple 1.5s ease-out infinite 1s;
 }
 
 /* Radial gradient utility */

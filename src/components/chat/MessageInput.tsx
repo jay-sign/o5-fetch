@@ -104,27 +104,40 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input - REDESIGNED with single source of truth
+  // Voice input - rock solid with proper state sync
+  const interimTextRef = useRef('');
+  const [interimText, setInterimText] = useState('');
+  
   const {
-    isActive: isListening,
-    liveText: voiceLiveText,
+    isListening,
     isSupported: isVoiceSupported,
     error: voiceError,
-    toggle: toggleListening,
+    toggleListening,
   } = useVoiceInput({
-    onComplete: (text) => {
-      // Voice input completed - set the query directly
-      setQuery(text);
+    onTranscript: (text) => {
+      // Append final transcript to query
+      setQuery(prev => prev ? `${prev} ${text}` : text);
+      // Clear interim
+      interimTextRef.current = '';
+      setInterimText('');
     },
-    onLiveText: () => {
-      // No need to track separately - we use liveText directly
+    onInterimTranscript: (text) => {
+      interimTextRef.current = text;
+      setInterimText(text);
     },
-    silenceTimeout: 2000,
-    smartStop: true,
+    onListeningChange: (listening) => {
+      // When mic stops, clear any lingering interim text
+      if (!listening) {
+        interimTextRef.current = '';
+        setInterimText('');
+      }
+    },
+    silenceTimeout: 1200, // Faster auto-stop
+    smartStop: true, // Auto-stop after sentences
   });
   
-  // Display: show voice live text when listening, otherwise show query
-  const displayValue = isListening ? voiceLiveText : query;
+  // Display value: committed query + interim speech
+  const displayValue = query + (interimText ? (query ? ' ' : '') + interimText : '');
 
   // Show voice errors as toasts
   useEffect(() => {
@@ -446,7 +459,7 @@ export function MessageInput({
 
             {/* Voice input - premium fluid design */}
             {isVoiceSupported && (
-              <VoiceInputButton isActive={isListening} onToggle={toggleListening} />
+              <VoiceInputButton isListening={isListening} onToggle={toggleListening} />
             )}
 
             {/* Queue indicator */}
