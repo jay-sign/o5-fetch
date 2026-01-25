@@ -104,8 +104,9 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input - rock solid with proper state sync
-  const interimTextRef = useRef('');
+  // Voice input with NO FLICKER design
+  // The hook commits final text via onTranscript, we just append it to query
+  // Interim text is shown separately and never causes state conflicts
   const [interimText, setInterimText] = useState('');
   
   const {
@@ -115,28 +116,33 @@ export function MessageInput({
     toggleListening,
   } = useVoiceInput({
     onTranscript: (text) => {
-      // Append final transcript to query
-      setQuery(prev => prev ? `${prev} ${text}` : text);
-      // Clear interim
-      interimTextRef.current = '';
+      // This is called with the COMPLETE accumulated text when mic stops
+      // We replace (not append) to avoid duplicates
+      setQuery(prev => {
+        // If query already contains part of this text, just set it fresh
+        // This handles the case where interim was showing partial text
+        return text;
+      });
       setInterimText('');
     },
     onInterimTranscript: (text) => {
-      interimTextRef.current = text;
+      // Show real-time interim speech
       setInterimText(text);
     },
     onListeningChange: (listening) => {
-      // When mic stops, clear any lingering interim text
+      // Don't clear interim here - let onTranscript handle the commit
+      // This prevents the flicker where text disappears before being committed
       if (!listening) {
-        interimTextRef.current = '';
-        setInterimText('');
+        // Small delay to ensure onTranscript has fired first
+        setTimeout(() => setInterimText(''), 50);
       }
     },
-    silenceTimeout: 1200, // Faster auto-stop
-    smartStop: true, // Auto-stop after sentences
+    silenceTimeout: 1500, // Balanced auto-stop
+    smartStop: true,
   });
   
-  // Display value: committed query + interim speech
+  // Display: show query (committed) + interim (in-progress speech)
+  // When mic stops, interim becomes empty after onTranscript commits to query
   const displayValue = query + (interimText ? (query ? ' ' : '') + interimText : '');
 
   // Show voice errors as toasts

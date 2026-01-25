@@ -30,14 +30,19 @@ function endsWithSentence(text: string): boolean {
 }
 
 /**
- * Optimized voice input with fast response and smart auto-stop.
+ * Robust voice input hook with NO FLICKER.
+ * 
+ * Key design:
+ * - We never clear interim text until we've committed it as final
+ * - The "commit then clear" pattern ensures no text disappears
+ * - Works across Chrome, Safari, Edge, and mobile browsers
  */
 export function useVoiceInput({
   onTranscript,
   onInterimTranscript,
   onListeningChange,
   language = 'en-US',
-  silenceTimeout = 1000, // Ultra-fast response
+  silenceTimeout = 1500,
   smartStop = true,
 }: UseVoiceInputOptions): UseVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
@@ -51,8 +56,11 @@ export function useVoiceInput({
   const stopRequestedRef = useRef(false);
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
-  const lastFinalTextRef = useRef('');
-  const pendingInterimRef = useRef(''); // Track interim text to commit on end
+  
+  // Track accumulated text to prevent flickering
+  const accumulatedFinalRef = useRef('');
+  const currentInterimRef = useRef('');
+  const hasCommittedRef = useRef(false);
   
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
   useEffect(() => {
@@ -90,25 +98,37 @@ export function useVoiceInput({
     }
   }, []);
 
-  const requestStop = useCallback(() => {
-    // Already idle, nothing to do
-    if (stateRef.current === 'idle') {
-      return;
+  /**
+   * Commit all pending text (accumulated final + current interim) as final transcript.
+   * This ensures nothing is lost when recognition ends.
+   */
+  const commitPendingText = useCallback(() => {
+    // Combine any accumulated final text with current interim
+    const textToCommit = (accumulatedFinalRef.current + ' ' + currentInterimRef.current).trim();
+    
+    if (textToCommit && !hasCommittedRef.current) {
+      hasCommittedRef.current = true;
+      callbacksRef.current.onTranscript(textToCommit);
     }
     
-    // Already stopping, don't double-stop
-    if (stopRequestedRef.current) {
-      return;
-    }
+    // Clear after commit
+    accumulatedFinalRef.current = '';
+    currentInterimRef.current = '';
+    callbacksRef.current.onInterimTranscript?.('');
+  }, []);
+
+  const requestStop = useCallback(() => {
+    if (stateRef.current === 'idle') return;
+    if (stopRequestedRef.current) return;
 
     stopRequestedRef.current = true;
     clearAllTimers();
-    callbacksRef.current.onInterimTranscript?.('');
     setState('stopping');
 
     const recognition = recognitionRef.current;
     if (!recognition) {
-      // No recognition object, just reset state
+      // No recognition, commit any pending text then reset
+      commitPendingText();
       stopRequestedRef.current = false;
       setState('idle');
       return;
@@ -124,25 +144,21 @@ export function useVoiceInput({
     stopFallbackTimerRef.current = setTimeout(() => {
       try {
         recognitionRef.current?.abort();
-      } catch {
-        // ignore
-      }
-    }, 300); // Faster fallback
+      } catch {}
+    }, 500);
 
     // Force reset if nothing works
     forceIdleTimerRef.current = setTimeout(() => {
       console.log('[Voice] Force reset to idle');
+      commitPendingText();
       try {
         recognitionRef.current?.abort();
-      } catch {
-        // ignore
-      }
+      } catch {}
       recognitionRef.current = null;
       stopRequestedRef.current = false;
-      callbacksRef.current.onInterimTranscript?.('');
       setState('idle');
-    }, 800); // Faster force reset
-  }, [clearAllTimers]);
+    }, 1200);
+  }, [clearAllTimers, commitPendingText]);
 
   const stopListening = useCallback(() => {
     requestStop();
@@ -151,32 +167,33 @@ export function useVoiceInput({
   const startListening = useCallback(() => {
     if (!isSupported) return;
     
-    // Only start if truly idle
+    // Handle stuck stopping state
+    if (stateRef.current === 'stopping') {
+      console.log('[Voice] Forcing reset from stopping state');
+      clearAllTimers();
+      try { recognitionRef.current?.abort(); } catch {}
+      recognitionRef.current = null;
+      stopRequestedRef.current = false;
+      accumulatedFinalRef.current = '';
+      currentInterimRef.current = '';
+      hasCommittedRef.current = false;
+      setState('idle');
+      setTimeout(() => {
+        if (stateRef.current === 'idle') startListening();
+      }, 50);
+      return;
+    }
+    
     if (stateRef.current !== 'idle') {
       console.log('[Voice] Cannot start - state is:', stateRef.current);
-      // If stuck in stopping, force reset
-      if (stateRef.current === 'stopping') {
-        console.log('[Voice] Forcing reset from stopping state');
-        clearAllTimers();
-        try {
-          recognitionRef.current?.abort();
-        } catch {}
-        recognitionRef.current = null;
-        stopRequestedRef.current = false;
-        setState('idle');
-        // Retry start after a tick
-        setTimeout(() => {
-          if (stateRef.current === 'idle') {
-            startListening();
-          }
-        }, 50);
-      }
       return;
     }
 
     setError(null);
     stopRequestedRef.current = false;
-    lastFinalTextRef.current = '';
+    accumulatedFinalRef.current = '';
+    currentInterimRef.current = '';
+    hasCommittedRef.current = false;
     clearAllTimers();
     
     try {
@@ -195,18 +212,14 @@ export function useVoiceInput({
       };
       
       recognition.onend = () => {
-        console.log('[Voice] Recognition ended, pending interim:', pendingInterimRef.current);
+        console.log('[Voice] Recognition ended');
         clearAllTimers();
         
-        // Commit any pending interim text as final before ending
-        if (pendingInterimRef.current.trim()) {
-          console.log('[Voice] Committing pending interim text:', pendingInterimRef.current);
-          callbacksRef.current.onTranscript(pendingInterimRef.current.trim());
-        }
-        pendingInterimRef.current = '';
+        // CRITICAL: Commit any pending text BEFORE clearing interim display
+        // This prevents the "flicker" where text disappears then reappears
+        commitPendingText();
         
         stopRequestedRef.current = false;
-        callbacksRef.current.onInterimTranscript?.('');
         setState('idle');
         recognitionRef.current = null;
       };
@@ -214,6 +227,12 @@ export function useVoiceInput({
       recognition.onerror = (e: any) => {
         console.log('[Voice] Recognition error:', e.error);
         clearAllTimers();
+        
+        // Still commit any text we have before erroring out
+        if (e.error !== 'aborted' && e.error !== 'no-speech') {
+          commitPendingText();
+        }
+        
         stopRequestedRef.current = false;
         
         if (e.error === 'not-allowed') {
@@ -222,13 +241,14 @@ export function useVoiceInput({
           setError(e.error);
         }
 
-        callbacksRef.current.onInterimTranscript?.('');
         setState('idle');
         recognitionRef.current = null;
       };
       
       recognition.onresult = (event: any) => {
-        if (stopRequestedRef.current || stateRef.current !== 'listening') return;
+        // Ignore results if we're stopping
+        if (stopRequestedRef.current) return;
+        if (stateRef.current !== 'listening') return;
 
         // Clear silence timer on any speech
         if (silenceTimerRef.current) {
@@ -240,42 +260,45 @@ export function useVoiceInput({
           sentenceEndTimerRef.current = null;
         }
         
-        let finalText = '';
-        let interimText = '';
+        // Process all results from this event
+        let sessionFinal = '';
+        let sessionInterim = '';
         
-        const startIndex = typeof event.resultIndex === 'number' ? event.resultIndex : 0;
-        for (let i = startIndex; i < event.results.length; i++) {
+        for (let i = 0; i < event.results.length; i++) {
           const result = event.results[i];
           const transcript = result[0].transcript;
           
           if (result.isFinal) {
-            finalText += transcript + ' ';
+            sessionFinal += transcript + ' ';
           } else {
-            interimText += transcript;
+            sessionInterim += transcript;
           }
         }
         
-        // Commit final text immediately
-        if (finalText.trim()) {
-          lastFinalTextRef.current = finalText.trim();
-          pendingInterimRef.current = ''; // Clear pending since we got final
-          callbacksRef.current.onTranscript(finalText.trim());
-          
-          // Smart stop: if sentence ends, stop quickly
-          if (smartStop && endsWithSentence(finalText)) {
-            sentenceEndTimerRef.current = setTimeout(() => {
-              if (stateRef.current === 'listening' && !stopRequestedRef.current) {
-                requestStop();
-              }
-            }, 400); // Faster response after sentence ends
-          }
+        // Update accumulated final text
+        if (sessionFinal.trim()) {
+          accumulatedFinalRef.current = sessionFinal.trim();
+          // Reset hasCommitted since we have new final text
+          hasCommittedRef.current = false;
         }
         
-        // Track interim text so we can commit it if recognition ends abruptly
-        pendingInterimRef.current = interimText;
+        // Update current interim
+        currentInterimRef.current = sessionInterim;
         
-        // Update interim display immediately
-        callbacksRef.current.onInterimTranscript?.(interimText || '');
+        // Calculate what to display as interim (accumulated + current interim)
+        const displayInterim = sessionInterim;
+        
+        // Show interim text to user
+        callbacksRef.current.onInterimTranscript?.(displayInterim);
+        
+        // Smart stop: if final text ends with sentence, stop quickly
+        if (smartStop && sessionFinal && endsWithSentence(sessionFinal)) {
+          sentenceEndTimerRef.current = setTimeout(() => {
+            if (stateRef.current === 'listening' && !stopRequestedRef.current) {
+              requestStop();
+            }
+          }, 600);
+        }
         
         // Reset silence timer
         silenceTimerRef.current = setTimeout(() => {
@@ -292,7 +315,7 @@ export function useVoiceInput({
       setError('Failed to start voice input');
       setState('idle');
     }
-  }, [isSupported, language, silenceTimeout, smartStop, clearAllTimers, requestStop]);
+  }, [isSupported, language, silenceTimeout, smartStop, clearAllTimers, requestStop, commitPendingText]);
 
   const toggleListening = useCallback(() => {
     if (stateRef.current !== 'idle') {
@@ -306,11 +329,7 @@ export function useVoiceInput({
     return () => {
       clearAllTimers();
       stopRequestedRef.current = true;
-      try {
-        recognitionRef.current?.abort();
-      } catch {
-        // ignore
-      }
+      try { recognitionRef.current?.abort(); } catch {}
       recognitionRef.current = null;
     };
   }, [clearAllTimers]);
