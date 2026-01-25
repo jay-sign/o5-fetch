@@ -64,21 +64,13 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
     setLightboxIndex(index);
   };
   
-  // Allow wider container when links are present
-  const hasLinks = extractedUrls.length > 0;
-  
   return (
     <>
-      <div className={cn(
-        "animate-fade-in w-full",
-        isEditing ? "flex justify-start" : "flex justify-end"
-      )}>
+      <div className="flex justify-end animate-fade-in w-full">
         <div
           className={cn(
-            "min-w-0 flex flex-col",
-            isEditing 
-              ? "w-full" // Full width to match input box (max-w-3xl)
-              : "max-w-xl items-end" // Consistent narrower width for all user messages (576px)
+            "min-w-0 flex flex-col overflow-hidden",
+            isEditing ? "w-full max-w-none items-stretch" : "max-w-[85%] items-end"
           )}
         >
           {/* Attachments - using compact grid */}
@@ -103,25 +95,25 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           <>
               {content && (
                 <div className="flex flex-col items-end w-full min-w-0">
-                <div 
+                  <div 
                     ref={bubbleRef}
                     className={cn(
-                      "rounded-2xl",
+                      "rounded-2xl overflow-hidden",
                       "bg-foreground/[0.07]",
                       "border border-white/[0.04]",
-                      hasLinks && "flex flex-col w-full"
+                      extractedUrls.length > 0 && "flex flex-col"
                     )}
                   >
                     {/* Message text */}
-                    <div className="px-3.5 py-2.5">
+                    <div className="px-3.5 py-2.5 min-w-0">
                       <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
                         {content}
                       </p>
                     </div>
                     
                     {/* Attached link previews - inside the bubble */}
-                    {hasLinks && (
-                      <div className="px-2 pb-2">
+                    {extractedUrls.length > 0 && (
+                      <div className="px-2 pb-2 min-w-0">
                         <AttachedLinksInBubble urls={extractedUrls} />
                       </div>
                     )}
