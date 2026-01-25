@@ -422,10 +422,11 @@ export function ChatApp() {
             </div>
           )}
 
-          {/* Chat area */}
+          {/* Chat area - with bottom padding for input */}
           <div className={cn(
-            "flex-1",
-            isEmpty ? "overflow-hidden" : "overflow-y-auto"
+            "flex-1 overflow-y-auto",
+            isEmpty ? "overflow-hidden" : "",
+            isMobile ? "pb-32" : "pb-36"
           )}>
             {/* Empty state */}
             {isEmpty && (
@@ -460,21 +461,32 @@ export function ChatApp() {
             )}
           </div>
 
-          {/* Input area - seamless with body */}
+          {/* Input area - floating with gradient fade */}
           <div className={cn(
-            "relative z-20",
-            isMobile ? "py-3 px-1" : "py-5"
+            "absolute bottom-0 left-0 right-0 z-20",
+            "pointer-events-none"
           )}>
-            <MessageInput
-              onSubmit={send}
-              onStop={stop}
-              isLoading={isProcessing}
-              isActiveGenerating={isActiveConversationGenerating}
-              queueCount={getQueueCount()}
-              placeholder={isEmpty ? "What would you like to research?" : "Continue the conversation..."}
-              defaultMode={currentMode}
-              onModeChange={setCurrentMode}
-            />
+            {/* Gradient fade */}
+            <div className={cn(
+              "h-16",
+              "bg-gradient-to-t from-background via-background/80 to-transparent"
+            )} />
+            {/* Input container */}
+            <div className={cn(
+              "bg-background pointer-events-auto",
+              isMobile ? "pb-4 pt-1" : "pb-6 pt-2"
+            )}>
+              <MessageInput
+                onSubmit={send}
+                onStop={stop}
+                isLoading={isProcessing}
+                isActiveGenerating={isActiveConversationGenerating}
+                queueCount={getQueueCount()}
+                placeholder={isEmpty ? "What would you like to research?" : "Continue the conversation..."}
+                defaultMode={currentMode}
+                onModeChange={setCurrentMode}
+              />
+            </div>
           </div>
         </main>
 
