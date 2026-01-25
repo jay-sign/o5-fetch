@@ -18,7 +18,6 @@ export const VoiceButton = memo(function VoiceButton({
   className,
 }: VoiceButtonProps) {
   const barsRef = useRef<Array<HTMLSpanElement | null>>([]);
-  const ringRef = useRef<HTMLSpanElement | null>(null);
   const rafRef = useRef<number | null>(null);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
@@ -54,11 +53,6 @@ export const VoiceButton = memo(function VoiceButton({
       if (!el) continue;
       el.style.height = "4px";
       el.style.opacity = "0.5";
-    }
-    // Reset ring
-    if (ringRef.current) {
-      ringRef.current.style.transform = "scale(1)";
-      ringRef.current.style.opacity = "0";
     }
   }, []);
 
@@ -136,14 +130,6 @@ export const VoiceButton = memo(function VoiceButton({
           el.style.opacity = `${opacity.toFixed(3)}`;
         }
 
-        // Update volume ring - scale from 1 to 1.5 based on level
-        if (ringRef.current) {
-          const ringScale = 1 + level * 0.6;
-          const ringOpacity = 0.15 + level * 0.45;
-          ringRef.current.style.transform = `scale(${ringScale.toFixed(3)})`;
-          ringRef.current.style.opacity = `${ringOpacity.toFixed(3)}`;
-        }
-
         rafRef.current = requestAnimationFrame(tick);
       };
 
@@ -185,40 +171,23 @@ export const VoiceButton = memo(function VoiceButton({
         className
       )}
     >
-      {/* Live volume ring - reacts to actual voice level */}
       {isListening && (
-        <span
-          ref={ringRef}
-          className={cn(
-            "absolute inset-0 rounded-xl pointer-events-none",
-            "border-2 border-[hsl(var(--phase-synthesis))]",
-            "transition-[transform,opacity] duration-75 ease-out",
-            "will-change-[transform,opacity]"
-          )}
-          style={{ transform: "scale(1)", opacity: 0 }}
-        />
-      )}
-
-      {/* Outer ambient glow */}
-      {isListening && (
-        <span
-          className={cn(
-            "absolute -inset-3 rounded-2xl blur-xl pointer-events-none",
-            "bg-[hsl(var(--phase-synthesis)/0.12)]",
-            "animate-[voiceGlow_2.2s_ease-in-out_infinite]"
-          )}
-        />
-      )}
-
-      {/* Inner core glow */}
-      {isListening && (
-        <span
-          className={cn(
-            "absolute -inset-1 rounded-xl blur-md pointer-events-none",
-            "bg-[hsl(var(--phase-thinking)/0.08)]",
-            "animate-[voiceCoreGlow_0.9s_ease-in-out_infinite]"
-          )}
-        />
+        <>
+          <span
+            className={cn(
+              "absolute -inset-2 rounded-2xl blur-xl",
+              "bg-[hsl(var(--phase-synthesis)/0.16)]",
+              "animate-[voiceGlow_2.2s_ease-in-out_infinite]"
+            )}
+          />
+          <span
+            className={cn(
+              "absolute -inset-1 rounded-xl",
+              "bg-[hsl(var(--phase-thinking)/0.10)]",
+              "animate-[voiceCoreGlow_0.9s_ease-in-out_infinite]"
+            )}
+          />
+        </>
       )}
 
       <Mic
