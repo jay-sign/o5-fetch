@@ -9,6 +9,28 @@ const SHARED_ARTIFACTS_PATH = 'shared';
 const USER_ARTIFACT_SHARES_PATH = (uid: string) => `users/${uid}/sharedArtifacts`;
 
 /**
+ * Recursively remove undefined values from an object (Firebase rejects undefined)
+ */
+function sanitizeForFirebase(obj: Record<string, any>): Record<string, any> {
+  const result: Record<string, any> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value === undefined) continue;
+    if (value === null) {
+      result[key] = null;
+    } else if (Array.isArray(value)) {
+      result[key] = value.map(item => 
+        typeof item === 'object' && item !== null ? sanitizeForFirebase(item) : item
+      );
+    } else if (typeof value === 'object') {
+      result[key] = sanitizeForFirebase(value);
+    } else {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
+/**
  * Create a share link for a research artifact
  */
 export async function createArtifactShareLink(
@@ -19,36 +41,45 @@ export async function createArtifactShareLink(
   expiresInDays?: number
 ): Promise<string> {
   try {
+    // Validate required data
+    if (!uid || !artifact?.id || !conversationId) {
+      throw new Error('Missing required data for sharing');
+    }
+    
     const sharedRef = ref(database, SHARED_ARTIFACTS_PATH);
     const newShareRef = push(sharedRef);
     const shareId = newShareRef.key!;
     
-    const shareData: SharedArtifact = {
+    // Build share data with safe defaults (no undefined values)
+    const shareData: Record<string, any> = {
       id: shareId,
-      artifactId: artifact.id,
-      conversationId,
+      artifactId: artifact.id || `artifact-${Date.now()}`,
+      conversationId: conversationId,
       ownerId: uid,
-      ownerName,
-      title: artifact.name,
-      content: artifact.content,
+      ownerName: ownerName || 'Anonymous',
+      title: artifact.name || 'Untitled Research',
+      content: artifact.content || '',
       createdAt: Date.now(),
-      isRevoked: false
+      isRevoked: false,
+      type: 'artifact' // Explicit type marker for validation
     };
     
-    // Only add expiresAt if specified (Firebase doesn't accept undefined)
-    if (expiresInDays) {
+    // Only add expiresAt if specified
+    if (expiresInDays && expiresInDays > 0) {
       shareData.expiresAt = Date.now() + (expiresInDays * 24 * 60 * 60 * 1000);
     }
     
-    // Store in public shared path
-    await set(newShareRef, shareData);
+    // Sanitize and store in public shared path
+    const sanitizedShareData = sanitizeForFirebase(shareData);
+    console.log('[ArtifactShare] Creating share:', { shareId, path: `${SHARED_ARTIFACTS_PATH}/${shareId}` });
+    await set(newShareRef, sanitizedShareData);
     
     // Track in user's shared artifacts (minimal data)
     const userShareRef = ref(database, `${USER_ARTIFACT_SHARES_PATH(uid)}/${shareId}`);
     const userShareData: Record<string, any> = {
       id: shareId,
-      artifactId: artifact.id,
-      title: artifact.name,
+      artifactId: artifact.id || `artifact-${Date.now()}`,
+      title: artifact.name || 'Untitled Research',
       createdAt: shareData.createdAt,
       isRevoked: false
     };
@@ -57,11 +88,14 @@ export async function createArtifactShareLink(
       userShareData.expiresAt = shareData.expiresAt;
     }
     
-    await set(userShareRef, userShareData);
+    const sanitizedUserShareData = sanitizeForFirebase(userShareData);
+    console.log('[ArtifactShare] Tracking for user:', { uid, path: USER_ARTIFACT_SHARES_PATH(uid) });
+    await set(userShareRef, sanitizedUserShareData);
     
+    console.log('[ArtifactShare] Share created successfully:', shareId);
     return shareId;
   } catch (error) {
-    console.error('Error creating artifact share link:', error);
+    console.error('[ArtifactShare] Error creating share link:', error);
     throw error;
   }
 }
