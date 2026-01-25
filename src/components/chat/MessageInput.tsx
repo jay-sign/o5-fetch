@@ -299,17 +299,17 @@ export function MessageInput({
           </div>
         )}
 
-        {/* Single-line input bar */}
+        {/* Sleek input bar - expands for multi-line */}
         <div
           className={cn(
-            "relative flex items-center gap-2",
-            "rounded-full overflow-hidden",
+            "relative flex items-end gap-2",
+            "rounded-[24px] overflow-hidden",
             "bg-[#0e0e0e]",
             "border border-white/[0.08]",
             "shadow-xl shadow-black/40",
             "focus-within:border-white/[0.12]",
             "transition-all duration-200",
-            "h-12 px-2"
+            "min-h-[48px] py-2 px-2"
           )}
         >
           {/* Hidden file input */}
@@ -328,7 +328,7 @@ export function MessageInput({
               <button
                 type="button"
                 className={cn(
-                  "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
+                  "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mb-0.5",
                   "text-foreground/40 hover:text-foreground/70",
                   "hover:bg-white/[0.06]",
                   "transition-all duration-200"
@@ -390,7 +390,7 @@ export function MessageInput({
               type="button"
               onClick={toggleDeepResearch}
               className={cn(
-                "group flex items-center gap-1 h-6 px-2 rounded-full shrink-0",
+                "group flex items-center gap-1 h-6 px-2 rounded-full shrink-0 mb-0.5",
                 "bg-emerald-500/10 hover:bg-emerald-500/15",
                 "border border-emerald-500/20",
                 "transition-all duration-200"
@@ -402,25 +402,26 @@ export function MessageInput({
             </button>
           )}
 
-          {/* Text input */}
-          <input
-            ref={textareaRef as any}
-            type="text"
+          {/* Text input - supports multi-line */}
+          <textarea
+            ref={textareaRef}
             value={displayValue}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={isListening ? "Speak now..." : placeholder}
+            rows={1}
             className={cn(
-              "flex-1 bg-transparent h-full min-w-0",
+              "flex-1 bg-transparent min-w-0 resize-none",
               "text-foreground/95 placeholder:text-foreground/30",
               "focus:outline-none",
-              "text-[14px] tracking-[-0.01em]"
+              "text-[14px] leading-relaxed tracking-[-0.01em]",
+              "py-1.5 max-h-[120px]"
             )}
           />
 
           {/* Queue indicator */}
           {queueCount > 0 && (
-            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 shrink-0">
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/10 shrink-0 mb-0.5">
               <div className="w-1 h-1 rounded-full bg-amber-400/80 animate-pulse" />
               <span className="text-[10px] text-amber-400/80 font-medium">{queueCount}</span>
             </div>
@@ -441,7 +442,7 @@ export function MessageInput({
             onClick={showStopButton ? handleStop : undefined}
             disabled={!showStopButton && !canSubmit}
             className={cn(
-              "w-8 h-8 rounded-full flex items-center justify-center shrink-0",
+              "w-8 h-8 rounded-full flex items-center justify-center shrink-0 mb-0.5",
               "transition-all duration-200",
               showStopButton
                 ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1]"
