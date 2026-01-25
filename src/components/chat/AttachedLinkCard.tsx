@@ -412,7 +412,7 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
 
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
-        body: { url },
+        body: { url, resolveRedirects: true },
       });
 
       if (!error && data?.success && data?.data) {
