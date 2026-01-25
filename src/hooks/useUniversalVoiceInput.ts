@@ -51,7 +51,6 @@ export function useUniversalVoiceInput({
   const maxRestartsRef = useRef(3);
   const shouldRestartRef = useRef(false);
   const noSpeechCountRef = useRef(0);
-  const committedResultsRef = useRef(0); // Track which results we've already committed
   const noSpeechHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Callbacks ref to keep them fresh
@@ -119,7 +118,6 @@ export function useUniversalVoiceInput({
     stopRequestedRef.current = false;
     lastInterimRef.current = '';
     hasContentRef.current = false;
-    committedResultsRef.current = 0;
     callbacksRef.current.onInterimTranscript?.('');
     
     try {
@@ -182,7 +180,7 @@ export function useUniversalVoiceInput({
 
     setError(null);
     stopRequestedRef.current = false;
-    // shouldRestartRef will be set per-platform in createRecognition
+    shouldRestartRef.current = true;
     hasContentRef.current = false;
     lastInterimRef.current = '';
     restartCountRef.current = 0;
@@ -221,26 +219,17 @@ export function useUniversalVoiceInput({
         const ua = navigator.userAgent.toLowerCase();
         const isIOS = /iphone|ipad|ipod/.test(ua);
         const isSafari = /safari/.test(ua) && !/chrome/.test(ua);
-        const isAndroid = /android/.test(ua);
         
-        // iOS Safari: use continuous=false with auto-restart (it stops after each phrase)
-        // Android Chrome: use continuous=true, NO auto-restart (works natively)
-        // Desktop: use continuous=true with limited restart for edge cases
+        // iOS Safari works better with continuous=false and manual restart
+        // Other browsers work better with continuous=true
         if (isIOS || isSafari) {
           recognition.continuous = false;
           recognition.interimResults = true;
-          maxRestartsRef.current = 10;
-          shouldRestartRef.current = true;
-        } else if (isAndroid) {
-          recognition.continuous = true;
-          recognition.interimResults = true;
-          maxRestartsRef.current = 0; // Disable auto-restart on Android
-          shouldRestartRef.current = false;
+          maxRestartsRef.current = 10; // Allow more restarts for iOS
         } else {
           recognition.continuous = true;
           recognition.interimResults = true;
-          maxRestartsRef.current = 2;
-          shouldRestartRef.current = true;
+          maxRestartsRef.current = 3;
         }
         
         recognition.lang = language;
@@ -342,16 +331,13 @@ export function useUniversalVoiceInput({
           let finalText = '';
           let interimText = '';
           
-          // Only process results we haven't committed yet
-          // This prevents duplicate text when continuous=true
-          for (let i = committedResultsRef.current; i < event.results.length; i++) {
+          const startIndex = typeof event.resultIndex === 'number' ? event.resultIndex : 0;
+          for (let i = startIndex; i < event.results.length; i++) {
             const result = event.results[i];
             const transcript = result[0].transcript;
             
             if (result.isFinal) {
               finalText += transcript + ' ';
-              // Mark this result as committed so we don't process it again
-              committedResultsRef.current = i + 1;
             } else {
               interimText += transcript;
             }
@@ -368,22 +354,18 @@ export function useUniversalVoiceInput({
           lastInterimRef.current = interimText;
           callbacksRef.current.onInterimTranscript?.(interimText || '');
           
-          // Dynamic timeout based on content - longer on mobile for better accuracy
+          // Dynamic timeout based on content
           const combined = (finalText + interimText).trim();
           let dynamicTimeout: number;
           
           if (SENTENCE_END_PATTERN.test(combined)) {
-            // Sentence ended, wait a bit longer to catch any continuation
-            dynamicTimeout = 800;
+            dynamicTimeout = 500;
           } else if (!hasContentRef.current) {
-            // Waiting for first speech
-            dynamicTimeout = 3000;
+            dynamicTimeout = 2500;
           } else if (combined.length > 100) {
-            // Long dictation, use configured timeout
             dynamicTimeout = silenceTimeout;
           } else {
-            // Normal speech, use slightly longer timeout for accuracy
-            dynamicTimeout = Math.max(1200, silenceTimeout);
+            dynamicTimeout = Math.max(800, silenceTimeout * 0.8);
           }
           
           silenceTimerRef.current = setTimeout(() => {
