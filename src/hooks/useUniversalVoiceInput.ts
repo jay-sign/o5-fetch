@@ -51,6 +51,7 @@ export function useUniversalVoiceInput({
   const maxRestartsRef = useRef(3);
   const shouldRestartRef = useRef(false);
   const noSpeechCountRef = useRef(0);
+  const committedTextRef = useRef(''); // Track already-committed text to prevent duplicates
   const noSpeechHintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   // Callbacks ref to keep them fresh
@@ -118,6 +119,7 @@ export function useUniversalVoiceInput({
     stopRequestedRef.current = false;
     lastInterimRef.current = '';
     hasContentRef.current = false;
+    committedTextRef.current = '';
     callbacksRef.current.onInterimTranscript?.('');
     
     try {
@@ -183,6 +185,7 @@ export function useUniversalVoiceInput({
     // shouldRestartRef will be set per-platform in createRecognition
     hasContentRef.current = false;
     lastInterimRef.current = '';
+    committedTextRef.current = '';
     restartCountRef.current = 0;
     noSpeechCountRef.current = 0;
     clearSilenceTimer();
@@ -356,12 +359,24 @@ export function useUniversalVoiceInput({
             hasContentRef.current = true;
           }
           
+          // Commit final text, but dedupe against what we already committed
           if (finalText.trim()) {
-            callbacksRef.current.onTranscript(finalText.trim());
+            const newFinal = finalText.trim();
+            // Check if this final text is essentially what we already committed (prevents duplicates on Android)
+            const alreadyCommitted = committedTextRef.current.trim();
+            if (!alreadyCommitted || !newFinal.startsWith(alreadyCommitted)) {
+              // Only commit if it's genuinely new
+              callbacksRef.current.onTranscript(newFinal);
+              committedTextRef.current = newFinal;
+            }
+            // Clear interim since we got the final
+            lastInterimRef.current = '';
+            callbacksRef.current.onInterimTranscript?.('');
+          } else {
+            // Just interim, update display
+            lastInterimRef.current = interimText;
+            callbacksRef.current.onInterimTranscript?.(interimText || '');
           }
-          
-          lastInterimRef.current = interimText;
-          callbacksRef.current.onInterimTranscript?.(interimText || '');
           
           // Dynamic timeout based on content - longer on mobile for better accuracy
           const combined = (finalText + interimText).trim();
