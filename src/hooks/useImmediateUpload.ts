@@ -14,6 +14,8 @@ export interface UploadingAttachment extends FileAttachment {
 
 // Max file size: 50MB
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
+// Max files per message
+const MAX_FILES = 10;
 
 /**
  * Get user-friendly error message from upload errors
@@ -54,11 +56,24 @@ export function useImmediateUpload() {
   const addFiles = useCallback((files: File[]) => {
     if (files.length === 0) return;
 
+    // Check remaining slots (max 10 total)
+    const currentCount = attachments.length;
+    const remainingSlots = MAX_FILES - currentCount;
+    
+    if (remainingSlots <= 0) {
+      toast.error('Maximum files reached', {
+        description: `You can only attach up to ${MAX_FILES} files per message.`,
+        duration: 4000,
+      });
+      return;
+    }
+
     // Validate and create attachments
     const validFiles: File[] = [];
     const oversizedFiles: string[] = [];
+    const skippedCount = Math.max(0, files.length - remainingSlots);
     
-    for (const file of files) {
+    for (const file of files.slice(0, remainingSlots)) {
       if (file.size > MAX_FILE_SIZE) {
         oversizedFiles.push(file.name);
       } else {
@@ -71,6 +86,14 @@ export function useImmediateUpload() {
       toast.error('Files too large', {
         description: `${oversizedFiles.join(', ')} exceed the 50MB limit.`,
         duration: 5000,
+      });
+    }
+    
+    // Show toast if files were skipped due to limit
+    if (skippedCount > 0) {
+      toast.warning('File limit reached', {
+        description: `${skippedCount} file(s) skipped. Maximum ${MAX_FILES} files per message.`,
+        duration: 4000,
       });
     }
     
@@ -88,7 +111,7 @@ export function useImmediateUpload() {
       isUploaded: !user, // Non-auth users don't upload
     }));
 
-    setAttachments(prev => [...prev, ...newAttachments].slice(0, 10));
+    setAttachments(prev => [...prev, ...newAttachments]);
 
     // Start uploading each file immediately
     if (user) {
@@ -96,7 +119,7 @@ export function useImmediateUpload() {
         uploadSingleFile(att, user.uid);
       });
     }
-  }, [user]);
+  }, [user, attachments.length]);
 
   /**
    * Upload a single file to Supabase Storage with progress tracking
