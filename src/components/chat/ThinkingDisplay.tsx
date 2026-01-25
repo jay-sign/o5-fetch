@@ -87,14 +87,12 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
   // Return null only if there's nothing to show
   if (!hasThoughts && !hasSources) return null;
 
-  // Generate a proper summary label based on mode and content
+  // Generate a proper summary label based on mode
   const getSummaryLabel = () => {
     if (mode === 'research') {
-      const stepCount = thoughtsWithContent.length;
-      if (stepCount === 1) return 'Research complete';
-      return 'Research process';
+      return 'research process';
     } else {
-      return 'Thought process';
+      return 'reasoning';
     }
   };
   
