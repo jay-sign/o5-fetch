@@ -132,8 +132,7 @@ export function MessageInput({
         setInterimText('');
       }
     },
-    silenceTimeout: 1200, // Faster auto-stop
-    smartStop: true, // Auto-stop after sentences
+    silenceTimeout: 2000,
   });
   
   // Display value: committed query + interim speech
