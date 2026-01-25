@@ -423,7 +423,10 @@ export function ChatApp() {
           )}
 
           {/* Chat area */}
-          <div className="flex-1 overflow-y-auto">
+          <div className={cn(
+            "flex-1",
+            isEmpty ? "overflow-hidden" : "overflow-y-auto"
+          )}>
             {/* Empty state */}
             {isEmpty && (
               <div className="h-full flex flex-col items-center justify-center px-6 pb-20 animate-ink-in">
