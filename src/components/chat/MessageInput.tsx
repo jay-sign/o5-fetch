@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-react';
+import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
@@ -87,6 +87,8 @@ export function MessageInput({
 }: MessageInputProps) {
   const [query, setQuery] = useState('');
   const [isDeepResearch, setIsDeepResearch] = useState(defaultMode === 'research');
+  const [isDragOver, setIsDragOver] = useState(false);
+  const dragCounterRef = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -215,6 +217,59 @@ export function MessageInput({
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, [totalCount, addFiles]);
 
+  // Drag and drop handlers
+  const handleDragEnter = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current++;
+    if (e.dataTransfer?.types.includes('Files')) {
+      setIsDragOver(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current--;
+    if (dragCounterRef.current === 0) {
+      setIsDragOver(false);
+    }
+  }, []);
+
+  const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const handleDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounterRef.current = 0;
+    setIsDragOver(false);
+
+    const files = Array.from(e.dataTransfer?.files || []);
+    if (files.length === 0) return;
+
+    const maxNewFiles = 10 - totalCount;
+    
+    if (maxNewFiles <= 0) {
+      toast.error('Attachment limit reached', {
+        description: 'You can only attach up to 10 files per message.',
+        duration: 3000,
+      });
+      return;
+    }
+    
+    if (files.length > maxNewFiles) {
+      toast.warning(`Only ${maxNewFiles} file${maxNewFiles === 1 ? '' : 's'} added`, {
+        description: `Limit is 10 files per message. ${files.length - maxNewFiles} file${files.length - maxNewFiles === 1 ? ' was' : 's were'} not added.`,
+        duration: 3000,
+      });
+    }
+    
+    addFiles(files.slice(0, maxNewFiles));
+  }, [totalCount, addFiles]);
+
   // Cleanup URLs on unmount
   useEffect(() => {
     return () => {
@@ -237,16 +292,34 @@ export function MessageInput({
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6">
       <form onSubmit={handleSubmit} className="relative">
         <div
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
           className={cn(
             "relative rounded-2xl overflow-hidden",
             "bg-[#0e0e0e]",
-            "border border-white/[0.08]",
+            "border",
+            isDragOver 
+              ? "border-primary/50 bg-primary/[0.03]" 
+              : "border-white/[0.08]",
             "shadow-2xl shadow-black/50",
             "focus-within:border-white/[0.12]",
             "focus-within:shadow-black/60",
-            "transition-all duration-300"
+            "transition-all duration-200"
           )}
         >
+          {/* Drop zone overlay */}
+          {isDragOver && (
+            <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/90 backdrop-blur-sm rounded-2xl border-2 border-dashed border-primary/40 animate-fade-in">
+              <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-3">
+                <Upload className="w-7 h-7 text-primary" strokeWidth={1.5} />
+              </div>
+              <p className="text-sm font-medium text-foreground/80">Drop files here</p>
+              <p className="text-xs text-foreground/40 mt-1">Images, PDFs, documents, and more</p>
+            </div>
+          )}
+
           {/* Attachments preview */}
           {attachments.length > 0 && (
             <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
