@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, forwardRef } from 'react';
-import { X, Copy, Check, Download, FileText, Maximize2, Minimize2 } from 'lucide-react';
+import { X, Copy, Check, Download, FileText, Maximize2, Minimize2, Share2, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Artifact } from '@/types/conversation';
 import { AuroraGradient } from '../AuroraGradient';
@@ -18,10 +18,14 @@ interface ArtifactViewerProps {
   isMobile?: boolean;
   /** Render as overlay instead of side panel */
   isOverlay?: boolean;
+  /** Callback when share button clicked */
+  onShare?: () => void;
+  /** Loading state for share action */
+  isSharing?: boolean;
 }
 
 export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
-  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false, isOverlay = false }, ref) => {
+  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false, isOverlay = false, onShare, isSharing = false }, ref) => {
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
@@ -102,6 +106,21 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             >
               <Download className="w-4 h-4" />
             </button>
+            {/* Share button - only show if handler provided */}
+            {onShare && (
+              <button
+                onClick={onShare}
+                disabled={artifact.isStreaming || isSharing}
+                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                title="Share artifact"
+              >
+                {isSharing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+              </button>
+            )}
             {/* Expand button - only on desktop non-overlay */}
             {!isMobile && !isOverlay && (
               <button

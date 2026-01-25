@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react';
+import { useState, useRef, useEffect, useCallback, useLayoutEffect, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import { Check, X } from 'lucide-react';
 
@@ -10,7 +10,8 @@ interface EditableMessageProps {
   initialDimensions?: { width: number; height: number };
 }
 
-export function EditableMessage({ content, onSave, onCancel, initialDimensions }: EditableMessageProps) {
+export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
+  function EditableMessage({ content, onSave, onCancel, initialDimensions }, ref) {
   const [editedContent, setEditedContent] = useState(content);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -90,7 +91,7 @@ export function EditableMessage({ content, onSave, onCancel, initialDimensions }
 
   return (
     <div 
-      ref={containerRef}
+      ref={ref || containerRef}
       className={cn(
         "flex flex-col items-end",
         "transition-opacity duration-150",
@@ -159,4 +160,6 @@ export function EditableMessage({ content, onSave, onCancel, initialDimensions }
       </div>
     </div>
   );
-}
+});
+
+EditableMessage.displayName = 'EditableMessage';
