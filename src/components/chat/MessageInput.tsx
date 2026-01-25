@@ -297,7 +297,7 @@ export function MessageInput({
           onDragOver={handleDragOver}
           onDrop={handleDrop}
           className={cn(
-            "relative rounded-3xl overflow-hidden",
+            "relative rounded-2xl overflow-hidden",
             "bg-card",
             "border",
             isDragOver 
