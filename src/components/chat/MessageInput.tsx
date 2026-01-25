@@ -450,32 +450,42 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input button - minimal aesthetic */}
+            {/* Voice input button - elegant waveform design */}
             {isVoiceSupported && (
               <button
                 type="button"
                 onClick={toggleListening}
                 className={cn(
-                  "relative w-8 h-8 rounded-lg flex items-center justify-center",
-                  "transition-all duration-300",
+                  "relative flex items-center justify-center gap-2 rounded-xl",
+                  "transition-all duration-500 ease-out",
                   isListening
-                    ? "bg-white/[0.1] border border-white/[0.2] text-foreground"
-                    : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08] hover:border-white/[0.1]",
-                  "focus:outline-none focus:ring-1 focus:ring-white/10"
+                    ? "h-8 px-3 bg-gradient-to-r from-white/[0.08] to-white/[0.04] border border-white/[0.12]"
+                    : "w-8 h-8 bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08] hover:border-white/[0.1]",
+                  "focus:outline-none"
                 )}
                 title="Voice input"
               >
-                {/* Subtle glow when listening */}
-                {isListening && (
+                {isListening ? (
                   <>
-                    <span className="absolute inset-0 rounded-lg bg-white/5 animate-pulse" />
-                    <span className="absolute -inset-0.5 rounded-xl border border-white/10 animate-pulse" style={{ animationDuration: '1.5s' }} />
+                    {/* Elegant sound wave bars */}
+                    <div className="flex items-center gap-[3px] h-4">
+                      {[0, 1, 2, 3].map((i) => (
+                        <span
+                          key={i}
+                          className="w-[3px] rounded-full bg-foreground/70"
+                          style={{
+                            animation: 'soundwave 1s ease-in-out infinite',
+                            animationDelay: `${i * 0.15}s`,
+                            height: '60%',
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <Mic className="w-3.5 h-3.5 text-foreground/60" strokeWidth={2} />
                   </>
+                ) : (
+                  <Mic className="w-4 h-4" strokeWidth={2} />
                 )}
-                <Mic className={cn(
-                  "w-4 h-4 relative z-10 transition-transform duration-200",
-                  isListening && "scale-110"
-                )} strokeWidth={2} />
               </button>
             )}
 
