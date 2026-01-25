@@ -1,10 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2 } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic, MicOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
-import { VoiceInputButton } from './VoiceInputButton';
 import { CompactFilePreview } from './FilePreview';
 import { toast } from '@/hooks/use-toast';
 import {
@@ -104,19 +103,20 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input with stable callback
-  const handleVoiceTranscript = useCallback((text: string) => {
-    setQuery(prev => prev ? `${prev} ${text}` : text);
-  }, []);
-
+  // Voice input
   const {
     isListening,
     isSupported: isVoiceSupported,
     error: voiceError,
-    interimText,
     toggleListening,
   } = useVoiceInput({
-    onTranscript: handleVoiceTranscript,
+    onTranscript: (text) => {
+      // Append transcribed text to current query
+      setQuery(prev => prev ? `${prev} ${text}` : text);
+    },
+    onInterimTranscript: (text) => {
+      // Could show interim results differently if desired
+    },
   });
 
   // Show voice errors as toasts
@@ -197,8 +197,7 @@ export function MessageInput({
       <form onSubmit={handleSubmit} className="relative">
         <div
           className={cn(
-            // Outer wrapper stays overflow-visible so the voice plasma can bloom outside the input box
-            "relative rounded-2xl",
+            "relative rounded-2xl overflow-hidden",
             "bg-[#0e0e0e]",
             "border border-white/[0.08]",
             "shadow-2xl shadow-black/50",
@@ -207,7 +206,6 @@ export function MessageInput({
             "transition-all duration-300"
           )}
         >
-          <div className="relative rounded-2xl overflow-hidden">
           {/* Attachments preview */}
           {attachments.length > 0 && (
             <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
@@ -440,12 +438,27 @@ export function MessageInput({
             <div className="flex-1" />
 
             {/* Voice input button */}
-            <VoiceInputButton
-              isListening={isListening}
-              isSupported={isVoiceSupported}
-              interimText={interimText}
-              onToggle={toggleListening}
-            />
+            {isVoiceSupported && (
+              <button
+                type="button"
+                onClick={toggleListening}
+                className={cn(
+                  "w-8 h-8 rounded-lg flex items-center justify-center",
+                  "transition-all duration-200",
+                  isListening
+                    ? "bg-red-500/20 border border-red-500/30 text-red-400 animate-pulse"
+                    : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08] hover:border-white/[0.1]",
+                  "focus:outline-none focus:ring-1 focus:ring-white/10"
+                )}
+                title={isListening ? "Stop listening" : "Voice input"}
+              >
+                {isListening ? (
+                  <MicOff className="w-4 h-4" strokeWidth={2} />
+                ) : (
+                  <Mic className="w-4 h-4" strokeWidth={2} />
+                )}
+              </button>
+            )}
 
             {/* Queue indicator */}
             {queueCount > 0 && (
@@ -481,7 +494,6 @@ export function MessageInput({
                 <Send className="w-4 h-4" strokeWidth={1.5} />
               )}
             </button>
-          </div>
           </div>
         </div>
 
