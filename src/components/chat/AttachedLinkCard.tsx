@@ -78,7 +78,7 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
 
     try {
       const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
-        body: { url },
+        body: { url, resolveRedirects: true },
       });
 
       if (!error && data?.success && data?.data) {
