@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic, FileVideo } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload } from '@/hooks/useImmediateUpload';
 import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
-import { CompactFilePreview } from './FilePreview';
+import { CompactFilePreview, MiniFilePreview } from './FilePreview';
 import { VoiceInputButton } from './VoiceInputButton';
 import {
   DropdownMenu,
@@ -193,7 +194,19 @@ export function MessageInput({
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     const maxNewFiles = 10 - totalCount;
-    addFiles(files.slice(0, maxNewFiles));
+    
+    if (files.length > maxNewFiles && maxNewFiles >= 0) {
+      toast.info('Attachment limit', {
+        description: maxNewFiles > 0 
+          ? `Maximum 10 files allowed. Added ${maxNewFiles} of ${files.length} files.`
+          : 'Maximum 10 files already attached.',
+        duration: 3000,
+      });
+    }
+    
+    if (maxNewFiles > 0) {
+      addFiles(files.slice(0, maxNewFiles));
+    }
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, [totalCount, addFiles]);
 
@@ -229,50 +242,70 @@ export function MessageInput({
             "transition-all duration-300"
           )}
         >
-          {/* Attachments preview */}
+          {/* Attachments preview - compact grid for multiple files */}
           {attachments.length > 0 && (
-            <div className="flex gap-2.5 px-4 pt-4 flex-wrap">
+            <div className={cn(
+              "px-3 pt-3",
+              attachments.length === 1 
+                ? "flex" 
+                : "grid gap-1.5",
+              attachments.length === 2 && "grid-cols-2",
+              attachments.length >= 3 && attachments.length <= 4 && "grid-cols-4",
+              attachments.length >= 5 && "grid-cols-5"
+            )}>
               {attachments.map(attachment => {
                 const isUploadingFile = attachment.uploadStatus === 'uploading' || attachment.uploadStatus === 'pending';
                 const isFailed = attachment.uploadStatus === 'failed';
                 const isComplete = attachment.uploadStatus === 'uploaded';
+                const isMultiple = attachments.length > 1;
                 
-                // Use image preview for images, CompactFilePreview for others
-                if (isImageType(attachment.type)) {
+                // Compact sizes for multiple attachments
+                const thumbSize = isMultiple ? "w-12 h-12" : "w-16 h-16";
+                const progressSize = isMultiple ? 20 : 28;
+                
+                // Media files (images/videos) - compact thumbnail
+                if (isImageType(attachment.type) || attachment.type.startsWith('video/')) {
                   return (
                     <div
                       key={attachment.id}
                       className={cn(
-                        "relative group rounded-xl overflow-hidden w-16 h-16",
+                        "relative group rounded-lg overflow-hidden",
+                        thumbSize,
                         "bg-white/[0.03] border",
                         isFailed 
                           ? "border-red-500/30" 
                           : isComplete
                             ? "border-white/[0.06]"
-                            : "border-blue-500/20",
-                        "backdrop-blur-sm"
+                            : "border-blue-500/20"
                       )}
+                      title={attachment.name}
                     >
-                      <img 
-                        src={attachment.url} 
-                        alt={attachment.name}
-                        className={cn(
-                          "w-full h-full object-cover",
-                          isUploadingFile && "opacity-50"
-                        )}
-                      />
-                      {/* Circular progress overlay for images */}
+                      {isImageType(attachment.type) ? (
+                        <img 
+                          src={attachment.url} 
+                          alt={attachment.name}
+                          className={cn(
+                            "w-full h-full object-cover",
+                            isUploadingFile && "opacity-50"
+                          )}
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.04] flex items-center justify-center">
+                          <FileVideo className="w-5 h-5 text-foreground/30" strokeWidth={1.5} />
+                        </div>
+                      )}
+                      {/* Progress/error overlay */}
                       {!isComplete && (
                         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                           {isUploadingFile ? (
-                            <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2.5} />
+                            <CircularProgress progress={attachment.uploadProgress} size={progressSize} strokeWidth={2} />
                           ) : isFailed ? (
                             <button 
                               onClick={(e) => { e.stopPropagation(); retryUpload(attachment.id); }}
-                              className="p-1.5 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-colors"
+                              className="p-1 rounded-full bg-red-500/20 hover:bg-red-500/30 transition-colors"
                               title="Retry upload"
                             >
-                              <svg className="w-3.5 h-3.5 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <svg className="w-3 h-3 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M1 4v6h6M23 20v-6h-6" strokeLinecap="round" strokeLinejoin="round"/>
                                 <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15" strokeLinecap="round" strokeLinejoin="round"/>
                               </svg>
@@ -285,20 +318,33 @@ export function MessageInput({
                         type="button"
                         onClick={() => removeAttachment(attachment.id)}
                         className={cn(
-                          "absolute -top-1 -right-1 p-1 rounded-full",
-                          "bg-background border border-white/10",
+                          "absolute -top-0.5 -right-0.5 p-0.5 rounded-full",
+                          "bg-background/90 border border-white/10",
                           "text-foreground/50 hover:text-foreground",
                           "opacity-0 group-hover:opacity-100 transition-all duration-200",
                           "hover:scale-110"
                         )}
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-2.5 h-2.5" />
                       </button>
                     </div>
                   );
                 }
                 
-                // Non-image files use CompactFilePreview
+                // Non-media files - ultra compact for multiple, regular for single
+                if (isMultiple) {
+                  return (
+                    <MiniFilePreview
+                      key={attachment.id}
+                      attachment={attachment}
+                      isUploading={isUploadingFile}
+                      isFailed={isFailed}
+                      onRemove={() => removeAttachment(attachment.id)}
+                      onRetry={isFailed ? () => retryUpload(attachment.id) : undefined}
+                    />
+                  );
+                }
+                
                 return (
                   <CompactFilePreview
                     key={attachment.id}
