@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { 
   Folder, Briefcase, Rocket, Star, Heart, 
   Zap, Target, Compass, Gem, Crown,
   Flame, Leaf, Moon, Sun, Cloud,
   Book, Code, Palette, Music, Camera,
-  Settings2
+  Settings2, Plus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Project, ProjectIcon, ProjectColor } from '@/types/conversation';
@@ -19,7 +19,7 @@ interface ProjectSettingsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   project: Project;
-  onUpdate: (updates: Partial<Pick<Project, 'icon' | 'color'>>) => void;
+  onUpdate: (updates: Partial<Pick<Project, 'icon' | 'color' | 'customColor'>>) => void;
 }
 
 const ICONS: { icon: ProjectIcon; Icon: typeof Folder }[] = [
@@ -45,20 +45,20 @@ const ICONS: { icon: ProjectIcon; Icon: typeof Folder }[] = [
   { icon: 'camera', Icon: Camera },
 ];
 
-const COLORS: { color: ProjectColor; class: string; bg: string; text: string }[] = [
-  { color: 'slate', class: 'bg-slate-500', bg: 'bg-slate-500/20', text: 'text-slate-400' },
-  { color: 'red', class: 'bg-red-500', bg: 'bg-red-500/20', text: 'text-red-400' },
-  { color: 'orange', class: 'bg-orange-500', bg: 'bg-orange-500/20', text: 'text-orange-400' },
-  { color: 'amber', class: 'bg-amber-500', bg: 'bg-amber-500/20', text: 'text-amber-400' },
-  { color: 'lime', class: 'bg-lime-500', bg: 'bg-lime-500/20', text: 'text-lime-400' },
-  { color: 'emerald', class: 'bg-emerald-500', bg: 'bg-emerald-500/20', text: 'text-emerald-400' },
-  { color: 'teal', class: 'bg-teal-500', bg: 'bg-teal-500/20', text: 'text-teal-400' },
-  { color: 'cyan', class: 'bg-cyan-500', bg: 'bg-cyan-500/20', text: 'text-cyan-400' },
-  { color: 'blue', class: 'bg-blue-500', bg: 'bg-blue-500/20', text: 'text-blue-400' },
-  { color: 'violet', class: 'bg-violet-500', bg: 'bg-violet-500/20', text: 'text-violet-400' },
-  { color: 'purple', class: 'bg-purple-500', bg: 'bg-purple-500/20', text: 'text-purple-400' },
-  { color: 'pink', class: 'bg-pink-500', bg: 'bg-pink-500/20', text: 'text-pink-400' },
-  { color: 'rose', class: 'bg-rose-500', bg: 'bg-rose-500/20', text: 'text-rose-400' },
+const PRESET_COLORS: { color: Exclude<ProjectColor, 'custom'>; class: string; bg: string; text: string; hex: string }[] = [
+  { color: 'slate', class: 'bg-slate-500', bg: 'bg-slate-500/20', text: 'text-slate-400', hex: '#64748b' },
+  { color: 'red', class: 'bg-red-500', bg: 'bg-red-500/20', text: 'text-red-400', hex: '#ef4444' },
+  { color: 'orange', class: 'bg-orange-500', bg: 'bg-orange-500/20', text: 'text-orange-400', hex: '#f97316' },
+  { color: 'amber', class: 'bg-amber-500', bg: 'bg-amber-500/20', text: 'text-amber-400', hex: '#f59e0b' },
+  { color: 'lime', class: 'bg-lime-500', bg: 'bg-lime-500/20', text: 'text-lime-400', hex: '#84cc16' },
+  { color: 'emerald', class: 'bg-emerald-500', bg: 'bg-emerald-500/20', text: 'text-emerald-400', hex: '#10b981' },
+  { color: 'teal', class: 'bg-teal-500', bg: 'bg-teal-500/20', text: 'text-teal-400', hex: '#14b8a6' },
+  { color: 'cyan', class: 'bg-cyan-500', bg: 'bg-cyan-500/20', text: 'text-cyan-400', hex: '#06b6d4' },
+  { color: 'blue', class: 'bg-blue-500', bg: 'bg-blue-500/20', text: 'text-blue-400', hex: '#3b82f6' },
+  { color: 'violet', class: 'bg-violet-500', bg: 'bg-violet-500/20', text: 'text-violet-400', hex: '#8b5cf6' },
+  { color: 'purple', class: 'bg-purple-500', bg: 'bg-purple-500/20', text: 'text-purple-400', hex: '#a855f7' },
+  { color: 'pink', class: 'bg-pink-500', bg: 'bg-pink-500/20', text: 'text-pink-400', hex: '#ec4899' },
+  { color: 'rose', class: 'bg-rose-500', bg: 'bg-rose-500/20', text: 'text-rose-400', hex: '#f43f5e' },
 ];
 
 export function ProjectSettingsDialog({ 
@@ -69,11 +69,14 @@ export function ProjectSettingsDialog({
 }: ProjectSettingsDialogProps) {
   const [selectedIcon, setSelectedIcon] = useState<ProjectIcon>(project.icon || 'folder');
   const [selectedColor, setSelectedColor] = useState<ProjectColor>(project.color || 'blue');
+  const [customColor, setCustomColor] = useState<string>(project.customColor || '#3b82f6');
+  const colorInputRef = useRef<HTMLInputElement>(null);
 
   // Sync state when project changes
   useEffect(() => {
     setSelectedIcon(project.icon || 'folder');
     setSelectedColor(project.color || 'blue');
+    setCustomColor(project.customColor || '#3b82f6');
   }, [project]);
 
   const handleIconChange = (icon: ProjectIcon) => {
@@ -81,13 +84,37 @@ export function ProjectSettingsDialog({
     onUpdate({ icon });
   };
 
-  const handleColorChange = (color: ProjectColor) => {
+  const handlePresetColorChange = (color: Exclude<ProjectColor, 'custom'>) => {
     setSelectedColor(color);
-    onUpdate({ color });
+    onUpdate({ color, customColor: undefined });
+  };
+
+  const handleCustomColorChange = (hex: string) => {
+    setCustomColor(hex);
+    setSelectedColor('custom');
+    onUpdate({ color: 'custom', customColor: hex });
+  };
+
+  const openColorPicker = () => {
+    colorInputRef.current?.click();
   };
 
   const SelectedIconComponent = ICONS.find(i => i.icon === selectedIcon)?.Icon || Folder;
-  const selectedColorStyles = COLORS.find(c => c.color === selectedColor) || COLORS[8];
+  
+  // Get preview styles
+  const getPreviewStyles = () => {
+    if (selectedColor === 'custom') {
+      return { 
+        bg: { backgroundColor: `${customColor}20` },
+        text: { color: customColor }
+      };
+    }
+    const preset = PRESET_COLORS.find(c => c.color === selectedColor) || PRESET_COLORS[8];
+    return { bg: preset.bg, text: preset.text };
+  };
+
+  const previewStyles = getPreviewStyles();
+  const isCustomStyle = selectedColor === 'custom';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -102,13 +129,17 @@ export function ProjectSettingsDialog({
         <div className="px-5 pb-5 space-y-5">
           {/* Preview */}
           <div className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-            <div className={cn(
-              "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
-              selectedColorStyles.bg
-            )}>
+            <div 
+              className={cn(
+                "w-10 h-10 rounded-xl flex items-center justify-center transition-colors",
+                !isCustomStyle && previewStyles.bg
+              )}
+              style={isCustomStyle ? previewStyles.bg as React.CSSProperties : undefined}
+            >
               <SelectedIconComponent 
-                className={cn("w-5 h-5", selectedColorStyles.text)} 
-                strokeWidth={1.5} 
+                className={cn("w-5 h-5", !isCustomStyle && previewStyles.text)} 
+                strokeWidth={1.5}
+                style={isCustomStyle ? previewStyles.text as React.CSSProperties : undefined}
               />
             </div>
             <div className="flex-1 min-w-0">
@@ -132,14 +163,14 @@ export function ProjectSettingsDialog({
                   className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
                     selectedIcon === icon 
-                      ? cn("ring-1 ring-primary/50", selectedColorStyles.bg)
+                      ? "ring-1 ring-primary/50 bg-white/[0.08]"
                       : "hover:bg-white/[0.06] text-foreground/40 hover:text-foreground/60"
                   )}
                 >
                   <Icon 
                     className={cn(
                       "w-4 h-4",
-                      selectedIcon === icon && selectedColorStyles.text
+                      selectedIcon === icon && "text-foreground/80"
                     )} 
                     strokeWidth={1.5} 
                   />
@@ -154,10 +185,10 @@ export function ProjectSettingsDialog({
               Color
             </label>
             <div className="flex flex-wrap gap-1.5">
-              {COLORS.map(({ color, class: colorClass }) => (
+              {PRESET_COLORS.map(({ color, class: colorClass }) => (
                 <button
                   key={color}
-                  onClick={() => handleColorChange(color)}
+                  onClick={() => handlePresetColorChange(color)}
                   className={cn(
                     "w-7 h-7 rounded-full transition-all",
                     colorClass,
@@ -167,7 +198,59 @@ export function ProjectSettingsDialog({
                   )}
                 />
               ))}
+              
+              {/* Custom Color Button */}
+              <button
+                onClick={openColorPicker}
+                className={cn(
+                  "w-7 h-7 rounded-full transition-all flex items-center justify-center relative overflow-hidden",
+                  "border-2 border-dashed border-white/20 hover:border-white/40",
+                  selectedColor === 'custom' 
+                    ? "ring-2 ring-white/40 ring-offset-2 ring-offset-[#151515] scale-110" 
+                    : "hover:scale-105"
+                )}
+                style={selectedColor === 'custom' ? { backgroundColor: customColor } : undefined}
+              >
+                {selectedColor !== 'custom' && (
+                  <Plus className="w-3 h-3 text-foreground/40" strokeWidth={2} />
+                )}
+              </button>
+              
+              {/* Hidden color input */}
+              <input
+                ref={colorInputRef}
+                type="color"
+                value={customColor}
+                onChange={(e) => handleCustomColorChange(e.target.value)}
+                className="sr-only"
+              />
             </div>
+            
+            {/* Show custom color hex when selected */}
+            {selectedColor === 'custom' && (
+              <div className="flex items-center gap-2 mt-2">
+                <div 
+                  className="w-5 h-5 rounded-md border border-white/10"
+                  style={{ backgroundColor: customColor }}
+                />
+                <input
+                  type="text"
+                  value={customColor}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (/^#[0-9A-Fa-f]{0,6}$/.test(val)) {
+                      setCustomColor(val);
+                      if (val.length === 7) {
+                        onUpdate({ color: 'custom', customColor: val });
+                      }
+                    }
+                  }}
+                  className="flex-1 bg-white/[0.05] border border-white/[0.08] rounded-md px-2 py-1 text-xs text-foreground/70 font-mono uppercase outline-none focus:border-primary/40"
+                  placeholder="#000000"
+                  maxLength={7}
+                />
+              </div>
+            )}
           </div>
 
           {/* Done Button */}
