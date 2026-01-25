@@ -49,17 +49,26 @@ function hasValidSource(attachment: FileAttachment): boolean {
   return false;
 }
 
+// Accent colors for connection lines (subtle, harmonious palette)
+const CONNECTION_COLORS = [
+  'hsl(var(--primary) / 0.5)',
+  'hsl(220 70% 60% / 0.5)',
+  'hsl(280 60% 55% / 0.5)',
+  'hsl(160 50% 45% / 0.5)',
+  'hsl(30 70% 50% / 0.5)',
+];
+
 /**
- * Renders message text with numbered indicators next to each URL.
+ * Renders message text with subtle colored underlines for each URL.
  * Creates visual link between inline URLs and their preview cards below.
  */
-function TextWithLinkIndicators({ content, urls }: { content: string; urls: string[] }) {
+function TextWithConnectionIndicators({ content, urls }: { content: string; urls: string[] }) {
   // If no URLs or only one, render plain text (single link doesn't need indicator)
   if (urls.length <= 1) {
     return <>{content}</>;
   }
 
-  // Split content by URLs and render with indicators
+  // Split content by URLs and render with colored underlines
   const parts = content.split(URL_REGEX);
   
   return (
@@ -67,20 +76,16 @@ function TextWithLinkIndicators({ content, urls }: { content: string; urls: stri
       {parts.map((part, i) => {
         const urlIndex = urls.indexOf(part);
         if (urlIndex !== -1) {
-          // This part is a URL - render with indicator
+          // This part is a URL - render with colored underline
+          const color = CONNECTION_COLORS[urlIndex % CONNECTION_COLORS.length];
           return (
-            <Fragment key={i}>
-              <span className="break-all">{part}</span>
-              <sup className={cn(
-                "inline-flex items-center justify-center",
-                "w-3.5 h-3.5 ml-0.5 -mr-0.5",
-                "rounded-full bg-foreground/15 text-foreground/70",
-                "text-[9px] font-medium tabular-nums",
-                "align-top translate-y-0.5"
-              )}>
-                {urlIndex + 1}
-              </sup>
-            </Fragment>
+            <span 
+              key={i}
+              className="break-all border-b-2 pb-0.5"
+              style={{ borderColor: color }}
+            >
+              {part}
+            </span>
           );
         }
         // Regular text
@@ -200,14 +205,14 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   {/* Message text with inline link indicators */}
                   <div className="px-4 py-3.5">
                     <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                      <TextWithLinkIndicators content={content} urls={extractedUrls} />
+                      <TextWithConnectionIndicators content={content} urls={extractedUrls} />
                     </p>
                   </div>
                   
                   {/* Attached link previews - inside the bubble */}
                   {extractedUrls.length > 0 && (
                     <div className="px-2 pb-2">
-                      <AttachedLinksInBubble urls={extractedUrls} />
+                      <AttachedLinksInBubble urls={extractedUrls} connectionColors={CONNECTION_COLORS} />
                     </div>
                   )}
                 </div>
