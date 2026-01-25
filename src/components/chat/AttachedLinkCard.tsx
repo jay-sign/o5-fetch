@@ -363,12 +363,16 @@ export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
 
   // Single link: clean embedded card
   if (urls.length === 1) {
-    return <InBubbleLinkCard url={urls[0]} />;
+    return (
+      <div className="w-full min-w-0 overflow-hidden">
+        <InBubbleLinkCard url={urls[0]} />
+      </div>
+    );
   }
 
   // Multiple links: stacked compact cards
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 w-full min-w-0 overflow-hidden">
       {urls.slice(0, 4).map((url, idx) => (
         <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact />
       ))}
@@ -502,7 +506,7 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "group block rounded-xl overflow-hidden",
+        "group block rounded-xl overflow-hidden w-full min-w-0",
         "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
         "transition-all duration-200"
       )}
@@ -535,11 +539,11 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
           )}
         </div>
       )}
-      <div className="px-3 py-2.5">
-        <p className="text-[12px] font-medium text-foreground/80 leading-snug line-clamp-2 mb-1 group-hover:text-foreground/95 transition-colors">
+      <div className="px-3 py-2.5 min-w-0">
+        <p className="text-[12px] font-medium text-foreground/80 leading-snug line-clamp-2 mb-1 group-hover:text-foreground/95 transition-colors break-words">
           {title}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
             {!faviconError ? (
               <img
