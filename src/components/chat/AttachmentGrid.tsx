@@ -308,20 +308,25 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               />
             ))}
             {hiddenCount > 0 && (
-              <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-foreground/[0.04] border border-white/[0.06]">
+              <button
+                onClick={() => onOpenGallery?.(visibleMedia.length + visibleFiles.length)}
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-foreground/[0.04] border border-white/[0.06] hover:bg-foreground/[0.08] transition-colors"
+              >
                 <MoreHorizontal className="w-3.5 h-3.5 text-foreground/40" />
                 <span className="text-xs text-foreground/50">+{hiddenCount} more</span>
-              </div>
+              </button>
             )}
           </div>
         )}
         
-        {/* Overflow indicator if only media and hidden files */}
         {visibleFiles.length === 0 && hiddenCount > 0 && (
-          <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-foreground/[0.04] border border-white/[0.06] w-fit">
+          <button
+            onClick={() => onOpenGallery?.(visibleMedia.length)}
+            className="flex items-center gap-1 px-2 py-1 rounded-md bg-foreground/[0.04] border border-white/[0.06] hover:bg-foreground/[0.08] transition-colors w-fit"
+          >
             <MoreHorizontal className="w-3.5 h-3.5 text-foreground/40" />
             <span className="text-xs text-foreground/50">+{hiddenCount} more</span>
-          </div>
+          </button>
         )}
       </div>
     );
