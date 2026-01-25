@@ -457,24 +457,13 @@ export function MessageInput({
             <div className="flex-1" />
 
             {/* Voice input - premium fluid design */}
-            <VoiceInputButton
-              isListening={isListening}
-              isStopping={isStopping}
-              onToggle={() => {
-                if (isVoiceSupported) {
-                  toggleListening();
-                  return;
-                }
-
-                // User-facing explanation: Web Speech API is not broadly supported.
-                toast({
-                  title: "Voice input not supported",
-                  description:
-                    "Voice typing (Web Speech API) only works reliably in Chrome on Android/desktop. If you're on iPhone/iPad Safari, it isn't supported. Use the keyboard mic or open in Chrome.",
-                });
-              }}
-              className={!isVoiceSupported ? "opacity-50 hover:bg-transparent" : undefined}
-            />
+            {isVoiceSupported && (
+              <VoiceInputButton 
+                isListening={isListening} 
+                isStopping={isStopping}
+                onToggle={toggleListening} 
+              />
+            )}
 
             {/* Queue indicator */}
             {queueCount > 0 && (
