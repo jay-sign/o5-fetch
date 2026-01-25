@@ -72,6 +72,12 @@ export function ChatApp() {
     resumeQueuedMessage,
     cancelQueuedMessage,
     getVisibleMessages,
+    projects,
+    renameConversation,
+    togglePinConversation,
+    moveToProject,
+    createProject,
+    deleteProject,
   } = useChat();
 
   const artifactViewer = useArtifactViewer();
@@ -383,6 +389,12 @@ export function ChatApp() {
             onCancelQueued={cancelQueuedMessage}
             onOpenSearch={() => setIsSearchOpen(true)}
             isMobile={isMobile}
+            projects={projects}
+            onRenameConversation={renameConversation}
+            onTogglePin={togglePinConversation}
+            onMoveToProject={moveToProject}
+            onCreateProject={createProject}
+            onDeleteProject={deleteProject}
           />
         </div>
 

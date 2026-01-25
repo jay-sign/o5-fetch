@@ -570,5 +570,13 @@ export function useChat() {
     pauseQueuedMessage: store.pauseQueuedMessage,
     resumeQueuedMessage: store.resumeQueuedMessage,
     cancelQueuedMessage: store.cancelQueuedMessage,
+    
+    // Organization features
+    projects: store.projects,
+    renameConversation: store.renameConversation,
+    togglePinConversation: store.togglePinConversation,
+    moveToProject: store.moveToProject,
+    createProject: store.createProject,
+    deleteProject: store.deleteProject,
   };
 }
