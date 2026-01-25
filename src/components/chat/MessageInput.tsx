@@ -214,14 +214,17 @@ export function MessageInput({
   return (
     <div className="w-full max-w-3xl mx-auto px-4 sm:px-6">
       <form onSubmit={handleSubmit} className="relative">
+        {/* Outer glow effect */}
+        <div className="absolute -inset-[1px] rounded-[20px] bg-gradient-to-b from-white/[0.08] to-transparent opacity-0 focus-within:opacity-100 transition-opacity duration-500 pointer-events-none" />
+        
         <div
           className={cn(
-            "relative rounded-2xl overflow-hidden",
-            "bg-[#0e0e0e]",
-            "border border-white/[0.08]",
-            "shadow-2xl shadow-black/50",
-            "focus-within:border-white/[0.12]",
-            "focus-within:shadow-black/60",
+            "relative rounded-[20px] overflow-hidden",
+            "bg-gradient-to-b from-[#151515] to-[#0d0d0d]",
+            "border border-white/[0.06]",
+            "shadow-[0_8px_40px_-12px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.03)]",
+            "focus-within:border-white/[0.1]",
+            "focus-within:shadow-[0_12px_50px_-12px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(255,255,255,0.05)]",
             "transition-all duration-300"
           )}
         >
@@ -233,7 +236,6 @@ export function MessageInput({
                 const isFailed = attachment.uploadStatus === 'failed';
                 const isComplete = attachment.uploadStatus === 'uploaded';
                 
-                // Use image preview for images, CompactFilePreview for others
                 if (isImage(attachment.type)) {
                   return (
                     <div
@@ -257,7 +259,6 @@ export function MessageInput({
                           isUploadingFile && "opacity-50"
                         )}
                       />
-                      {/* Circular progress overlay for images */}
                       {!isComplete && (
                         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                           {isUploadingFile ? (
@@ -276,7 +277,6 @@ export function MessageInput({
                           ) : null}
                         </div>
                       )}
-                      {/* Remove button */}
                       <button
                         type="button"
                         onClick={() => removeAttachment(attachment.id)}
@@ -294,7 +294,6 @@ export function MessageInput({
                   );
                 }
                 
-                // Non-image files use CompactFilePreview
                 return (
                   <CompactFilePreview
                     key={attachment.id}
@@ -325,7 +324,7 @@ export function MessageInput({
             rows={1}
             className={cn(
               "w-full bg-transparent px-5 py-4 pr-14",
-              "text-foreground/95 placeholder:text-foreground/30",
+              "text-foreground placeholder:text-foreground/25",
               "focus:outline-none resize-none",
               "text-[15px] leading-relaxed tracking-[-0.01em]",
               "min-h-[56px] max-h-[160px]",
@@ -333,8 +332,8 @@ export function MessageInput({
             )}
           />
 
-          {/* Bottom controls row */}
-          <div className="flex items-center gap-1.5 px-3 pb-3">
+          {/* Bottom controls - refined floating bar */}
+          <div className="flex items-center gap-2 px-3 pb-3">
             {/* Hidden file input */}
             <input
               ref={fileInputRef}
@@ -345,118 +344,45 @@ export function MessageInput({
               className="hidden"
             />
 
-            {/* Plus button with dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center",
-                    "bg-white/[0.04] border border-white/[0.06]",
-                    "text-foreground/50 hover:text-foreground/80",
-                    "hover:bg-white/[0.08] hover:border-white/[0.1]",
-                    "transition-all duration-200",
-                    "focus:outline-none focus:ring-1 focus:ring-white/10"
-                  )}
-                >
-                  <Plus className="w-4 h-4" strokeWidth={2} />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                align="start" 
-                sideOffset={8}
-                className={cn(
-                  "w-56 p-2",
-                  "bg-[#141414] backdrop-blur-xl",
-                  "border border-white/[0.08]",
-                  "shadow-2xl shadow-black/60",
-                  "rounded-xl"
-                )}
-              >
-                <DropdownMenuItem
-                  onClick={() => fileInputRef.current?.click()}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
-                    "text-foreground/80 hover:text-foreground",
-                    "hover:bg-white/[0.06]",
-                    "transition-colors duration-150",
-                    "focus:bg-white/[0.06]"
-                  )}
-                >
-                  <div className="w-7 h-7 rounded-md bg-white/[0.04] flex items-center justify-center">
-                    <Paperclip className="w-3.5 h-3.5 text-foreground/60" strokeWidth={2} />
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-[13px] font-medium">Attach files</span>
-                    <span className="text-[10px] text-foreground/40">Images, PDFs, documents</span>
-                  </div>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={toggleDeepResearch}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer mt-1",
-                    "transition-colors duration-150",
-                    "focus:bg-white/[0.06]",
-                    isDeepResearch 
-                      ? "bg-white/[0.08] text-foreground border border-white/[0.1]" 
-                      : "text-foreground/80 hover:text-foreground hover:bg-white/[0.06]"
-                  )}
-                >
-                  <div className={cn(
-                    "w-7 h-7 rounded-md flex items-center justify-center",
-                    isDeepResearch ? "bg-emerald-500/20" : "bg-white/[0.04]"
-                  )}>
-                    <Search className={cn(
-                      "w-3.5 h-3.5",
-                      isDeepResearch ? "text-emerald-400" : "text-foreground/60"
-                    )} strokeWidth={2} />
-                  </div>
-                  <div className="flex flex-col flex-1">
-                    <span className="text-[13px] font-medium">Deep Research</span>
-                    <span className={cn(
-                      "text-[10px]",
-                      isDeepResearch ? "text-emerald-400/70" : "text-foreground/40"
-                    )}>
-                      {isDeepResearch ? "Active" : "Comprehensive analysis"}
-                    </span>
-                  </div>
-                  {isDeepResearch && (
-                    <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {/* Attach button - minimal icon */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className={cn(
+                "w-8 h-8 rounded-xl flex items-center justify-center",
+                "text-foreground/40 hover:text-foreground/70",
+                "hover:bg-white/[0.05]",
+                "transition-all duration-200",
+                "focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20"
+              )}
+              title="Attach files"
+            >
+              <Paperclip className="w-[18px] h-[18px]" strokeWidth={1.75} />
+            </button>
 
-            {/* Research badge - clean minimal design */}
-            {isDeepResearch && (
-              <button
-                type="button"
-                onClick={toggleDeepResearch}
-                className={cn(
-                  "group flex items-center gap-1.5 h-7 pl-2.5 pr-2 rounded-md",
-                  "bg-white/[0.05] hover:bg-white/[0.08]",
-                  "border border-white/[0.06] hover:border-white/[0.1]",
-                  "transition-all duration-200"
-                )}
-              >
-                <Search className="w-3 h-3 text-foreground/50" strokeWidth={2} />
-                <span className="text-[11px] font-medium text-foreground/60 tracking-wide">
-                  Research
-                </span>
-                <X className={cn(
-                  "w-3 h-3 text-foreground/25 ml-0.5",
-                  "group-hover:text-foreground/50",
-                  "transition-colors duration-200"
-                )} strokeWidth={2} />
-              </button>
-            )}
+            {/* Deep Research toggle - pill style */}
+            <button
+              type="button"
+              onClick={toggleDeepResearch}
+              className={cn(
+                "flex items-center gap-1.5 h-8 px-3 rounded-xl",
+                "transition-all duration-300",
+                "focus:outline-none focus-visible:ring-1 focus-visible:ring-white/20",
+                isDeepResearch
+                  ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+                  : "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.04]"
+              )}
+            >
+              <Search className="w-3.5 h-3.5" strokeWidth={2} />
+              <span className="text-[12px] font-medium tracking-wide">
+                {isDeepResearch ? "Research" : "Chat"}
+              </span>
+            </button>
 
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input - premium fluid design */}
+            {/* Voice input */}
             {isVoiceSupported && (
               <VoiceInputButton 
                 isListening={isListening} 
@@ -465,17 +391,17 @@ export function MessageInput({
               />
             )}
 
-            {/* Queue indicator */}
+            {/* Queue indicator - minimal */}
             {queueCount > 0 && (
-              <div className="flex items-center gap-1.5 mr-2 px-2 py-1 rounded-md bg-amber-500/10 border border-amber-500/20">
-                <div className="w-1.5 h-1.5 rounded-full bg-amber-400/80 animate-pulse" />
-                <span className="text-[10px] text-amber-400/80 font-medium tracking-wide">
-                  {queueCount} queued
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10">
+                <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                <span className="text-[11px] text-amber-400 font-medium">
+                  {queueCount}
                 </span>
               </div>
             )}
 
-            {/* Send/Stop button */}
+            {/* Send/Stop button - refined */}
             <button
               type={showStopButton ? "button" : "submit"}
               onClick={showStopButton ? handleStop : undefined}
@@ -484,10 +410,10 @@ export function MessageInput({
                 "w-9 h-9 rounded-xl flex items-center justify-center",
                 "transition-all duration-200",
                 showStopButton
-                  ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1] hover:text-foreground"
+                  ? "bg-white/[0.08] text-foreground/70 hover:bg-white/[0.12] hover:text-foreground"
                   : canSubmit
-                    ? "bg-foreground text-background hover:opacity-90 shadow-lg shadow-white/5"
-                    : "bg-white/[0.03] text-foreground/20"
+                    ? "bg-foreground text-background hover:scale-[1.02] shadow-lg shadow-white/10"
+                    : "bg-white/[0.04] text-foreground/15"
               )}
               title={showStopButton ? "Stop generation" : isUploading ? "Uploading files..." : "Send message"}
             >
@@ -496,16 +422,28 @@ export function MessageInput({
               ) : isUploading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Send className="w-4 h-4" strokeWidth={1.5} />
+                <svg 
+                  viewBox="0 0 24 24" 
+                  fill="none" 
+                  className="w-[18px] h-[18px]"
+                  stroke="currentColor" 
+                  strokeWidth={2}
+                  strokeLinecap="round" 
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
               )}
             </button>
           </div>
         </div>
 
-        <p className="text-center text-foreground/25 text-[11px] mt-4 tracking-wide font-sans">
+        {/* Footer hint - more subtle */}
+        <p className="text-center text-foreground/20 text-[10px] mt-3.5 tracking-wider font-sans uppercase">
           {queueCount > 0
-            ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
-            : <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
+            ? `${queueCount} queued`
+            : "Enter to send · Shift+Enter for new line"
           }
         </p>
       </form>
