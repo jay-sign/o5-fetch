@@ -149,7 +149,7 @@ export function ChatSidebar({
   };
 
   // Render a single conversation item
-  const renderConversationItem = (conversation: Conversation) => {
+  const renderConversationItem = (conversation: Conversation, isNested = false) => {
     const isActive = conversation.id === activeConversationId;
     const status = getConversationStatus(conversation.id);
     const isGenerating = status === 'generating';
@@ -164,7 +164,9 @@ export function ChatSidebar({
             "group relative rounded-lg transition-all duration-200",
             isActive ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
             isGenerating && "ring-1 ring-white/[0.08]",
-            isQueued && "ring-1 ring-amber-500/10"
+            isQueued && "ring-1 ring-amber-500/10",
+            // Visual nesting for project items
+            isNested && "ml-4 border-l-2 border-white/[0.04] pl-0"
           )}
         >
           <button
@@ -353,7 +355,7 @@ export function ChatSidebar({
                 </span>
               </div>
               <div className="space-y-0.5">
-                {pinnedConversations.map(renderConversationItem)}
+                {pinnedConversations.map(conv => renderConversationItem(conv, false))}
               </div>
             </div>
           )}
@@ -388,8 +390,8 @@ export function ChatSidebar({
                   </span>
                 </button>
                 {!isProjectCollapsed && (
-                  <div className="space-y-0.5">
-                    {projectConvs.map(renderConversationItem)}
+                  <div className="space-y-0.5 ml-1">
+                    {projectConvs.map(conv => renderConversationItem(conv, true))}
                   </div>
                 )}
               </div>
@@ -406,7 +408,7 @@ export function ChatSidebar({
                 </span>
               </div>
               <div className="space-y-0.5">
-                {ungroupedConversations.map(renderConversationItem)}
+                {ungroupedConversations.map(conv => renderConversationItem(conv, false))}
               </div>
             </div>
           )}
@@ -414,7 +416,7 @@ export function ChatSidebar({
           {/* Collapsed view - just show dots */}
           {isCollapsed && conversations.length > 0 && (
             <div className="space-y-0.5">
-              {conversations.map(renderConversationItem)}
+              {conversations.map(conv => renderConversationItem(conv, false))}
             </div>
           )}
 
