@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, Film, Loader2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, Film } from 'lucide-react';
 import { generateVideoPoster, isImageType, isVideoType } from '@/lib/imageOptimization';
 import type { FileAttachment } from '@/types/conversation';
 
@@ -40,7 +40,6 @@ function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio
 function LightboxContent({ attachments, initialIndex, onClose }: Omit<AttachmentLightboxProps, 'isOpen'>) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isClosing, setIsClosing] = useState(false);
-  const [isFullLoaded, setIsFullLoaded] = useState(false);
   
   // Compute URLs for attachments
   const displayUrls = useMemo(() => {
@@ -81,13 +80,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   // Reset state when opening or navigating
   useEffect(() => {
     setCurrentIndex(initialIndex);
-    setIsFullLoaded(false);
   }, [initialIndex]);
-  
-  // Reset loading state when navigating
-  useEffect(() => {
-    setIsFullLoaded(false);
-  }, [currentIndex]);
   
   const handleClose = useCallback(() => {
     setIsClosing(true);
@@ -132,9 +125,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   const category = getFileCategory(current.type, current.name);
   const hasMultiple = attachments.length > 1;
   
-  // For images: use server thumbnail as blur preview
-  const serverThumbnail = current.thumbnailUrl;
-  const hasPreview = category === 'image' && serverThumbnail && serverThumbnail !== url;
+  // Removed old blur-up logic - images now load directly
   
   const handleDownload = () => {
     if (url) {
@@ -251,35 +242,12 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
           )}
         >
           {category === 'image' && url ? (
-            <div className="relative">
-              {/* Low-res server thumbnail (shows while full loads) */}
-              {hasPreview && !isFullLoaded && (
-                <img
-                  src={serverThumbnail}
-                  alt=""
-                  className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl blur-sm scale-[1.02]"
-                  aria-hidden="true"
-                  draggable={false}
-                />
-              )}
-              {/* Full quality image */}
-              <img
-                src={url}
-                alt={current.name}
-                className={cn(
-                  "max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl transition-opacity duration-300",
-                  hasPreview && !isFullLoaded ? "absolute inset-0 opacity-0" : "opacity-100"
-                )}
-                onLoad={() => setIsFullLoaded(true)}
-                draggable={false}
-              />
-              {/* Loading indicator */}
-              {hasPreview && !isFullLoaded && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Loader2 className="w-8 h-8 text-white/40 animate-spin" />
-                </div>
-              )}
-            </div>
+            <img
+              src={url}
+              alt={current.name}
+              className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl"
+              draggable={false}
+            />
           ) : category === 'video' && url ? (
             <video
               src={url}
