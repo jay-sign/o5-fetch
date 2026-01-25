@@ -409,10 +409,10 @@ export function ChatApp() {
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
-            <div className="flex items-center h-14 px-4 border-b border-white/[0.06] bg-[#0a0a0a]">
+            <div className="flex items-center h-14 px-4 border-b border-border bg-card">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 -ml-2 rounded-xl text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.06] transition-colors"
+                className="p-2 -ml-2 rounded-xl text-foreground/50 hover:text-foreground/80 hover:bg-accent transition-colors"
               >
                 <Menu className="w-5 h-5" strokeWidth={1.5} />
               </button>
@@ -462,7 +462,7 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-border bg-[#101010] relative z-20",
+            "border-t border-border bg-card relative z-20",
             isMobile ? "py-3" : "py-5",
             isEmpty && "border-t-0 bg-transparent"
           )}>

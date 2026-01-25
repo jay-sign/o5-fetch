@@ -161,7 +161,7 @@ export function ProjectSection({
   return (
     <>
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.03] transition-colors">
+        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-accent/50 transition-colors">
           <CollapsibleTrigger className="flex items-center gap-2 flex-1 min-w-0">
             <ChevronRight 
               className={cn(
@@ -194,17 +194,17 @@ export function ProjectSection({
                   onChange={e => setEditValue(e.target.value)}
                   onKeyDown={handleKeyDown}
                   onBlur={handleSaveEdit}
-                  className="flex-1 bg-white/[0.08] border border-white/[0.12] rounded px-1.5 py-0.5 text-[12px] text-foreground/70 outline-none focus:border-primary/40"
+                  className="flex-1 bg-input border border-border rounded px-1.5 py-0.5 text-[12px] text-foreground/70 outline-none focus:border-primary/40"
                 />
                 <button 
                   onClick={handleSaveEdit}
-                  className="p-0.5 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
+                  className="p-0.5 rounded hover:bg-accent text-foreground/40 hover:text-foreground/60"
                 >
                   <Check className="w-3 h-3" />
                 </button>
                 <button 
                   onClick={handleCancelEdit}
-                  className="p-0.5 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
+                  className="p-0.5 rounded hover:bg-accent text-foreground/40 hover:text-foreground/60"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -222,7 +222,7 @@ export function ProjectSection({
                 <button
                   className="p-1 rounded-md opacity-0 group-hover:opacity-100
                            text-foreground/50 hover:text-foreground/80
-                           hover:bg-white/[0.08] transition-all duration-200"
+                           hover:bg-accent transition-all duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />

@@ -224,7 +224,7 @@ export function CreateProjectDialog({
                     "w-7 h-7 rounded-full transition-all",
                     colorClass,
                     selectedColor === color 
-                      ? "ring-2 ring-white/40 ring-offset-2 ring-offset-[#151515] scale-110" 
+                      ? "ring-2 ring-white/40 ring-offset-2 ring-offset-popover scale-110" 
                       : "opacity-60 hover:opacity-100 hover:scale-105"
                   )}
                 />
@@ -237,7 +237,7 @@ export function CreateProjectDialog({
                   "w-7 h-7 rounded-full transition-all flex items-center justify-center relative overflow-hidden",
                   "border-2 border-dashed border-white/20 hover:border-white/40",
                   selectedColor === 'custom' 
-                    ? "ring-2 ring-white/40 ring-offset-2 ring-offset-[#151515] scale-110" 
+                    ? "ring-2 ring-white/40 ring-offset-2 ring-offset-popover scale-110" 
                     : "hover:scale-105"
                 )}
                 style={selectedColor === 'custom' ? { backgroundColor: customColor } : undefined}

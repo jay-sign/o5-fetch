@@ -94,8 +94,8 @@ export function SourcesPreview({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-2 py-1.5 px-2.5 rounded-lg",
-        "bg-white/[0.03] hover:bg-white/[0.06]",
-        "border border-white/[0.06] hover:border-white/[0.10]",
+        "bg-secondary/40 hover:bg-secondary/60",
+        "border border-border hover:border-white/15",
         "transition-all duration-200 group",
         "max-w-full overflow-hidden flex-shrink min-w-0"
       )}

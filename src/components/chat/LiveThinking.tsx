@@ -153,12 +153,12 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Previous thoughts toggle */}
       {hasPreviousThoughts && (
-        <div className="pt-3 border-t border-white/[0.04]">
+        <div className="pt-3 border-t border-border">
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "flex items-center gap-1.5 text-[11px] text-muted-foreground/40",
-              "hover:text-muted-foreground/60 transition-colors"
+              "flex items-center gap-1.5 text-[11px] text-muted-foreground/50",
+              "hover:text-muted-foreground/70 transition-colors"
             )}
           >
             {isHistoryExpanded ? (
@@ -175,7 +175,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
               {previousThoughtsWithContent.map((step, i) => (
                 <div 
                   key={i} 
-                  className="pl-3 border-l-2 border-white/[0.06] hover:border-emerald-500/20 transition-colors"
+                  className="pl-3 border-l-2 border-border hover:border-emerald-500/20 transition-colors"
                 >
                   {step.topic && (
                     <span className="text-[10px] font-medium text-emerald-400/40 uppercase tracking-wider block mb-1.5">
@@ -197,7 +197,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       {hasSources && (
         <div className={cn(
           "pt-3",
-          hasPreviousThoughts && "mt-3 border-t border-white/[0.04]"
+          hasPreviousThoughts && "mt-3 border-t border-border"
         )}>
           <SourcesPreview
             sources={mergedSources}

@@ -157,22 +157,22 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
       rel="noopener noreferrer"
       className={cn(
         "block rounded-xl overflow-hidden group",
-        "bg-white/[0.02] hover:bg-white/[0.04]",
-        "border border-white/[0.05] hover:border-white/[0.1]",
+        "bg-secondary/30 hover:bg-secondary/50",
+        "border border-border hover:border-white/15",
         "transition-all duration-200",
         className
       )}
     >
       {/* Image preview area */}
       {loading ? (
-        <div className="aspect-[16/9] bg-white/[0.02] flex items-center justify-center">
+        <div className="aspect-[16/9] bg-secondary/30 flex items-center justify-center">
           <Loader2 className="w-5 h-5 text-muted-foreground/30 animate-spin" />
         </div>
       ) : hasImage ? (
-        <div className="aspect-[16/9] bg-white/[0.02] relative overflow-hidden">
+        <div className="aspect-[16/9] bg-secondary/30 relative overflow-hidden">
           {!imgLoaded && (
-            <div className="absolute inset-0 flex items-center justify-center bg-white/[0.02]">
-              <div className="w-8 h-8 rounded-lg bg-white/[0.04] flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center justify-center bg-secondary/30">
+              <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center">
                 <Globe className="w-4 h-4 text-muted-foreground/30" />
               </div>
             </div>

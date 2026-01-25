@@ -46,8 +46,8 @@ export function GroundingPanel({
         className={cn(
           "flex items-center gap-2.5 w-full text-left",
           "py-2.5 px-3.5 rounded-xl",
-          "bg-white/[0.03] hover:bg-white/[0.05]",
-          "border border-border hover:border-white/[0.12]",
+          "bg-secondary/40 hover:bg-secondary/60",
+          "border border-border hover:border-white/18",
           "transition-all duration-300 group"
         )}
       >
@@ -65,21 +65,21 @@ export function GroundingPanel({
         </div>
 
         {/* Label */}
-        <span className="flex-1 text-[12px] text-muted-foreground/50 group-hover:text-muted-foreground/70 tracking-wide transition-colors">
+        <span className="flex-1 text-[12px] text-muted-foreground/60 group-hover:text-muted-foreground/80 tracking-wide transition-colors">
           {isLive ? 'Researching...' : 'Research evidence'}
         </span>
 
         {/* Summary */}
-        <span className="text-[10px] text-muted-foreground/30 tabular-nums">
+        <span className="text-[10px] text-muted-foreground/40 tabular-nums">
           {summaryText}
           {hasCitations && ` · ${groundingSupports.length} citations`}
         </span>
 
         {/* Expand/collapse icon */}
         {isExpanded ? (
-          <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
+          <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
         ) : (
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" strokeWidth={1.5} />
+          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
         )}
       </button>
 
@@ -87,7 +87,7 @@ export function GroundingPanel({
       {isExpanded && (
         <div className={cn(
           "p-4 rounded-xl space-y-4",
-          "bg-white/[0.02] border border-border",
+          "bg-secondary/30 border border-border",
           "animate-in fade-in slide-in-from-top-2 duration-300"
         )}>
           {/* Search queries */}

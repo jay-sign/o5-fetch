@@ -298,14 +298,14 @@ export function MessageInput({
           onDrop={handleDrop}
           className={cn(
             "relative rounded-2xl overflow-hidden",
-            "bg-[#121212]",
+            "bg-card",
             "border",
             isDragOver 
               ? "border-primary/50 bg-primary/[0.03]" 
               : "border-border",
-            "shadow-xl shadow-black/40",
-            "focus-within:border-white/20",
-            "focus-within:shadow-black/50",
+            "shadow-xl shadow-black/30",
+            "focus-within:border-white/25",
+            "focus-within:shadow-black/40",
             "transition-all duration-200"
           )}
         >
@@ -462,9 +462,9 @@ export function MessageInput({
                 sideOffset={8}
                 className={cn(
                   "w-56 p-2",
-                  "bg-[#141414] backdrop-blur-xl",
-                  "border border-white/[0.10]",
-                  "shadow-2xl shadow-black/60",
+                  "bg-popover backdrop-blur-xl",
+                  "border border-border",
+                  "shadow-2xl shadow-black/50",
                   "rounded-xl"
                 )}
               >
