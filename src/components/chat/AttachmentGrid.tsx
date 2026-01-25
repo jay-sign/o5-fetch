@@ -35,11 +35,11 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   overlay?: React.ReactNode;
 }>(({ attachment, thumbnailUrl, onClick, className, overlay }, ref) => {
   const [failed, setFailed] = useState(false);
-  const [loadState, setLoadState] = useState<'loading' | 'loaded'>('loading');
+  const [isLoaded, setIsLoaded] = useState(false);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
   
-  // Use thumbnail for grid display (optimized)
+  // Fallback to full URL only if thumbnail failed
   const displayUrl = thumbnailUrl || getDisplayUrl(attachment);
   
   if (!displayUrl || failed) {
@@ -68,28 +68,26 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         className
       )}
     >
-      {/* Skeleton placeholder */}
-      {loadState === 'loading' && (
-        <div className="absolute inset-0 bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.03] animate-pulse" />
+      {/* Low-quality placeholder while loading */}
+      {!isLoaded && (
+        <div className="absolute inset-0 bg-foreground/[0.06] animate-pulse" />
       )}
       
       <img
         src={displayUrl}
         alt={attachment.name}
         className={cn(
-          "w-full h-full object-cover",
-          "transition-all duration-300 ease-out",
-          loadState === 'loading' && "opacity-0 scale-105 blur-sm",
-          loadState === 'loaded' && "opacity-100 scale-100 blur-0"
+          "w-full h-full object-cover transition-opacity duration-200",
+          isLoaded ? "opacity-100" : "opacity-0"
         )}
-        onLoad={() => setLoadState('loaded')}
+        onLoad={() => setIsLoaded(true)}
         onError={() => setFailed(true)}
         loading="lazy"
         decoding="async"
       />
       
       {/* Video play overlay */}
-      {isVideo && loadState === 'loaded' && (
+      {isVideo && isLoaded && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/20">
           <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
             <Film className="w-4 h-4 text-white/90" />
