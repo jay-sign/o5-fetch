@@ -386,6 +386,23 @@ interface InBubbleLinkCardProps {
   compact?: boolean;
 }
 
+function getUrlPath(url: string): string {
+  try {
+    const parsed = new URL(url);
+    // For YouTube, show video ID
+    const youtubeId = extractYouTubeId(url);
+    if (youtubeId) return `/${youtubeId}`;
+    // Return pathname, strip trailing slash
+    const path = parsed.pathname.replace(/\/$/, '') || '/';
+    // If path is just /, return hostname
+    if (path === '/') return parsed.hostname.replace('www.', '');
+    // Truncate long paths
+    return path.length > 25 ? path.slice(0, 22) + '...' : path;
+  } catch {
+    return url.slice(0, 25);
+  }
+}
+
 /**
  * Minimal link card that lives inside the user bubble.
  * Uses subtle styling to feel attached rather than separate.
@@ -460,8 +477,9 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
     );
   }
 
-  // Compact variant: minimal row
+  // Compact variant: minimal row with URL path indicator
   if (compact) {
+    const urlPath = getUrlPath(url);
     return (
       <a
         href={url}
@@ -487,9 +505,15 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
             <Globe className="w-3 h-3 text-foreground/40" />
           )}
         </span>
-        <span className="text-[12px] text-foreground/70 truncate flex-1 group-hover:text-foreground/90 transition-colors">
-          {title}
-        </span>
+        <div className="flex-1 min-w-0 flex flex-col gap-0.5">
+          <span className="text-[12px] text-foreground/70 truncate group-hover:text-foreground/90 transition-colors">
+            {title}
+          </span>
+          {/* URL path indicator for matching */}
+          <span className="text-[10px] text-foreground/35 truncate font-mono">
+            {urlPath}
+          </span>
+        </div>
         <ExternalLink className="w-3 h-3 text-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
       </a>
     );
@@ -536,7 +560,7 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
         </div>
       )}
       <div className="px-3 py-2.5">
-        <p className="text-[12px] font-medium text-foreground/80 leading-snug line-clamp-2 mb-1 group-hover:text-foreground/95 transition-colors">
+        <p className="text-[12px] font-medium text-foreground/80 leading-snug line-clamp-2 mb-1.5 group-hover:text-foreground/95 transition-colors">
           {title}
         </p>
         <div className="flex items-center gap-2">
@@ -557,6 +581,12 @@ function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
             {siteName}
           </span>
           <ExternalLink className="w-2.5 h-2.5 text-foreground/30 ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+        </div>
+        {/* URL path indicator for matching links */}
+        <div className="mt-1.5 pt-1.5 border-t border-foreground/[0.06]">
+          <span className="text-[9px] text-foreground/30 font-mono truncate block">
+            {getUrlPath(url)}
+          </span>
         </div>
       </div>
     </a>
