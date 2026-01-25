@@ -205,8 +205,8 @@ export function ConversationItem({
             <button
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md
                        opacity-0 group-hover:opacity-100
-                       text-muted-foreground/30 hover:text-foreground/60
-                       hover:bg-white/[0.06] transition-all duration-200"
+                       text-foreground/50 hover:text-foreground/80
+                       hover:bg-white/[0.08] transition-all duration-200"
               onClick={e => e.stopPropagation()}
             >
               <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
