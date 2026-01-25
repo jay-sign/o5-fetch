@@ -624,8 +624,24 @@
   }
 }
 
+/* Gentle pulsing ring for active listening state */
+@keyframes voice-pulse {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
 .animate-\[voice-ambient-pulse_2s_ease-in-out_infinite\] {
   animation: voice-ambient-pulse 2s ease-in-out infinite;
+}
+
+.animate-\[voice-pulse_1\.5s_ease-in-out_infinite\] {
+  animation: voice-pulse 1.5s ease-in-out infinite;
 }
 
 /* Radial gradient utility for voice glow */
