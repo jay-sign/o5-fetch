@@ -10,12 +10,16 @@ interface UseVoiceInputOptions {
 
 interface UseVoiceInputReturn {
   isListening: boolean;
+  /** True while we are stopping and waiting for the recognizer to fully end */
+  isStopping: boolean;
   isSupported: boolean;
   error: string | null;
   startListening: () => void;
   stopListening: () => void;
   toggleListening: () => void;
 }
+
+type ListeningState = 'idle' | 'listening' | 'stopping';
 
 /**
  * Rock-solid voice input with proper state sync.
@@ -28,68 +32,116 @@ export function useVoiceInput({
   language = 'en-US',
   silenceTimeout = 2000,
 }: UseVoiceInputOptions): UseVoiceInputReturn {
-  const [isListening, setIsListening] = useState(false);
+  const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
   
   const recognitionRef = useRef<any>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isStoppingRef = useRef(false);
-  const accumulatedTextRef = useRef('');
+  const stopFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const forceIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopRequestedRef = useRef(false);
+  const stateRef = useRef<ListeningState>('idle');
+  const prevIsListeningRef = useRef(false);
   
   // Keep callbacks fresh
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
   useEffect(() => {
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
+
+  useEffect(() => {
+    stateRef.current = state;
+    const nextIsListening = state !== 'idle';
+    if (prevIsListeningRef.current !== nextIsListening) {
+      prevIsListeningRef.current = nextIsListening;
+      callbacksRef.current.onListeningChange?.(nextIsListening);
+    }
+  }, [state]);
   
   const isSupported = typeof window !== 'undefined' && 
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
-  const clearTimer = useCallback(() => {
+  const clearSilenceTimer = useCallback(() => {
     if (silenceTimerRef.current) {
       clearTimeout(silenceTimerRef.current);
       silenceTimerRef.current = null;
     }
   }, []);
 
-  const updateListeningState = useCallback((listening: boolean) => {
-    setIsListening(listening);
-    callbacksRef.current.onListeningChange?.(listening);
+  const clearStopFallback = useCallback(() => {
+    if (stopFallbackTimerRef.current) {
+      clearTimeout(stopFallbackTimerRef.current);
+      stopFallbackTimerRef.current = null;
+    }
   }, []);
 
-  const stopListening = useCallback(() => {
-    if (isStoppingRef.current) return;
-    isStoppingRef.current = true;
-    
-    clearTimer();
-    
-    // Commit any remaining interim text
-    if (accumulatedTextRef.current) {
-      callbacksRef.current.onTranscript(accumulatedTextRef.current.trim());
-      accumulatedTextRef.current = '';
+  const clearForceIdle = useCallback(() => {
+    if (forceIdleTimerRef.current) {
+      clearTimeout(forceIdleTimerRef.current);
+      forceIdleTimerRef.current = null;
     }
-    
-    // Clear interim display
+  }, []);
+
+  const requestStop = useCallback(() => {
+    // If we're already stopping/idle, do nothing.
+    if (!recognitionRef.current) {
+      setState('idle');
+      return;
+    }
+    if (stopRequestedRef.current) return;
+
+    stopRequestedRef.current = true;
+    clearSilenceTimer();
+    clearStopFallback();
+    clearForceIdle();
+
+    // Immediately clear interim UI so we don't keep "typing weirdly" after stop.
     callbacksRef.current.onInterimTranscript?.('');
-    
-    if (recognitionRef.current) {
-      try { 
-        recognitionRef.current.stop(); 
+
+    // Keep UI in a listening-like state until we truly end (prevents mismatch).
+    setState('stopping');
+
+    try {
+      recognitionRef.current.stop();
+    } catch {
+      // ignore
+    }
+
+    // Some browsers can keep running longer than expected; force abort if it doesn't end quickly.
+    stopFallbackTimerRef.current = setTimeout(() => {
+      try {
+        recognitionRef.current?.abort();
       } catch {
-        // Already stopped
+        // ignore
+      }
+    }, 750);
+
+    // Absolute last resort: ensure UI + refs don't get stuck in "stopping".
+    forceIdleTimerRef.current = setTimeout(() => {
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // ignore
       }
       recognitionRef.current = null;
-    }
-    
-    updateListeningState(false);
-    isStoppingRef.current = false;
-  }, [clearTimer, updateListeningState]);
+      stopRequestedRef.current = false;
+      callbacksRef.current.onInterimTranscript?.('');
+      setState('idle');
+    }, 2000);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle]);
+
+  const stopListening = useCallback(() => {
+    requestStop();
+  }, [requestStop]);
 
   const startListening = useCallback(() => {
-    if (!isSupported || isListening || isStoppingRef.current) return;
-    
+    if (!isSupported) return;
+    if (stateRef.current !== 'idle') return;
+
     setError(null);
-    accumulatedTextRef.current = '';
+    stopRequestedRef.current = false;
+    clearSilenceTimer();
+    clearStopFallback();
     
     try {
       // @ts-ignore
@@ -101,46 +153,50 @@ export function useVoiceInput({
       recognition.lang = language;
       
       recognition.onstart = () => {
-        updateListeningState(true);
+        setState('listening');
       };
       
       recognition.onend = () => {
-        clearTimer();
-        
-        // Commit any remaining text
-        if (accumulatedTextRef.current) {
-          callbacksRef.current.onTranscript(accumulatedTextRef.current.trim());
-          accumulatedTextRef.current = '';
-        }
+        clearSilenceTimer();
+        clearStopFallback();
+        clearForceIdle();
+        stopRequestedRef.current = false;
+
+        // Ensure interim is cleared on end.
         callbacksRef.current.onInterimTranscript?.('');
-        
-        updateListeningState(false);
+
+        setState('idle');
         recognitionRef.current = null;
       };
       
       recognition.onerror = (e: any) => {
-        clearTimer();
+        clearSilenceTimer();
+        clearStopFallback();
+        clearForceIdle();
+        stopRequestedRef.current = false;
         
         if (e.error === 'not-allowed') {
           setError('Microphone access denied');
         } else if (e.error !== 'aborted' && e.error !== 'no-speech') {
           setError(e.error);
         }
-        
-        accumulatedTextRef.current = '';
+
         callbacksRef.current.onInterimTranscript?.('');
-        updateListeningState(false);
+        setState('idle');
         recognitionRef.current = null;
       };
       
       recognition.onresult = (event: any) => {
-        clearTimer();
+        if (stopRequestedRef.current || stateRef.current !== 'listening') return;
+
+        clearSilenceTimer();
         
         let finalText = '';
         let interimText = '';
         
-        // Process all results
-        for (let i = 0; i < event.results.length; i++) {
+        // Process only new results to avoid duplication.
+        const startIndex = typeof event.resultIndex === 'number' ? event.resultIndex : 0;
+        for (let i = startIndex; i < event.results.length; i++) {
           const result = event.results[i];
           const transcript = result[0].transcript;
           
@@ -157,17 +213,14 @@ export function useVoiceInput({
         }
         
         // Update interim display
-        if (interimText) {
-          callbacksRef.current.onInterimTranscript?.(interimText);
-        } else {
-          callbacksRef.current.onInterimTranscript?.('');
-        }
+        callbacksRef.current.onInterimTranscript?.(interimText || '');
         
         // Reset silence timer
         silenceTimerRef.current = setTimeout(() => {
-          if (recognitionRef.current) {
-            recognitionRef.current.stop();
-          }
+          if (!recognitionRef.current) return;
+          if (stopRequestedRef.current) return;
+          if (stateRef.current !== 'listening') return;
+          requestStop();
         }, silenceTimeout);
       };
       
@@ -175,31 +228,41 @@ export function useVoiceInput({
       recognition.start();
     } catch (err) {
       setError('Failed to start voice input');
-      updateListeningState(false);
+      setState('idle');
     }
-  }, [isSupported, isListening, language, silenceTimeout, clearTimer, updateListeningState]);
+  }, [isSupported, language, silenceTimeout, clearSilenceTimer, clearStopFallback, requestStop]);
 
   const toggleListening = useCallback(() => {
-    if (isListening) {
+    if (stateRef.current !== 'idle') {
       stopListening();
     } else {
       startListening();
     }
-  }, [isListening, startListening, stopListening]);
+  }, [startListening, stopListening]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      clearTimer();
-      if (recognitionRef.current) {
-        try { recognitionRef.current.abort(); } catch {}
-        recognitionRef.current = null;
+      clearSilenceTimer();
+      clearStopFallback();
+      clearForceIdle();
+
+      stopRequestedRef.current = true;
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // ignore
       }
+      recognitionRef.current = null;
     };
-  }, [clearTimer]);
+  }, [clearSilenceTimer, clearStopFallback, clearForceIdle]);
+
+  const isListening = state !== 'idle';
+  const isStopping = state === 'stopping';
 
   return {
     isListening,
+    isStopping,
     isSupported,
     error,
     startListening,
