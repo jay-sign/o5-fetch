@@ -6,70 +6,70 @@
 
 @layer base {
   :root {
-    /* o5 Fetch - Dark Design System - Base: #0a0a0a */
-    /* Enhanced contrast for better readability */
-    --background: 0 0% 4%;
-    --foreground: 0 0% 96%;
+    /* o5 Fetch - Charcoal Gray Theme (Apple-inspired) */
+    /* Warm, refined dark mode with subtle depth */
+    --background: 240 5% 11%;
+    --foreground: 0 0% 95%;
 
-    --card: 0 0% 7%;
-    --card-foreground: 0 0% 96%;
+    --card: 240 4% 14%;
+    --card-foreground: 0 0% 95%;
 
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 96%;
+    --popover: 240 4% 15%;
+    --popover-foreground: 0 0% 95%;
 
-    --primary: 0 0% 96%;
-    --primary-foreground: 0 0% 4%;
+    --primary: 0 0% 95%;
+    --primary-foreground: 240 5% 11%;
 
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 85%;
+    --secondary: 240 4% 18%;
+    --secondary-foreground: 0 0% 82%;
 
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 58%;
+    --muted: 240 4% 20%;
+    --muted-foreground: 0 0% 60%;
 
-    --accent: 0 0% 16%;
-    --accent-foreground: 0 0% 96%;
+    --accent: 240 4% 22%;
+    --accent-foreground: 0 0% 95%;
 
-    --destructive: 0 65% 52%;
+    --destructive: 0 62% 55%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 18%;
-    --input: 0 0% 12%;
+    --border: 240 4% 22%;
+    --input: 240 4% 16%;
     --ring: 0 0% 65%;
 
     --radius: 0.625rem;
 
-    /* Phase Colors - refined for pure dark theme */
-    --phase-init: 0 0% 45%;
-    --phase-plan: 215 65% 50%;
-    --phase-search: 160 45% 42%;
-    --phase-searching: 160 45% 42%;
-    --phase-critique: 38 65% 50%;
-    --phase-synthesis: 200 70% 52%;
-    --phase-thinking: 265 50% 55%;
+    /* Phase Colors - refined for charcoal theme */
+    --phase-init: 0 0% 48%;
+    --phase-plan: 215 60% 55%;
+    --phase-search: 160 42% 48%;
+    --phase-searching: 160 42% 48%;
+    --phase-critique: 38 60% 55%;
+    --phase-synthesis: 200 65% 55%;
+    --phase-thinking: 265 45% 58%;
 
     /* Typography */
     --font-serif: 'Instrument Serif', Georgia, serif;
     --font-body: 'Source Serif 4', Georgia, serif;
     --font-sans: 'Inter', system-ui, sans-serif;
 
-    /* Gradients */
-    --gradient-surface: linear-gradient(180deg, hsl(0 0% 5%) 0%, hsl(0 0% 4%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 7%) 0%, hsl(0 0% 5%) 100%);
-    --gradient-artifact: linear-gradient(180deg, hsl(0 0% 8%) 0%, hsl(0 0% 5%) 100%);
+    /* Gradients - warmer tones */
+    --gradient-surface: linear-gradient(180deg, hsl(240 5% 12%) 0%, hsl(240 5% 11%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(240 4% 15%) 0%, hsl(240 4% 13%) 100%);
+    --gradient-artifact: linear-gradient(180deg, hsl(240 4% 16%) 0%, hsl(240 4% 13%) 100%);
 
-    /* Shadows */
-    --shadow-soft: 0 4px 20px -4px hsla(0, 0%, 0%, 0.6);
-    --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.7);
+    /* Shadows - slightly softer */
+    --shadow-soft: 0 4px 20px -4px hsla(240, 10%, 0%, 0.5);
+    --shadow-card: 0 8px 40px -12px hsla(240, 10%, 0%, 0.6);
     --shadow-glow: 0 0 50px -15px;
 
-    /* Sidebar */
-    --sidebar-background: 0 0% 5%;
-    --sidebar-foreground: 0 0% 96%;
-    --sidebar-primary: 0 0% 96%;
-    --sidebar-primary-foreground: 0 0% 4%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 0 0% 96%;
-    --sidebar-border: 0 0% 16%;
+    /* Sidebar - slightly darker than main for depth */
+    --sidebar-background: 240 5% 9%;
+    --sidebar-foreground: 0 0% 95%;
+    --sidebar-primary: 0 0% 95%;
+    --sidebar-primary-foreground: 240 5% 11%;
+    --sidebar-accent: 240 4% 16%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 240 4% 18%;
     --sidebar-ring: 0 0% 65%;
   }
 }
