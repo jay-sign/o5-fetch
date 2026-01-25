@@ -106,14 +106,6 @@ export function useUniversalVoiceInput({
     const pending = lastInterimRef.current.trim();
     if (pending) {
       callbacksRef.current.onTranscript(pending);
-
-      // Treat committed interim as already-emitted final text to avoid duplicates
-      // when the browser later sends the same words as a final result.
-      const prevFinal = lastFinalRef.current.trim();
-      lastFinalRef.current = (prevFinal ? `${prevFinal} ${pending}` : pending)
-        .replace(/\s+/g, ' ')
-        .trim();
-
       lastInterimRef.current = '';
     }
     callbacksRef.current.onInterimTranscript?.('');
@@ -193,7 +185,6 @@ export function useUniversalVoiceInput({
     shouldRestartRef.current = true;
     hasContentRef.current = false;
     lastInterimRef.current = '';
-    lastFinalRef.current = '';
     restartCountRef.current = 0;
     noSpeechCountRef.current = 0;
     clearSilenceTimer();
@@ -367,49 +358,15 @@ export function useUniversalVoiceInput({
             hasContentRef.current = true;
           }
           
-          const normalize = (s: string) => s.replace(/\s+/g, ' ').trim();
-
-          const diffNewTail = (prev: string, next: string) => {
-            const p = normalize(prev);
-            const n = normalize(next);
-            if (!n) return '';
-            if (!p) return n;
-            if (n === p) return '';
-            if (n.startsWith(p)) return n.slice(p.length).trim();
-
-            // Fallback: word-based longest common prefix
-            const pWords = p.split(' ');
-            const nWords = n.split(' ');
-            let i = 0;
-            while (
-              i < pWords.length &&
-              i < nWords.length &&
-              pWords[i].toLowerCase() === nWords[i].toLowerCase()
-            ) {
-              i++;
-            }
-            return nWords.slice(i).join(' ').trim();
-          };
-
-          const normalizedFinal = normalize(finalText);
-          const prevFinal = lastFinalRef.current;
-
-          const deltaFinal = diffNewTail(prevFinal, normalizedFinal);
-          if (deltaFinal) {
-            callbacksRef.current.onTranscript(deltaFinal);
+          // Only emit final text if it's new (not already sent)
+          const trimmedFinal = finalText.trim();
+          if (trimmedFinal && trimmedFinal !== lastFinalRef.current) {
+            lastFinalRef.current = trimmedFinal;
+            callbacksRef.current.onTranscript(trimmedFinal);
           }
-          if (normalizedFinal) {
-            lastFinalRef.current = normalizedFinal;
-          }
-
-          const normalizedInterim = normalize(interimText);
-          // Some browsers include finalized words again in interim; strip them out.
-          const interimDelta = normalizedFinal
-            ? diffNewTail(normalizedFinal, normalizedInterim)
-            : normalizedInterim;
-
-          lastInterimRef.current = interimDelta;
-          callbacksRef.current.onInterimTranscript?.(interimDelta || '');
+          
+          lastInterimRef.current = interimText;
+          callbacksRef.current.onInterimTranscript?.(interimText || '');
           
           // Dynamic timeout based on content
           const combined = (finalText + interimText).trim();
