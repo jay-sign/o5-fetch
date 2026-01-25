@@ -1,6 +1,6 @@
 import { forwardRef, useMemo, useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { FileText, Image, Film, Music, File, MoreHorizontal } from 'lucide-react';
+import { FileText, Image, Film, Music, File, MoreHorizontal, Play } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
 import { 
   useAttachmentThumbnails, 
@@ -26,14 +26,33 @@ function getCategoryIcon(category: ReturnType<typeof getFileCategory>) {
   }
 }
 
+// Video loading spinner component
+function VideoLoadingSpinner({ className }: { className?: string }) {
+  return (
+    <div className={cn("absolute inset-0 flex items-center justify-center", className)}>
+      <div className="relative">
+        {/* Outer ring */}
+        <div className="w-10 h-10 rounded-full border-2 border-white/20" />
+        {/* Spinning segment */}
+        <div className="absolute inset-0 w-10 h-10 rounded-full border-2 border-transparent border-t-white/80 animate-spin" />
+        {/* Center play icon */}
+        <div className="absolute inset-0 flex items-center justify-center">
+          <Play className="w-3.5 h-3.5 text-white/60 fill-white/40 ml-0.5" strokeWidth={2} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Optimized media thumbnail with progressive loading
 const MediaThumbnail = forwardRef<HTMLDivElement, {
   attachment: FileAttachment;
   thumbnailUrl: string | null;
+  isLoadingThumbnail?: boolean;
   onClick?: () => void;
   className?: string;
   overlay?: React.ReactNode;
-}>(({ attachment, thumbnailUrl, onClick, className, overlay }, ref) => {
+}>(({ attachment, thumbnailUrl, isLoadingThumbnail, onClick, className, overlay }, ref) => {
   const [failed, setFailed] = useState(false);
   const [loadState, setLoadState] = useState<'loading' | 'loaded'>('loading');
   const category = getFileCategory(attachment.type, attachment.name);
@@ -41,6 +60,24 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   
   // Use thumbnail for grid display (optimized)
   const displayUrl = thumbnailUrl || getDisplayUrl(attachment);
+  
+  // Show loading state for videos while thumbnail is being generated
+  if (isVideo && !thumbnailUrl && isLoadingThumbnail) {
+    return (
+      <div
+        ref={ref}
+        onClick={onClick}
+        className={cn(
+          "relative overflow-hidden rounded-lg cursor-pointer",
+          "bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.04]",
+          className
+        )}
+      >
+        <VideoLoadingSpinner />
+        {overlay}
+      </div>
+    );
+  }
   
   if (!displayUrl || failed) {
     const Icon = getCategoryIcon(category);
@@ -53,7 +90,11 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
           className
         )}
       >
-        <Icon className="w-6 h-6 text-foreground/30" />
+        {isVideo ? (
+          <VideoLoadingSpinner />
+        ) : (
+          <Icon className="w-6 h-6 text-foreground/30" />
+        )}
         {overlay}
       </div>
     );
@@ -70,7 +111,10 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     >
       {/* Skeleton placeholder */}
       {loadState === 'loading' && (
-        <div className="absolute inset-0 bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.03] animate-pulse" />
+        <div className="absolute inset-0 bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.03]">
+          {isVideo && <VideoLoadingSpinner />}
+          {!isVideo && <div className="absolute inset-0 animate-pulse" />}
+        </div>
       )}
       
       <img
@@ -91,8 +135,8 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
       {/* Video play overlay */}
       {isVideo && loadState === 'loaded' && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-          <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center">
-            <Film className="w-4 h-4 text-white/90" />
+          <div className="w-9 h-9 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center ring-1 ring-white/20">
+            <Play className="w-4 h-4 text-white/90 fill-white/80 ml-0.5" strokeWidth={1.5} />
           </div>
         </div>
       )}
@@ -139,7 +183,7 @@ FileChip.displayName = 'FileChip';
 export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
   ({ attachments, onOpenGallery, className }, ref) => {
     // Use optimized thumbnail generation
-    const thumbnails = useAttachmentThumbnails(attachments);
+    const { thumbnails, loadingIds } = useAttachmentThumbnails(attachments);
     
     // Cleanup blob URLs on unmount
     const attachmentsRef = useRef(attachments);
@@ -181,6 +225,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
             <MediaThumbnail
               attachment={att}
               thumbnailUrl={thumbnails.get(att.id) || null}
+              isLoadingThumbnail={loadingIds.has(att.id)}
               onClick={() => onOpenGallery?.(0)}
               className="w-full aspect-[4/3]"
             />
@@ -204,6 +249,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               key={att.id}
               attachment={att}
               thumbnailUrl={thumbnails.get(att.id) || null}
+              isLoadingThumbnail={loadingIds.has(att.id)}
               onClick={() => onOpenGallery?.(i)}
               className="flex-1 aspect-square"
             />
@@ -219,6 +265,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
           <MediaThumbnail
             attachment={media[0]}
             thumbnailUrl={thumbnails.get(media[0].id) || null}
+            isLoadingThumbnail={loadingIds.has(media[0].id)}
             onClick={() => onOpenGallery?.(0)}
             className="flex-1 aspect-[3/4]"
           />
@@ -228,6 +275,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
                 key={att.id}
                 attachment={att}
                 thumbnailUrl={thumbnails.get(att.id) || null}
+                isLoadingThumbnail={loadingIds.has(att.id)}
                 onClick={() => onOpenGallery?.(i + 1)}
                 className="flex-1"
               />
@@ -249,6 +297,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               key={att.id}
               attachment={att}
               thumbnailUrl={thumbnails.get(att.id) || null}
+              isLoadingThumbnail={loadingIds.has(att.id)}
               onClick={() => onOpenGallery?.(i)}
               className="aspect-square"
               overlay={
@@ -281,6 +330,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
                 key={att.id}
                 attachment={att}
                 thumbnailUrl={thumbnails.get(att.id) || null}
+                isLoadingThumbnail={loadingIds.has(att.id)}
                 onClick={() => onOpenGallery?.(i)}
                 className="w-16 h-16"
               />

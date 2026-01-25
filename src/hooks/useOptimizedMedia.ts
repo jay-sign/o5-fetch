@@ -67,54 +67,93 @@ async function generateVideoThumbnail(
   
   return new Promise((resolve) => {
     const video = document.createElement('video');
-    video.crossOrigin = 'anonymous';
+    // Don't use crossOrigin for same-origin URLs to avoid CORS issues
+    if (!src.startsWith('blob:')) {
+      video.crossOrigin = 'anonymous';
+    }
     video.muted = true;
-    video.preload = 'metadata';
+    video.playsInline = true;
+    video.preload = 'auto'; // Load more aggressively
     
-    video.onloadeddata = () => {
-      // Seek to 1 second or 10% of duration for thumbnail
-      video.currentTime = Math.min(1, video.duration * 0.1);
-    };
+    let resolved = false;
     
-    video.onseeked = () => {
+    const captureFrame = () => {
+      if (resolved) return;
+      
       try {
         const canvas = document.createElement('canvas');
-        const ratio = Math.min(
-          maxSize / (video.videoWidth || 320),
-          maxSize / (video.videoHeight || 180),
-          1
-        );
-        canvas.width = Math.max(1, Math.floor((video.videoWidth || 320) * ratio));
-        canvas.height = Math.max(1, Math.floor((video.videoHeight || 180) * ratio));
+        const vw = video.videoWidth || 320;
+        const vh = video.videoHeight || 180;
+        const ratio = Math.min(maxSize / vw, maxSize / vh, 1);
+        canvas.width = Math.max(1, Math.floor(vw * ratio));
+        canvas.height = Math.max(1, Math.floor(vh * ratio));
         
         const ctx = canvas.getContext('2d');
-        if (ctx) {
+        if (ctx && video.readyState >= 2) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           const dataUrl = canvas.toDataURL('image/jpeg', quality);
-          // Clean up video element
-          video.src = '';
-          video.load();
+          resolved = true;
+          cleanup();
           resolve(dataUrl);
         } else {
+          resolved = true;
+          cleanup();
           resolve(null);
         }
       } catch (e) {
         console.warn('Failed to generate video thumbnail:', e);
+        resolved = true;
+        cleanup();
         resolve(null);
       }
     };
     
-    video.onerror = () => resolve(null);
+    const cleanup = () => {
+      video.pause();
+      video.src = '';
+      video.load();
+    };
     
-    // Set timeout to prevent hanging
-    setTimeout(() => {
-      if (!video.readyState) {
-        video.src = '';
+    // Try to capture when we have enough data
+    video.onloadeddata = () => {
+      // Seek to a frame that's likely to have content
+      const seekTime = Math.min(0.5, (video.duration || 1) * 0.1);
+      video.currentTime = seekTime;
+    };
+    
+    video.onseeked = captureFrame;
+    
+    // Fallback: capture on canplay if seeked doesn't fire
+    video.oncanplay = () => {
+      if (!resolved && video.currentTime > 0) {
+        captureFrame();
+      }
+    };
+    
+    video.onerror = () => {
+      if (!resolved) {
+        resolved = true;
+        cleanup();
         resolve(null);
       }
-    }, 5000);
+    };
+    
+    // Timeout fallback
+    setTimeout(() => {
+      if (!resolved) {
+        // Try to capture whatever frame we have
+        if (video.readyState >= 2) {
+          captureFrame();
+        } else {
+          resolved = true;
+          cleanup();
+          resolve(null);
+        }
+      }
+    }, 8000);
     
     video.src = src;
+    video.load();
   });
 }
 
@@ -248,8 +287,9 @@ export function useProgressiveImage(
 // Hook for managing multiple attachment thumbnails efficiently
 export function useAttachmentThumbnails(
   attachments: FileAttachment[]
-): Map<string, string | null> {
+): { thumbnails: Map<string, string | null>; loadingIds: Set<string> } {
   const [thumbnails, setThumbnails] = useState<Map<string, string | null>>(new Map());
+  const [loadingIds, setLoadingIds] = useState<Set<string>>(new Set());
   const mountedRef = useRef(true);
   const processingRef = useRef(new Set<string>());
   
@@ -258,6 +298,7 @@ export function useAttachmentThumbnails(
     
     const generateAll = async () => {
       const newThumbnails = new Map<string, string | null>();
+      const newLoadingIds = new Set<string>();
       
       for (const att of attachments) {
         const isImage = att.type.startsWith('image/');
@@ -276,6 +317,9 @@ export function useAttachmentThumbnails(
           continue;
         }
         
+        // Mark as loading
+        newLoadingIds.add(att.id);
+        
         // Skip if already processing
         if (processingRef.current.has(cacheKey)) {
           continue;
@@ -286,21 +330,29 @@ export function useAttachmentThumbnails(
         const sourceUrl = getDisplayUrl(att);
         if (!sourceUrl) {
           newThumbnails.set(att.id, null);
+          newLoadingIds.delete(att.id);
           processingRef.current.delete(cacheKey);
           continue;
         }
         
+        // Update loading state
+        if (mountedRef.current) {
+          setLoadingIds(new Set(newLoadingIds));
+        }
+        
         // Generate in background
         const thumb = isVideo
-          ? await generateVideoThumbnail(sourceUrl, { maxSize: 150, quality: 0.5 })
-          : await generateImageThumbnail(sourceUrl, { maxSize: 150, quality: 0.6 });
+          ? await generateVideoThumbnail(sourceUrl, { maxSize: 200, quality: 0.6 })
+          : await generateImageThumbnail(sourceUrl, { maxSize: 200, quality: 0.7 });
         
         if (mountedRef.current) {
           if (thumb) {
             thumbnailCache.set(cacheKey, thumb);
           }
           newThumbnails.set(att.id, thumb);
+          newLoadingIds.delete(att.id);
           setThumbnails(new Map(newThumbnails));
+          setLoadingIds(new Set(newLoadingIds));
         }
         
         processingRef.current.delete(cacheKey);
@@ -314,7 +366,7 @@ export function useAttachmentThumbnails(
     };
   }, [attachments]);
   
-  return thumbnails;
+  return { thumbnails, loadingIds };
 }
 
 // Categorize file type (shared utility)
