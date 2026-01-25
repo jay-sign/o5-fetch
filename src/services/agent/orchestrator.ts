@@ -557,7 +557,7 @@ Examples:
       });
       
       titleAgent.responseFormat = null;
-      titleAgent.tools = null;
+      titleAgent.tools = []; // Must be an array, not null
       
       let title = '';
       for await (const chunk of titleAgent.ask(`Generate a short title for this message: "${query.slice(0, 100)}"`, {})) {
