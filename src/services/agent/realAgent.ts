@@ -10,6 +10,16 @@ import { getOrchestrator } from './orchestrator';
 import { isAgentAvailable } from './agentCore';
 import { hasCredentials } from './credentials';
 
+const sanitizeMimeForGemini = (mime?: string) => {
+  const base = (mime || '').split(';')[0].trim();
+  const lower = base.toLowerCase();
+  if (lower === 'application/json' || lower === 'text/json') return 'text/plain';
+  if (lower === 'application/xml') return 'text/plain';
+  if (lower === 'text/csv') return 'text/plain';
+  if (lower === 'text/yaml' || lower === 'application/x-yaml') return 'text/plain';
+  return base;
+};
+
 /**
  * Convert a File to base64 data
  */
@@ -22,7 +32,7 @@ async function fileToBase64(file: File): Promise<FileData> {
       const base64 = result.split(',')[1];
       resolve({
         data: base64,
-        mimeType: file.type || 'application/octet-stream',
+        mimeType: sanitizeMimeForGemini(file.type) || 'application/octet-stream',
         name: file.name,
       });
     };

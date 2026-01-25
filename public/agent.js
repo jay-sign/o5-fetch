@@ -454,8 +454,9 @@ class Agent {
           reader.onerror = reject;
           reader.readAsDataURL(blob);
         });
+        const headerMime = res.headers.get("Content-Type")?.split(";")[0];
         return {
-          inlineData: { mimeType: res.headers.get("Content-Type")?.split(";")[0] || getMime(file), data: base64 },
+          inlineData: { mimeType: sanitizeMime(headerMime) || getMime(file), data: base64 },
         };
       } catch (e) {
         return { text: `[File Error: ${file}]` };
@@ -465,7 +466,8 @@ class Agent {
     // Data URL
     if (typeof file === "string" && file.startsWith("data:")) {
       const [header, data] = file.split(",");
-      return { inlineData: { mimeType: header.match(/data:([^;]+)/)?.[1] || "text/plain", data } };
+      const dataMime = header.match(/data:([^;]+)/)?.[1] || "text/plain";
+      return { inlineData: { mimeType: sanitizeMime(dataMime) || "text/plain", data } };
     }
 
     // Local file (Node.js)
@@ -473,7 +475,7 @@ class Agent {
       try {
         const fs = require("fs");
         if (!fs.existsSync(file)) return { text: `[File Not Found: ${file}]` };
-        return { inlineData: { mimeType: getMime(file), data: fs.readFileSync(file).toString("base64") } };
+        return { inlineData: { mimeType: sanitizeMime(getMime(file)) || "text/plain", data: fs.readFileSync(file).toString("base64") } };
       } catch (e) {
         return { text: `[File Error: ${e.message}]` };
       }
