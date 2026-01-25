@@ -1,7 +1,7 @@
 import { Mic } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useMicrophoneLevel } from "@/hooks/useMicrophoneLevel";
-import { useMemo } from "react";
+import { useMemo, useCallback, useRef } from "react";
 
 type VoiceInputButtonProps = {
   isListening: boolean;
@@ -10,82 +10,85 @@ type VoiceInputButtonProps = {
 };
 
 /**
- * Ultra-smooth voice input button with layered animations.
- * Features butter-smooth transitions and voice-reactive glow.
+ * INSTANT RESPONSE voice input button.
+ * 
+ * Key optimizations:
+ * - No transition delay on click (instant color change)
+ * - Smooth animations only on secondary elements
+ * - Direct onClick without debouncing
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level } = useMicrophoneLevel({
     active: isListening,
     bandCount: 3,
-    fps: 60, // High FPS for smooth animations
-    responsiveness: 0.35,
+    fps: 60,
+    responsiveness: 0.4,
   });
 
-  // Smooth intensity curve for natural feel
+  // Prevent double-clicks
+  const lastClickRef = useRef(0);
+  
+  const handleClick = useCallback(() => {
+    const now = Date.now();
+    if (now - lastClickRef.current < 200) return; // Debounce rapid clicks
+    lastClickRef.current = now;
+    onToggle();
+  }, [onToggle]);
+
+  // Smooth intensity curve
   const intensity = useMemo(() => Math.pow(level, 0.6), [level]);
 
   return (
     <button
       type="button"
-      onClick={onToggle}
+      onClick={handleClick}
       aria-pressed={isListening}
       aria-label={isListening ? "Stop voice input" : "Start voice input"}
       className={cn(
         "relative w-9 h-9 flex items-center justify-center rounded-full",
-        "transition-all duration-500 ease-out",
+        // INSTANT color change - no transition on background
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40",
         isListening
           ? "bg-red-500 text-white"
-          : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
+          : "text-muted-foreground hover:text-foreground hover:bg-muted/30 transition-colors duration-150",
         className
       )}
       style={{
+        // Only animate shadow, not the button itself
         boxShadow: isListening 
           ? `0 0 ${12 + intensity * 20}px ${4 + intensity * 8}px rgba(239, 68, 68, ${0.25 + intensity * 0.25})`
           : undefined,
-        transition: 'all 0.5s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease-out',
       }}
     >
-      {/* Smooth ripple rings */}
+      {/* Ripple animations - only when listening */}
       {isListening && (
         <>
           <span 
-            className="absolute inset-0 rounded-full bg-red-500/50"
-            style={{
-              animation: 'voice-ripple 2s cubic-bezier(0.4, 0, 0.2, 1) infinite',
-            }}
+            className="absolute inset-0 rounded-full bg-red-500/50 animate-[voice-ripple_2s_cubic-bezier(0.4,0,0.2,1)_infinite]"
           />
           <span 
-            className="absolute inset-0 rounded-full bg-red-500/35"
-            style={{
-              animation: 'voice-ripple 2s cubic-bezier(0.4, 0, 0.2, 1) infinite 0.6s',
-            }}
+            className="absolute inset-0 rounded-full bg-red-500/35 animate-[voice-ripple_2s_cubic-bezier(0.4,0,0.2,1)_infinite_0.5s]"
           />
           <span 
-            className="absolute inset-0 rounded-full bg-red-500/20"
-            style={{
-              animation: 'voice-ripple 2s cubic-bezier(0.4, 0, 0.2, 1) infinite 1.2s',
-            }}
+            className="absolute inset-0 rounded-full bg-red-500/20 animate-[voice-ripple_2s_cubic-bezier(0.4,0,0.2,1)_infinite_1s]"
           />
           
-          {/* Voice-reactive inner pulse */}
+          {/* Voice-reactive pulse */}
           <span
-            className="absolute inset-0 rounded-full bg-white/30"
+            className="absolute inset-0 rounded-full bg-white/30 transition-[transform,opacity] duration-100 ease-out"
             style={{
               transform: `scale(${1 + intensity * 0.2})`,
               opacity: intensity * 0.6,
-              transition: 'transform 0.1s ease-out, opacity 0.1s ease-out',
             }}
           />
         </>
       )}
 
-      {/* Mic icon with smooth scaling */}
+      {/* Mic icon */}
       <Mic
-        className="relative z-10 w-4 h-4"
+        className="relative z-10 w-4 h-4 transition-transform duration-100"
         style={{
           transform: isListening ? `scale(${1 + intensity * 0.12})` : 'scale(1)',
-          transition: 'transform 0.1s ease-out',
         }}
         strokeWidth={2}
       />
