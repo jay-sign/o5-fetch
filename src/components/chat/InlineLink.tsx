@@ -1,4 +1,4 @@
-import { ReactNode, useState, useCallback, forwardRef, useEffect } from 'react';
+import { ReactNode, useState, useCallback, forwardRef, useEffect, Ref } from 'react';
 import { cn } from '@/lib/utils';
 import { ExternalLink, Globe, Play, Loader2, FileText, ShoppingBag } from 'lucide-react';
 import * as HoverCardPrimitive from '@radix-ui/react-hover-card';
@@ -307,7 +307,8 @@ RichPreviewCard.displayName = 'RichPreviewCard';
  * Minimal inline link with rich hover preview.
  * Clean design, no glassmorphism.
  */
-export function InlineLink({ href, children, variant = 'default' }: InlineLinkProps) {
+export const InlineLink = forwardRef<HTMLAnchorElement, InlineLinkProps>(
+  function InlineLink({ href, children, variant = 'default' }, ref) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [fetchAttempts, setFetchAttempts] = useState(0);
@@ -381,6 +382,7 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
     <HoverCardPrimitive.Root openDelay={200} closeDelay={100}>
       <HoverCardPrimitive.Trigger asChild>
         <a
+          ref={ref}
           href={href}
           target="_blank"
           rel="noopener noreferrer"
@@ -429,4 +431,6 @@ export function InlineLink({ href, children, variant = 'default' }: InlineLinkPr
       </HoverCardPrimitive.Portal>
     </HoverCardPrimitive.Root>
   );
-}
+});
+
+InlineLink.displayName = 'InlineLink';

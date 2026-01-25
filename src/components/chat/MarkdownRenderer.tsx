@@ -265,10 +265,17 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             
             // ============ LINKS ============
             a: ({ href, children }) => {
-              if (!href) return <>{children}</>;
+              if (!href) return <span>{children}</span>;
+              
+              // Ensure children is renderable - convert to string if needed for safety
+              let safeChildren = children;
+              if (children === null || children === undefined) {
+                safeChildren = href;
+              }
+              
               return (
                 <InlineLink href={href} variant={isArtifact ? 'artifact' : 'default'}>
-                  {children}
+                  {safeChildren}
                 </InlineLink>
               );
             },
