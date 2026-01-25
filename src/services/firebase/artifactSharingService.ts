@@ -1,5 +1,6 @@
-import { ref, set, get, update, remove, push } from 'firebase/database';
+import { ref, set, get, update, remove } from 'firebase/database';
 import { database } from '@/lib/firebase';
+import { nanoid } from 'nanoid';
 import type { Artifact } from '@/types/conversation';
 import type { SharedArtifact } from '@/types/user';
 
@@ -7,6 +8,14 @@ import type { SharedArtifact } from '@/types/user';
 // Using a new top-level path (e.g. `shared-artifacts/`) is blocked by rules and causes PERMISSION_DENIED.
 const SHARED_ARTIFACTS_PATH = 'shared';
 const USER_ARTIFACT_SHARES_PATH = (uid: string) => `users/${uid}/sharedArtifacts`;
+
+/**
+ * Generate a clean, readable share ID
+ * Format: 8 character alphanumeric (e.g., "Xk9mP2nQ")
+ */
+function generateShareId(): string {
+  return nanoid(8);
+}
 
 /**
  * Recursively remove undefined values from an object (Firebase rejects undefined)
@@ -46,9 +55,9 @@ export async function createArtifactShareLink(
       throw new Error('Missing required data for sharing');
     }
     
-    const sharedRef = ref(database, SHARED_ARTIFACTS_PATH);
-    const newShareRef = push(sharedRef);
-    const shareId = newShareRef.key!;
+    // Generate a clean, short share ID
+    const shareId = generateShareId();
+    const shareRef = ref(database, `${SHARED_ARTIFACTS_PATH}/${shareId}`);
     
     // Build share data with safe defaults (no undefined values)
     const shareData: Record<string, any> = {
@@ -72,7 +81,7 @@ export async function createArtifactShareLink(
     // Sanitize and store in public shared path
     const sanitizedShareData = sanitizeForFirebase(shareData);
     console.log('[ArtifactShare] Creating share:', { shareId, path: `${SHARED_ARTIFACTS_PATH}/${shareId}` });
-    await set(newShareRef, sanitizedShareData);
+    await set(shareRef, sanitizedShareData);
     
     // Track in user's shared artifacts (minimal data)
     const userShareRef = ref(database, `${USER_ARTIFACT_SHARES_PATH(uid)}/${shareId}`);
