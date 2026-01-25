@@ -226,8 +226,7 @@ export function MessageInput({
             "shadow-2xl shadow-black/50",
             "focus-within:border-white/[0.12]",
             "focus-within:shadow-black/60",
-            "transition-all duration-300",
-            isListening && "animate-voice-glow border-white/[0.15]"
+            "transition-all duration-300"
           )}
         >
           {/* Attachments preview */}
@@ -334,9 +333,7 @@ export function MessageInput({
               "focus:outline-none resize-none",
               "text-[15px] leading-relaxed tracking-[-0.01em]",
               "min-h-[56px] max-h-[160px]",
-              "font-sans",
-              "transition-colors duration-150",
-              isListening && interimText && "text-foreground"
+              "font-sans"
             )}
           />
 

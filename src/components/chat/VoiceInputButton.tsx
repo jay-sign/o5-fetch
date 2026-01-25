@@ -74,10 +74,10 @@ export function VoiceInputButton({
           
           {/* Voice-reactive pulse ring */}
           <span
-            className="absolute inset-[-2px] rounded-full border-2 border-foreground/40 transition-transform duration-75 ease-out"
+            className="absolute inset-[-2px] rounded-full border-2 border-foreground/40 transition-all duration-100 ease-out"
             style={{
-              transform: `scale(${1 + intensity * 0.25})`,
-              opacity: 0.5 + intensity * 0.5,
+              transform: `scale(${1 + intensity * 0.2})`,
+              opacity: 0.4 + intensity * 0.4,
             }}
           />
         </>
