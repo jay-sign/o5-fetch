@@ -31,9 +31,9 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       className={cn(
         "relative w-9 h-9 flex items-center justify-center rounded-full",
         "transition-all duration-300 ease-out",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40",
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         isListening
-          ? "bg-red-500/90 text-white shadow-lg shadow-red-500/30"
+          ? "bg-foreground text-background shadow-lg shadow-foreground/20"
           : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
         className
       )}
@@ -43,15 +43,15 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
         <>
           {/* First ripple */}
           <span 
-            className="absolute inset-0 rounded-full bg-red-500/40 animate-[ripple_1.5s_ease-out_infinite]"
+            className="absolute inset-0 rounded-full bg-foreground/30 animate-[ripple_1.5s_ease-out_infinite]"
           />
           {/* Second ripple - delayed */}
           <span 
-            className="absolute inset-0 rounded-full bg-red-500/30 animate-[ripple_1.5s_ease-out_infinite_0.5s]"
+            className="absolute inset-0 rounded-full bg-foreground/20 animate-[ripple_1.5s_ease-out_infinite_0.5s]"
           />
           {/* Third ripple - more delayed */}
           <span 
-            className="absolute inset-0 rounded-full bg-red-500/20 animate-[ripple_1.5s_ease-out_infinite_1s]"
+            className="absolute inset-0 rounded-full bg-foreground/10 animate-[ripple_1.5s_ease-out_infinite_1s]"
           />
           
           {/* Voice-reactive inner glow */}
