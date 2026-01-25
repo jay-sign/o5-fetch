@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2 } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
-import { useImmediateUpload } from '@/hooks/useImmediateUpload';
+import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { CompactFilePreview } from './FilePreview';
 import { VoiceInputButton } from './VoiceInputButton';
@@ -104,27 +104,31 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input - unified hook with built-in level metering
+  // Voice input - rock solid with proper state sync
+  const interimTextRef = useRef('');
   const [interimText, setInterimText] = useState('');
   
   const {
     isListening,
     isSupported: isVoiceSupported,
     error: voiceError,
-    level: voiceLevel,
-    bands: voiceBands,
     toggleListening,
   } = useVoiceInput({
     onTranscript: (text) => {
       // Append final transcript to query
       setQuery(prev => prev ? `${prev} ${text}` : text);
+      // Clear interim
+      interimTextRef.current = '';
+      setInterimText('');
     },
     onInterimTranscript: (text) => {
+      interimTextRef.current = text;
       setInterimText(text);
     },
     onListeningChange: (listening) => {
-      // Clear interim when mic stops
+      // When mic stops, clear any lingering interim text
       if (!listening) {
+        interimTextRef.current = '';
         setInterimText('');
       }
     },
@@ -452,14 +456,9 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input - reactive wave design */}
+            {/* Voice input - premium fluid design */}
             {isVoiceSupported && (
-              <VoiceInputButton 
-                isListening={isListening} 
-                level={voiceLevel}
-                bands={voiceBands}
-                onToggle={toggleListening} 
-              />
+              <VoiceInputButton isListening={isListening} onToggle={toggleListening} />
             )}
 
             {/* Queue indicator */}
