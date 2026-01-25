@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, Fragment } from 'react';
 import { cn } from '@/lib/utils';
 import { Pencil, Copy, Check } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
@@ -70,6 +70,48 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   
   // Extract URLs for link previews - must be at top level (Rules of Hooks)
   const extractedUrls = useMemo(() => extractUrls(content), [content]);
+  
+  // For multiple links, we render inline number badges next to each URL in the text
+  const hasMultipleLinks = extractedUrls.length > 1;
+  
+  // Render content with inline link numbers when there are multiple links
+  const renderedContent = useMemo(() => {
+    if (!hasMultipleLinks || !content) return content;
+    
+    // Build a map of URL -> number
+    const urlToNumber = new Map<string, number>();
+    extractedUrls.forEach((url, idx) => {
+      urlToNumber.set(url, idx + 1);
+    });
+    
+    // Split content by URLs and interleave with numbered badges
+    const urlPattern = /https?:\/\/[^\s<>"{}|\\^`[\]]+/g;
+    const parts: (string | { url: string; number: number })[] = [];
+    let lastIndex = 0;
+    let match;
+    
+    while ((match = urlPattern.exec(content)) !== null) {
+      // Text before this URL
+      if (match.index > lastIndex) {
+        parts.push(content.slice(lastIndex, match.index));
+      }
+      // The URL with its number
+      const url = match[0];
+      const num = urlToNumber.get(url);
+      if (num) {
+        parts.push({ url, number: num });
+      } else {
+        parts.push(url);
+      }
+      lastIndex = match.index + url.length;
+    }
+    // Remaining text after last URL
+    if (lastIndex < content.length) {
+      parts.push(content.slice(lastIndex));
+    }
+    
+    return parts;
+  }, [content, extractedUrls, hasMultipleLinks]);
   
   const handleStartEdit = () => {
     if (bubbleRef.current) {
@@ -153,10 +195,32 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     extractedUrls.length > 0 && "flex flex-col"
                   )}
                 >
-                  {/* Message text */}
+                  {/* Message text with optional inline link numbers */}
                   <div className="px-4 py-3.5">
                     <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                      {content}
+                      {Array.isArray(renderedContent) ? (
+                        renderedContent.map((part, idx) => {
+                          if (typeof part === 'string') {
+                            return <Fragment key={idx}>{part}</Fragment>;
+                          }
+                          // URL with number badge
+                          return (
+                            <Fragment key={idx}>
+                              <span className="text-foreground/70 break-all">{part.url}</span>
+                              <span className={cn(
+                                "inline-flex items-center justify-center",
+                                "w-4 h-4 rounded-full ml-0.5 align-text-top",
+                                "bg-foreground/[0.1] text-foreground/50",
+                                "text-[9px] font-medium tabular-nums"
+                              )}>
+                                {part.number}
+                              </span>
+                            </Fragment>
+                          );
+                        })
+                      ) : (
+                        content
+                      )}
                     </p>
                   </div>
                   
