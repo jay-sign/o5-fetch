@@ -409,7 +409,7 @@ export function ChatApp() {
         )}>
           {/* Mobile header with menu button */}
           {isMobile && (
-            <div className="flex items-center h-14 px-4 border-b border-border bg-card">
+            <div className="flex items-center h-14 px-4 border-b border-border bg-card shrink-0">
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="p-2 -ml-2 rounded-xl text-foreground/50 hover:text-foreground/80 hover:bg-accent transition-colors"
@@ -422,62 +422,65 @@ export function ChatApp() {
             </div>
           )}
 
-          {/* Chat area */}
-          <div className={cn(
-            "flex-1",
-            isEmpty ? "overflow-hidden" : "overflow-y-auto",
-            !isEmpty && "pb-28" // Extra padding so messages can scroll under input
-          )}>
-            {/* Empty state */}
-            {isEmpty && (
-              <div className="h-full flex flex-col items-center justify-center px-6 pb-20 animate-ink-in">
-                <h1 className={cn(
-                  "font-serif text-foreground/95 mb-3 tracking-tight",
-                  isMobile ? "text-4xl" : "text-5xl"
-                )}>
-                  o5 Fetch
-                </h1>
-                <p className={cn(
-                  "text-foreground/55 text-center max-w-lg leading-relaxed",
-                  isMobile ? "text-[14px]" : "text-[16px]"
-                )}>
-                  A workspace for deep, structured research
-                </p>
-              </div>
-            )}
+          {/* Scrollable content area */}
+          <div className="flex-1 relative overflow-hidden">
+            {/* Chat area - scrollable */}
+            <div className={cn(
+              "absolute inset-0",
+              isEmpty ? "overflow-hidden" : "overflow-y-auto",
+              !isEmpty && "pb-32" // Space for floating input
+            )}>
+              {/* Empty state */}
+              {isEmpty && (
+                <div className="h-full flex flex-col items-center justify-center px-6 pb-20 animate-ink-in">
+                  <h1 className={cn(
+                    "font-serif text-foreground/95 mb-3 tracking-tight",
+                    isMobile ? "text-4xl" : "text-5xl"
+                  )}>
+                    o5 Fetch
+                  </h1>
+                  <p className={cn(
+                    "text-foreground/55 text-center max-w-lg leading-relaxed",
+                    isMobile ? "text-[14px]" : "text-[16px]"
+                  )}>
+                    A workspace for deep, structured research
+                  </p>
+                </div>
+              )}
 
-            {/* Messages */}
-            {!isEmpty && (
-              <ErrorBoundary>
-                <MessageList 
-                  messages={messages} 
-                  onOpenArtifact={handleOpenArtifact}
-                  onOpenSources={openSourcesPanel}
-                  onRetry={retry}
-                  onEditMessage={editMessage}
-                  onNavigateBranch={navigateBranch}
+              {/* Messages */}
+              {!isEmpty && (
+                <ErrorBoundary>
+                  <MessageList 
+                    messages={messages} 
+                    onOpenArtifact={handleOpenArtifact}
+                    onOpenSources={openSourcesPanel}
+                    onRetry={retry}
+                    onEditMessage={editMessage}
+                    onNavigateBranch={navigateBranch}
+                  />
+                </ErrorBoundary>
+              )}
+            </div>
+
+            {/* Floating input - positioned at bottom */}
+            <div className={cn(
+              "absolute bottom-0 left-0 right-0 z-20",
+              "pointer-events-none",
+              isMobile ? "py-3 px-1" : "py-5"
+            )}>
+              <div className="pointer-events-auto">
+                <MessageInput
+                  onSubmit={send}
+                  onStop={stop}
+                  isLoading={isProcessing}
+                  isActiveGenerating={isActiveConversationGenerating}
+                  queueCount={getQueueCount()}
+                  placeholder={isEmpty ? "What would you like to research?" : "Continue the conversation..."}
+                  defaultMode={currentMode}
+                  onModeChange={setCurrentMode}
                 />
-              </ErrorBoundary>
-            )}
-          </div>
-
-          {/* Input area - floating over content */}
-          <div className={cn(
-            "absolute bottom-0 left-0 right-0 z-20",
-            "pointer-events-none",
-            isMobile ? "py-3 px-1" : "py-5"
-          )}>
-            <div className="pointer-events-auto">
-            <MessageInput
-              onSubmit={send}
-              onStop={stop}
-              isLoading={isProcessing}
-              isActiveGenerating={isActiveConversationGenerating}
-              queueCount={getQueueCount()}
-              placeholder={isEmpty ? "What would you like to research?" : "Continue the conversation..."}
-              defaultMode={currentMode}
-              onModeChange={setCurrentMode}
-            />
+              </div>
             </div>
           </div>
         </main>
