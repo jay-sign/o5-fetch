@@ -61,12 +61,12 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   const isVideo = category === 'video';
   const isImage = category === 'image';
   
-  // Server-generated thumbnail from upload (works for both images and videos now)
-  const serverThumbnail = attachment.thumbnailUrl;
+  // For videos: use server-uploaded poster from thumbnailUrl, or generate client-side
+  const serverPoster = attachment.thumbnailUrl;
   
-  // Fallback: Generate video poster client-side only if no server thumbnail
+  // Fallback: Generate video poster client-side only if no server poster exists
   useEffect(() => {
-    if (!url || !isVideo || !isVideoType(attachment.type) || serverThumbnail) return;
+    if (!url || !isVideo || !isVideoType(attachment.type) || serverPoster) return;
     
     let cancelled = false;
     generateVideoPoster(url).then((poster) => {
@@ -74,7 +74,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     });
     
     return () => { cancelled = true; };
-  }, [url, isVideo, attachment.type, serverThumbnail]);
+  }, [url, isVideo, attachment.type, serverPoster]);
   
   if (!url || failed) {
     const Icon = getCategoryIcon(category);
@@ -93,12 +93,9 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     );
   }
   
-  // For images: ONLY load thumbnail in grid view (full-res loads in lightbox)
+  // For images: Display directly from URL with lazy loading
+  // No server-side thumbnail needed - browser handles resizing via CSS
   if (isImage) {
-    // Prefer server thumbnail, fall back to original only if no thumbnail exists
-    const displayUrl = serverThumbnail || url;
-    const isLoading = !displayUrl;
-    
     return (
       <div
         ref={ref}
@@ -108,31 +105,20 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
           className
         )}
       >
-        {isLoading ? (
-          // Shimmer loading state while thumbnail loads
-          <div className="w-full h-full flex items-center justify-center relative bg-foreground/[0.03]">
-            <div 
-              className="absolute inset-0 bg-gradient-to-r from-transparent via-foreground/[0.06] to-transparent animate-shimmer"
-              style={{ backgroundSize: '200% 100%' }} 
-            />
-            <Image className="w-6 h-6 text-foreground/20" />
-          </div>
-        ) : (
-          <img
-            src={displayUrl}
-            alt={attachment.name}
-            className="w-full h-full object-cover animate-fade-in"
-            onError={() => setFailed(true)}
-            loading="lazy"
-          />
-        )}
+        <img
+          src={url}
+          alt={attachment.name}
+          className="w-full h-full object-cover animate-fade-in"
+          onError={() => setFailed(true)}
+          loading="lazy"
+        />
         {overlay}
       </div>
     );
   }
   
   // For videos: show server poster or fallback to client-generated
-  const videoThumbnail = serverThumbnail || videoPoster;
+  const videoThumbnail = serverPoster || videoPoster;
   const isLoading = !videoThumbnail;
   
   return (
