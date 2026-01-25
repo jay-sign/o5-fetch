@@ -52,8 +52,7 @@ export function useFirebaseSync() {
   // Handle user logout - clear local data
   useEffect(() => {
     if (!user && lastUserIdRef.current) {
-      // User just logged out
-      console.log('[FirebaseSync] User logged out, clearing local data');
+      // User just logged out - clear local data
       clearConversations();
       hasLoadedRef.current = false;
       isInitialLoadRef.current = true;
@@ -89,13 +88,11 @@ export function useFirebaseSync() {
       setSyncError(null);
       
       try {
-        console.log('[FirebaseSync] Loading conversations for user:', user.uid);
         const remoteConversations = await loadConversationsFromFirebase(user.uid);
         
         if (!isMounted) return;
         
         if (remoteConversations.length > 0) {
-          console.log('[FirebaseSync] Found', remoteConversations.length, 'remote conversations');
           replaceConversations(remoteConversations);
           lastAppliedRemoteHashRef.current = getListHash(remoteConversations);
           lastSavedUpdatedAtRef.current = Object.fromEntries(
@@ -103,7 +100,6 @@ export function useFirebaseSync() {
           );
           setLastSynced(Date.now());
         } else {
-          console.log('[FirebaseSync] No remote conversations, starting fresh');
           // Clear any stale local data for new users
           clearConversations();
           lastSavedUpdatedAtRef.current = {};
@@ -126,8 +122,7 @@ export function useFirebaseSync() {
           // Avoid re-applying the same remote snapshot repeatedly
           if (mergedHash === localHash || mergedHash === lastAppliedRemoteHashRef.current) return;
 
-          // If currently generating, still allow merge (local should win if newer), but avoid spam.
-          console.log('[FirebaseSync] Real-time update received');
+          // If currently generating, still allow merge (local should win if newer)
           replaceConversations(merged);
           lastAppliedRemoteHashRef.current = mergedHash;
 
@@ -192,7 +187,6 @@ export function useFirebaseSync() {
       }
 
       setLastSynced(Date.now());
-      console.log('[FirebaseSync] Incremental sync: saved', toSave.length, 'deleted', toDelete.length);
     } catch (error) {
       console.error('[FirebaseSync] Error saving:', error);
       setSyncError('Failed to save to cloud');
@@ -226,10 +220,7 @@ export function useFirebaseSync() {
   useEffect(() => {
     const handleBeforeUnload = () => {
       // Firebase client writes are not guaranteed during unload.
-      // We keep this handler only for best-effort logging.
-      if (user && !isInitialLoadRef.current) {
-        console.log('[FirebaseSync] Page unloading (best-effort sync)');
-      }
+      // This handler exists for best-effort state cleanup.
     };
     
     window.addEventListener('beforeunload', handleBeforeUnload);

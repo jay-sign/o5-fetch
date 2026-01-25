@@ -71,7 +71,6 @@ export async function createArtifactShareLink(
     
     // Sanitize and store in public shared path
     const sanitizedShareData = sanitizeForFirebase(shareData);
-    console.log('[ArtifactShare] Creating share:', { shareId, path: `${SHARED_ARTIFACTS_PATH}/${shareId}` });
     await set(newShareRef, sanitizedShareData);
     
     // Track in user's shared artifacts (minimal data)
@@ -89,10 +88,8 @@ export async function createArtifactShareLink(
     }
     
     const sanitizedUserShareData = sanitizeForFirebase(userShareData);
-    console.log('[ArtifactShare] Tracking for user:', { uid, path: USER_ARTIFACT_SHARES_PATH(uid) });
     await set(userShareRef, sanitizedUserShareData);
     
-    console.log('[ArtifactShare] Share created successfully:', shareId);
     return shareId;
   } catch (error) {
     console.error('[ArtifactShare] Error creating share link:', error);

@@ -102,7 +102,6 @@ export function useChat() {
     attachments?: FileAttachment[]
   ) => {
     if (isRunningRef.current) {
-      console.log('[useChat] Already running, skipping processMessage');
       return;
     }
     
@@ -252,7 +251,6 @@ export function useChat() {
       };
       
       if (error instanceof Error && error.name === 'AbortError') {
-        console.log('Generation stopped by user');
         if (convoId && assistantMessageId) {
           store.updateAssistantMessage(convoId, assistantMessageId, {
             isStreaming: false,
@@ -263,8 +261,7 @@ export function useChat() {
           });
         }
       } else {
-        console.error('Agent error:', error);
-        toast.error('An error occurred', { 
+        toast.error('An error occurred', {
           description: error instanceof Error ? error.message : 'Please try again' 
         });
         if (convoId && assistantMessageId) {
@@ -290,7 +287,6 @@ export function useChat() {
         const message = conversation?.messages.find(m => m.id === assistantMessageId);
         if (message && !message.isComplete) {
           // Message wasn't completed properly - force completion
-          console.warn('[useChat] Force completing message that wasn\'t properly completed');
           store.completeMessage(convoId, assistantMessageId);
         }
       }
@@ -362,15 +358,6 @@ export function useChat() {
       return;
     }
     
-    // Log attachments for now (will be passed to LLM in real integration)
-    if (attachments && attachments.length > 0) {
-      console.log('Attachments to send to agent:', attachments.map(a => ({
-        name: a.name,
-        type: a.type,
-        size: a.size,
-      })));
-    }
-    
     // Normal send
     await processMessage(activeId || '', content, mode, false, attachments);
   }, [store, processMessage]);
@@ -385,7 +372,6 @@ export function useChat() {
   // This prevents the stop button from getting stuck if there's a state mismatch
   useEffect(() => {
     if (!store.isProcessing && !store.generatingConversationId && isRunningRef.current) {
-      console.warn('[useChat] Detected stale isRunningRef, resetting');
       isRunningRef.current = false;
     }
   }, [store.isProcessing, store.generatingConversationId]);

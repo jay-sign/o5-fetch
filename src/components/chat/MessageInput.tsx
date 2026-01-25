@@ -37,8 +37,8 @@ function detectResearchIntent(query: string): boolean {
   return researchKeywords.some(keyword => lowerQuery.includes(keyword));
 }
 
-// Check if file is an image
-const isImage = (type: string) => type.startsWith('image/');
+// Check if file is an image by MIME type
+const isImageType = (type: string) => type.startsWith('image/');
 
 // Circular progress indicator component
 function CircularProgress({ progress, size = 24, strokeWidth = 2.5 }: { progress: number; size?: number; strokeWidth?: number }) {
@@ -234,7 +234,7 @@ export function MessageInput({
                 const isComplete = attachment.uploadStatus === 'uploaded';
                 
                 // Use image preview for images, CompactFilePreview for others
-                if (isImage(attachment.type)) {
+                if (isImageType(attachment.type)) {
                   return (
                     <div
                       key={attachment.id}
