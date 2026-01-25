@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { 
-  ChevronRight, Pencil, Trash2, Check, X, MoreHorizontal,
+  ChevronRight, Pencil, Trash2, Check, X, MoreHorizontal, Settings2,
   Folder, Briefcase, Rocket, Star, Heart, 
   Zap, Target, Compass, Gem, Crown,
   Flame, Leaf, Moon, Sun, Cloud,
@@ -9,7 +9,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, QueuedMessage, Project, ProjectIcon, ProjectColor } from '@/types/conversation';
 import { ConversationItem } from './ConversationItem';
-import { ProjectIconPicker } from './ProjectIconPicker';
+import { ProjectSettingsDialog } from './ProjectSettingsDialog';
 import {
   Collapsible,
   CollapsibleContent,
@@ -19,6 +19,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
@@ -97,6 +98,7 @@ export function ProjectSection({
   const [isOpen, setIsOpen] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [editValue, setEditValue] = useState('');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -143,124 +145,130 @@ export function ProjectSection({
   const colorStyles = COLOR_MAP[colorName] || COLOR_MAP.blue;
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.03] transition-colors">
-        <CollapsibleTrigger className="flex items-center gap-2 flex-1 min-w-0">
-          <ChevronRight 
-            className={cn(
-              "w-3 h-3 text-foreground/30 transition-transform flex-shrink-0",
-              isOpen && "rotate-90"
-            )} 
-            strokeWidth={1.5} 
-          />
-          
-          {/* Project Icon */}
-          <ProjectIconPicker
-            icon={iconName}
-            color={colorName}
-            onIconChange={(icon) => onUpdateProject({ icon })}
-            onColorChange={(color) => onUpdateProject({ color })}
-          >
-            <button
-              onClick={(e) => e.stopPropagation()}
+    <>
+      <Collapsible open={isOpen} onOpenChange={setIsOpen}>
+        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-white/[0.03] transition-colors">
+          <CollapsibleTrigger className="flex items-center gap-2 flex-1 min-w-0">
+            <ChevronRight 
               className={cn(
-                "w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0 transition-all",
-                colorStyles.bg,
-                "hover:ring-1 hover:ring-white/20"
+                "w-3 h-3 text-foreground/30 transition-transform flex-shrink-0",
+                isOpen && "rotate-90"
+              )} 
+              strokeWidth={1.5} 
+            />
+            
+            {/* Project Icon - now just display, no picker */}
+            <div
+              className={cn(
+                "w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0",
+                colorStyles.bg
               )}
             >
               <IconComponent className={cn("w-3.5 h-3.5", colorStyles.text)} strokeWidth={1.5} />
-            </button>
-          </ProjectIconPicker>
-          
-          {isEditing ? (
-            <div className="flex items-center gap-1 flex-1" onClick={e => e.stopPropagation()}>
-              <input
-                ref={inputRef}
-                value={editValue}
-                onChange={e => setEditValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                onBlur={handleSaveEdit}
-                className="flex-1 bg-white/[0.08] border border-white/[0.12] rounded px-1.5 py-0.5 text-[12px] text-foreground/70 outline-none focus:border-primary/40"
-              />
-              <button 
-                onClick={handleSaveEdit}
-                className="p-0.5 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
-              >
-                <Check className="w-3 h-3" />
-              </button>
-              <button 
-                onClick={handleCancelEdit}
-                className="p-0.5 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
-              >
-                <X className="w-3 h-3" />
-              </button>
             </div>
-          ) : (
-            <span className="text-[12px] text-foreground/60 font-medium truncate">
-              {project.name}
-            </span>
-          )}
-        </CollapsibleTrigger>
+            
+            {isEditing ? (
+              <div className="flex items-center gap-1 flex-1" onClick={e => e.stopPropagation()}>
+                <input
+                  ref={inputRef}
+                  value={editValue}
+                  onChange={e => setEditValue(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  onBlur={handleSaveEdit}
+                  className="flex-1 bg-white/[0.08] border border-white/[0.12] rounded px-1.5 py-0.5 text-[12px] text-foreground/70 outline-none focus:border-primary/40"
+                />
+                <button 
+                  onClick={handleSaveEdit}
+                  className="p-0.5 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
+                >
+                  <Check className="w-3 h-3" />
+                </button>
+                <button 
+                  onClick={handleCancelEdit}
+                  className="p-0.5 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ) : (
+              <span className="text-[12px] text-foreground/60 font-medium truncate">
+                {project.name}
+              </span>
+            )}
+          </CollapsibleTrigger>
 
-        {!isEditing && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="p-1 rounded-md opacity-0 group-hover:opacity-100
-                         text-foreground/50 hover:text-foreground/80
-                         hover:bg-white/[0.08] transition-all duration-200"
-                onClick={e => e.stopPropagation()}
+          {!isEditing && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="p-1 rounded-md opacity-0 group-hover:opacity-100
+                           text-foreground/50 hover:text-foreground/80
+                           hover:bg-white/[0.08] transition-all duration-200"
+                  onClick={e => e.stopPropagation()}
+                >
+                  <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent 
+                align="end" 
+                className="w-44 bg-[#1a1a1a] border-white/[0.08]"
               >
-                <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent 
-              align="end" 
-              className="w-40 bg-[#1a1a1a] border-white/[0.08]"
-            >
-              <DropdownMenuItem onClick={handleStartEdit} className="text-foreground/70">
-                <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
-                Rename
-              </DropdownMenuItem>
-              <DropdownMenuItem 
-                onClick={onDeleteProject} 
-                className="text-destructive/70 focus:text-destructive focus:bg-destructive/10"
-              >
-                <Trash2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
-                Delete project
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-
-      <CollapsibleContent>
-        <div className="pl-5 space-y-0.5">
-          {conversations.length === 0 ? (
-            <p className="text-[11px] text-foreground/25 px-2 py-2 italic">
-              No conversations yet
-            </p>
-          ) : (
-            conversations.map(conversation => (
-              <ConversationItem
-                key={conversation.id}
-                conversation={conversation}
-                isActive={conversation.id === activeConversationId}
-                isCollapsed={false}
-                status={getConversationStatus(conversation.id)}
-                queuedMessages={getQueuedMessages(conversation.id)}
-                projects={otherProjects}
-                onSelect={() => onSelectConversation(conversation.id)}
-                onDelete={() => onDeleteConversation(conversation.id)}
-                onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
-                onTogglePin={() => onTogglePinConversation(conversation.id)}
-                onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
-              />
-            ))
+                <DropdownMenuItem onClick={() => setIsSettingsOpen(true)} className="text-foreground/70">
+                  <Settings2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  Customize
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={handleStartEdit} className="text-foreground/70">
+                  <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  Rename
+                </DropdownMenuItem>
+                <DropdownMenuSeparator className="bg-white/[0.06]" />
+                <DropdownMenuItem 
+                  onClick={onDeleteProject} 
+                  className="text-destructive/70 focus:text-destructive focus:bg-destructive/10"
+                >
+                  <Trash2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  Delete project
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
         </div>
-      </CollapsibleContent>
-    </Collapsible>
+
+        <CollapsibleContent>
+          <div className="pl-5 space-y-0.5">
+            {conversations.length === 0 ? (
+              <p className="text-[11px] text-foreground/25 px-2 py-2 italic">
+                No conversations yet
+              </p>
+            ) : (
+              conversations.map(conversation => (
+                <ConversationItem
+                  key={conversation.id}
+                  conversation={conversation}
+                  isActive={conversation.id === activeConversationId}
+                  isCollapsed={false}
+                  status={getConversationStatus(conversation.id)}
+                  queuedMessages={getQueuedMessages(conversation.id)}
+                  projects={otherProjects}
+                  onSelect={() => onSelectConversation(conversation.id)}
+                  onDelete={() => onDeleteConversation(conversation.id)}
+                  onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
+                  onTogglePin={() => onTogglePinConversation(conversation.id)}
+                  onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
+                />
+              ))
+            )}
+          </div>
+        </CollapsibleContent>
+      </Collapsible>
+
+      {/* Project Settings Dialog */}
+      <ProjectSettingsDialog
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+        project={project}
+        onUpdate={onUpdateProject}
+      />
+    </>
   );
 }
