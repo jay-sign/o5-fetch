@@ -152,19 +152,39 @@ export function useUniversalVoiceInput({
   // Send audio to cloud for transcription
   const transcribeAudio = useCallback(async (audioBlob: Blob): Promise<string> => {
     try {
-      // Convert blob to base64
+      // Convert blob to base64 in chunks to avoid call stack issues with large files
       const arrayBuffer = await audioBlob.arrayBuffer();
-      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+      const bytes = new Uint8Array(arrayBuffer);
+      
+      // Process in chunks of 8KB to avoid stack overflow
+      const CHUNK_SIZE = 8192;
+      let base64 = '';
+      for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
+        const chunk = bytes.slice(i, i + CHUNK_SIZE);
+        base64 += String.fromCharCode.apply(null, Array.from(chunk));
+      }
+      base64 = btoa(base64);
       
       const { data, error } = await supabase.functions.invoke('transcribe-audio', {
         body: {
           audio: base64,
-          mimeType: audioBlob.type,
+          mimeType: audioBlob.type || 'audio/webm',
           language: language.split('-')[0], // Use just language code
         },
       });
       
-      if (error) throw error;
+      if (error) {
+        // Handle specific error codes
+        if (error.message?.includes('429') || error.message?.includes('RATE_LIMITED')) {
+          throw new Error('Voice service busy. Please wait a moment and try again.');
+        }
+        throw error;
+      }
+      
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+      
       return data?.text || '';
     } catch (err) {
       console.error('Cloud transcription failed:', err);
@@ -222,8 +242,10 @@ export function useUniversalVoiceInput({
           if (text.trim()) {
             callbacksRef.current.onTranscript(text.trim());
           }
-        } catch (err) {
-          setError('Transcription failed. Please try again.');
+        } catch (err: any) {
+          const errorMessage = err?.message || 'Transcription failed';
+          setError(errorMessage);
+          console.error('Transcription error:', err);
         }
         
         callbacksRef.current.onInterimTranscript?.('');
