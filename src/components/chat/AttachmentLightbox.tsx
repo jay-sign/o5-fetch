@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, ZoomIn, ZoomOut } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentLightboxProps {
@@ -39,12 +39,10 @@ function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio
 function LightboxContent({ attachments, initialIndex, onClose }: Omit<AttachmentLightboxProps, 'isOpen'>) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isClosing, setIsClosing] = useState(false);
-  const [zoom, setZoom] = useState(1);
   
   // Reset state when opening
   useEffect(() => {
     setCurrentIndex(initialIndex);
-    setZoom(1);
   }, [initialIndex]);
   
   const handleClose = useCallback(() => {
@@ -59,10 +57,8 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         handleClose();
       } else if (e.key === 'ArrowLeft') {
         setCurrentIndex(prev => (prev > 0 ? prev - 1 : attachments.length - 1));
-        setZoom(1);
       } else if (e.key === 'ArrowRight') {
         setCurrentIndex(prev => (prev < attachments.length - 1 ? prev + 1 : 0));
-        setZoom(1);
       }
     };
     
@@ -81,17 +77,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   
   const goToPrev = useCallback(() => {
     setCurrentIndex(prev => (prev > 0 ? prev - 1 : attachments.length - 1));
-    setZoom(1);
   }, [attachments.length]);
   
   const goToNext = useCallback(() => {
     setCurrentIndex(prev => (prev < attachments.length - 1 ? prev + 1 : 0));
-    setZoom(1);
   }, [attachments.length]);
-  
-  const toggleZoom = useCallback(() => {
-    setZoom(prev => prev === 1 ? 2 : 1);
-  }, []);
   
   const current = attachments[currentIndex];
   const url = getDisplayUrl(current);
@@ -138,19 +128,6 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         
         {/* Right: Actions */}
         <div className="flex items-center gap-1">
-          {category === 'image' && (
-            <button
-              onClick={toggleZoom}
-              className={cn(
-                "p-2.5 rounded-full",
-                "text-white/60 hover:text-white hover:bg-white/10",
-                "transition-colors"
-              )}
-              title={zoom > 1 ? "Zoom out" : "Zoom in"}
-            >
-              {zoom > 1 ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}
-            </button>
-          )}
           {url && (
             <button
               onClick={handleDownload}
@@ -229,14 +206,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
             <img
               src={url}
               alt={current.name}
-              className={cn(
-                "max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl",
-                "transition-transform duration-300 ease-out",
-                zoom > 1 && "cursor-zoom-out",
-                zoom === 1 && "cursor-zoom-in"
-              )}
-              style={{ transform: `scale(${zoom})` }}
-              onClick={toggleZoom}
+              className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl"
               draggable={false}
             />
           ) : category === 'video' && url ? (
@@ -309,7 +279,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               return (
                 <button
                   key={att.id}
-                  onClick={() => { setCurrentIndex(i); setZoom(1); }}
+                  onClick={() => setCurrentIndex(i)}
                   className={cn(
                     "w-14 h-14 rounded-lg overflow-hidden shrink-0",
                     "border-2 transition-all duration-200",
