@@ -1,7 +1,14 @@
-import { forwardRef, useMemo, useState } from 'react';
+import { forwardRef, useMemo, useState, useCallback, memo } from 'react';
 import { cn } from '@/lib/utils';
 import { FileText, Image, Film, Music, File, MoreHorizontal } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
+import { 
+  getDisplayUrl, 
+  getOptimizedImageUrl, 
+  getFileCategory, 
+  preloadFullResolution,
+  type FileCategory 
+} from '@/lib/attachmentUtils';
 
 interface AttachmentGridProps {
   attachments: FileAttachment[];
@@ -9,34 +16,8 @@ interface AttachmentGridProps {
   className?: string;
 }
 
-// Get display URL for an attachment
-function getDisplayUrl(attachment: FileAttachment): string | null {
-  if (attachment.url?.startsWith('http')) return attachment.url;
-  if (attachment.file) {
-    if (attachment.url?.startsWith('blob:')) return attachment.url;
-    return URL.createObjectURL(attachment.file);
-  }
-  if (attachment.url?.startsWith('blob:')) return null;
-  return null;
-}
-
-// Categorize file type
-function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio' | 'document' | 'other' {
-  const mimeType = type.toLowerCase();
-  if (mimeType.startsWith('image/')) return 'image';
-  if (mimeType.startsWith('video/')) return 'video';
-  if (mimeType.startsWith('audio/')) return 'audio';
-  
-  const ext = name.split('.').pop()?.toLowerCase() || '';
-  const docExts = ['pdf', 'doc', 'docx', 'txt', 'md', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'json', 'xml', 'yaml', 'yml'];
-  if (docExts.includes(ext) || mimeType.includes('document') || mimeType.includes('pdf') || mimeType.includes('text')) {
-    return 'document';
-  }
-  return 'other';
-}
-
 // Get icon for category
-function getCategoryIcon(category: ReturnType<typeof getFileCategory>) {
+function getCategoryIcon(category: FileCategory) {
   switch (category) {
     case 'image': return Image;
     case 'video': return Film;
@@ -46,17 +27,40 @@ function getCategoryIcon(category: ReturnType<typeof getFileCategory>) {
   }
 }
 
-// Single image/video thumbnail
-const MediaThumbnail = forwardRef<HTMLDivElement, {
+// Blur placeholder SVG (tiny, inline)
+const BLUR_PLACEHOLDER = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHJlY3QgZmlsbD0iIzFhMWExYSIgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIi8+PC9zdmc+';
+
+// Single image/video thumbnail with progressive loading
+const MediaThumbnail = memo(forwardRef<HTMLDivElement, {
   attachment: FileAttachment;
   url: string | null;
   onClick?: () => void;
   className?: string;
   overlay?: React.ReactNode;
 }>(({ attachment, url, onClick, className, overlay }, ref) => {
+  const [isLoaded, setIsLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
+  
+  // Get thumbnail URL (optimized for small display)
+  const thumbnailUrl = useMemo(() => {
+    if (!url || isVideo) return url;
+    return getOptimizedImageUrl(url, 'thumbnail');
+  }, [url, isVideo]);
+
+  // Preload full resolution on hover
+  const handleMouseEnter = useCallback(() => {
+    preloadFullResolution(attachment);
+  }, [attachment]);
+
+  const handleLoad = useCallback(() => {
+    setIsLoaded(true);
+  }, []);
+
+  const handleError = useCallback(() => {
+    setFailed(true);
+  }, []);
   
   if (!url || failed) {
     const Icon = getCategoryIcon(category);
@@ -79,6 +83,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     <div
       ref={ref}
       onClick={onClick}
+      onMouseEnter={handleMouseEnter}
       className={cn(
         "relative overflow-hidden rounded-lg cursor-pointer bg-foreground/[0.04]",
         className
@@ -92,7 +97,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
             muted
             playsInline
             preload="metadata"
-            onError={() => setFailed(true)}
+            onError={handleError}
           />
           {/* Play button overlay */}
           <div className="absolute inset-0 flex items-center justify-center bg-black/20">
@@ -102,18 +107,43 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
           </div>
         </>
       ) : (
-        <img
-          src={url}
-          alt={attachment.name}
-          className="w-full h-full object-cover"
-          onError={() => setFailed(true)}
-          loading="lazy"
-        />
+        <>
+          {/* Blur placeholder - visible until loaded */}
+          <div
+            className={cn(
+              "absolute inset-0 transition-opacity duration-300",
+              isLoaded ? "opacity-0" : "opacity-100"
+            )}
+            style={{
+              backgroundImage: `url(${BLUR_PLACEHOLDER})`,
+              backgroundSize: 'cover',
+            }}
+          />
+          {/* Shimmer effect while loading */}
+          {!isLoaded && (
+            <div className="absolute inset-0 overflow-hidden">
+              <div className="absolute inset-0 -translate-x-full animate-[shimmer_1.5s_infinite] bg-gradient-to-r from-transparent via-white/5 to-transparent" />
+            </div>
+          )}
+          {/* Actual image - uses thumbnail URL */}
+          <img
+            src={thumbnailUrl || url}
+            alt={attachment.name}
+            className={cn(
+              "w-full h-full object-cover transition-opacity duration-300",
+              isLoaded ? "opacity-100" : "opacity-0"
+            )}
+            onLoad={handleLoad}
+            onError={handleError}
+            loading="lazy"
+            decoding="async"
+          />
+        </>
       )}
       {overlay}
     </div>
   );
-});
+}));
 
 MediaThumbnail.displayName = 'MediaThumbnail';
 
