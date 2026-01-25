@@ -110,7 +110,7 @@ export default function SharedArtifact() {
   });
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background flex flex-col">
       {/* Header */}
       <header className="sticky top-0 z-50 bg-[#0a0a0a]/95 backdrop-blur-lg border-b border-white/[0.06]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
@@ -173,15 +173,17 @@ export default function SharedArtifact() {
         </div>
       </header>
 
-      {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <article className="max-w-[720px] mx-auto">
-          <MarkdownRenderer 
-            content={artifact.content} 
-            variant="artifact"
-            className="prose-article"
-          />
-        </article>
+      {/* Content - Scrollable */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <article className="max-w-[720px] mx-auto">
+            <MarkdownRenderer 
+              content={artifact.content} 
+              variant="artifact"
+              className="prose-article"
+            />
+          </article>
+        </div>
       </main>
 
       {/* Footer */}

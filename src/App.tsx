@@ -23,7 +23,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/shared/:shareId" element={<SharedResearch />} />
-              <Route path="/artifact/:shareId" element={<SharedArtifact />} />
+              <Route path="/research/:shareId" element={<SharedArtifact />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

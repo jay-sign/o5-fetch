@@ -192,5 +192,5 @@ export async function getUserArtifactShares(uid: string): Promise<SharedArtifact
  */
 export function getArtifactShareUrl(shareId: string): string {
   const baseUrl = window.location.origin;
-  return `${baseUrl}/artifact/${shareId}`;
+  return `${baseUrl}/research/${shareId}`;
 }

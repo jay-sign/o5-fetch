@@ -111,8 +111,8 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               <button
                 onClick={onShare}
                 disabled={artifact.isStreaming || isSharing}
-                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                title="Share artifact"
+                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                title="Share research"
               >
                 {isSharing ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
