@@ -1,10 +1,10 @@
 import { useState, useRef, useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import { Pencil, Copy, Check } from 'lucide-react';
-import type { Message, FileAttachment } from '@/types/conversation';
+import type { Message } from '@/types/conversation';
 import { BranchNavigator } from './BranchNavigator';
 import { EditableMessage } from './EditableMessage';
-import { FilePreview } from './FilePreview';
+import { AttachmentGrid } from './AttachmentGrid';
 import { copyToClipboard } from '@/lib/export';
 import { extractUrls } from './LinkPreview';
 import { AttachedLinksInBubble } from './AttachedLinkCard';
@@ -15,58 +15,16 @@ interface UserBubbleProps {
   onNavigateBranch?: (index: number) => void;
 }
 
-// Get display URL for an attachment
-function getDisplayUrl(attachment: FileAttachment): string | null {
-  // Uploaded to storage - use the persistent URL
-  if (attachment.isUploaded && attachment.url?.startsWith('http')) {
-    return attachment.url;
-  }
-  // HTTP URL is valid even without isUploaded flag
-  if (attachment.url?.startsWith('http')) {
-    return attachment.url;
-  }
-  // Has file object - can create/use ObjectURL
-  if (attachment.file) {
-    if (attachment.url?.startsWith('blob:')) {
-      return attachment.url;
-    }
-    return URL.createObjectURL(attachment.file);
-  }
-  // Blob URL without file object - invalid after refresh
-  if (attachment.url?.startsWith('blob:')) {
-    return null;
-  }
-  return null;
-}
-
-// Check if attachment has a valid displayable source
-function hasValidSource(attachment: FileAttachment): boolean {
-  if (attachment.url?.startsWith('http')) return true;
-  if (attachment.file) return true;
-  return false;
-}
-
 export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProps) {
   const { content, attachments, siblingIds, siblingIndex } = message;
   const [isEditing, setIsEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const [editDimensions, setEditDimensions] = useState<{ width: number; height: number } | null>(null);
-  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   
   const hasBranches = siblingIds && siblingIds.length > 1;
   const totalBranches = siblingIds?.length || 1;
   const currentIndex = siblingIndex ?? 0;
-  
-  // Compute display URLs for attachments
-  const attachmentDisplayUrls = useMemo(() => {
-    if (!attachments) return {};
-    const urls: Record<string, string | null> = {};
-    for (const att of attachments) {
-      urls[att.id] = getDisplayUrl(att);
-    }
-    return urls;
-  }, [attachments]);
   
   // Extract URLs for link previews - must be at top level (Rules of Hooks)
   const extractedUrls = useMemo(() => extractUrls(content), [content]);
@@ -99,34 +57,14 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
       setTimeout(() => setCopied(false), 2000);
     }
   };
-
-  const handleImageError = (attachmentId: string) => {
-    setFailedImages(prev => new Set(prev).add(attachmentId));
-  };
   
   return (
     <div className="flex justify-end animate-fade-in w-full">
       <div className="max-w-[85%] min-w-0 flex flex-col items-end overflow-hidden">
-        {/* Attachments */}
+        {/* Attachments - using compact grid */}
         {attachments && attachments.length > 0 && (
-          <div className="flex gap-2 flex-wrap justify-end mb-2">
-            {attachments.map(attachment => {
-              const displayUrl = attachmentDisplayUrls[attachment.id];
-              const imageLoadFailed = failedImages.has(attachment.id);
-              const canDisplay = hasValidSource(attachment);
-              
-              return (
-                <FilePreview
-                  key={attachment.id}
-                  attachment={attachment}
-                  displayUrl={displayUrl}
-                  canDisplay={canDisplay}
-                  imageLoadFailed={imageLoadFailed}
-                  onImageError={() => handleImageError(attachment.id)}
-                  size="md"
-                />
-              );
-            })}
+          <div className="mb-2 flex justify-end w-full">
+            <AttachmentGrid attachments={attachments} />
           </div>
         )}
         
