@@ -110,7 +110,7 @@ export default function SharedArtifact() {
   });
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="h-screen bg-background flex flex-col overflow-hidden">
       {/* Header */}
       <header className="sticky top-0 z-50 bg-[#0a0a0a]/95 backdrop-blur-lg border-b border-white/[0.06]">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
@@ -186,8 +186,8 @@ export default function SharedArtifact() {
         </div>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/[0.06] py-8 mt-12">
+      {/* Footer - inside scrollable area */}
+      <footer className="border-t border-white/[0.06] py-8 mt-auto flex-shrink-0">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <p className="text-foreground/30 text-sm">
             Created with{' '}
