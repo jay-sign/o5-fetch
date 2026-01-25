@@ -24,7 +24,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
   
   return (
     <div className={cn(
-      "flex items-center gap-1 mt-3 pt-3 border-t border-border",
+      "flex items-center gap-1 mt-3 pt-3",
       className
     )}>
       {/* Branch navigator - at the start */}
