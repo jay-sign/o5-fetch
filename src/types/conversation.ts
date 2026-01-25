@@ -159,6 +159,25 @@ export interface Conversation {
   status?: ConversationStatus;
   /** User's preferred mode for this conversation (persists toggle state) */
   preferredMode?: ResponseMode;
+  /** Custom title set by user (overrides auto-generated title) */
+  customTitle?: string;
+  /** Whether this conversation is pinned to top */
+  isPinned?: boolean;
+  /** Project/folder ID this conversation belongs to */
+  projectId?: string;
+}
+
+// ============================================================================
+// PROJECT/FOLDER TYPES
+// ============================================================================
+
+export interface Project {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Order for manual sorting */
+  order?: number;
 }
 
 // Note: Agent-related types (AgentRequest, StreamChunk, AgentCallbacks) 

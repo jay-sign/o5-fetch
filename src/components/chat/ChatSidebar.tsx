@@ -1,7 +1,11 @@
-import { Clock, Plus, Trash2, PanelLeftClose, PanelLeft, Loader2, Pause, X, Search } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Clock, Plus, PanelLeftClose, PanelLeft, Search, FolderPlus, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Conversation, QueuedMessage, ConversationStatus } from '@/types/conversation';
+import type { Conversation, QueuedMessage, ConversationStatus, Project } from '@/types/conversation';
 import { AuthButton } from '@/components/auth/AuthButton';
+import { ConversationItem } from './sidebar/ConversationItem';
+import { ProjectSection } from './sidebar/ProjectSection';
+
 interface ChatSidebarProps {
   conversations: Conversation[];
   activeConversationId: string | null;
@@ -18,6 +22,14 @@ interface ChatSidebarProps {
   onCancelQueued?: (queueId: string) => void;
   onOpenSearch?: () => void;
   isMobile?: boolean;
+  // Organization
+  projects: Project[];
+  onRenameConversation: (id: string, newTitle: string) => void;
+  onTogglePinConversation: (id: string) => void;
+  onMoveConversationToProject: (conversationId: string, projectId: string | null) => void;
+  onCreateProject: (name: string) => string;
+  onRenameProject: (projectId: string, newName: string) => void;
+  onDeleteProject: (projectId: string) => void;
 }
 
 export function ChatSidebar({
@@ -28,55 +40,49 @@ export function ChatSidebar({
   onNewChat,
   isCollapsed,
   onToggleCollapse,
-  generatingConversationId,
   messageQueue,
   getConversationStatus,
-  onPauseQueued,
-  onResumeQueued,
-  onCancelQueued,
   onOpenSearch,
   isMobile = false,
+  projects,
+  onRenameConversation,
+  onTogglePinConversation,
+  onMoveConversationToProject,
+  onCreateProject,
+  onRenameProject,
+  onDeleteProject,
 }: ChatSidebarProps) {
-  const formatTime = (timestamp: number) => {
-    const now = Date.now();
-    const diff = now - timestamp;
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
+  const [isCreatingProject, setIsCreatingProject] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const projectInputRef = useRef<HTMLInputElement>(null);
 
-    if (minutes < 1) return 'Just now';
-    if (minutes < 60) return `${minutes}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    return `${days}d ago`;
+  useEffect(() => {
+    if (isCreatingProject && projectInputRef.current) {
+      projectInputRef.current.focus();
+    }
+  }, [isCreatingProject]);
+
+  const handleCreateProject = () => {
+    const trimmed = newProjectName.trim();
+    if (trimmed) {
+      onCreateProject(trimmed);
+      setNewProjectName('');
+      setIsCreatingProject(false);
+    }
   };
 
-  // Get status indicator for conversation
-  const getStatusIndicator = (conversationId: string) => {
-    const status = getConversationStatus(conversationId);
-    
-    if (status === 'generating') {
-      return (
-        <span className="flex items-center gap-1.5">
-          <Loader2 className="w-2.5 h-2.5 animate-spin text-foreground/35" />
-          {!isCollapsed && (
-            <span className="text-[9px] text-foreground/30 uppercase tracking-wider font-medium">
-              generating
-            </span>
-          )}
-        </span>
-      );
+  const handleCancelCreateProject = () => {
+    setNewProjectName('');
+    setIsCreatingProject(false);
+  };
+
+  const handleProjectKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleCreateProject();
+    } else if (e.key === 'Escape') {
+      handleCancelCreateProject();
     }
-    
-    if (status === 'queued') {
-      const queuedCount = messageQueue.filter(m => m.conversationId === conversationId && m.status === 'queued').length;
-      return (
-        <span className="text-[9px] text-foreground/25 uppercase tracking-wider font-medium">
-          {queuedCount} queued
-        </span>
-      );
-    }
-    
-    return null;
   };
 
   // Get queued messages for a conversation
@@ -84,11 +90,16 @@ export function ChatSidebar({
     return messageQueue.filter(m => m.conversationId === conversationId);
   };
 
+  // Separate conversations by category
+  const pinnedConversations = conversations.filter(c => c.isPinned && !c.projectId);
+  const projectConversations = (projectId: string) => 
+    conversations.filter(c => c.projectId === projectId);
+  const unorganizedConversations = conversations.filter(c => !c.isPinned && !c.projectId);
+
   return (
     <aside
       className={cn(
         "h-full border-r border-white/[0.06] flex flex-col transition-all duration-200 ease-out",
-        // Slightly lighter solid background for visual layering (body is #0a0a0a)
         "bg-[#111111]",
         "z-20 relative",
         isMobile ? "w-72" : isCollapsed ? "w-14" : "w-72"
@@ -105,7 +116,6 @@ export function ChatSidebar({
           "flex items-center gap-1",
           isCollapsed && "mx-auto"
         )}>
-          {/* Search button - icon only, hidden when collapsed */}
           {onOpenSearch && !isCollapsed && (
             <button
               onClick={onOpenSearch}
@@ -150,141 +160,153 @@ export function ChatSidebar({
       </div>
 
       {/* Conversations List */}
-      <div className="flex-1 overflow-y-auto px-3 pb-4">
-        {!isCollapsed && conversations.length > 0 && (
-          <div className="flex items-center gap-2 px-2 py-2.5 mb-1">
-            <Clock className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
-            <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium">
-              History
-            </span>
+      <div className="flex-1 overflow-y-auto px-3 pb-4 space-y-4">
+        
+        {/* Pinned Section */}
+        {!isCollapsed && pinnedConversations.length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 px-2 py-2 mb-1">
+              <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium">
+                Pinned
+              </span>
+            </div>
+            <div className="space-y-0.5">
+              {pinnedConversations.map(conversation => (
+                <ConversationItem
+                  key={conversation.id}
+                  conversation={conversation}
+                  isActive={conversation.id === activeConversationId}
+                  isCollapsed={isCollapsed}
+                  status={getConversationStatus(conversation.id)}
+                  queuedMessages={getQueuedMessages(conversation.id)}
+                  projects={projects}
+                  onSelect={() => onSelectConversation(conversation.id)}
+                  onDelete={() => onDeleteConversation(conversation.id)}
+                  onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
+                  onTogglePin={() => onTogglePinConversation(conversation.id)}
+                  onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
+                />
+              ))}
+            </div>
           </div>
         )}
 
-        <div className="space-y-0.5">
-          {conversations.map((conversation) => {
-            const isActive = conversation.id === activeConversationId;
-            const status = getConversationStatus(conversation.id);
-            const isGenerating = status === 'generating';
-            const isQueued = status === 'queued';
-            const queuedMessages = getQueuedMessages(conversation.id);
-            
-            return (
-              <div key={conversation.id} className="space-y-0.5">
-                <div
-                  className={cn(
-                    "group relative rounded-lg transition-all duration-200",
-                    isActive ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
-                    isGenerating && "ring-1 ring-white/[0.08]",
-                    isQueued && "ring-1 ring-amber-500/10"
-                  )}
+        {/* Projects Section */}
+        {!isCollapsed && (projects.length > 0 || isCreatingProject) && (
+          <div>
+            <div className="flex items-center justify-between px-2 py-2 mb-1">
+              <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium">
+                Projects
+              </span>
+              <button
+                onClick={() => setIsCreatingProject(true)}
+                className="p-1 rounded text-foreground/30 hover:text-foreground/60 hover:bg-white/[0.06] transition-colors"
+                title="New project"
+              >
+                <FolderPlus className="w-3 h-3" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            {/* New Project Input */}
+            {isCreatingProject && (
+              <div className="flex items-center gap-1 px-2 py-1 mb-1">
+                <input
+                  ref={projectInputRef}
+                  value={newProjectName}
+                  onChange={e => setNewProjectName(e.target.value)}
+                  onKeyDown={handleProjectKeyDown}
+                  placeholder="Project name..."
+                  className="flex-1 bg-white/[0.08] border border-white/[0.12] rounded px-2 py-1 text-[11px] text-foreground/70 placeholder:text-foreground/30 outline-none focus:border-primary/40"
+                />
+                <button 
+                  onClick={handleCreateProject}
+                  className="p-1 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
                 >
-                  <button
-                    onClick={() => onSelectConversation(conversation.id)}
-                    className={cn(
-                      "w-full text-left px-2.5 py-2 rounded-lg",
-                      isCollapsed && "px-2 flex justify-center"
-                    )}
-                  >
-                    {isCollapsed ? (
-                      <div className={cn(
-                        "w-1.5 h-1.5 rounded-full transition-colors",
-                        isActive 
-                          ? "bg-foreground/50" 
-                          : isGenerating 
-                            ? "bg-foreground/40 animate-pulse" 
-                            : "bg-foreground/20"
-                      )} />
-                    ) : (
-                      <>
-                        <p className="text-[13px] text-foreground/70 line-clamp-1 pr-5 tracking-[-0.01em]">
-                          {conversation.title}
-                        </p>
-                        <div className="flex items-center justify-between mt-0.5">
-                          <span className="text-[10px] text-foreground/30 tabular-nums">
-                            {formatTime(conversation.updatedAt)}
-                          </span>
-                          {getStatusIndicator(conversation.id)}
-                        </div>
-                      </>
-                    )}
-                  </button>
-
-                  {!isCollapsed && !isGenerating && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteConversation(conversation.id);
-                      }}
-                      className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md
-                               opacity-0 group-hover:opacity-100
-                               text-muted-foreground/30 hover:text-destructive/60
-                               hover:bg-destructive/5 transition-all duration-200"
-                    >
-                      <Trash2 className="w-3 h-3" strokeWidth={1.5} />
-                    </button>
-                  )}
-                </div>
-
-                {/* Show queued messages for this conversation */}
-                {!isCollapsed && queuedMessages.length > 0 && (
-                  <div className="pl-4 space-y-0.5">
-                    {queuedMessages.map((qm) => (
-                      <div 
-                        key={qm.id}
-                        className={cn(
-                          "flex items-center gap-1.5 px-2 py-1 rounded text-[11px]",
-                          qm.status === 'paused' 
-                            ? "bg-muted/10 text-muted-foreground/35" 
-                            : "bg-amber-500/5 text-amber-600/50"
-                        )}
-                      >
-                        <span className="flex-1 truncate">{qm.content}</span>
-                        <div className="flex items-center gap-0.5">
-                          {qm.status === 'queued' && onPauseQueued && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onPauseQueued(qm.id);
-                              }}
-                              className="p-0.5 rounded hover:bg-muted/20 text-muted-foreground/40"
-                              title="Pause"
-                            >
-                              <Pause className="w-2.5 h-2.5" />
-                            </button>
-                          )}
-                          {qm.status === 'paused' && onResumeQueued && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onResumeQueued(qm.id);
-                              }}
-                              className="p-0.5 rounded hover:bg-muted/20 text-muted-foreground/40"
-                              title="Resume"
-                            >
-                              <span className="text-[9px]">▶</span>
-                            </button>
-                          )}
-                          {onCancelQueued && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onCancelQueued(qm.id);
-                              }}
-                              className="p-0.5 rounded hover:bg-destructive/10 text-muted-foreground/40 hover:text-destructive/50"
-                              title="Cancel"
-                            >
-                              <X className="w-2.5 h-2.5" />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                  <Check className="w-3 h-3" />
+                </button>
+                <button 
+                  onClick={handleCancelCreateProject}
+                  className="p-1 rounded hover:bg-white/[0.08] text-foreground/40 hover:text-foreground/60"
+                >
+                  <X className="w-3 h-3" />
+                </button>
               </div>
-            );
-          })}
-        </div>
+            )}
+
+            <div className="space-y-1">
+              {projects.map(project => (
+                <ProjectSection
+                  key={project.id}
+                  project={project}
+                  conversations={projectConversations(project.id)}
+                  activeConversationId={activeConversationId}
+                  projects={projects}
+                  getConversationStatus={getConversationStatus}
+                  getQueuedMessages={getQueuedMessages}
+                  onSelectConversation={onSelectConversation}
+                  onDeleteConversation={onDeleteConversation}
+                  onRenameConversation={onRenameConversation}
+                  onTogglePinConversation={onTogglePinConversation}
+                  onMoveConversationToProject={onMoveConversationToProject}
+                  onRenameProject={(newName) => onRenameProject(project.id, newName)}
+                  onDeleteProject={() => onDeleteProject(project.id)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* History Section (unorganized) */}
+        {!isCollapsed && unorganizedConversations.length > 0 && (
+          <div>
+            <div className="flex items-center gap-2 px-2 py-2 mb-1">
+              <Clock className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
+              <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium">
+                History
+              </span>
+            </div>
+            <div className="space-y-0.5">
+              {unorganizedConversations.map(conversation => (
+                <ConversationItem
+                  key={conversation.id}
+                  conversation={conversation}
+                  isActive={conversation.id === activeConversationId}
+                  isCollapsed={isCollapsed}
+                  status={getConversationStatus(conversation.id)}
+                  queuedMessages={getQueuedMessages(conversation.id)}
+                  projects={projects}
+                  onSelect={() => onSelectConversation(conversation.id)}
+                  onDelete={() => onDeleteConversation(conversation.id)}
+                  onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
+                  onTogglePin={() => onTogglePinConversation(conversation.id)}
+                  onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Collapsed view - just dots */}
+        {isCollapsed && conversations.length > 0 && (
+          <div className="space-y-0.5">
+            {conversations.map(conversation => (
+              <ConversationItem
+                key={conversation.id}
+                conversation={conversation}
+                isActive={conversation.id === activeConversationId}
+                isCollapsed={isCollapsed}
+                status={getConversationStatus(conversation.id)}
+                queuedMessages={getQueuedMessages(conversation.id)}
+                projects={projects}
+                onSelect={() => onSelectConversation(conversation.id)}
+                onDelete={() => onDeleteConversation(conversation.id)}
+                onRename={(newTitle) => onRenameConversation(conversation.id, newTitle)}
+                onTogglePin={() => onTogglePinConversation(conversation.id)}
+                onMoveToProject={(projectId) => onMoveConversationToProject(conversation.id, projectId)}
+              />
+            ))}
+          </div>
+        )}
 
         {conversations.length === 0 && !isCollapsed && (
           <div className="text-center py-12 px-4">
@@ -294,6 +316,19 @@ export function ChatSidebar({
           </div>
         )}
       </div>
+
+      {/* Create Project Button (when no projects exist) */}
+      {!isCollapsed && projects.length === 0 && !isCreatingProject && (
+        <div className="px-3 pb-2">
+          <button
+            onClick={() => setIsCreatingProject(true)}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.04] transition-colors text-[12px]"
+          >
+            <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>Create project</span>
+          </button>
+        </div>
+      )}
 
       {/* Auth Button at bottom */}
       <div className="p-3 border-t border-white/[0.06]">
