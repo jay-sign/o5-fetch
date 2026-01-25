@@ -58,24 +58,25 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   const [failed, setFailed] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [videoPoster, setVideoPoster] = useState<string | null>(null);
+  const [posterLoaded, setPosterLoaded] = useState(false);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
   const isImage = category === 'image';
   
-  // For videos: use server-uploaded poster from thumbnailUrl, or generate client-side
-  const serverPoster = attachment.thumbnailUrl;
-  
-  // Fallback: Generate video poster client-side only if no server poster exists
+  // Generate video poster client-side (no server storage needed)
   useEffect(() => {
-    if (!url || !isVideo || !isVideoType(attachment.type) || serverPoster) return;
+    if (!url || !isVideo || !isVideoType(attachment.type)) return;
     
     let cancelled = false;
+    setVideoPoster(null);
+    setPosterLoaded(false);
+    
     generateVideoPoster(url).then((poster) => {
       if (!cancelled && poster) setVideoPoster(poster);
     });
     
     return () => { cancelled = true; };
-  }, [url, isVideo, attachment.type, serverPoster]);
+  }, [url, isVideo, attachment.type]);
   
   if (!url || failed) {
     const Icon = getCategoryIcon(category);
@@ -121,10 +122,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     );
   }
   
-  // For videos: show server poster or fallback to client-generated
-  const videoThumbnail = serverPoster || videoPoster;
-  const isLoading = !videoThumbnail;
-  
+  // For videos: show client-generated poster with blur-to-clear effect
   return (
     <div
       ref={ref}
@@ -134,10 +132,9 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         className
       )}
     >
-      {isLoading ? (
-        // Shimmer loading state
+      {!videoPoster ? (
+        // Shimmer loading state while generating poster
         <div className="w-full h-full flex items-center justify-center relative bg-foreground/[0.03]">
-          {/* Shimmer animation */}
           <div 
             className="absolute inset-0 bg-gradient-to-r from-transparent via-foreground/[0.06] to-transparent animate-shimmer"
             style={{ backgroundSize: '200% 100%' }} 
@@ -146,9 +143,13 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         </div>
       ) : (
         <img
-          src={videoThumbnail}
+          src={videoPoster}
           alt={attachment.name}
-          className="w-full h-full object-cover animate-fade-in"
+          className={cn(
+            "w-full h-full object-cover transition-all duration-500",
+            posterLoaded ? "blur-0 scale-100" : "blur-md scale-105"
+          )}
+          onLoad={() => setPosterLoaded(true)}
           draggable={false}
         />
       )}
