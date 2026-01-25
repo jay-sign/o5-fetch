@@ -80,7 +80,7 @@ export function ChatSidebar({
       )}
     >
       {/* Header */}
-      <div className="h-14 px-3.5 border-b border-border flex items-center justify-between">
+      <div className="h-14 px-3.5 border-b border-sidebar-border flex items-center justify-between">
         {!isCollapsed && (
           <span className="font-serif text-base tracking-tight text-foreground/90">
             o5 <span className="text-foreground/55">Fetch</span>
@@ -94,7 +94,7 @@ export function ChatSidebar({
             <button
               onClick={onOpenSearch}
               className={cn(
-                "p-2 rounded-lg text-foreground/45 hover:text-foreground/70 hover:bg-white/[0.08] transition-colors"
+                "p-2 rounded-lg text-foreground/50 hover:text-foreground/80 hover:bg-sidebar-accent transition-colors"
               )}
               title="Search (⌘K)"
             >
@@ -103,7 +103,7 @@ export function ChatSidebar({
           )}
           <button
             onClick={onToggleCollapse}
-            className="p-2 rounded-lg text-foreground/45 hover:text-foreground/70 hover:bg-white/[0.08] transition-colors"
+            className="p-2 rounded-lg text-foreground/50 hover:text-foreground/80 hover:bg-sidebar-accent transition-colors"
           >
             {isCollapsed ? (
               <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -120,11 +120,10 @@ export function ChatSidebar({
           onClick={onNewChat}
           className={cn(
             "w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl",
-            "bg-white/[0.06] hover:bg-white/[0.10]",
-            "border border-white/[0.10] hover:border-white/[0.15]",
-            "text-foreground/80 hover:text-foreground/95",
+            "bg-sidebar-accent hover:bg-accent",
+            "border border-sidebar-border hover:border-border",
+            "text-foreground/85 hover:text-foreground",
             "transition-all duration-200",
-            "shadow-sm shadow-black/20",
             isCollapsed && "justify-center px-2.5"
           )}
         >
@@ -137,8 +136,8 @@ export function ChatSidebar({
             onClick={() => setIsCreateDialogOpen(true)}
             className={cn(
               "w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl",
-              "hover:bg-white/[0.06]",
-              "text-foreground/55 hover:text-foreground/80",
+              "hover:bg-sidebar-accent",
+              "text-foreground/60 hover:text-foreground/85",
               "transition-all duration-200"
             )}
           >
@@ -155,7 +154,7 @@ export function ChatSidebar({
         {!isCollapsed && pinnedConversations.length > 0 && (
           <div>
             <div className="flex items-center gap-2 px-2 py-2 mb-1">
-              <span className="text-[10px] text-foreground/40 uppercase tracking-[0.08em] font-medium">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-[0.08em] font-medium">
                 Pinned
               </span>
             </div>
@@ -184,7 +183,7 @@ export function ChatSidebar({
         {!isCollapsed && projects.length > 0 && (
           <div>
             <div className="flex items-center px-2 py-2 mb-1">
-              <span className="text-[10px] text-foreground/40 uppercase tracking-[0.08em] font-medium">
+              <span className="text-[10px] text-muted-foreground uppercase tracking-[0.08em] font-medium">
                 Projects
               </span>
             </div>
@@ -217,8 +216,8 @@ export function ChatSidebar({
         {!isCollapsed && unorganizedConversations.length > 0 && (
           <div>
             <div className="flex items-center gap-2 px-2 py-2 mb-1">
-              <Clock className="w-3 h-3 text-foreground/40" strokeWidth={1.5} />
-              <span className="text-[10px] text-foreground/40 uppercase tracking-[0.08em] font-medium">
+              <Clock className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
+              <span className="text-[10px] text-muted-foreground uppercase tracking-[0.08em] font-medium">
                 History
               </span>
             </div>
@@ -265,7 +264,7 @@ export function ChatSidebar({
             {remainingCount > 0 && (
               <button
                 onClick={onToggleCollapse}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.06] transition-colors mt-1"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-muted-foreground hover:text-foreground/70 hover:bg-sidebar-accent transition-colors mt-1"
                 title={`${remainingCount} more conversations`}
               >
                 +{remainingCount}
@@ -275,7 +274,7 @@ export function ChatSidebar({
         )}
         {conversations.length === 0 && !isCollapsed && (
           <div className="text-center py-12 px-4">
-            <p className="text-[13px] text-foreground/40">
+            <p className="text-[13px] text-muted-foreground">
               No conversations yet
             </p>
           </div>
@@ -283,7 +282,7 @@ export function ChatSidebar({
       </div>
 
       {/* Auth Button at bottom */}
-      <div className="p-3 border-t border-white/[0.08]">
+      <div className="p-3 border-t border-sidebar-border">
         <AuthButton isCollapsed={isCollapsed} />
       </div>
 
