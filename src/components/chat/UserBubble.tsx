@@ -74,8 +74,10 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
           className={cn(
             "min-w-0 flex flex-col",
             isEditing 
-              ? "w-full max-w-2xl lg:max-w-3xl items-stretch" // Match assistant bubble width (responsive)
-              : "max-w-[85%] items-end" // Consistent width for all user messages
+              ? "w-full max-w-none items-stretch" 
+              : hasLinks 
+                ? "max-w-[420px] items-end" 
+                : "max-w-[85%] items-end"
           )}
         >
           {/* Attachments - using compact grid */}
