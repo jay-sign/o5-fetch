@@ -460,11 +460,10 @@ export function ChatApp() {
             )}
           </div>
 
-          {/* Input area */}
+          {/* Input area - seamless with body */}
           <div className={cn(
-            "border-t border-border bg-card relative z-20",
-            isMobile ? "py-3" : "py-5",
-            isEmpty && "border-t-0 bg-transparent"
+            "relative z-20",
+            isMobile ? "py-3 px-1" : "py-5"
           )}>
             <MessageInput
               onSubmit={send}

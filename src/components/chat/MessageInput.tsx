@@ -303,9 +303,7 @@ export function MessageInput({
             isDragOver 
               ? "border-primary/50 bg-primary/[0.03]" 
               : "border-border",
-            "shadow-xl shadow-black/30",
-            "focus-within:border-white/25",
-            "focus-within:shadow-black/40",
+            "focus-within:border-ring/40",
             "transition-all duration-200"
           )}
         >
