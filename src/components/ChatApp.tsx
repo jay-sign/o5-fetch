@@ -425,7 +425,8 @@ export function ChatApp() {
           {/* Chat area */}
           <div className={cn(
             "flex-1",
-            isEmpty ? "overflow-hidden" : "overflow-y-auto"
+            isEmpty ? "overflow-hidden" : "overflow-y-auto",
+            !isEmpty && "pb-28" // Extra padding so messages can scroll under input
           )}>
             {/* Empty state */}
             {isEmpty && (
@@ -460,11 +461,13 @@ export function ChatApp() {
             )}
           </div>
 
-          {/* Input area - seamless with body */}
+          {/* Input area - floating over content */}
           <div className={cn(
-            "relative z-20",
+            "absolute bottom-0 left-0 right-0 z-20",
+            "pointer-events-none",
             isMobile ? "py-3 px-1" : "py-5"
           )}>
+            <div className="pointer-events-auto">
             <MessageInput
               onSubmit={send}
               onStop={stop}
@@ -475,6 +478,7 @@ export function ChatApp() {
               defaultMode={currentMode}
               onModeChange={setCurrentMode}
             />
+            </div>
           </div>
         </main>
 
