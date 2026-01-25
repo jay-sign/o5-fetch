@@ -1,11 +1,13 @@
 import { useState, useMemo } from 'react';
-import { Clock, Plus, PanelLeftClose, PanelLeft, Loader2, Pause, X, Search, Pin, FolderOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { Clock, Plus, PanelLeftClose, PanelLeft, Loader2, Pause, X, Search, Pin, FolderOpen, ChevronDown, ChevronRight, FolderPlus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Conversation, QueuedMessage, ConversationStatus, Project } from '@/types/conversation';
 import { AuthButton } from '@/components/auth/AuthButton';
 import { ChatItemMenu } from './ChatItemMenu';
 import { RenameDialog } from './RenameDialog';
 import { ProjectDialog } from './ProjectDialog';
+import { ProjectItemMenu } from './ProjectItemMenu';
+import { RenameProjectDialog } from './RenameProjectDialog';
 
 interface ChatSidebarProps {
   conversations: Conversation[];
@@ -30,6 +32,7 @@ interface ChatSidebarProps {
   onMoveToProject?: (conversationId: string, projectId: string | null) => void;
   onCreateProject?: (name: string, color: string) => void;
   onDeleteProject?: (projectId: string) => void;
+  onRenameProject?: (projectId: string, newName: string, newColor: string) => void;
 }
 
 export function ChatSidebar({
@@ -54,12 +57,15 @@ export function ChatSidebar({
   onMoveToProject,
   onCreateProject,
   onDeleteProject,
+  onRenameProject,
 }: ChatSidebarProps) {
   // Dialog states
   const [renameTarget, setRenameTarget] = useState<{ id: string; title: string } | null>(null);
   const [moveTarget, setMoveTarget] = useState<{ id: string; projectId: string | null } | null>(null);
   const [showCreateProject, setShowCreateProject] = useState(false);
   const [collapsedProjects, setCollapsedProjects] = useState<Set<string>>(new Set());
+  const [projectsExpanded, setProjectsExpanded] = useState(true);
+  const [renameProjectTarget, setRenameProjectTarget] = useState<{ id: string; name: string; color: string } | null>(null);
 
   const formatTime = (timestamp: number) => {
     const now = Date.now();
@@ -360,43 +366,120 @@ export function ChatSidebar({
             </div>
           )}
 
-          {/* Project Sections */}
-          {!isCollapsed && projects.map(project => {
-            const projectConvs = projectGroups[project.id] || [];
-            if (projectConvs.length === 0) return null;
-            
-            const isProjectCollapsed = collapsedProjects.has(project.id);
-            
-            return (
-              <div key={project.id} className="mb-3">
-                <button
-                  onClick={() => toggleProjectCollapse(project.id)}
-                  className="w-full flex items-center gap-2 px-2 py-2.5 mb-1 hover:bg-white/[0.03] rounded-md transition-colors"
-                >
-                  {isProjectCollapsed ? (
-                    <ChevronRight className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
-                  ) : (
-                    <ChevronDown className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
-                  )}
-                  <div 
-                    className="w-2.5 h-2.5 rounded-sm flex-shrink-0" 
-                    style={{ backgroundColor: project.color }} 
-                  />
-                  <span className="text-[10px] text-foreground/40 uppercase tracking-[0.08em] font-medium flex-1 text-left truncate">
-                    {project.name}
-                  </span>
-                  <span className="text-[10px] text-foreground/25 tabular-nums">
-                    {projectConvs.length}
-                  </span>
-                </button>
-                {!isProjectCollapsed && (
-                  <div className="space-y-0.5 ml-1">
-                    {projectConvs.map(conv => renderConversationItem(conv, true))}
-                  </div>
+          {/* Projects Section - Dedicated area for all projects */}
+          {!isCollapsed && projects.length > 0 && (
+            <div className="mb-3">
+              <button
+                onClick={() => setProjectsExpanded(prev => !prev)}
+                className="w-full flex items-center gap-2 px-2 py-2.5 mb-1 hover:bg-white/[0.03] rounded-md transition-colors"
+              >
+                {projectsExpanded ? (
+                  <ChevronDown className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
+                ) : (
+                  <ChevronRight className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
                 )}
+                <FolderOpen className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
+                <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium flex-1 text-left">
+                  Projects
+                </span>
+                <span className="text-[10px] text-foreground/25 tabular-nums">
+                  {projects.length}
+                </span>
+              </button>
+
+              {projectsExpanded && (
+                <div className="space-y-1">
+                  {/* List all projects with their options */}
+                  {projects.map(project => {
+                    const projectConvs = projectGroups[project.id] || [];
+                    const isProjectCollapsed = collapsedProjects.has(project.id);
+
+                    return (
+                      <div key={project.id} className="ml-2">
+                        {/* Project header with menu */}
+                        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-white/[0.04] transition-colors">
+                          <button
+                            onClick={() => toggleProjectCollapse(project.id)}
+                            className="flex items-center gap-1.5 flex-1 text-left"
+                          >
+                            {isProjectCollapsed ? (
+                              <ChevronRight className="w-2.5 h-2.5 text-foreground/25" strokeWidth={1.5} />
+                            ) : (
+                              <ChevronDown className="w-2.5 h-2.5 text-foreground/25" strokeWidth={1.5} />
+                            )}
+                            <div 
+                              className="w-2.5 h-2.5 rounded-sm flex-shrink-0" 
+                              style={{ backgroundColor: project.color }} 
+                            />
+                            <span className="text-[12px] text-foreground/60 flex-1 truncate">
+                              {project.name}
+                            </span>
+                          </button>
+                          <span className="text-[10px] text-foreground/20 tabular-nums mr-1">
+                            {projectConvs.length}
+                          </span>
+                          <ProjectItemMenu
+                            onRename={() => setRenameProjectTarget({ 
+                              id: project.id, 
+                              name: project.name, 
+                              color: project.color || '#ef4444' 
+                            })}
+                            onDelete={() => onDeleteProject?.(project.id)}
+                          />
+                        </div>
+
+                        {/* Project's conversations */}
+                        {!isProjectCollapsed && projectConvs.length > 0 && (
+                          <div className="space-y-0.5 ml-3 mt-0.5">
+                            {projectConvs.map(conv => renderConversationItem(conv, true))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {/* New Project button inside Projects section */}
+                  <button
+                    onClick={() => setShowCreateProject(true)}
+                    className={cn(
+                      "w-full flex items-center gap-2 ml-2 px-2 py-1.5 rounded-md",
+                      "text-foreground/40 hover:text-foreground/60",
+                      "hover:bg-white/[0.04]",
+                      "transition-colors"
+                    )}
+                  >
+                    <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span className="text-[12px]">New project</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Show New Project button even when no projects exist */}
+          {!isCollapsed && projects.length === 0 && (
+            <div className="mb-3">
+              <div className="flex items-center gap-2 px-2 py-2.5 mb-1">
+                <FolderOpen className="w-3 h-3 text-foreground/30" strokeWidth={1.5} />
+                <span className="text-[10px] text-foreground/30 uppercase tracking-[0.08em] font-medium">
+                  Projects
+                </span>
               </div>
-            );
-          })}
+              <button
+                onClick={() => setShowCreateProject(true)}
+                className={cn(
+                  "w-full flex items-center gap-2 px-3 py-2 rounded-lg",
+                  "text-foreground/40 hover:text-foreground/60",
+                  "hover:bg-white/[0.04]",
+                  "border border-dashed border-white/[0.08] hover:border-white/[0.12]",
+                  "transition-colors"
+                )}
+              >
+                <FolderPlus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span className="text-[12px]">Create your first project</span>
+              </button>
+            </div>
+          )}
 
           {/* Ungrouped / History Section */}
           {!isCollapsed && ungroupedConversations.length > 0 && (
@@ -471,6 +554,19 @@ export function ChatSidebar({
         mode="create"
         onCreateProject={(name, color) => onCreateProject?.(name, color)}
         onSelectProject={() => {}}
+      />
+
+      {/* Rename Project Dialog */}
+      <RenameProjectDialog
+        isOpen={!!renameProjectTarget}
+        onClose={() => setRenameProjectTarget(null)}
+        currentName={renameProjectTarget?.name || ''}
+        currentColor={renameProjectTarget?.color || '#ef4444'}
+        onRename={(newName, newColor) => {
+          if (renameProjectTarget && onRenameProject) {
+            onRenameProject(renameProjectTarget.id, newName, newColor);
+          }
+        }}
       />
     </>
   );

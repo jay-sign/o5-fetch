@@ -29,3 +29,5 @@ export { CitedText } from './CitedText';
 export { RenameDialog } from './RenameDialog';
 export { ProjectDialog } from './ProjectDialog';
 export { ChatItemMenu } from './ChatItemMenu';
+export { ProjectItemMenu } from './ProjectItemMenu';
+export { RenameProjectDialog } from './RenameProjectDialog';

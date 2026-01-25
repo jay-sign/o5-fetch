@@ -260,6 +260,7 @@ interface ConversationStoreType {
   moveToProject: (conversationId: string, projectId: string | null) => void;
   createProject: (name: string, color: string) => string;
   deleteProject: (projectId: string) => void;
+  renameProject: (projectId: string, newName: string, newColor: string) => void;
   replaceProjects: (projects: Project[]) => void;
 }
 
@@ -492,6 +493,12 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     // Unassign conversations from this project
     setConversations(prev => prev.map(c =>
       c.projectId === projectId ? { ...c, projectId: null, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const renameProject = useCallback((projectId: string, newName: string, newColor: string) => {
+    setProjects(prev => prev.map(p =>
+      p.id === projectId ? { ...p, name: newName, color: newColor } : p
     ));
   }, []);
 
@@ -1103,6 +1110,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     moveToProject,
     createProject,
     deleteProject,
+    renameProject,
     replaceProjects,
   }), [
     conversations,
@@ -1152,6 +1160,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     moveToProject,
     createProject,
     deleteProject,
+    renameProject,
     replaceProjects,
   ]);
 
