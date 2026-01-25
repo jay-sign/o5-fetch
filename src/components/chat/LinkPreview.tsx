@@ -358,105 +358,68 @@ export const LinkPreview = forwardRef<HTMLDivElement, LinkPreviewProps>(function
   return null;
 });
 
-// Parse message content and extract URLs
-// Check if a string looks like code (method calls, property chains, etc.)
-function looksLikeCode(text: string): boolean {
-  // Method calls: something.method() or obj.prop.method()
-  if (/\w+\.\w+\([^)]*\)/.test(text)) return true;
-  
-  // Property chains with many dots (3+ segments typical of code): self.agent.project.data
-  if ((text.match(/\./g) || []).length >= 2 && /^[a-z_]\w*(\.[a-z_]\w*)+$/i.test(text)) return true;
-  
-  // Starts with self., this., or common code prefixes
-  if (/^(self|this|super|const|let|var|function|class|import|export)\./i.test(text)) return true;
-  
-  // Contains parentheses (function calls)
-  if (/\(.*\)/.test(text)) return true;
-  
-  // Contains brackets (array access)
-  if (/\[.*\]/.test(text)) return true;
-  
-  // Contains operators common in code
-  if (/[=+\-*/<>!&|]/.test(text)) return true;
-  
-  // Contains underscores (common in code, rare in domains)
-  if (/_/.test(text)) return true;
-  
-  return false;
-}
-
-// List of common valid TLDs to reduce false positives
-const COMMON_TLDS = new Set([
-  'com', 'org', 'net', 'edu', 'gov', 'io', 'co', 'dev', 'app', 'ai',
-  'me', 'us', 'uk', 'ca', 'de', 'fr', 'jp', 'cn', 'ru', 'br', 'in',
-  'xyz', 'info', 'biz', 'tech', 'online', 'site', 'blog', 'cloud'
-]);
+// Parse message content and extract URLs - Direct detection approach
+// Only matches what IS a URL, not filtering what isn't
 
 export function extractUrls(text: string): string[] {
   if (!text) return [];
 
-  // Capture a few common formats:
-  // 1) full urls: https://...
-  // 2) www urls:  www.example.com/...
-  // 3) bare domains: example.com/path (but we'll filter more strictly)
-  const patterns: RegExp[] = [
-    /https?:\/\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
-    /\bwww\.[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
-    /\b(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]*)?/g,
-  ];
+  const urls: string[] = [];
 
-  const candidates: string[] = [];
-  for (const re of patterns) {
-    const matches = text.match(re);
-    if (matches?.length) candidates.push(...matches);
+  // Pattern 1: Full URLs with scheme (most reliable)
+  // e.g., https://example.com/path?query=1
+  const schemePattern = /https?:\/\/[^\s<>\[\]"'`]+/gi;
+
+  // Pattern 2: www URLs (no scheme but clearly a URL)
+  // e.g., www.example.com/path
+  const wwwPattern = /\bwww\.[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z]{2,})+[^\s<>\[\]"'`]*/gi;
+
+  // Pattern 3: Bare domains - STRICT matching
+  // Domain must be: alphanumeric + hyphens only (no underscores, no parentheses)
+  // Must end with known TLD
+  const bareDomainPattern = /\b([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+(?:com|org|net|io|dev|app|co|ai|me|edu|gov|xyz|info|tech|biz|us|uk|ca|de|fr|jp|cn|ru|br|in|online|site|blog|cloud)\b(\/[^\s<>\[\]"'`]*)?/gi;
+
+  // Extract matches from each pattern
+  for (const pattern of [schemePattern, wwwPattern, bareDomainPattern]) {
+    const matches = text.match(pattern) || [];
+    urls.push(...matches);
   }
 
-  const cleaned: string[] = [];
-  for (const raw of candidates) {
-    let u = raw.trim();
-
-    // Skip if it looks like code
-    if (looksLikeCode(u)) continue;
-
-    // Trim surrounding markdown/autolink wrappers.
-    u = u.replace(/^[<([{]+/, '').replace(/[>\])}]+$/, '');
-
-    // Remove common trailing punctuation.
-    // e.g. "https://a.com)." -> "https://a.com"
-    while (/[.,;:!?]+$/.test(u)) u = u.replace(/[.,;:!?]+$/, '');
-    while (/[)\]}]+$/.test(u) && !u.includes('(')) u = u.replace(/[)\]}]+$/, '');
-
-    // For bare domains (no scheme), verify it has a valid TLD
-    const hasScheme = /^(https?:\/\/|www\.)/i.test(u);
-    if (!hasScheme) {
-      const parts = u.split('.');
-      const tld = parts[parts.length - 1]?.split('/')[0]?.toLowerCase();
-      if (!tld || !COMMON_TLDS.has(tld)) continue;
-    }
-
-    // Normalize scheme.
-    if (u.startsWith('www.')) u = `https://${u}`;
-    if (!/^https?:\/\//i.test(u)) u = `https://${u}`;
-
-    try {
-      const parsed = new URL(u);
-      // Skip mailto and other schemes (shouldn't happen after normalization, but safe)
-      if (!['http:', 'https:'].includes(parsed.protocol)) continue;
-      cleaned.push(parsed.toString());
-    } catch {
-      // ignore
-    }
-  }
-
-  // Deduplicate while preserving order.
+  // Clean, normalize, and deduplicate
   const seen = new Set<string>();
-  const out: string[] = [];
-  for (const u of cleaned) {
-    if (seen.has(u)) continue;
-    seen.add(u);
-    out.push(u);
+  const result: string[] = [];
+
+  for (const raw of urls) {
+    let url = raw.trim();
+
+    // Clean trailing punctuation
+    while (/[.,;:!?)]+$/.test(url)) {
+      url = url.replace(/[.,;:!?)]+$/, '');
+    }
+
+    // Add scheme if missing
+    if (url.startsWith('www.')) {
+      url = `https://${url}`;
+    } else if (!/^https?:\/\//i.test(url)) {
+      url = `https://${url}`;
+    }
+
+    // Validate and deduplicate
+    try {
+      const parsed = new URL(url);
+      if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+      
+      const normalized = parsed.toString();
+      if (!seen.has(normalized)) {
+        seen.add(normalized);
+        result.push(normalized);
+      }
+    } catch {
+      // Invalid URL, skip
+    }
   }
-  return out;
+
+  return result;
 }
 
 export function LinkPreviewsList({
