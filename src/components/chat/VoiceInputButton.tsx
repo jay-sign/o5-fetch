@@ -9,8 +9,8 @@ type VoiceInputButtonProps = {
 };
 
 /**
- * Voice input button that transforms into a recording pill when active.
- * Slides left and expands to avoid send button overlap.
+ * Voice input button that elegantly slides left and scales up when active.
+ * Uses smooth transitions to make the movement feel intentional.
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level } = useMicrophoneLevel({
@@ -30,48 +30,44 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       aria-label={isListening ? "Stop voice input" : "Start voice input"}
       className={cn(
         "relative flex items-center justify-center rounded-full",
-        "transition-all duration-300 ease-out origin-right",
+        "transition-all duration-300 ease-out",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         isListening
-          ? "w-20 h-9 bg-foreground/90 text-background shadow-lg shadow-foreground/20 gap-2"
+          ? "w-11 h-11 -translate-x-3 bg-foreground text-background shadow-lg shadow-foreground/25"
           : "w-9 h-9 text-muted-foreground hover:text-foreground hover:bg-muted/30",
         className
       )}
     >
-      {/* Soft outer glow when listening */}
+      {/* Outer breathing glow when listening */}
       {isListening && (
         <span
-          className="absolute inset-0 rounded-full transition-all duration-150"
+          className="absolute inset-0 rounded-full bg-foreground/20 animate-pulse"
           style={{
-            boxShadow: `0 0 ${12 + intensity * 8}px ${2 + intensity * 2}px hsl(var(--foreground) / ${0.15 + intensity * 0.1})`,
+            transform: `scale(${1.3 + intensity * 0.2})`,
+            opacity: 0.4 + intensity * 0.3,
           }}
         />
       )}
 
-      {/* Voice-reactive bars */}
+      {/* Voice-reactive ring */}
       {isListening && (
-        <div className="relative z-10 flex items-center gap-[3px] h-4">
-          {[0.7, 1, 0.6].map((baseHeight, i) => (
-            <span
-              key={i}
-              className="w-[3px] rounded-full bg-background transition-all duration-75"
-              style={{
-                height: `${Math.max(6, (baseHeight + intensity * 0.5) * 16)}px`,
-                opacity: 0.7 + intensity * 0.3,
-              }}
-            />
-          ))}
-        </div>
+        <span
+          className="absolute inset-0 rounded-full border-2 border-background/40 transition-all duration-75"
+          style={{
+            transform: `scale(${1 + intensity * 0.1})`,
+            opacity: 0.5 + intensity * 0.5,
+          }}
+        />
       )}
 
-      {/* Mic icon */}
+      {/* Mic icon with voice-reactive scale */}
       <Mic
         className={cn(
           "relative z-10 transition-transform duration-100",
-          isListening ? "w-3.5 h-3.5" : "w-4 h-4"
+          isListening ? "w-5 h-5" : "w-4 h-4"
         )}
         style={{
-          transform: isListening ? `scale(${1 + intensity * 0.1})` : undefined,
+          transform: isListening ? `scale(${1 + intensity * 0.15})` : undefined,
         }}
         strokeWidth={2}
       />
