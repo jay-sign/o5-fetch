@@ -107,7 +107,7 @@ export function useImmediateUpload() {
       isUploaded: !user, // Non-auth users don't upload
     }));
 
-    setAttachments(prev => [...newAttachments, ...prev].slice(0, 10));
+    setAttachments(prev => [...prev, ...newAttachments].slice(0, 10));
 
     // Start uploading each file immediately
     if (user) {
