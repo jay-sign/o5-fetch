@@ -137,7 +137,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Current thought content - show the most recent thought with content */}
       {hasContent && (
-        <div className="animate-in fade-in duration-200 min-w-0 overflow-hidden [overflow-wrap:anywhere]">
+        <div className="animate-in fade-in duration-200">
           {/* Show content topic if different from stage label */}
           {showContentTopic && (
             <span className="text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-2 block">
@@ -171,23 +171,21 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           
           {/* Expanded previous thoughts - only shows thoughts with content */}
           {isHistoryExpanded && (
-            <div className="mt-3 space-y-4 max-h-64 overflow-y-auto overflow-x-hidden animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="mt-3 space-y-4 max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200">
               {previousThoughtsWithContent.map((step, i) => (
                 <div 
                   key={i} 
-                  className="pl-3 border-l-2 border-white/[0.06] hover:border-emerald-500/20 transition-colors min-w-0"
+                  className="pl-3 border-l-2 border-white/[0.06] hover:border-emerald-500/20 transition-colors"
                 >
                   {step.topic && (
                     <span className="text-[10px] font-medium text-emerald-400/40 uppercase tracking-wider block mb-1.5">
                       {step.topic}
                     </span>
                   )}
-                  <div className="min-w-0 overflow-hidden [overflow-wrap:anywhere]">
-                    <MarkdownRenderer 
-                      content={step.content} 
-                      variant="compact"
-                    />
-                  </div>
+                  <MarkdownRenderer 
+                    content={step.content} 
+                    variant="compact"
+                  />
                 </div>
               ))}
             </div>

@@ -109,9 +109,7 @@ function LinkChip({
       "px-2 py-0.5 rounded-md",
       "transition-all duration-150 group cursor-pointer",
       "bg-muted/40 hover:bg-muted/70",
-      "border border-border/40 hover:border-border/60",
-      // Prevent overflow - constrain max width and ensure proper wrapping
-      "max-w-full"
+      "border border-border/40 hover:border-border/60"
     )}>
       {/* Favicon */}
       <span className={cn(
@@ -135,10 +133,10 @@ function LinkChip({
         )}
       </span>
       
-      {/* Link text - properly constrained */}
+      {/* Link text */}
       <span className={cn(
-        "truncate font-medium min-w-0",
-        isArtifact ? "text-[13px] max-w-[180px]" : "text-[12px] max-w-[160px]",
+        "truncate max-w-[220px] font-medium",
+        isArtifact ? "text-[13px]" : "text-[12px]",
         "text-foreground/80 group-hover:text-foreground"
       )}>
         {displayText}
