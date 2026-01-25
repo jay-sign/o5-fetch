@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface UseUniversalVoiceInputOptions {
@@ -9,20 +9,6 @@ interface UseUniversalVoiceInputOptions {
   silenceTimeout?: number;
 }
 
-type NativeSpeechApi = 'SpeechRecognition' | 'webkitSpeechRecognition';
-
-export type VoiceSupportReport = {
-  native: {
-    supported: boolean;
-    api: NativeSpeechApi | null;
-    reason: string;
-  };
-  cloud: {
-    supported: boolean;
-    reason: string;
-  };
-};
-
 interface UseUniversalVoiceInputReturn {
   isListening: boolean;
   isStopping: boolean;
@@ -32,7 +18,6 @@ interface UseUniversalVoiceInputReturn {
   stopListening: () => void;
   toggleListening: () => void;
   mode: 'native' | 'cloud' | null;
-  support: VoiceSupportReport;
 }
 
 type ListeningState = 'idle' | 'listening' | 'stopping' | 'processing';
@@ -80,30 +65,12 @@ export function useUniversalVoiceInput({
   }, [onTranscript, onInterimTranscript, onListeningChange]);
 
   // Check native support - more thorough check
-  const getNativeSupport = useCallback((): VoiceSupportReport['native'] => {
-    if (typeof window === 'undefined') {
-      return {
-        supported: false,
-        api: null,
-        reason: 'Not running in a browser environment.',
-      };
-    }
+  const checkNativeSupport = useCallback(() => {
+    if (typeof window === 'undefined') return false;
     
     // Check if SpeechRecognition exists
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    const api: NativeSpeechApi | null = (window as any).SpeechRecognition
-      ? 'SpeechRecognition'
-      : (window as any).webkitSpeechRecognition
-      ? 'webkitSpeechRecognition'
-      : null;
-
-    if (!SpeechRecognition) {
-      return {
-        supported: false,
-        api: null,
-        reason: 'Web Speech API is not available in this browser.',
-      };
-    }
+    if (!SpeechRecognition) return false;
     
     // iOS Safari and many mobile browsers claim support but don't work reliably
     const ua = navigator.userAgent.toLowerCase();
@@ -114,86 +81,29 @@ export function useUniversalVoiceInput({
     const isFirefox = /firefox/.test(ua);
     
     // Only trust Chrome on desktop and Android
-    if (isIOS) {
-      return {
-        supported: false,
-        api,
-        reason: 'iOS browsers don\'t support the Web Speech API reliably.',
-      };
-    }
-    if (isFirefox) {
-      return {
-        supported: false,
-        api,
-        reason: 'Firefox does not support the Web Speech API speech recognition feature.',
-      };
-    }
-    if (isSafari && !isIOS) {
-      return {
-        supported: false,
-        api,
-        reason: 'Safari has limited/unreliable Web Speech API support.',
-      };
-    }
+    if (isIOS) return false; // iOS doesn't support Web Speech API reliably
+    if (isFirefox) return false; // Firefox has limited support
+    if (isSafari && !isIOS) return false; // Safari desktop has issues too
     
     // Chrome on desktop or Android should work
-    if (isChrome) {
-      return {
-        supported: true,
-        api,
-        reason: isAndroid ? 'Supported (Chrome on Android).' : 'Supported (Chrome).',
-      };
-    }
+    if (isChrome) return true;
     
     // For other browsers, try to test it
     try {
       const testRecognition = new SpeechRecognition();
       testRecognition.abort();
-      return {
-        supported: true,
-        api,
-        reason: 'Supported (API detected and constructible).',
-      };
+      return true;
     } catch {
-      return {
-        supported: false,
-        api,
-        reason: 'Web Speech API exists but failed to initialize in this browser.',
-      };
+      return false;
     }
   }, []);
-
-  const nativeSupport = useMemo(() => {
-    if (typeof window === 'undefined') {
-      return {
-        supported: false,
-        api: null,
-        reason: 'Not running in a browser environment.',
-      } satisfies VoiceSupportReport['native'];
-    }
-    return getNativeSupport();
-  }, [getNativeSupport]);
   
-  const isNativeSupported = nativeSupport.supported;
+  const isNativeSupported = checkNativeSupport();
   
   // Cloud recording is supported if we have MediaRecorder
-  const cloudSupport = useMemo((): VoiceSupportReport['cloud'] => {
-    if (typeof window === 'undefined') {
-      return { supported: false, reason: 'Not running in a browser environment.' };
-    }
-    if (!globalThis.isSecureContext) {
-      return { supported: false, reason: 'Microphone APIs require a secure (HTTPS) context.' };
-    }
-    if (!navigator.mediaDevices?.getUserMedia) {
-      return { supported: false, reason: 'Microphone capture (getUserMedia) is not available.' };
-    }
-    if (!('MediaRecorder' in window)) {
-      return { supported: false, reason: 'MediaRecorder is not supported in this browser.' };
-    }
-    return { supported: true, reason: 'Supported (recording + transcription fallback).' };
-  }, []);
-
-  const isCloudSupported = cloudSupport.supported;
+  const isCloudSupported = typeof window !== 'undefined' && 
+    'MediaRecorder' in window && 
+    !!navigator.mediaDevices?.getUserMedia;
   
   const isSupported = isNativeSupported || isCloudSupported;
 
@@ -242,39 +152,19 @@ export function useUniversalVoiceInput({
   // Send audio to cloud for transcription
   const transcribeAudio = useCallback(async (audioBlob: Blob): Promise<string> => {
     try {
-      // Convert blob to base64 in chunks to avoid call stack issues with large files
+      // Convert blob to base64
       const arrayBuffer = await audioBlob.arrayBuffer();
-      const bytes = new Uint8Array(arrayBuffer);
-      
-      // Process in chunks of 8KB to avoid stack overflow
-      const CHUNK_SIZE = 8192;
-      let base64 = '';
-      for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
-        const chunk = bytes.slice(i, i + CHUNK_SIZE);
-        base64 += String.fromCharCode.apply(null, Array.from(chunk));
-      }
-      base64 = btoa(base64);
+      const base64 = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
       
       const { data, error } = await supabase.functions.invoke('transcribe-audio', {
         body: {
           audio: base64,
-          mimeType: audioBlob.type || 'audio/webm',
+          mimeType: audioBlob.type,
           language: language.split('-')[0], // Use just language code
         },
       });
       
-      if (error) {
-        // Handle specific error codes
-        if (error.message?.includes('429') || error.message?.includes('RATE_LIMITED')) {
-          throw new Error('Voice service busy. Please wait a moment and try again.');
-        }
-        throw error;
-      }
-      
-      if (data?.error) {
-        throw new Error(data.error);
-      }
-      
+      if (error) throw error;
       return data?.text || '';
     } catch (err) {
       console.error('Cloud transcription failed:', err);
@@ -332,10 +222,8 @@ export function useUniversalVoiceInput({
           if (text.trim()) {
             callbacksRef.current.onTranscript(text.trim());
           }
-        } catch (err: any) {
-          const errorMessage = err?.message || 'Transcription failed';
-          setError(errorMessage);
-          console.error('Transcription error:', err);
+        } catch (err) {
+          setError('Transcription failed. Please try again.');
         }
         
         callbacksRef.current.onInterimTranscript?.('');
@@ -659,9 +547,5 @@ export function useUniversalVoiceInput({
     stopListening,
     toggleListening,
     mode,
-    support: {
-      native: nativeSupport,
-      cloud: cloudSupport,
-    },
   };
 }
