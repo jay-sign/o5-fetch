@@ -116,10 +116,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <li className={cn(
                   "relative flex gap-3",
-                  isArtifact ? "text-foreground/[0.82] leading-[1.8]" : "text-foreground/85"
+                  isArtifact ? "text-foreground/[0.82] leading-[1.8]" : "text-foreground/85",
+                  // Add vertical spacing for list items that contain code blocks
+                  "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1"
                 )}>
                   <span className={cn(
-                    "flex-shrink-0 select-none",
+                    "flex-shrink-0 select-none mt-[2px]",
                     isOrdered 
                       ? cn(
                           "font-medium min-w-[1.5rem]",
@@ -130,13 +132,13 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                       : cn(
                           "leading-none",
                           isArtifact 
-                            ? "text-foreground/30 text-[20px] mt-[2px]" 
-                            : "text-foreground/25 text-[18px] mt-[3px]"
+                            ? "text-foreground/30 text-[20px]" 
+                            : "text-foreground/25 text-[18px]"
                         )
                   )}>
                     {isOrdered ? `${index}.` : '•'}
                   </span>
-                  <span className="flex-1">{children}</span>
+                  <span className="flex-1 min-w-0">{children}</span>
                 </li>
               );
             },
@@ -165,7 +167,14 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             
             // ============ CODE BLOCKS (wrapper) ============
             pre: ({ children }) => {
-              return <div className={cn(isArtifact && "my-7")}>{children}</div>;
+              return (
+                <div className={cn(
+                  "code-block-wrapper",
+                  isArtifact ? "my-7" : "my-5 first:mt-0 last:mb-0"
+                )}>
+                  {children}
+                </div>
+              );
             },
             
             // ============ BLOCKQUOTES ============
