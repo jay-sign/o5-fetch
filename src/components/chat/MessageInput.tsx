@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic, MicOff } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
@@ -103,20 +103,23 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input
+  // Voice input with auto-stop and direct text input
   const {
     isListening,
     isSupported: isVoiceSupported,
     error: voiceError,
+    interimText,
     toggleListening,
+    stopListening: stopVoice,
   } = useVoiceInput({
     onTranscript: (text) => {
-      // Append transcribed text to current query
-      setQuery(prev => prev ? `${prev} ${text}` : text);
+      // Write directly to input box
+      setQuery(prev => {
+        const newText = prev ? `${prev} ${text}` : text;
+        return newText;
+      });
     },
-    onInterimTranscript: (text) => {
-      // Could show interim results differently if desired
-    },
+    silenceTimeout: 1500, // Auto-stop after 1.5s silence
   });
 
   // Show voice errors as toasts
@@ -437,27 +440,44 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input button */}
+            {/* Voice input button - minimal aesthetic */}
             {isVoiceSupported && (
               <button
                 type="button"
                 onClick={toggleListening}
                 className={cn(
-                  "w-8 h-8 rounded-lg flex items-center justify-center",
-                  "transition-all duration-200",
+                  "relative w-8 h-8 rounded-lg flex items-center justify-center",
+                  "transition-all duration-300",
                   isListening
-                    ? "bg-red-500/20 border border-red-500/30 text-red-400 animate-pulse"
+                    ? "bg-white/[0.08] border border-white/[0.15] text-foreground/90"
                     : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08] hover:border-white/[0.1]",
                   "focus:outline-none focus:ring-1 focus:ring-white/10"
                 )}
-                title={isListening ? "Stop listening" : "Voice input"}
+                title={isListening ? "Listening... (will auto-stop)" : "Voice input"}
               >
-                {isListening ? (
-                  <MicOff className="w-4 h-4" strokeWidth={2} />
-                ) : (
-                  <Mic className="w-4 h-4" strokeWidth={2} />
+                {/* Subtle pulse ring when listening */}
+                {isListening && (
+                  <span className="absolute inset-0 rounded-lg border border-white/20 animate-ping opacity-40" />
                 )}
+                <Mic className={cn(
+                  "w-4 h-4 transition-all duration-200",
+                  isListening && "scale-110"
+                )} strokeWidth={2} />
               </button>
+            )}
+            
+            {/* Listening indicator with interim text */}
+            {isListening && (
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/[0.06]">
+                <span className="flex gap-0.5">
+                  <span className="w-1 h-1 rounded-full bg-foreground/40 animate-pulse" style={{ animationDelay: '0ms' }} />
+                  <span className="w-1 h-1 rounded-full bg-foreground/40 animate-pulse" style={{ animationDelay: '150ms' }} />
+                  <span className="w-1 h-1 rounded-full bg-foreground/40 animate-pulse" style={{ animationDelay: '300ms' }} />
+                </span>
+                <span className="text-[11px] text-foreground/50">
+                  {interimText || "Listening..."}
+                </span>
+              </div>
             )}
 
             {/* Queue indicator */}
