@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, forwardRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { cn } from '@/lib/utils';
 import { ExternalLink, Globe, Play, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -389,15 +389,13 @@ interface InBubbleLinkCardProps {
 /**
  * Minimal link card that lives inside the user bubble.
  * Uses subtle styling to feel attached rather than separate.
- * Uses forwardRef to properly work with parent components.
  */
-const InBubbleLinkCard = forwardRef<HTMLAnchorElement, InBubbleLinkCardProps>(
-  function InBubbleLinkCard({ url, compact = false }, ref) {
-    const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-    const [faviconError, setFaviconError] = useState(false);
+function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
+  const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [faviconError, setFaviconError] = useState(false);
 
-    const domain = getDomain(url);
+  const domain = getDomain(url);
   const youtubeId = extractYouTubeId(url);
   const faviconSrc = metadata?.favicon || getFaviconUrl(domain);
 
@@ -462,108 +460,105 @@ const InBubbleLinkCard = forwardRef<HTMLAnchorElement, InBubbleLinkCardProps>(
     );
   }
 
-    // Compact variant: minimal row
-    if (compact) {
-      return (
-        <a
-          ref={ref}
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={cn(
-            "group flex items-center gap-2.5 rounded-xl px-3 py-2",
-            "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
-            "transition-all duration-200"
-          )}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <span className="w-5 h-5 rounded-md overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
-            {!faviconError ? (
-              <img
-                src={cardFavicon}
-                alt=""
-                className="w-3.5 h-3.5 object-contain"
-                loading="lazy"
-                onError={() => setFaviconError(true)}
-              />
-            ) : (
-              <Globe className="w-3 h-3 text-foreground/40" />
-            )}
-          </span>
-          <span className="text-[12px] text-foreground/70 truncate flex-1 group-hover:text-foreground/90 transition-colors">
-            {title}
-          </span>
-          <ExternalLink className="w-3 h-3 text-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
-        </a>
-      );
-    }
-
-    // Full variant: with optional image
+  // Compact variant: minimal row
+  if (compact) {
     return (
       <a
-        ref={ref}
         href={url}
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "group block rounded-xl overflow-hidden",
+          "group flex items-center gap-2.5 rounded-xl px-3 py-2",
           "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
           "transition-all duration-200"
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        {hasImage && (
-          <div className="relative aspect-[1.91/1] bg-foreground/[0.02]">
+        <span className="w-5 h-5 rounded-md overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
+          {!faviconError ? (
             <img
-              src={thumbUrl}
+              src={cardFavicon}
               alt=""
-              className="absolute inset-0 w-full h-full object-cover"
+              className="w-3.5 h-3.5 object-contain"
               loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
+              onError={() => setFaviconError(true)}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-            {isVideo && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center",
-                  "group-hover:scale-105 transition-transform duration-200",
-                  isYouTube ? "bg-red-600/90" : "bg-white/80 backdrop-blur-sm"
-                )}>
-                  <Play className={cn(
-                    "w-4 h-4 ml-0.5",
-                    isYouTube ? "text-white fill-white" : "text-foreground/90 fill-foreground/90"
-                  )} />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-        <div className="px-3 py-2.5">
-          <p className="text-[12px] font-medium text-foreground/80 leading-snug line-clamp-2 mb-1 group-hover:text-foreground/95 transition-colors">
-            {title}
-          </p>
-          <div className="flex items-center gap-2">
-            <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
-              {!faviconError ? (
-                <img
-                  src={cardFavicon}
-                  alt=""
-                  className="w-2.5 h-2.5 object-contain"
-                  loading="lazy"
-                  onError={() => setFaviconError(true)}
-                />
-              ) : (
-                <Globe className="w-2 h-2 text-foreground/40" />
-              )}
-            </span>
-            <span className="text-[10px] text-foreground/50 truncate">
-              {siteName}
-            </span>
-            <ExternalLink className="w-2.5 h-2.5 text-foreground/30 ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
-          </div>
-        </div>
+          ) : (
+            <Globe className="w-3 h-3 text-foreground/40" />
+          )}
+        </span>
+        <span className="text-[12px] text-foreground/70 truncate flex-1 group-hover:text-foreground/90 transition-colors">
+          {title}
+        </span>
+        <ExternalLink className="w-3 h-3 text-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
       </a>
     );
   }
-);
+
+  // Full variant: with optional image
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "group block rounded-xl overflow-hidden",
+        "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
+        "transition-all duration-200"
+      )}
+      onClick={(e) => e.stopPropagation()}
+    >
+      {hasImage && (
+        <div className="relative aspect-[1.91/1] bg-foreground/[0.02]">
+          <img
+            src={thumbUrl}
+            alt=""
+            className="absolute inset-0 w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+          {isVideo && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className={cn(
+                "w-10 h-10 rounded-full flex items-center justify-center",
+                "group-hover:scale-105 transition-transform duration-200",
+                isYouTube ? "bg-red-600/90" : "bg-white/80 backdrop-blur-sm"
+              )}>
+                <Play className={cn(
+                  "w-4 h-4 ml-0.5",
+                  isYouTube ? "text-white fill-white" : "text-foreground/90 fill-foreground/90"
+                )} />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      <div className="px-3 py-2.5">
+        <p className="text-[12px] font-medium text-foreground/80 leading-snug line-clamp-2 mb-1 group-hover:text-foreground/95 transition-colors">
+          {title}
+        </p>
+        <div className="flex items-center gap-2">
+          <span className="w-4 h-4 rounded overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
+            {!faviconError ? (
+              <img
+                src={cardFavicon}
+                alt=""
+                className="w-2.5 h-2.5 object-contain"
+                loading="lazy"
+                onError={() => setFaviconError(true)}
+              />
+            ) : (
+              <Globe className="w-2 h-2 text-foreground/40" />
+            )}
+          </span>
+          <span className="text-[10px] text-foreground/50 truncate">
+            {siteName}
+          </span>
+          <ExternalLink className="w-2.5 h-2.5 text-foreground/30 ml-auto shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+        </div>
+      </div>
+    </a>
+  );
+}

@@ -1,4 +1,4 @@
-import { ReactNode, useState, useCallback, forwardRef, useEffect, Ref } from 'react';
+import { ReactNode, useState, useCallback, forwardRef, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { ExternalLink, Globe, Play, Loader2, FileText, ShoppingBag } from 'lucide-react';
 import * as HoverCardPrimitive from '@radix-ui/react-hover-card';
@@ -306,131 +306,127 @@ RichPreviewCard.displayName = 'RichPreviewCard';
 /**
  * Minimal inline link with rich hover preview.
  * Clean design, no glassmorphism.
- * Uses forwardRef to properly work with Radix UI primitives.
  */
-export const InlineLink = forwardRef<HTMLAnchorElement, InlineLinkProps>(
-  function InlineLink({ href, children, variant = 'default' }, ref) {
-    const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
-    const [fetchAttempts, setFetchAttempts] = useState(0);
+export function InlineLink({ href, children, variant = 'default' }: InlineLinkProps) {
+  const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fetchAttempts, setFetchAttempts] = useState(0);
 
-    const domain = getDomain(href);
-    const isRawUrl = isUrlText(children, href);
-    const isArtifact = variant === 'artifact';
-    const youtubeId = extractYouTubeId(href);
+  const domain = getDomain(href);
+  const isRawUrl = isUrlText(children, href);
+  const isArtifact = variant === 'artifact';
+  const youtubeId = extractYouTubeId(href);
 
-    const fetchMetadata = useCallback(async (bypassCache = false) => {
-      // Check cache first (unless bypassing)
-      if (!bypassCache && metadataCache.has(href)) {
-        const cached = metadataCache.get(href)!;
-        // Only use cache if it has useful data
-        if (cached.title || cached.description || cached.image) {
-          setMetadata(cached);
-          return;
+  const fetchMetadata = useCallback(async (bypassCache = false) => {
+    // Check cache first (unless bypassing)
+    if (!bypassCache && metadataCache.has(href)) {
+      const cached = metadataCache.get(href)!;
+      // Only use cache if it has useful data
+      if (cached.title || cached.description || cached.image) {
+        setMetadata(cached);
+        return;
+      }
+      // Remove stale cache entry
+      metadataCache.delete(href);
+    }
+
+    // Don't retry too many times
+    if (fetchAttempts >= 2) return;
+
+    setIsLoading(true);
+    setFetchAttempts(prev => prev + 1);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
+        body: { url: href },
+      });
+
+      if (!error && data?.success && data?.data) {
+        const result: LinkMetadata = {
+          ...data.data,
+          domain: data.data.domain || domain,
+          favicon: data.data.favicon || getFaviconUrl(domain),
+        };
+        
+        // Only cache if we got useful data
+        const hasUsefulData = !!(result.title || result.description || result.image);
+        if (hasUsefulData) {
+          metadataCache.set(href, result);
         }
-        // Remove stale cache entry
-        metadataCache.delete(href);
+        setMetadata(result);
       }
+    } catch (err) {
+      console.warn('Preview fetch failed:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [href, domain, fetchAttempts]);
 
-      // Don't retry too many times
-      if (fetchAttempts >= 2) return;
+  // Prefetch metadata for raw URLs on mount (non-blocking)
+  useEffect(() => {
+    if (isRawUrl && fetchAttempts === 0) {
+      const timer = setTimeout(() => fetchMetadata(false), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isRawUrl, fetchAttempts, fetchMetadata]);
 
-      setIsLoading(true);
-      setFetchAttempts(prev => prev + 1);
-      
-      try {
-        const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
-          body: { url: href },
-        });
+  // Fetch on hover if we don't have metadata yet
+  const handleMouseEnter = useCallback(() => {
+    if (!metadata && fetchAttempts < 2) {
+      fetchMetadata(fetchAttempts > 0); // Bypass cache on retry
+    }
+  }, [metadata, fetchAttempts, fetchMetadata]);
 
-        if (!error && data?.success && data?.data) {
-          const result: LinkMetadata = {
-            ...data.data,
-            domain: data.data.domain || domain,
-            favicon: data.data.favicon || getFaviconUrl(domain),
-          };
-          
-          // Only cache if we got useful data
-          const hasUsefulData = !!(result.title || result.description || result.image);
-          if (hasUsefulData) {
-            metadataCache.set(href, result);
-          }
-          setMetadata(result);
-        }
-      } catch (err) {
-        console.warn('Preview fetch failed:', err);
-      } finally {
-        setIsLoading(false);
-      }
-    }, [href, domain, fetchAttempts]);
-
-    // Prefetch metadata for raw URLs on mount (non-blocking)
-    useEffect(() => {
-      if (isRawUrl && fetchAttempts === 0) {
-        const timer = setTimeout(() => fetchMetadata(false), 100);
-        return () => clearTimeout(timer);
-      }
-    }, [isRawUrl, fetchAttempts, fetchMetadata]);
-
-    // Fetch on hover if we don't have metadata yet
-    const handleMouseEnter = useCallback(() => {
-      if (!metadata && fetchAttempts < 2) {
-        fetchMetadata(fetchAttempts > 0); // Bypass cache on retry
-      }
-    }, [metadata, fetchAttempts, fetchMetadata]);
-
-    return (
-      <HoverCardPrimitive.Root openDelay={200} closeDelay={100}>
-        <HoverCardPrimitive.Trigger asChild>
-          <a
-            ref={ref}
+  return (
+    <HoverCardPrimitive.Root openDelay={200} closeDelay={100}>
+      <HoverCardPrimitive.Trigger asChild>
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onMouseEnter={handleMouseEnter}
+          className="no-underline"
+        >
+          <LinkChip 
+            domain={domain}
+            favicon={metadata?.favicon || null}
+            isArtifact={isArtifact}
+            isVideo={!!youtubeId || metadata?.type === 'video'}
+            isRawUrl={isRawUrl}
+            title={metadata?.title || null}
+            isLoading={isLoading && isRawUrl}
+            type={metadata?.type || null}
+          >
+            {children}
+          </LinkChip>
+        </a>
+      </HoverCardPrimitive.Trigger>
+      <HoverCardPrimitive.Portal>
+        <HoverCardPrimitive.Content
+          side="top"
+          align="start"
+          sideOffset={8}
+          collisionPadding={16}
+          className={cn(
+            "z-[9999] rounded-xl overflow-hidden",
+            "border border-border bg-popover shadow-lg",
+            "data-[state=open]:animate-in data-[state=closed]:animate-out",
+            "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+            "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+            "data-[side=bottom]:slide-in-from-top-2",
+            "data-[side=left]:slide-in-from-right-2",
+            "data-[side=right]:slide-in-from-left-2",
+            "data-[side=top]:slide-in-from-bottom-2"
+          )}
+        >
+          <RichPreviewCard 
+            metadata={metadata} 
+            isLoading={isLoading} 
+            youtubeId={youtubeId}
             href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            onMouseEnter={handleMouseEnter}
-            className="no-underline"
-          >
-            <LinkChip 
-              domain={domain}
-              favicon={metadata?.favicon || null}
-              isArtifact={isArtifact}
-              isVideo={!!youtubeId || metadata?.type === 'video'}
-              isRawUrl={isRawUrl}
-              title={metadata?.title || null}
-              isLoading={isLoading && isRawUrl}
-              type={metadata?.type || null}
-            >
-              {children}
-            </LinkChip>
-          </a>
-        </HoverCardPrimitive.Trigger>
-        <HoverCardPrimitive.Portal>
-          <HoverCardPrimitive.Content
-            side="top"
-            align="start"
-            sideOffset={8}
-            collisionPadding={16}
-            className={cn(
-              "z-[9999] rounded-xl overflow-hidden",
-              "border border-border bg-popover shadow-lg",
-              "data-[state=open]:animate-in data-[state=closed]:animate-out",
-              "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-              "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-              "data-[side=bottom]:slide-in-from-top-2",
-              "data-[side=left]:slide-in-from-right-2",
-              "data-[side=right]:slide-in-from-left-2",
-              "data-[side=top]:slide-in-from-bottom-2"
-            )}
-          >
-            <RichPreviewCard 
-              metadata={metadata} 
-              isLoading={isLoading} 
-              youtubeId={youtubeId}
-              href={href}
-            />
-          </HoverCardPrimitive.Content>
-        </HoverCardPrimitive.Portal>
-      </HoverCardPrimitive.Root>
-    );
-  }
-);
+          />
+        </HoverCardPrimitive.Content>
+      </HoverCardPrimitive.Portal>
+    </HoverCardPrimitive.Root>
+  );
+}
