@@ -358,18 +358,45 @@ export const LinkPreview = forwardRef<HTMLDivElement, LinkPreviewProps>(function
   return null;
 });
 
+// Check if a string looks like code rather than a URL
+function looksLikeCode(text: string): boolean {
+  // Method calls: object.method() or object.property.method()
+  if (/\.\w+\([^)]*\)/.test(text)) return true;
+  
+  // Property access chains without TLD-like endings: self.agent, this.value
+  // But allow real domains like "api.example.com"
+  if (/^(self|this|super|cls)\.\w+/.test(text)) return true;
+  
+  // Python/programming patterns: __init__, __name__, etc.
+  if (/__\w+__/.test(text)) return true;
+  
+  // Looks like a variable/property chain without valid TLD
+  // e.g., "shape.agent" but not "google.com"
+  const validTLDs = ['com', 'org', 'net', 'io', 'dev', 'co', 'app', 'ai', 'edu', 'gov', 'uk', 'de', 'fr', 'jp', 'cn', 'in', 'ru', 'br', 'au', 'ca', 'me', 'info', 'biz', 'xyz'];
+  const parts = text.split('.');
+  if (parts.length >= 2) {
+    const lastPart = parts[parts.length - 1].toLowerCase().replace(/[^a-z]/g, '');
+    // If it doesn't end with a valid TLD and has no path/scheme, likely code
+    if (!validTLDs.includes(lastPart) && !text.includes('/') && !text.startsWith('http') && !text.startsWith('www')) {
+      return true;
+    }
+  }
+  
+  // Contains programming operators or patterns
+  if (/[=+\-*/<>!&|^~]/.test(text) && !text.includes('://')) return true;
+  
+  return false;
+}
+
 // Parse message content and extract URLs
 export function extractUrls(text: string): string[] {
   if (!text) return [];
 
-  // Capture a few common formats:
-  // 1) full urls: https://...
-  // 2) www urls:  www.example.com/...
-  // 3) bare domains: example.com/path
+  // Only match explicit URLs - require scheme or www prefix
+  // This avoids matching code patterns like "self.prompt" or "shape.agent"
   const patterns: RegExp[] = [
     /https?:\/\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
     /\bwww\.[\w\-._~:/?#\[\]@!$&'()*+,;=%]+/gi,
-    /\b(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(?:\/[\w\-._~:/?#\[\]@!$&'()*+,;=%]*)?/g,
   ];
 
   const candidates: string[] = [];
@@ -381,6 +408,9 @@ export function extractUrls(text: string): string[] {
   const cleaned: string[] = [];
   for (const raw of candidates) {
     let u = raw.trim();
+    
+    // Skip if it looks like code
+    if (looksLikeCode(u)) continue;
 
     // Trim surrounding markdown/autolink wrappers.
     u = u.replace(/^[<([{]+/, '').replace(/[>\])}]+$/, '');
@@ -398,6 +428,10 @@ export function extractUrls(text: string): string[] {
       const parsed = new URL(u);
       // Skip mailto and other schemes (shouldn't happen after normalization, but safe)
       if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+      
+      // Final check: skip if the hostname looks like code
+      if (looksLikeCode(parsed.hostname)) continue;
+      
       cleaned.push(parsed.toString());
     } catch {
       // ignore
