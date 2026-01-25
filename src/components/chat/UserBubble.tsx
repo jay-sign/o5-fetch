@@ -7,7 +7,7 @@ import { EditableMessage } from './EditableMessage';
 import { FilePreview } from './FilePreview';
 import { copyToClipboard } from '@/lib/export';
 import { extractUrls } from './LinkPreview';
-import { UserLinkPreviews } from './AttachedLinkCard';
+import { AttachedLinksInBubble } from './AttachedLinkCard';
 
 interface UserBubbleProps {
   message: Message;
@@ -145,19 +145,28 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 <div 
                   ref={bubbleRef}
                   className={cn(
-                    "px-4 py-3.5 rounded-2xl",
+                    "rounded-2xl overflow-hidden",
                     "bg-foreground/[0.07]",
                     "border border-white/[0.04]",
-                    "min-w-[120px]" // Ensure minimum width for short messages
+                    "min-w-[120px]", // Ensure minimum width for short messages
+                    // When there are links, we need more structured layout
+                    extractedUrls.length > 0 && "flex flex-col"
                   )}
                 >
-                  <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                    {content}
-                  </p>
+                  {/* Message text */}
+                  <div className="px-4 py-3.5">
+                    <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+                      {content}
+                    </p>
+                  </div>
+                  
+                  {/* Attached link previews - inside the bubble */}
+                  {extractedUrls.length > 0 && (
+                    <div className="px-2 pb-2">
+                      <AttachedLinksInBubble urls={extractedUrls} />
+                    </div>
+                  )}
                 </div>
-                
-                {/* Attached link previews - matches bubble width */}
-                <UserLinkPreviews urls={extractedUrls} />
               </div>
             )}
             
