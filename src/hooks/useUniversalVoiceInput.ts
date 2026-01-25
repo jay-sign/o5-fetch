@@ -162,7 +162,7 @@ export function useUniversalVoiceInput({
 
   const startListening = useCallback(() => {
     if (!isSupported) {
-      setError('Voice input not supported on this device');
+      setError('Voice input not supported on this browser');
       return;
     }
     if (stateRef.current !== 'idle') return;
@@ -183,30 +183,53 @@ export function useUniversalVoiceInput({
         const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
         const recognition = new SpeechRecognitionAPI();
         
-        // Configuration for maximum compatibility
-        recognition.continuous = true;
-        recognition.interimResults = true;
+        // Detect browser/device for optimal settings
+        const ua = navigator.userAgent.toLowerCase();
+        const isIOS = /iphone|ipad|ipod/.test(ua);
+        const isSafari = /safari/.test(ua) && !/chrome/.test(ua);
+        
+        // iOS Safari works better with continuous=false and manual restart
+        // Other browsers work better with continuous=true
+        if (isIOS || isSafari) {
+          recognition.continuous = false;
+          recognition.interimResults = true;
+          maxRestartsRef.current = 10; // Allow more restarts for iOS
+        } else {
+          recognition.continuous = true;
+          recognition.interimResults = true;
+          maxRestartsRef.current = 3;
+        }
+        
         recognition.lang = language;
         recognition.maxAlternatives = 1;
         
         recognition.onstart = () => {
           setState('listening');
-          restartCountRef.current = 0; // Reset on successful start
+          restartCountRef.current = 0;
         };
         
         recognition.onend = () => {
           // Auto-restart if we haven't requested stop and haven't exceeded restarts
+          // This is especially important for iOS Safari which stops after each phrase
           if (shouldRestartRef.current && 
               !stopRequestedRef.current && 
               stateRef.current === 'listening' &&
               restartCountRef.current < maxRestartsRef.current) {
             restartCountRef.current++;
-            try {
-              recognition.start();
-              return;
-            } catch (e) {
-              // Fall through to cleanup
-            }
+            // Small delay before restart to prevent rapid cycling
+            setTimeout(() => {
+              if (shouldRestartRef.current && !stopRequestedRef.current) {
+                try {
+                  recognition.start();
+                  return;
+                } catch (e) {
+                  // Fall through to cleanup
+                }
+              }
+              cleanupRecognition();
+              setState('idle');
+            }, 100);
+            return;
           }
           
           cleanupRecognition();

@@ -2,11 +2,10 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
-import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
+import { useImmediateUpload } from '@/hooks/useImmediateUpload';
 import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
 import { CompactFilePreview } from './FilePreview';
 import { VoiceInputButton } from './VoiceInputButton';
-import { toast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -104,9 +103,30 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input - rock solid with proper state sync
+  // Voice input state
   const interimTextRef = useRef('');
   const [interimText, setInterimText] = useState('');
+  const [voiceHint, setVoiceHint] = useState<string | null>(null);
+  
+  // Voice input callbacks - stable references
+  const handleVoiceTranscript = useCallback((text: string) => {
+    setQuery(prev => prev ? `${prev} ${text}` : text);
+    interimTextRef.current = '';
+    setInterimText('');
+    setVoiceHint(null);
+  }, []);
+  
+  const handleVoiceInterim = useCallback((text: string) => {
+    interimTextRef.current = text;
+    setInterimText(text);
+  }, []);
+  
+  const handleVoiceListeningChange = useCallback((listening: boolean) => {
+    if (!listening) {
+      interimTextRef.current = '';
+      setInterimText('');
+    }
+  }, []);
   
   const {
     isListening,
@@ -115,37 +135,21 @@ export function MessageInput({
     error: voiceError,
     toggleListening,
   } = useUniversalVoiceInput({
-    onTranscript: (text) => {
-      // Append final transcript to query
-      setQuery(prev => prev ? `${prev} ${text}` : text);
-      // Clear interim
-      interimTextRef.current = '';
-      setInterimText('');
-    },
-    onInterimTranscript: (text) => {
-      interimTextRef.current = text;
-      setInterimText(text);
-    },
-    onListeningChange: (listening) => {
-      // When mic stops, clear any lingering interim text
-      if (!listening) {
-        interimTextRef.current = '';
-        setInterimText('');
-      }
-    },
-    silenceTimeout: 1200, // Match hook default for consistency
+    onTranscript: handleVoiceTranscript,
+    onInterimTranscript: handleVoiceInterim,
+    onListeningChange: handleVoiceListeningChange,
+    silenceTimeout: 1200,
   });
   
   // Display value: committed query + interim speech
   const displayValue = query + (interimText ? (query ? ' ' : '') + interimText : '');
 
-  // Show voice errors as toasts
+  // Show voice errors as hint below input (auto-clear after 5s)
   useEffect(() => {
     if (voiceError) {
-      toast({
-        title: "Voice input error",
-        description: voiceError,
-      });
+      setVoiceHint(voiceError);
+      const timer = setTimeout(() => setVoiceHint(null), 5000);
+      return () => clearTimeout(timer);
     }
   }, [voiceError]);
 
@@ -502,11 +506,21 @@ export function MessageInput({
           </div>
         </div>
 
-        <p className="text-center text-foreground/25 text-[11px] mt-4 tracking-wide font-sans">
-          {queueCount > 0
-            ? `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
-            : <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
-          }
+        {/* Voice error hint or standard hint */}
+        <p className={cn(
+          "text-center text-[11px] mt-4 tracking-wide font-sans transition-colors duration-200",
+          voiceHint ? "text-amber-400/70" : "text-foreground/25"
+        )}>
+          {voiceHint ? (
+            <span className="flex items-center justify-center gap-1.5">
+              <Mic className="w-3 h-3" />
+              {voiceHint}
+            </span>
+          ) : queueCount > 0 ? (
+            `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
+          ) : (
+            <><span className="text-foreground/35">Enter</span> to send · <span className="text-foreground/35">Shift + Enter</span> for new line</>
+          )}
         </p>
       </form>
     </div>
