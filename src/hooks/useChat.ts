@@ -226,6 +226,11 @@ export function useChat() {
               errorMessage: userMessage,
             });
             
+            // CRITICAL: Reset generation state immediately on error
+            // This ensures retry button works without "wait for current generation" warning
+            isRunningRef.current = false;
+            store.completeMessage(convoId, assistantMessageId);
+            
             if (isRateLimit) {
               toast.error('Rate limit reached', { 
                 description: 'The API is temporarily unavailable. Please wait a moment and try again.',
