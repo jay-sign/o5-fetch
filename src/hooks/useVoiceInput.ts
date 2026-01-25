@@ -5,10 +5,7 @@ interface UseVoiceInputOptions {
   onInterimTranscript?: (text: string) => void;
   onListeningChange?: (listening: boolean) => void;
   language?: string;
-  /** Base silence timeout in ms (used mid-sentence) */
   silenceTimeout?: number;
-  /** Faster timeout after sentence-ending punctuation */
-  sentenceEndTimeout?: number;
 }
 
 interface UseVoiceInputReturn {
@@ -24,23 +21,16 @@ interface UseVoiceInputReturn {
 
 type ListeningState = 'idle' | 'listening' | 'stopping';
 
-// Detect if text ends with sentence-ending punctuation
-const SENTENCE_END_REGEX = /[.?!。？！]\s*$/;
-const isSentenceEnd = (text: string) => SENTENCE_END_REGEX.test(text.trim());
-
 /**
- * Rock-solid voice input with smart auto-stop.
- * - Faster stop after sentence-ending punctuation
- * - Adaptive silence detection
- * - Proper state sync to prevent UI/mic mismatch
+ * Rock-solid voice input with proper state sync.
+ * Fixes: mic running after UI shows stopped, weird text duplication.
  */
 export function useVoiceInput({
   onTranscript,
   onInterimTranscript,
   onListeningChange,
   language = 'en-US',
-  silenceTimeout = 1500,
-  sentenceEndTimeout = 500,
+  silenceTimeout = 2000,
 }: UseVoiceInputOptions): UseVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +42,6 @@ export function useVoiceInput({
   const stopRequestedRef = useRef(false);
   const stateRef = useRef<ListeningState>('idle');
   const prevIsListeningRef = useRef(false);
-  const lastTranscriptRef = useRef('');
   
   // Keep callbacks fresh
   const callbacksRef = useRef({ onTranscript, onInterimTranscript, onListeningChange });
@@ -221,26 +210,19 @@ export function useVoiceInput({
         
         // Commit final text immediately
         if (finalText.trim()) {
-          lastTranscriptRef.current = finalText.trim();
           callbacksRef.current.onTranscript(finalText.trim());
         }
         
         // Update interim display
         callbacksRef.current.onInterimTranscript?.(interimText || '');
         
-        // Smart silence timeout:
-        // - Use fast timeout if we just got a sentence-ending final result
-        // - Use normal timeout otherwise
-        const lastText = finalText.trim() || interimText.trim() || lastTranscriptRef.current;
-        const useQuickStop = finalText.trim() && isSentenceEnd(lastText);
-        const timeout = useQuickStop ? sentenceEndTimeout : silenceTimeout;
-        
+        // Reset silence timer
         silenceTimerRef.current = setTimeout(() => {
           if (!recognitionRef.current) return;
           if (stopRequestedRef.current) return;
           if (stateRef.current !== 'listening') return;
           requestStop();
-        }, timeout);
+        }, silenceTimeout);
       };
       
       recognitionRef.current = recognition;
@@ -249,7 +231,7 @@ export function useVoiceInput({
       setError('Failed to start voice input');
       setState('idle');
     }
-  }, [isSupported, language, silenceTimeout, sentenceEndTimeout, clearSilenceTimer, clearStopFallback, clearForceIdle, requestStop]);
+  }, [isSupported, language, silenceTimeout, clearSilenceTimer, clearStopFallback, requestStop]);
 
   const toggleListening = useCallback(() => {
     if (stateRef.current !== 'idle') {

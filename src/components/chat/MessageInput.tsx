@@ -133,8 +133,7 @@ export function MessageInput({
         setInterimText('');
       }
     },
-    silenceTimeout: 1400,      // Base timeout for mid-sentence pauses
-    sentenceEndTimeout: 450,   // Fast stop after complete sentences
+    silenceTimeout: 2000,
   });
   
   // Display value: committed query + interim speech
