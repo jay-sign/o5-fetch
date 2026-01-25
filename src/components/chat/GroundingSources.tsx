@@ -51,8 +51,8 @@ export function GroundingSources({
 
   if (compact) {
     return (
-      <div className={cn("flex items-center gap-2 flex-wrap", className)}>
-        {uniqueChunks.slice(0, 5).map((chunk, i) => (
+      <div className={cn("flex items-center gap-1.5 flex-wrap max-w-full overflow-hidden", className)}>
+        {uniqueChunks.slice(0, 4).map((chunk, i) => (
           <button
             key={i}
             onClick={() => {
@@ -67,23 +67,24 @@ export function GroundingSources({
               "text-[11px] text-foreground/60",
               "bg-white/[0.03] border border-white/[0.06]",
               "hover:bg-white/[0.06] hover:border-white/[0.1]",
-              "transition-all duration-200"
+              "transition-all duration-200",
+              "max-w-[120px] min-w-0 flex-shrink"
             )}
           >
             <img 
               src={getFaviconUrl(chunk.domain)} 
               alt="" 
-              className="w-3 h-3 object-contain"
+              className="w-3 h-3 object-contain flex-shrink-0"
               onError={(e) => {
                 e.currentTarget.style.display = 'none';
               }}
             />
-            <span className="truncate max-w-[100px]">{chunk.domain}</span>
+            <span className="truncate min-w-0">{chunk.domain}</span>
           </button>
         ))}
-        {uniqueChunks.length > 5 && (
-          <span className="text-[10px] text-foreground/30">
-            +{uniqueChunks.length - 5} more
+        {uniqueChunks.length > 4 && (
+          <span className="text-[10px] text-foreground/30 flex-shrink-0">
+            +{uniqueChunks.length - 4} more
           </span>
         )}
       </div>
