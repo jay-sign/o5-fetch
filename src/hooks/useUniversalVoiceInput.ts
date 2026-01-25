@@ -185,6 +185,7 @@ export function useUniversalVoiceInput({
     shouldRestartRef.current = true;
     hasContentRef.current = false;
     lastInterimRef.current = '';
+    lastFinalRef.current = '';
     restartCountRef.current = 0;
     noSpeechCountRef.current = 0;
     clearSilenceTimer();
@@ -220,8 +221,9 @@ export function useUniversalVoiceInput({
         // Detect browser/device for optimal settings
         const ua = navigator.userAgent.toLowerCase();
         const isIOS = /iphone|ipad|ipod/.test(ua);
-        const isSafari = /safari/.test(ua) && !/chrome/.test(ua);
         const isAndroid = /android/.test(ua);
+        // Safari detection, explicitly excluding Android (some Android UAs include 'safari')
+        const isSafari = !isIOS && !isAndroid && /safari/.test(ua) && !/(chrome|crios|edg|opr)/.test(ua);
         
         // iOS Safari works better with continuous=false and manual restart
         // Android Chrome and other browsers work better with continuous=true and NO restarts
@@ -232,8 +234,8 @@ export function useUniversalVoiceInput({
         } else {
           recognition.continuous = true;
           recognition.interimResults = true;
-          // Android Chrome handles continuous mode well - don't restart
-          maxRestartsRef.current = isAndroid ? 0 : 1;
+          // Non-iOS browsers generally handle continuous mode well; avoid restart loops.
+          maxRestartsRef.current = 0;
         }
         
         recognition.lang = language;
@@ -270,6 +272,11 @@ export function useUniversalVoiceInput({
             setTimeout(() => {
               if (shouldRestartRef.current && !stopRequestedRef.current) {
                 try {
+                  // New recognition session: reset per-session transcript trackers so we don't
+                  // compare against a previous session's event.results (which can reset).
+                  lastFinalRef.current = '';
+                  lastInterimRef.current = '';
+                  callbacksRef.current.onInterimTranscript?.('');
                   recognition.start();
                   return;
                 } catch (e) {
@@ -358,11 +365,27 @@ export function useUniversalVoiceInput({
             hasContentRef.current = true;
           }
           
-          // Only emit final text if it's new (not already sent)
+          // Emit ONLY the newly-added portion of the final transcript.
+          // Chrome often provides the full transcript-so-far each time; MessageInput appends,
+          // so emitting the delta prevents "hey hey hey what's..." style duplication.
           const trimmedFinal = finalText.trim();
-          if (trimmedFinal && trimmedFinal !== lastFinalRef.current) {
+          const prevFinal = lastFinalRef.current;
+          if (trimmedFinal && trimmedFinal !== prevFinal) {
+            let delta = trimmedFinal;
+
+            if (prevFinal) {
+              if (trimmedFinal.startsWith(prevFinal)) {
+                delta = trimmedFinal.slice(prevFinal.length).trimStart();
+              } else if (prevFinal.startsWith(trimmedFinal)) {
+                // Recognizer rewrote/shortened prior text; avoid emitting anything extra.
+                delta = '';
+              }
+            }
+
             lastFinalRef.current = trimmedFinal;
-            callbacksRef.current.onTranscript(trimmedFinal);
+            if (delta) {
+              callbacksRef.current.onTranscript(delta);
+            }
           }
           
           lastInterimRef.current = interimText;
