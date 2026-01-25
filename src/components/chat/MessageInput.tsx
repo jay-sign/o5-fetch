@@ -209,7 +209,6 @@ export function MessageInput({
   }, [query, interimText]);
 
   const showStopButton = isActiveGenerating;
-  const isImage = (type: string) => type.startsWith('image/');
   const canSubmit = (query.trim() || readyCount > 0) && !isUploading;
 
   return (
