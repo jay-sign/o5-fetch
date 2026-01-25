@@ -47,6 +47,85 @@ const posterCache = new Map<string, CachedPoster>();
 const CACHE_DURATION = 1000 * 60 * 30; // 30 minutes
 
 /**
+ * Generate a poster image from a video File object (for pre-upload)
+ * This is faster than URL-based generation as the file is already local
+ */
+export function generateVideoPosterFromFile(file: File): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+
+    const objectUrl = URL.createObjectURL(file);
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      resolve(null);
+    }, 8000);
+
+    const cleanup = () => {
+      clearTimeout(timeout);
+      video.removeEventListener('loadeddata', handleLoaded);
+      video.removeEventListener('error', handleError);
+      video.removeEventListener('seeked', handleSeeked);
+      URL.revokeObjectURL(objectUrl);
+      video.src = '';
+    };
+
+    const handleSeeked = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const maxSize = 400;
+        const ratio = Math.min(
+          maxSize / (video.videoWidth || 320),
+          maxSize / (video.videoHeight || 180),
+          1
+        );
+        canvas.width = Math.round((video.videoWidth || 320) * ratio);
+        canvas.height = Math.round((video.videoHeight || 180) * ratio);
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(
+            (blob) => {
+              cleanup();
+              resolve(blob);
+            },
+            'image/jpeg',
+            0.75
+          );
+        } else {
+          cleanup();
+          resolve(null);
+        }
+      } catch (e) {
+        console.warn('Failed to generate video poster from file:', e);
+        cleanup();
+        resolve(null);
+      }
+    };
+
+    const handleLoaded = () => {
+      // Seek to 0.5 seconds or 10% into video
+      video.currentTime = Math.min(0.5, (video.duration || 1) * 0.1);
+    };
+
+    const handleError = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    video.addEventListener('loadeddata', handleLoaded);
+    video.addEventListener('seeked', handleSeeked);
+    video.addEventListener('error', handleError);
+
+    video.src = objectUrl;
+  });
+}
+
+/**
  * Generate a poster image from a video URL
  * Captures a frame at 0.5 seconds into the video
  */

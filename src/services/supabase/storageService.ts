@@ -1,6 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
+import { generateVideoPosterFromFile } from '@/lib/imageOptimization';
 
 const BUCKET_NAME = 'attachments';
+const THUMBNAILS_BUCKET = 'thumbnails';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 // Max file size for edge function processing (10MB - base64 increases size)
@@ -22,8 +24,8 @@ export interface UploadProgress {
 /**
  * Get the public URL for a file in storage
  */
-function getPublicUrl(path: string): string {
-  return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${path}`;
+function getPublicUrl(bucket: string, path: string): string {
+  return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
 }
 
 /**
@@ -32,6 +34,13 @@ function getPublicUrl(path: string): string {
 function isProcessableImage(type: string): boolean {
   const processableTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp'];
   return processableTypes.includes(type.toLowerCase());
+}
+
+/**
+ * Check if file type is a video
+ */
+function isVideo(type: string): boolean {
+  return type.toLowerCase().startsWith('video/');
 }
 
 /**
@@ -103,7 +112,44 @@ async function uploadViaEdgeFunction(
 }
 
 /**
- * Upload a file directly to Supabase Storage (for large files or non-images)
+ * Upload a video poster to the thumbnails bucket
+ */
+async function uploadVideoPoster(
+  userId: string,
+  posterBlob: Blob,
+  originalFileName: string,
+  timestamp: number
+): Promise<{ url: string; path: string } | null> {
+  try {
+    const sanitizedName = originalFileName.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/\.[^.]+$/, '.jpg');
+    const posterPath = `${userId}/${timestamp}_poster_${sanitizedName}`;
+
+    const { data, error } = await supabase.storage
+      .from(THUMBNAILS_BUCKET)
+      .upload(posterPath, posterBlob, {
+        contentType: 'image/jpeg',
+        cacheControl: '31536000', // Cache for 1 year
+        upsert: false,
+      });
+
+    if (error) {
+      console.warn('Video poster upload error:', error);
+      return null;
+    }
+
+    return {
+      url: getPublicUrl(THUMBNAILS_BUCKET, data.path),
+      path: data.path,
+    };
+  } catch (err) {
+    console.warn('Failed to upload video poster:', err);
+    return null;
+  }
+}
+
+/**
+ * Upload a file directly to Supabase Storage
+ * For videos: generates and uploads a poster frame first
  */
 async function uploadDirect(
   userId: string,
@@ -114,9 +160,35 @@ async function uploadDirect(
   const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
   const filePath = `${userId}/${timestamp}_${sanitizedName}`;
 
-  // Use XMLHttpRequest for progress tracking
+  let thumbnailUrl: string | undefined;
+  let thumbnailPath: string | undefined;
+
+  // For videos: generate and upload poster before main upload
+  if (isVideo(file.type)) {
+    onProgress?.({ loaded: 0, total: file.size, percent: 0 });
+    
+    const posterBlob = await generateVideoPosterFromFile(file);
+    if (posterBlob) {
+      const posterResult = await uploadVideoPoster(userId, posterBlob, file.name, timestamp);
+      if (posterResult) {
+        thumbnailUrl = posterResult.url;
+        thumbnailPath = posterResult.path;
+      }
+    }
+    
+    onProgress?.({ loaded: file.size * 0.1, total: file.size, percent: 10 });
+  }
+
+  // Use XMLHttpRequest for progress tracking on main file
   if (onProgress) {
-    return uploadWithProgress(filePath, file, onProgress);
+    const baseResult = await uploadWithProgress(filePath, file, (p) => {
+      // Offset progress for videos (poster already took 10%)
+      const adjustedPercent = isVideo(file.type) 
+        ? 10 + Math.round(p.percent * 0.9)
+        : p.percent;
+      onProgress({ ...p, percent: adjustedPercent });
+    });
+    return { ...baseResult, thumbnailUrl, thumbnailPath };
   }
 
   // Standard upload without progress
@@ -133,8 +205,10 @@ async function uploadDirect(
   }
 
   return {
-    url: getPublicUrl(data.path),
+    url: getPublicUrl(BUCKET_NAME, data.path),
     path: data.path,
+    thumbnailUrl,
+    thumbnailPath,
   };
 }
 
@@ -163,7 +237,7 @@ async function uploadWithProgress(
     xhr.addEventListener('load', () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve({
-          url: getPublicUrl(filePath),
+          url: getPublicUrl(BUCKET_NAME, filePath),
           path: filePath,
         });
       } else {
@@ -252,6 +326,6 @@ export async function listUserFiles(userId: string): Promise<{ name: string; pat
   return data.map((file) => ({
     name: file.name,
     path: `${userId}/${file.name}`,
-    url: getPublicUrl(`${userId}/${file.name}`),
+    url: getPublicUrl(BUCKET_NAME, `${userId}/${file.name}`),
   }));
 }
