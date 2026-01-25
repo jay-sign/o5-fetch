@@ -440,8 +440,11 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
       }
       
       // Generate title for first message in conversation (chat mode)
-      const isFirstMessage = messages.filter(m => m.role === 'user').length === 1;
-      if (isFirstMessage && callbacks.onConversationTitle) {
+      // Count user messages to determine if this is the first message
+      const userMessageCount = messages.filter(m => m.role === 'user').length;
+      console.log('[Orchestrator] User message count:', userMessageCount);
+      if (userMessageCount === 1 && callbacks.onConversationTitle) {
+        console.log('[Orchestrator] Triggering title generation for first message');
         this.generateChatTitle(query, callbacks);
       }
       
@@ -534,18 +537,22 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
    */
   private async generateChatTitle(query: string, callbacks: AgentCallbacks): Promise<void> {
     try {
-      // Skip for very short queries
-      if (query.length < 10) return;
+      console.log('[Orchestrator] Generating chat title for:', query.slice(0, 50));
       
       const credentials = getCredentials('GEMINI-CLI');
       const titleAgent = await createAgent({
         model: FALLBACK_MODEL, // Use fast model for title generation
         clientType: 'GEMINI-CLI',
-        systemPrompt: `Generate a concise, descriptive title (3-8 words) for a conversation. 
+        systemPrompt: `Generate a concise, descriptive title (2-6 words) for a conversation based on the user's first message.
 No quotes, no punctuation at the end. Just the title.
-Example: "What's the weather like today?" → Weather Today
-Example: "Help me write a poem about nature" → Nature Poetry Writing
-Example: "Can you explain quantum computing?" → Quantum Computing Explained`,
+
+Examples:
+"hi" → Greeting
+"hello there" → Hello
+"What's the weather like today?" → Weather Today
+"Help me write a poem" → Poetry Writing Help
+"Can you explain quantum computing?" → Quantum Computing Explained
+"thanks for helping" → Thanks`,
         credentials,
       });
       
@@ -553,7 +560,7 @@ Example: "Can you explain quantum computing?" → Quantum Computing Explained`,
       titleAgent.tools = null;
       
       let title = '';
-      for await (const chunk of titleAgent.ask(`Generate title for: "${query.slice(0, 100)}"`, {})) {
+      for await (const chunk of titleAgent.ask(`Generate a short title for this message: "${query.slice(0, 100)}"`, {})) {
         if (chunk.text) {
           title += chunk.text;
         }
@@ -563,7 +570,9 @@ Example: "Can you explain quantum computing?" → Quantum Computing Explained`,
       // Clean up the title
       title = title.trim().replace(/^["']|["']$/g, '').replace(/[.!?]$/, '');
       
-      if (title && title.length > 2 && title.length < 80) {
+      console.log('[Orchestrator] Generated title:', title);
+      
+      if (title && title.length > 1 && title.length < 80) {
         callbacks.onConversationTitle?.(title);
       }
     } catch (error) {
