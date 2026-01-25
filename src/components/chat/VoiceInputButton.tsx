@@ -30,24 +30,24 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       aria-label={isListening ? "Stop voice input" : "Start voice input"}
       className={cn(
         "relative flex items-center justify-center",
-        "transition-all duration-300 ease-out",
+        "transition-all duration-300 ease-out origin-right",
         "focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
         isListening
-          ? "h-8 px-3 gap-2 rounded-lg bg-white/[0.08] border border-white/[0.12] mr-1"
+          ? "h-8 pl-3 pr-2.5 gap-2.5 rounded-full bg-foreground/[0.06] border border-foreground/[0.08]"
           : "w-9 h-9 rounded-xl text-foreground/40 hover:text-foreground/70 hover:bg-white/[0.04]",
         className
       )}
     >
       {/* Waveform bars - only when listening */}
       {isListening && (
-        <div className="flex items-center gap-[2px] h-4">
-          {[0.5, 0.8, 1, 0.75, 0.55].map((baseHeight, i) => (
+        <div className="flex items-center gap-[3px] h-3.5">
+          {[0.4, 0.7, 1, 0.8, 0.5].map((baseHeight, i) => (
             <span
               key={i}
-              className="w-[2.5px] rounded-full bg-foreground/60 transition-all duration-75"
+              className="w-[2px] rounded-full bg-foreground/50 transition-all duration-75"
               style={{
-                height: `${Math.max(4, (baseHeight + intensity * 0.6) * 14)}px`,
-                opacity: 0.5 + intensity * 0.4,
+                height: `${Math.max(3, (baseHeight + intensity * 0.5) * 12)}px`,
+                opacity: 0.4 + intensity * 0.5,
               }}
             />
           ))}
@@ -59,22 +59,14 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
         className={cn(
           "transition-all duration-150",
           isListening 
-            ? "w-3.5 h-3.5 text-foreground/70" 
+            ? "w-3.5 h-3.5 text-foreground/60" 
             : "w-4 h-4"
         )}
         style={{
-          transform: isListening ? `scale(${1 + intensity * 0.08})` : undefined,
+          transform: isListening ? `scale(${1 + intensity * 0.06})` : undefined,
         }}
-        strokeWidth={isListening ? 2.5 : 1.5}
+        strokeWidth={isListening ? 2 : 1.5}
       />
-
-      {/* Subtle pulse ring when listening */}
-      {isListening && (
-        <span 
-          className="absolute inset-0 rounded-lg border border-white/[0.08] animate-pulse"
-          style={{ animationDuration: '2s' }}
-        />
-      )}
     </button>
   );
 }
