@@ -87,9 +87,18 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
   // Return null only if there's nothing to show
   if (!hasThoughts && !hasSources) return null;
 
-  // Get last topic as summary label (from filtered thoughts)
-  const lastTopic = hasThoughts ? thoughtsWithContent[thoughtsWithContent.length - 1]?.topic : null;
-  const summaryLabel = lastTopic || (mode === 'research' ? 'Research process' : 'Reasoning');
+  // Generate a proper summary label based on mode and content
+  const getSummaryLabel = () => {
+    if (mode === 'research') {
+      const stepCount = thoughtsWithContent.length;
+      if (stepCount === 1) return 'Research complete';
+      return 'Research process';
+    } else {
+      return 'Thought process';
+    }
+  };
+  
+  const summaryLabel = getSummaryLabel();
 
   return (
     <div className="mb-4 space-y-3">
