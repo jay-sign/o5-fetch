@@ -9,18 +9,18 @@ type VoiceInputButtonProps = {
 };
 
 /**
- * Voice input button with elegant, theme-consistent listening indicator.
- * Uses foreground colors instead of red for a cohesive look.
+ * Voice input button with clear, beautiful listening indicator.
+ * Shows animated ripples and color change when active.
  */
 export function VoiceInputButton({ isListening, onToggle, className }: VoiceInputButtonProps) {
   const { level } = useMicrophoneLevel({
     active: isListening,
     bandCount: 3,
     fps: 30,
-    responsiveness: 0.5, // Increased for snappier response
+    responsiveness: 0.4,
   });
 
-  const intensity = Math.pow(level, 0.4); // More sensitive curve
+  const intensity = Math.pow(level, 0.5);
 
   return (
     <button
@@ -31,40 +31,35 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
       className={cn(
         "relative w-9 h-9 flex items-center justify-center rounded-full",
         "transition-all duration-300 ease-out",
-        "focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20",
+        "focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40",
         isListening
-          ? "bg-foreground text-background shadow-lg"
+          ? "bg-red-500/90 text-white shadow-lg shadow-red-500/30"
           : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
         className
       )}
-      style={{
-        boxShadow: isListening 
-          ? `0 0 20px 4px hsl(var(--foreground) / ${0.15 + intensity * 0.2})` 
-          : undefined,
-      }}
     >
-      {/* Ripple rings when listening - using foreground color */}
+      {/* Ripple rings when listening */}
       {isListening && (
         <>
-          {/* Outer pulse ring */}
+          {/* First ripple */}
           <span 
-            className="absolute inset-0 rounded-full bg-foreground/30 animate-[voice-ripple_1.8s_ease-out_infinite]"
+            className="absolute inset-0 rounded-full bg-red-500/40 animate-[ripple_1.5s_ease-out_infinite]"
           />
-          {/* Middle ring - delayed */}
+          {/* Second ripple - delayed */}
           <span 
-            className="absolute inset-0 rounded-full bg-foreground/20 animate-[voice-ripple_1.8s_ease-out_infinite_0.6s]"
+            className="absolute inset-0 rounded-full bg-red-500/30 animate-[ripple_1.5s_ease-out_infinite_0.5s]"
           />
-          {/* Inner ring - more delayed */}
+          {/* Third ripple - more delayed */}
           <span 
-            className="absolute inset-0 rounded-full bg-foreground/10 animate-[voice-ripple_1.8s_ease-out_infinite_1.2s]"
+            className="absolute inset-0 rounded-full bg-red-500/20 animate-[ripple_1.5s_ease-out_infinite_1s]"
           />
           
           {/* Voice-reactive inner glow */}
           <span
-            className="absolute inset-0 rounded-full bg-background/30 transition-all duration-75"
+            className="absolute inset-0 rounded-full bg-white/20 transition-all duration-75"
             style={{
-              transform: `scale(${1 + intensity * 0.2})`,
-              opacity: 0.3 + intensity * 0.4,
+              transform: `scale(${1 + intensity * 0.15})`,
+              opacity: intensity * 0.5,
             }}
           />
         </>
@@ -76,7 +71,7 @@ export function VoiceInputButton({ isListening, onToggle, className }: VoiceInpu
           "relative z-10 w-4 h-4 transition-transform duration-100",
         )}
         style={{
-          transform: isListening ? `scale(${1 + intensity * 0.2})` : undefined,
+          transform: isListening ? `scale(${1 + intensity * 0.15})` : undefined,
         }}
         strokeWidth={2}
       />

@@ -37,7 +37,7 @@ export function useVoiceInput({
   onInterimTranscript,
   onListeningChange,
   language = 'en-US',
-  silenceTimeout = 1000, // Faster auto-stop after silence
+  silenceTimeout = 1200, // Reduced for faster response
   smartStop = true,
 }: UseVoiceInputOptions): UseVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
@@ -217,7 +217,7 @@ export function useVoiceInput({
               if (stateRef.current === 'listening' && !stopRequestedRef.current) {
                 requestStop();
               }
-            }, 400); // Faster stop after sentence ends
+            }, 600); // Short delay after sentence ends
           }
         }
         
