@@ -62,14 +62,14 @@
     --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.6);
     --shadow-glow: 0 0 50px -15px;
 
-    /* Sidebar - slightly darker than main for hierarchy */
-    --sidebar-background: 0 0% 6%;
+    /* Sidebar - matches base #141414 for unified look */
+    --sidebar-background: 0 0% 8%;
     --sidebar-foreground: 0 0% 94%;
     --sidebar-primary: 0 0% 94%;
-    --sidebar-primary-foreground: 0 0% 6%;
-    --sidebar-accent: 0 0% 14%;
+    --sidebar-primary-foreground: 0 0% 8%;
+    --sidebar-accent: 0 0% 16%;
     --sidebar-accent-foreground: 0 0% 94%;
-    --sidebar-border: 0 0% 18%;
+    --sidebar-border: 0 0% 20%;
     --sidebar-ring: 0 0% 60%;
   }
 }

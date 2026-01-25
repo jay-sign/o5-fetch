@@ -161,11 +161,11 @@ export function ProjectSection({
   return (
     <>
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-accent/50 transition-colors">
+        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-sidebar-accent/60 transition-colors">
           <CollapsibleTrigger className="flex items-center gap-2 flex-1 min-w-0">
             <ChevronRight 
               className={cn(
-                "w-3 h-3 text-foreground/30 transition-transform flex-shrink-0",
+                "w-3 h-3 text-muted-foreground transition-transform flex-shrink-0",
                 isOpen && "rotate-90"
               )} 
               strokeWidth={1.5} 
@@ -194,23 +194,23 @@ export function ProjectSection({
                   onChange={e => setEditValue(e.target.value)}
                   onKeyDown={handleKeyDown}
                   onBlur={handleSaveEdit}
-                  className="flex-1 bg-input border border-border rounded px-1.5 py-0.5 text-[12px] text-foreground/70 outline-none focus:border-primary/40"
+                  className="flex-1 bg-secondary border border-sidebar-border rounded px-1.5 py-0.5 text-[12px] text-foreground/80 outline-none focus:border-ring/50"
                 />
                 <button 
                   onClick={handleSaveEdit}
-                  className="p-0.5 rounded hover:bg-accent text-foreground/40 hover:text-foreground/60"
+                  className="p-0.5 rounded hover:bg-sidebar-accent text-muted-foreground hover:text-foreground/70"
                 >
                   <Check className="w-3 h-3" />
                 </button>
                 <button 
                   onClick={handleCancelEdit}
-                  className="p-0.5 rounded hover:bg-accent text-foreground/40 hover:text-foreground/60"
+                  className="p-0.5 rounded hover:bg-sidebar-accent text-muted-foreground hover:text-foreground/70"
                 >
                   <X className="w-3 h-3" />
                 </button>
               </div>
             ) : (
-              <span className="text-[12px] text-foreground/60 font-medium truncate">
+              <span className="text-[12px] text-foreground/70 font-medium truncate">
                 {project.name}
               </span>
             )}
@@ -221,8 +221,8 @@ export function ProjectSection({
               <DropdownMenuTrigger asChild>
                 <button
                   className="p-1 rounded-md opacity-0 group-hover:opacity-100
-                           text-foreground/50 hover:text-foreground/80
-                           hover:bg-accent transition-all duration-200"
+                           text-muted-foreground hover:text-foreground/85
+                           hover:bg-sidebar-accent transition-all duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -230,17 +230,17 @@ export function ProjectSection({
               </DropdownMenuTrigger>
               <DropdownMenuContent 
                 align="end" 
-                className="w-44 bg-popover border-border"
+                className="w-44 bg-popover border-sidebar-border"
               >
-                <DropdownMenuItem onClick={() => setIsSettingsOpen(true)} className="text-foreground/70">
+                <DropdownMenuItem onClick={() => setIsSettingsOpen(true)} className="text-foreground/80">
                   <Settings2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
                   Customize
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleStartEdit} className="text-foreground/70">
+                <DropdownMenuItem onClick={handleStartEdit} className="text-foreground/80">
                   <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
                   Rename
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-border" />
+                <DropdownMenuSeparator className="bg-sidebar-border" />
                 <DropdownMenuItem 
                   onClick={onDeleteProject} 
                   className="text-destructive/70 focus:text-destructive focus:bg-destructive/10"
@@ -256,7 +256,7 @@ export function ProjectSection({
         <CollapsibleContent>
           <div className="pl-5 space-y-0.5">
             {conversations.length === 0 ? (
-              <p className="text-[11px] text-foreground/25 px-2 py-2 italic">
+              <p className="text-[11px] text-muted-foreground/60 px-2 py-2 italic">
                 No conversations yet
               </p>
             ) : (
