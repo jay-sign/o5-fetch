@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils';
 import type { Artifact } from '@/types/conversation';
 import { AuroraGradient } from '../AuroraGradient';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { copyToClipboardSilent } from '@/lib/export';
 import {
   Sheet,
   SheetContent,
@@ -37,9 +38,11 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
 
     const handleCopy = async () => {
       if (!artifact) return;
-      await navigator.clipboard.writeText(artifact.content);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      const success = await copyToClipboardSilent(artifact.content);
+      if (success) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
     };
 
     const handleDownload = () => {

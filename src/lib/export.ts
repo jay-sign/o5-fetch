@@ -17,6 +17,19 @@ export async function copyToClipboard(text: string, label = 'Content'): Promise<
 }
 
 /**
+ * Copy text to clipboard silently (for components with in-place feedback)
+ */
+export async function copyToClipboardSilent(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (err) {
+    console.error('Failed to copy:', err);
+    return false;
+  }
+}
+
+/**
  * Export artifact as markdown file
  */
 export function exportArtifact(artifact: Artifact): void {

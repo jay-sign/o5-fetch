@@ -4,6 +4,7 @@ import { ArrowLeft, Copy, Check, Download, FileText, Loader2, AlertCircle } from
 import { cn } from '@/lib/utils';
 import { MarkdownRenderer } from '@/components/chat/MarkdownRenderer';
 import { getSharedArtifact, getArtifactShareUrl } from '@/services/firebase/artifactSharingService';
+import { copyToClipboardSilent } from '@/lib/export';
 import type { SharedArtifact as SharedArtifactType } from '@/types/user';
 
 export default function SharedArtifact() {
@@ -43,9 +44,11 @@ export default function SharedArtifact() {
 
   const handleCopyLink = async () => {
     if (!shareId) return;
-    await navigator.clipboard.writeText(getArtifactShareUrl(shareId));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const success = await copyToClipboardSilent(getArtifactShareUrl(shareId));
+    if (success) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   const handleDownload = () => {
