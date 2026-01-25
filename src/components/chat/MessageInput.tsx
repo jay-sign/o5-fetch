@@ -103,8 +103,9 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input with auto-stop - writes directly to input
-  const [liveTranscript, setLiveTranscript] = useState('');
+  // Voice input - fast and lag-free
+  const liveTextRef = useRef('');
+  const [, forceUpdate] = useState(0);
   
   const {
     isListening,
@@ -113,24 +114,21 @@ export function MessageInput({
     toggleListening,
   } = useVoiceInput({
     onTranscript: (text) => {
-      // Write final text directly to input
       setQuery(prev => {
-        const base = prev.replace(liveTranscript, '').trim();
-        return base ? `${base} ${text}` : text;
+        const cleaned = prev.replace(liveTextRef.current, '').trim();
+        liveTextRef.current = '';
+        return cleaned ? `${cleaned} ${text}` : text;
       });
-      setLiveTranscript('');
     },
     onInterimTranscript: (text) => {
-      // Show interim text directly in input box
-      setLiveTranscript(text);
+      liveTextRef.current = text;
+      forceUpdate(n => n + 1);
     },
-    silenceTimeout: 1500,
+    silenceTimeout: 2000,
   });
   
-  // Display query with live transcript in input
-  const displayValue = isListening && liveTranscript 
-    ? (query ? `${query} ${liveTranscript}` : liveTranscript)
-    : query;
+  // Combine query with live interim text
+  const displayValue = query + (liveTextRef.current ? (query ? ' ' : '') + liveTextRef.current : '');
 
   // Show voice errors as toasts
   useEffect(() => {
@@ -450,42 +448,24 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input button - elegant waveform design */}
+            {/* Voice input - ultra minimal */}
             {isVoiceSupported && (
               <button
                 type="button"
                 onClick={toggleListening}
                 className={cn(
-                  "relative flex items-center justify-center gap-2 rounded-xl",
-                  "transition-all duration-500 ease-out",
+                  "relative w-8 h-8 rounded-xl flex items-center justify-center",
+                  "transition-all duration-200",
                   isListening
-                    ? "h-8 px-3 bg-gradient-to-r from-white/[0.08] to-white/[0.04] border border-white/[0.12]"
-                    : "w-8 h-8 bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08] hover:border-white/[0.1]",
+                    ? "bg-white/10 text-foreground"
+                    : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08]",
                   "focus:outline-none"
                 )}
-                title="Voice input"
               >
-                {isListening ? (
-                  <>
-                    {/* Elegant sound wave bars */}
-                    <div className="flex items-center gap-[3px] h-4">
-                      {[0, 1, 2, 3].map((i) => (
-                        <span
-                          key={i}
-                          className="w-[3px] rounded-full bg-foreground/70"
-                          style={{
-                            animation: 'soundwave 1s ease-in-out infinite',
-                            animationDelay: `${i * 0.15}s`,
-                            height: '60%',
-                          }}
-                        />
-                      ))}
-                    </div>
-                    <Mic className="w-3.5 h-3.5 text-foreground/60" strokeWidth={2} />
-                  </>
-                ) : (
-                  <Mic className="w-4 h-4" strokeWidth={2} />
+                {isListening && (
+                  <span className="absolute inset-0 rounded-xl bg-white/10 animate-[voice-pulse_1.5s_ease-in-out_infinite]" />
                 )}
+                <Mic className="w-4 h-4 relative z-10" strokeWidth={2} />
               </button>
             )}
 

@@ -607,14 +607,14 @@
   }
 }
 
-/* Voice input soundwave animation */
-@keyframes soundwave {
+/* Voice input - smooth subtle pulse */
+@keyframes voice-pulse {
   0%, 100% {
-    height: 30%;
-    opacity: 0.5;
+    opacity: 0.4;
+    transform: scale(1);
   }
   50% {
-    height: 100%;
-    opacity: 1;
+    opacity: 0.8;
+    transform: scale(1.05);
   }
 }
