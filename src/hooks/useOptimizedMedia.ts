@@ -67,54 +67,157 @@ async function generateVideoThumbnail(
   
   return new Promise((resolve) => {
     const video = document.createElement('video');
-    video.crossOrigin = 'anonymous';
     video.muted = true;
-    video.preload = 'metadata';
+    video.playsInline = true;
+    video.preload = 'auto';
     
-    video.onloadeddata = () => {
-      // Seek to 1 second or 10% of duration for thumbnail
-      video.currentTime = Math.min(1, video.duration * 0.1);
+    // Try with crossOrigin first for same-origin/CORS-enabled sources
+    // Fall back without it for blob URLs and local files
+    const isBlobOrLocal = src.startsWith('blob:') || src.startsWith('data:');
+    if (!isBlobOrLocal) {
+      video.crossOrigin = 'anonymous';
+    }
+    
+    let resolved = false;
+    const cleanup = () => {
+      if (!resolved) {
+        resolved = true;
+        video.pause();
+        video.src = '';
+        video.load();
+      }
     };
     
-    video.onseeked = () => {
+    const captureFrame = () => {
+      if (resolved) return;
       try {
         const canvas = document.createElement('canvas');
-        const ratio = Math.min(
-          maxSize / (video.videoWidth || 320),
-          maxSize / (video.videoHeight || 180),
-          1
-        );
-        canvas.width = Math.max(1, Math.floor((video.videoWidth || 320) * ratio));
-        canvas.height = Math.max(1, Math.floor((video.videoHeight || 180) * ratio));
+        const vw = video.videoWidth || 320;
+        const vh = video.videoHeight || 180;
+        const ratio = Math.min(maxSize / vw, maxSize / vh, 1);
+        canvas.width = Math.max(1, Math.floor(vw * ratio));
+        canvas.height = Math.max(1, Math.floor(vh * ratio));
         
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
           const dataUrl = canvas.toDataURL('image/jpeg', quality);
-          // Clean up video element
+          resolved = true;
+          cleanup();
+          resolve(dataUrl);
+        } else {
+          cleanup();
+          resolve(null);
+        }
+      } catch (e) {
+        // CORS or tainted canvas error - try without crossOrigin
+        console.warn('Video thumbnail capture failed:', e);
+        cleanup();
+        
+        // Retry without crossOrigin for external sources
+        if (!isBlobOrLocal && video.crossOrigin) {
+          generateVideoThumbnailNoCORS(src, options).then(resolve);
+        } else {
+          resolve(null);
+        }
+      }
+    };
+    
+    video.onloadeddata = () => {
+      if (resolved) return;
+      // Seek to a frame for thumbnail
+      const seekTime = Math.min(1, (video.duration || 2) * 0.1);
+      video.currentTime = seekTime;
+    };
+    
+    video.onseeked = captureFrame;
+    
+    // Also try on canplay as fallback
+    video.oncanplay = () => {
+      if (!resolved && video.readyState >= 2) {
+        // If not yet seeked, try capturing current frame
+        setTimeout(() => {
+          if (!resolved) captureFrame();
+        }, 100);
+      }
+    };
+    
+    video.onerror = () => {
+      cleanup();
+      resolve(null);
+    };
+    
+    // Timeout to prevent hanging
+    setTimeout(() => {
+      if (!resolved) {
+        cleanup();
+        resolve(null);
+      }
+    }, 8000);
+    
+    video.src = src;
+    video.load();
+  });
+}
+
+// Fallback without CORS for external videos (won't work for canvas but shows video)
+async function generateVideoThumbnailNoCORS(
+  src: string,
+  options: ThumbnailOptions = {}
+): Promise<string | null> {
+  const { maxSize = 150, quality = 0.5 } = options;
+  
+  return new Promise((resolve) => {
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    // No crossOrigin - allows loading but canvas will be tainted
+    
+    let resolved = false;
+    
+    video.onloadeddata = () => {
+      if (resolved) return;
+      video.currentTime = Math.min(1, (video.duration || 2) * 0.1);
+    };
+    
+    video.onseeked = () => {
+      if (resolved) return;
+      try {
+        const canvas = document.createElement('canvas');
+        const vw = video.videoWidth || 320;
+        const vh = video.videoHeight || 180;
+        const ratio = Math.min(maxSize / vw, maxSize / vh, 1);
+        canvas.width = Math.max(1, Math.floor(vw * ratio));
+        canvas.height = Math.max(1, Math.floor(vh * ratio));
+        
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolved = true;
           video.src = '';
-          video.load();
           resolve(dataUrl);
         } else {
           resolve(null);
         }
-      } catch (e) {
-        console.warn('Failed to generate video thumbnail:', e);
+      } catch {
+        // Canvas tainted - can't extract pixels
         resolve(null);
       }
     };
     
     video.onerror = () => resolve(null);
     
-    // Set timeout to prevent hanging
     setTimeout(() => {
-      if (!video.readyState) {
+      if (!resolved) {
         video.src = '';
         resolve(null);
       }
     }, 5000);
     
     video.src = src;
+    video.load();
   });
 }
 
