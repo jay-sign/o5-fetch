@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, Loader2 } from 'lucide-react';
+import { getPreviewUrl, getThumbnailUrl, isSupabaseStorageUrl, supportsTransformation } from '@/lib/imageOptimization';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentLightboxProps {
@@ -19,6 +20,16 @@ function getDisplayUrl(attachment: FileAttachment): string | null {
     return URL.createObjectURL(attachment.file);
   }
   return null;
+}
+
+// Get optimized thumbnail URL for lightbox strip
+function getLightboxThumbnail(attachment: FileAttachment, url: string | null): string | null {
+  if (!url) return null;
+  if (attachment.thumbnailUrl) return attachment.thumbnailUrl;
+  if (isSupabaseStorageUrl(url) && supportsTransformation(attachment.type)) {
+    return getThumbnailUrl(url, attachment.type);
+  }
+  return url;
 }
 
 // Categorize file type
@@ -39,11 +50,30 @@ function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio
 function LightboxContent({ attachments, initialIndex, onClose }: Omit<AttachmentLightboxProps, 'isOpen'>) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isClosing, setIsClosing] = useState(false);
+  const [isFullLoaded, setIsFullLoaded] = useState(false);
   
-  // Reset state when opening
+  // Compute URLs for current attachment
+  const { displayUrls, thumbnailUrls } = useMemo(() => {
+    const displayUrls: Record<string, string | null> = {};
+    const thumbnailUrls: Record<string, string | null> = {};
+    for (const att of attachments) {
+      const url = getDisplayUrl(att);
+      displayUrls[att.id] = url;
+      thumbnailUrls[att.id] = getLightboxThumbnail(att, url);
+    }
+    return { displayUrls, thumbnailUrls };
+  }, [attachments]);
+  
+  // Reset state when opening or navigating
   useEffect(() => {
     setCurrentIndex(initialIndex);
+    setIsFullLoaded(false);
   }, [initialIndex]);
+  
+  // Reset loading state when navigating
+  useEffect(() => {
+    setIsFullLoaded(false);
+  }, [currentIndex]);
   
   const handleClose = useCallback(() => {
     setIsClosing(true);
@@ -84,9 +114,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   }, [attachments.length]);
   
   const current = attachments[currentIndex];
-  const url = getDisplayUrl(current);
+  const url = displayUrls[current.id];
+  const thumbnailUrl = thumbnailUrls[current.id];
   const category = getFileCategory(current.type, current.name);
   const hasMultiple = attachments.length > 1;
+  const hasPreview = thumbnailUrl && thumbnailUrl !== url;
   
   const handleDownload = () => {
     if (url) {
@@ -203,12 +235,35 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
           )}
         >
           {category === 'image' && url ? (
-            <img
-              src={url}
-              alt={current.name}
-              className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl"
-              draggable={false}
-            />
+            <div className="relative">
+              {/* Low-res preview (shows while full loads) */}
+              {hasPreview && !isFullLoaded && (
+                <img
+                  src={thumbnailUrl}
+                  alt=""
+                  className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl blur-sm scale-[1.02]"
+                  aria-hidden="true"
+                  draggable={false}
+                />
+              )}
+              {/* Full quality image */}
+              <img
+                src={url}
+                alt={current.name}
+                className={cn(
+                  "max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl transition-opacity duration-300",
+                  hasPreview && !isFullLoaded ? "absolute inset-0 opacity-0" : "opacity-100"
+                )}
+                onLoad={() => setIsFullLoaded(true)}
+                draggable={false}
+              />
+              {/* Loading indicator */}
+              {hasPreview && !isFullLoaded && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Loader2 className="w-8 h-8 text-white/40 animate-spin" />
+                </div>
+              )}
+            </div>
           ) : category === 'video' && url ? (
             <video
               src={url}
@@ -272,7 +327,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         >
           <div className="flex justify-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
             {attachments.map((att, i) => {
-              const thumbUrl = getDisplayUrl(att);
+              const thumbUrl = thumbnailUrls[att.id];
               const thumbCategory = getFileCategory(att.type, att.name);
               const isActive = i === currentIndex;
               

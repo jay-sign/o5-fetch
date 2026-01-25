@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { getThumbnailUrl, supportsTransformation } from '@/lib/imageOptimization';
 
 const BUCKET_NAME = 'attachments';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -6,6 +7,7 @@ const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 export interface UploadResult {
   url: string;
   path: string;
+  thumbnailUrl?: string; // Low-res thumbnail URL for progressive loading
 }
 
 export interface UploadProgress {
@@ -19,6 +21,16 @@ export interface UploadProgress {
  */
 function getPublicUrl(path: string): string {
   return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${path}`;
+}
+
+/**
+ * Generate thumbnail URL if the file type supports transformations
+ */
+function generateThumbnailUrl(url: string, mimeType: string): string | undefined {
+  if (supportsTransformation(mimeType)) {
+    return getThumbnailUrl(url, mimeType);
+  }
+  return undefined;
 }
 
 /**
@@ -36,7 +48,7 @@ export async function uploadFileToSupabase(
 
   // Use XMLHttpRequest for progress tracking
   if (onProgress) {
-    return uploadWithProgress(filePath, file, onProgress);
+    return uploadWithProgress(filePath, file, file.type, onProgress);
   }
 
   // Standard upload without progress
@@ -52,9 +64,11 @@ export async function uploadFileToSupabase(
     throw new Error(error.message);
   }
 
+  const url = getPublicUrl(data.path);
   return {
-    url: getPublicUrl(data.path),
+    url,
     path: data.path,
+    thumbnailUrl: generateThumbnailUrl(url, file.type),
   };
 }
 
@@ -64,6 +78,7 @@ export async function uploadFileToSupabase(
 async function uploadWithProgress(
   filePath: string,
   file: File,
+  mimeType: string,
   onProgress: (progress: UploadProgress) => void
 ): Promise<UploadResult> {
   return new Promise((resolve, reject) => {
@@ -82,9 +97,11 @@ async function uploadWithProgress(
 
     xhr.addEventListener('load', () => {
       if (xhr.status >= 200 && xhr.status < 300) {
+        const publicUrl = getPublicUrl(filePath);
         resolve({
-          url: getPublicUrl(filePath),
+          url: publicUrl,
           path: filePath,
+          thumbnailUrl: generateThumbnailUrl(publicUrl, mimeType),
         });
       } else {
         let errorMessage = 'Upload failed';

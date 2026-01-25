@@ -41,15 +41,16 @@ export interface ThinkingStep {
 }
 
 // File attachment for messages
-// Supports both local (fresh upload) and persisted (from Firebase) states
+// Supports both local (fresh upload) and persisted (from Supabase Storage) states
 export interface FileAttachment {
   id: string;
   name: string;
   type: string;
   size: number;
-  url: string; // Display URL - either ObjectURL (local) or Firebase Storage URL (persisted)
-  storagePath?: string; // Firebase Storage path (set after upload)
-  isUploaded?: boolean; // True if uploaded to Firebase Storage
+  url: string; // Display URL - either ObjectURL (local) or Supabase Storage URL (persisted)
+  thumbnailUrl?: string; // Low-res thumbnail URL for progressive loading
+  storagePath?: string; // Supabase Storage path (set after upload)
+  isUploaded?: boolean; // True if uploaded to Supabase Storage
   file?: File; // Original file for upload (only available in current session)
 }
 
