@@ -26,14 +26,6 @@ function getPublicUrl(bucket: string, path: string): string {
 }
 
 /**
- * Check if file type is an image that can be processed for thumbnails
- */
-function isProcessableImage(type: string): boolean {
-  const processableTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/bmp'];
-  return processableTypes.includes(type.toLowerCase());
-}
-
-/**
  * Check if file type is a video
  */
 function isVideo(type: string): boolean {
@@ -57,7 +49,7 @@ async function uploadVideoPoster(
       .from(THUMBNAILS_BUCKET)
       .upload(posterPath, posterBlob, {
         contentType: 'image/jpeg',
-        cacheControl: '31536000', // Cache for 1 year
+        cacheControl: '31536000',
         upsert: false,
       });
 
@@ -72,43 +64,6 @@ async function uploadVideoPoster(
     };
   } catch (err) {
     console.warn('Failed to upload video poster:', err);
-    return null;
-  }
-}
-
-/**
- * Generate thumbnail asynchronously via edge function (fire-and-forget for faster UX)
- * This is called AFTER the main file is uploaded, so it doesn't block the user.
- */
-async function generateThumbnailAsync(
-  storagePath: string,
-  userId: string
-): Promise<{ thumbnailUrl: string; thumbnailPath: string } | null> {
-  try {
-    const response = await fetch(`${SUPABASE_URL}/functions/v1/process-media`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
-      body: JSON.stringify({
-        storagePath,
-        userId,
-      }),
-    });
-
-    if (!response.ok) {
-      console.warn('Thumbnail generation failed:', await response.text());
-      return null;
-    }
-
-    const result = await response.json();
-    return {
-      thumbnailUrl: result.thumbnailUrl,
-      thumbnailPath: result.thumbnailPath,
-    };
-  } catch (err) {
-    console.warn('Thumbnail generation error:', err);
     return null;
   }
 }
@@ -169,10 +124,10 @@ async function uploadWithProgress(
 }
 
 /**
- * Upload a file to Supabase Storage with optimized flow:
- * 1. Upload file directly to storage (fast, with real progress)
- * 2. Generate thumbnail in background (non-blocking for images)
- * 3. Generate poster for videos client-side before upload
+ * Upload a file to Supabase Storage - SIMPLIFIED:
+ * 1. Upload file directly (fast, with real progress)
+ * 2. For videos only: generate poster client-side (fast ~100ms)
+ * 3. Images display directly from URL with lazy loading
  */
 export async function uploadFileToSupabase(
   userId: string,
@@ -212,23 +167,8 @@ export async function uploadFileToSupabase(
     onProgress?.({ ...p, percent: adjustedPercent });
   });
 
-  // For images: generate thumbnail in background (don't block)
-  if (isProcessableImage(file.type)) {
-    // Fire-and-forget: Generate thumbnail asynchronously
-    // The result will update the attachment when ready
-    generateThumbnailAsync(uploadResult.path, userId).then((thumbResult) => {
-      if (thumbResult) {
-        // Dispatch a custom event that the UI can listen to for thumbnail updates
-        window.dispatchEvent(new CustomEvent('thumbnail-ready', {
-          detail: {
-            storagePath: uploadResult.path,
-            thumbnailUrl: thumbResult.thumbnailUrl,
-            thumbnailPath: thumbResult.thumbnailPath,
-          }
-        }));
-      }
-    });
-  }
+  // Images: NO server-side processing - display directly from URL with lazy loading
+  // The browser handles resizing via CSS, and lazy loading prevents unnecessary downloads
 
   return {
     url: uploadResult.url,
