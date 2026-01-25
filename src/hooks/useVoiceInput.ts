@@ -10,6 +10,7 @@ interface UseVoiceInputReturn {
   isListening: boolean;
   isSupported: boolean;
   error: string | null;
+  interimText: string;
   startListening: () => void;
   stopListening: () => void;
   toggleListening: () => void;
@@ -26,11 +27,20 @@ export function useVoiceInput({
 }: UseVoiceInputOptions): UseVoiceInputReturn {
   const [isListening, setIsListening] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [interimText, setInterimText] = useState('');
   const recognitionRef = useRef<any>(null);
+  const isListeningRef = useRef(false);
+  const callbacksRef = useRef({ onTranscript, onInterimTranscript });
+  
+  // Update callbacks ref without triggering re-initialization
+  useEffect(() => {
+    callbacksRef.current = { onTranscript, onInterimTranscript };
+  }, [onTranscript, onInterimTranscript]);
+  
   const isSupported = typeof window !== 'undefined' && 
     ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
 
-  // Initialize speech recognition
+  // Initialize speech recognition only once
   useEffect(() => {
     if (!isSupported) return;
 
@@ -41,39 +51,63 @@ export function useVoiceInput({
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = language;
+    recognition.maxAlternatives = 1;
     
     recognition.onstart = () => {
+      isListeningRef.current = true;
       setIsListening(true);
       setError(null);
+      setInterimText('');
     };
     
     recognition.onend = () => {
-      setIsListening(false);
+      // Only restart if we're supposed to be listening (auto-restart for continuous)
+      if (isListeningRef.current) {
+        try {
+          recognition.start();
+        } catch (err) {
+          // Already started or other error
+          isListeningRef.current = false;
+          setIsListening(false);
+        }
+      } else {
+        setIsListening(false);
+        setInterimText('');
+      }
     };
     
-    recognition.onerror = (event) => {
+    recognition.onerror = (event: any) => {
       console.error('Speech recognition error:', event.error);
-      setIsListening(false);
       
       switch (event.error) {
         case 'not-allowed':
           setError('Microphone access denied. Please enable it in your browser settings.');
+          isListeningRef.current = false;
+          setIsListening(false);
           break;
         case 'no-speech':
-          setError('No speech detected. Please try again.');
+          // Don't stop on no-speech, just continue listening
           break;
         case 'network':
           setError('Network error. Please check your connection.');
+          isListeningRef.current = false;
+          setIsListening(false);
           break;
         case 'aborted':
-          // User cancelled, not an error
+          // User cancelled, don't show error
+          break;
+        case 'audio-capture':
+          setError('No microphone found. Please connect a microphone.');
+          isListeningRef.current = false;
+          setIsListening(false);
           break;
         default:
-          setError(`Speech recognition error: ${event.error}`);
+          // Don't stop for other errors
+          break;
       }
     };
     
-    recognition.onresult = (event) => {
+    recognition.onresult = (event: any) => {
       let interimTranscript = '';
       let finalTranscript = '';
       
@@ -86,52 +120,67 @@ export function useVoiceInput({
         }
       }
       
+      setInterimText(interimTranscript);
+      
       if (finalTranscript) {
-        onTranscript(finalTranscript);
+        callbacksRef.current.onTranscript(finalTranscript.trim());
+        setInterimText('');
       }
       
-      if (interimTranscript && onInterimTranscript) {
-        onInterimTranscript(interimTranscript);
+      if (interimTranscript && callbacksRef.current.onInterimTranscript) {
+        callbacksRef.current.onInterimTranscript(interimTranscript);
       }
     };
     
     recognitionRef.current = recognition;
     
     return () => {
+      isListeningRef.current = false;
       recognition.abort();
     };
-  }, [isSupported, language, onTranscript, onInterimTranscript]);
+  }, [isSupported, language]);
 
   const startListening = useCallback(() => {
-    if (!recognitionRef.current || isListening) return;
+    if (!recognitionRef.current || isListeningRef.current) return;
     
     setError(null);
+    isListeningRef.current = true;
+    
     try {
       recognitionRef.current.start();
     } catch (err) {
       console.error('Failed to start speech recognition:', err);
-      setError('Failed to start voice input');
+      setError('Failed to start voice input. Please try again.');
+      isListeningRef.current = false;
     }
-  }, [isListening]);
+  }, []);
 
   const stopListening = useCallback(() => {
-    if (!recognitionRef.current || !isListening) return;
+    if (!recognitionRef.current) return;
     
-    recognitionRef.current.stop();
-  }, [isListening]);
+    isListeningRef.current = false;
+    setInterimText('');
+    
+    try {
+      recognitionRef.current.stop();
+    } catch (err) {
+      // Ignore errors when stopping
+    }
+  }, []);
 
   const toggleListening = useCallback(() => {
-    if (isListening) {
+    if (isListeningRef.current) {
       stopListening();
     } else {
       startListening();
     }
-  }, [isListening, startListening, stopListening]);
+  }, [startListening, stopListening]);
 
   return {
     isListening,
     isSupported,
     error,
+    interimText,
     startListening,
     stopListening,
     toggleListening,
