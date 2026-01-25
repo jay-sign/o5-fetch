@@ -200,13 +200,13 @@ export function MessageInput({
     };
   }, []);
 
-  // Auto-resize textarea
+  // Auto-resize textarea - responds to both committed query AND interim voice text
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
     }
-  }, [query]);
+  }, [query, interimText]);
 
   const showStopButton = isActiveGenerating;
   const isImage = (type: string) => type.startsWith('image/');
