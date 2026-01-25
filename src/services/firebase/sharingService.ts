@@ -26,32 +26,71 @@ export async function createShareLink(
       ownerName,
       title: conversation.title,
       createdAt: Date.now(),
-      expiresAt: expiresInDays ? Date.now() + (expiresInDays * 24 * 60 * 60 * 1000) : undefined,
       isRevoked: false
     };
+    
+    // Only add expiresAt if specified (Firebase rejects undefined values)
+    if (expiresInDays) {
+      shareData.expiresAt = Date.now() + (expiresInDays * 24 * 60 * 60 * 1000);
+    }
     
     // Store the share metadata
     await set(newShareRef, shareData);
     
     // Store a copy of the conversation for sharing (read-only snapshot)
+    // Filter out undefined values recursively to prevent Firebase errors
     const sharedConvRef = ref(database, `${SHARED_PATH}/${shareId}/conversation`);
-    await set(sharedConvRef, {
-      ...conversation,
-      // Remove any sensitive data
-      messages: conversation.messages.map(msg => ({
-        ...msg,
-        // Keep only essential message data
-        attachments: msg.attachments?.map(a => ({ 
+    const sanitizedMessages = conversation.messages.map(msg => {
+      const sanitized: Record<string, any> = {
+        id: msg.id,
+        role: msg.role,
+        content: msg.content,
+        timestamp: msg.timestamp,
+      };
+      
+      // Only add optional fields if they exist
+      if (msg.attachments && msg.attachments.length > 0) {
+        sanitized.attachments = msg.attachments.map(a => ({ 
           id: a.id, 
           name: a.name, 
           type: a.type 
-        }))
-      }))
+        }));
+      }
+      if (msg.thinking && msg.thinking.length > 0) sanitized.thinking = msg.thinking;
+      if (msg.artifacts && msg.artifacts.length > 0) sanitized.artifacts = msg.artifacts;
+      if (msg.sources && msg.sources.length > 0) sanitized.sources = msg.sources;
+      if (msg.images && msg.images.length > 0) sanitized.images = msg.images;
+      if (msg.mode) sanitized.mode = msg.mode;
+      if (msg.branchId) sanitized.branchId = msg.branchId;
+      if (msg.parentMessageId) sanitized.parentMessageId = msg.parentMessageId;
+      if (msg.grounding) sanitized.grounding = msg.grounding;
+      
+      return sanitized;
     });
     
-    // Track in user's shared research
+    await set(sharedConvRef, {
+      id: conversation.id,
+      title: conversation.title,
+      createdAt: conversation.createdAt,
+      updatedAt: conversation.updatedAt,
+      messages: sanitizedMessages,
+    });
+    
+    // Track in user's shared research (minimal data, no undefined)
     const userShareRef = ref(database, `${USER_SHARES_PATH(uid)}/${shareId}`);
-    await set(userShareRef, shareData);
+    const userShareData: Record<string, any> = {
+      id: shareId,
+      conversationId: conversation.id,
+      title: conversation.title,
+      createdAt: shareData.createdAt,
+      isRevoked: false
+    };
+    
+    if (shareData.expiresAt) {
+      userShareData.expiresAt = shareData.expiresAt;
+    }
+    
+    await set(userShareRef, userShareData);
     
     return shareId;
   } catch (error) {
