@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, ZoomIn, ZoomOut } from 'lucide-react';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentLightboxProps {
@@ -35,55 +36,62 @@ function getFileCategory(type: string, name: string): 'image' | 'video' | 'audio
   return 'other';
 }
 
-export function AttachmentLightbox({ attachments, initialIndex, isOpen, onClose }: AttachmentLightboxProps) {
+function LightboxContent({ attachments, initialIndex, onClose }: Omit<AttachmentLightboxProps, 'isOpen'>) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [isClosing, setIsClosing] = useState(false);
+  const [zoom, setZoom] = useState(1);
   
-  // Reset index when opening
+  // Reset state when opening
   useEffect(() => {
-    if (isOpen) {
-      setCurrentIndex(initialIndex);
-    }
-  }, [isOpen, initialIndex]);
+    setCurrentIndex(initialIndex);
+    setZoom(1);
+  }, [initialIndex]);
+  
+  const handleClose = useCallback(() => {
+    setIsClosing(true);
+    setTimeout(onClose, 200);
+  }, [onClose]);
   
   // Keyboard navigation
   useEffect(() => {
-    if (!isOpen) return;
-    
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        handleClose();
       } else if (e.key === 'ArrowLeft') {
         setCurrentIndex(prev => (prev > 0 ? prev - 1 : attachments.length - 1));
+        setZoom(1);
       } else if (e.key === 'ArrowRight') {
         setCurrentIndex(prev => (prev < attachments.length - 1 ? prev + 1 : 0));
+        setZoom(1);
       }
     };
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, attachments.length, onClose]);
+  }, [attachments.length, handleClose]);
   
-  // Prevent body scroll when open
+  // Prevent body scroll
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    const original = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = original;
     };
-  }, [isOpen]);
+  }, []);
   
   const goToPrev = useCallback(() => {
     setCurrentIndex(prev => (prev > 0 ? prev - 1 : attachments.length - 1));
+    setZoom(1);
   }, [attachments.length]);
   
   const goToNext = useCallback(() => {
     setCurrentIndex(prev => (prev < attachments.length - 1 ? prev + 1 : 0));
+    setZoom(1);
   }, [attachments.length]);
   
-  if (!isOpen || attachments.length === 0) return null;
+  const toggleZoom = useCallback(() => {
+    setZoom(prev => prev === 1 ? 2 : 1);
+  }, []);
   
   const current = attachments[currentIndex];
   const url = getDisplayUrl(current);
@@ -95,178 +103,265 @@ export function AttachmentLightbox({ attachments, initialIndex, isOpen, onClose 
       const a = document.createElement('a');
       a.href = url;
       a.download = current.name;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
     }
   };
   
   return (
     <div
       className={cn(
-        "fixed inset-0 z-[100] flex items-center justify-center",
-        "bg-black/90 backdrop-blur-md",
-        "animate-in fade-in duration-200"
+        "fixed inset-0 z-[9999] flex flex-col",
+        "bg-black/95",
+        "transition-opacity duration-200",
+        isClosing ? "opacity-0" : "opacity-100"
       )}
-      onClick={onClose}
+      onClick={handleClose}
     >
-      {/* Close button */}
-      <button
-        onClick={onClose}
-        className={cn(
-          "absolute top-4 right-4 p-2 rounded-full",
-          "bg-white/10 hover:bg-white/20",
-          "text-white/80 hover:text-white",
-          "transition-colors z-10"
-        )}
+      {/* Top bar */}
+      <div 
+        className="flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/60 to-transparent"
+        onClick={e => e.stopPropagation()}
       >
-        <X className="w-5 h-5" />
-      </button>
-      
-      {/* Download button */}
-      {url && (
-        <button
-          onClick={(e) => { e.stopPropagation(); handleDownload(); }}
-          className={cn(
-            "absolute top-4 right-14 p-2 rounded-full",
-            "bg-white/10 hover:bg-white/20",
-            "text-white/80 hover:text-white",
-            "transition-colors z-10"
+        {/* Left: Counter */}
+        <div className="flex items-center gap-3">
+          {hasMultiple && (
+            <span className="text-white/70 text-sm font-medium tabular-nums">
+              {currentIndex + 1} / {attachments.length}
+            </span>
           )}
-          title="Download"
-        >
-          <Download className="w-5 h-5" />
-        </button>
-      )}
-      
-      {/* Counter */}
-      {hasMultiple && (
-        <div className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-white/10 text-white/80 text-sm">
-          {currentIndex + 1} / {attachments.length}
+          <span className="text-white/50 text-sm truncate max-w-[200px]">
+            {current.name}
+          </span>
         </div>
-      )}
-      
-      {/* Navigation arrows */}
-      {hasMultiple && (
-        <>
+        
+        {/* Right: Actions */}
+        <div className="flex items-center gap-1">
+          {category === 'image' && (
+            <button
+              onClick={toggleZoom}
+              className={cn(
+                "p-2.5 rounded-full",
+                "text-white/60 hover:text-white hover:bg-white/10",
+                "transition-colors"
+              )}
+              title={zoom > 1 ? "Zoom out" : "Zoom in"}
+            >
+              {zoom > 1 ? <ZoomOut className="w-5 h-5" /> : <ZoomIn className="w-5 h-5" />}
+            </button>
+          )}
+          {url && (
+            <button
+              onClick={handleDownload}
+              className={cn(
+                "p-2.5 rounded-full",
+                "text-white/60 hover:text-white hover:bg-white/10",
+                "transition-colors"
+              )}
+              title="Download"
+            >
+              <Download className="w-5 h-5" />
+            </button>
+          )}
           <button
-            onClick={(e) => { e.stopPropagation(); goToPrev(); }}
+            onClick={handleClose}
             className={cn(
-              "absolute left-4 p-3 rounded-full",
-              "bg-white/10 hover:bg-white/20",
-              "text-white/80 hover:text-white",
-              "transition-colors z-10"
+              "p-2.5 rounded-full ml-2",
+              "text-white/60 hover:text-white hover:bg-white/10",
+              "transition-colors"
             )}
+            title="Close (Esc)"
           >
-            <ChevronLeft className="w-6 h-6" />
+            <X className="w-5 h-5" />
           </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); goToNext(); }}
-            className={cn(
-              "absolute right-4 p-3 rounded-full",
-              "bg-white/10 hover:bg-white/20",
-              "text-white/80 hover:text-white",
-              "transition-colors z-10"
-            )}
-          >
-            <ChevronRight className="w-6 h-6" />
-          </button>
-        </>
-      )}
-      
-      {/* Main content */}
-      <div
-        className="max-w-[90vw] max-h-[85vh] flex items-center justify-center"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {category === 'image' && url ? (
-          <img
-            src={url}
-            alt={current.name}
-            className="max-w-full max-h-[85vh] object-contain rounded-lg"
-          />
-        ) : category === 'video' && url ? (
-          <video
-            src={url}
-            controls
-            autoPlay
-            className="max-w-full max-h-[85vh] rounded-lg"
-          />
-        ) : category === 'audio' && url ? (
-          <div className="flex flex-col items-center gap-4 p-8 bg-white/5 rounded-2xl">
-            <Music className="w-16 h-16 text-white/40" />
-            <p className="text-white/80 text-lg font-medium">{current.name}</p>
-            <audio src={url} controls autoPlay className="w-80" />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-4 p-8 bg-white/5 rounded-2xl">
-            {category === 'document' ? (
-              <FileText className="w-16 h-16 text-white/40" />
-            ) : (
-              <File className="w-16 h-16 text-white/40" />
-            )}
-            <p className="text-white/80 text-lg font-medium max-w-[300px] truncate">
-              {current.name}
-            </p>
-            <p className="text-white/50 text-sm">
-              {(current.size / 1024).toFixed(1)} KB
-            </p>
-            {url && (
-              <button
-                onClick={handleDownload}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-lg",
-                  "bg-white/10 hover:bg-white/20",
-                  "text-white/80 hover:text-white",
-                  "transition-colors"
-                )}
-              >
-                <Download className="w-4 h-4" />
-                Download
-              </button>
-            )}
-          </div>
-        )}
+        </div>
       </div>
       
-      {/* Thumbnail strip for multiple attachments */}
-      {hasMultiple && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 p-2 bg-black/50 rounded-xl backdrop-blur-sm">
-          {attachments.map((att, i) => {
-            const thumbUrl = getDisplayUrl(att);
-            const thumbCategory = getFileCategory(att.type, att.name);
-            const isActive = i === currentIndex;
-            
-            return (
-              <button
-                key={att.id}
-                onClick={(e) => { e.stopPropagation(); setCurrentIndex(i); }}
-                className={cn(
-                  "w-12 h-12 rounded-lg overflow-hidden",
-                  "border-2 transition-all",
-                  isActive ? "border-white" : "border-transparent opacity-60 hover:opacity-100"
-                )}
-              >
-                {(thumbCategory === 'image' || thumbCategory === 'video') && thumbUrl ? (
-                  <img
-                    src={thumbUrl}
-                    alt={att.name}
-                    className="w-full h-full object-cover"
-                  />
+      {/* Main content area */}
+      <div 
+        className="flex-1 flex items-center justify-center relative overflow-hidden"
+        onClick={e => e.stopPropagation()}
+      >
+        {/* Navigation arrows */}
+        {hasMultiple && (
+          <>
+            <button
+              onClick={goToPrev}
+              className={cn(
+                "absolute left-4 z-10 p-3 rounded-full",
+                "bg-white/5 hover:bg-white/15 backdrop-blur-sm",
+                "text-white/70 hover:text-white",
+                "border border-white/10",
+                "transition-all duration-200",
+                "hover:scale-105"
+              )}
+              title="Previous (←)"
+            >
+              <ChevronLeft className="w-6 h-6" />
+            </button>
+            <button
+              onClick={goToNext}
+              className={cn(
+                "absolute right-4 z-10 p-3 rounded-full",
+                "bg-white/5 hover:bg-white/15 backdrop-blur-sm",
+                "text-white/70 hover:text-white",
+                "border border-white/10",
+                "transition-all duration-200",
+                "hover:scale-105"
+              )}
+              title="Next (→)"
+            >
+              <ChevronRight className="w-6 h-6" />
+            </button>
+          </>
+        )}
+        
+        {/* Content */}
+        <div 
+          className={cn(
+            "max-w-[90vw] max-h-[75vh] flex items-center justify-center",
+            "transition-transform duration-300 ease-out",
+            isClosing && "scale-95"
+          )}
+        >
+          {category === 'image' && url ? (
+            <img
+              src={url}
+              alt={current.name}
+              className={cn(
+                "max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl",
+                "transition-transform duration-300 ease-out",
+                zoom > 1 && "cursor-zoom-out",
+                zoom === 1 && "cursor-zoom-in"
+              )}
+              style={{ transform: `scale(${zoom})` }}
+              onClick={toggleZoom}
+              draggable={false}
+            />
+          ) : category === 'video' && url ? (
+            <video
+              src={url}
+              controls
+              autoPlay
+              className="max-w-full max-h-[75vh] rounded-lg shadow-2xl"
+            />
+          ) : category === 'audio' && url ? (
+            <div className="flex flex-col items-center gap-6 p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10">
+              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 flex items-center justify-center">
+                <Music className="w-10 h-10 text-white/60" />
+              </div>
+              <div className="text-center">
+                <p className="text-white/90 text-lg font-medium max-w-[280px] truncate">{current.name}</p>
+                <p className="text-white/40 text-sm mt-1">{(current.size / 1024).toFixed(1)} KB</p>
+              </div>
+              <audio src={url} controls autoPlay className="w-80" />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-6 p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center">
+                {category === 'document' ? (
+                  <FileText className="w-9 h-9 text-white/60" />
                 ) : (
-                  <div className="w-full h-full bg-white/10 flex items-center justify-center">
-                    {thumbCategory === 'document' ? (
-                      <FileText className="w-5 h-5 text-white/60" />
-                    ) : thumbCategory === 'audio' ? (
-                      <Music className="w-5 h-5 text-white/60" />
-                    ) : (
-                      <File className="w-5 h-5 text-white/60" />
-                    )}
-                  </div>
+                  <File className="w-9 h-9 text-white/60" />
                 )}
-              </button>
-            );
-          })}
+              </div>
+              <div className="text-center">
+                <p className="text-white/90 text-lg font-medium max-w-[280px] truncate">
+                  {current.name}
+                </p>
+                <p className="text-white/40 text-sm mt-1">
+                  {(current.size / 1024).toFixed(1)} KB
+                </p>
+              </div>
+              {url && (
+                <button
+                  onClick={handleDownload}
+                  className={cn(
+                    "flex items-center gap-2 px-5 py-2.5 rounded-xl",
+                    "bg-white/10 hover:bg-white/15",
+                    "text-white/80 hover:text-white",
+                    "border border-white/10",
+                    "transition-colors"
+                  )}
+                >
+                  <Download className="w-4 h-4" />
+                  Download
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      
+      {/* Bottom thumbnail strip */}
+      {hasMultiple && (
+        <div 
+          className="py-4 px-6 bg-gradient-to-t from-black/60 to-transparent"
+          onClick={e => e.stopPropagation()}
+        >
+          <div className="flex justify-center gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
+            {attachments.map((att, i) => {
+              const thumbUrl = getDisplayUrl(att);
+              const thumbCategory = getFileCategory(att.type, att.name);
+              const isActive = i === currentIndex;
+              
+              return (
+                <button
+                  key={att.id}
+                  onClick={() => { setCurrentIndex(i); setZoom(1); }}
+                  className={cn(
+                    "w-14 h-14 rounded-lg overflow-hidden shrink-0",
+                    "border-2 transition-all duration-200",
+                    isActive 
+                      ? "border-white ring-2 ring-white/30 scale-105" 
+                      : "border-white/20 opacity-50 hover:opacity-80 hover:border-white/40"
+                  )}
+                >
+                  {(thumbCategory === 'image' || thumbCategory === 'video') && thumbUrl ? (
+                    <img
+                      src={thumbUrl}
+                      alt={att.name}
+                      className="w-full h-full object-cover"
+                      draggable={false}
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-white/10 flex items-center justify-center">
+                      {thumbCategory === 'document' ? (
+                        <FileText className="w-5 h-5 text-white/50" />
+                      ) : thumbCategory === 'audio' ? (
+                        <Music className="w-5 h-5 text-white/50" />
+                      ) : (
+                        <File className="w-5 h-5 text-white/50" />
+                      )}
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+export function AttachmentLightbox({ attachments, initialIndex, isOpen, onClose }: AttachmentLightboxProps) {
+  const [mounted, setMounted] = useState(false);
+  
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+  
+  if (!mounted || !isOpen || attachments.length === 0) return null;
+  
+  // Use portal to render at document root
+  return createPortal(
+    <LightboxContent
+      attachments={attachments}
+      initialIndex={initialIndex}
+      onClose={onClose}
+    />,
+    document.body
   );
 }
