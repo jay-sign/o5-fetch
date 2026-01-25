@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import { 
   FileText, 
@@ -368,7 +368,8 @@ interface CompactFilePreviewProps {
   onRetry?: () => void;
 }
 
-export function CompactFilePreview({ attachment, onRemove, onRetry }: CompactFilePreviewProps) {
+export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewProps>(
+  function CompactFilePreview({ attachment, onRemove, onRetry }, ref) {
   const category = getFileCategory(attachment.type, attachment.name);
   const ext = getFileExtension(attachment.name);
   const { Icon, color } = getFileIcon(category);
@@ -471,4 +472,6 @@ export function CompactFilePreview({ attachment, onRemove, onRetry }: CompactFil
       )}
     </div>
   );
-}
+});
+
+CompactFilePreview.displayName = 'CompactFilePreview';
