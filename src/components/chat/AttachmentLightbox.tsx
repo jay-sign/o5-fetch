@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
-import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, Loader2 } from 'lucide-react';
-import { getPreviewUrl, getThumbnailUrl, isSupabaseStorageUrl, supportsTransformation } from '@/lib/imageOptimization';
+import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File, Film, Loader2 } from 'lucide-react';
+import { generateImageThumbnail, generateVideoPoster, isImageType, isVideoType } from '@/lib/imageOptimization';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentLightboxProps {
@@ -20,16 +20,6 @@ function getDisplayUrl(attachment: FileAttachment): string | null {
     return URL.createObjectURL(attachment.file);
   }
   return null;
-}
-
-// Get optimized thumbnail URL for lightbox strip
-function getLightboxThumbnail(attachment: FileAttachment, url: string | null): string | null {
-  if (!url) return null;
-  if (attachment.thumbnailUrl) return attachment.thumbnailUrl;
-  if (isSupabaseStorageUrl(url) && supportsTransformation(attachment.type)) {
-    return getThumbnailUrl(url, attachment.type);
-  }
-  return url;
 }
 
 // Categorize file type
@@ -52,17 +42,39 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   const [isClosing, setIsClosing] = useState(false);
   const [isFullLoaded, setIsFullLoaded] = useState(false);
   
-  // Compute URLs for current attachment
-  const { displayUrls, thumbnailUrls } = useMemo(() => {
-    const displayUrls: Record<string, string | null> = {};
-    const thumbnailUrls: Record<string, string | null> = {};
+  // Compute URLs for attachments
+  const displayUrls = useMemo(() => {
+    const urls: Record<string, string | null> = {};
     for (const att of attachments) {
-      const url = getDisplayUrl(att);
-      displayUrls[att.id] = url;
-      thumbnailUrls[att.id] = getLightboxThumbnail(att, url);
+      urls[att.id] = getDisplayUrl(att);
     }
-    return { displayUrls, thumbnailUrls };
+    return urls;
   }, [attachments]);
+  
+  // Client-side thumbnails for the strip
+  const [stripThumbnails, setStripThumbnails] = useState<Record<string, string | null>>({});
+  
+  useEffect(() => {
+    const generateThumbnails = async () => {
+      const thumbs: Record<string, string | null> = {};
+      for (const att of attachments) {
+        const url = displayUrls[att.id];
+        if (!url) {
+          thumbs[att.id] = null;
+          continue;
+        }
+        if (isImageType(att.type)) {
+          thumbs[att.id] = await generateImageThumbnail(url, 'thumbnail');
+        } else if (isVideoType(att.type)) {
+          thumbs[att.id] = await generateVideoPoster(url);
+        } else {
+          thumbs[att.id] = null;
+        }
+      }
+      setStripThumbnails(thumbs);
+    };
+    generateThumbnails();
+  }, [attachments, displayUrls]);
   
   // Reset state when opening or navigating
   useEffect(() => {
@@ -115,10 +127,34 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   
   const current = attachments[currentIndex];
   const url = displayUrls[current.id];
-  const thumbnailUrl = thumbnailUrls[current.id];
+  const [currentThumbnail, setCurrentThumbnail] = useState<string | null>(null);
   const category = getFileCategory(current.type, current.name);
   const hasMultiple = attachments.length > 1;
-  const hasPreview = thumbnailUrl && thumbnailUrl !== url;
+  
+  // Generate thumbnail for current item
+  useEffect(() => {
+    if (!url) {
+      setCurrentThumbnail(null);
+      return;
+    }
+    let cancelled = false;
+    
+    if (isImageType(current.type)) {
+      generateImageThumbnail(url, 'preview').then((thumb) => {
+        if (!cancelled) setCurrentThumbnail(thumb);
+      });
+    } else if (isVideoType(current.type)) {
+      generateVideoPoster(url).then((poster) => {
+        if (!cancelled) setCurrentThumbnail(poster);
+      });
+    } else {
+      setCurrentThumbnail(null);
+    }
+    
+    return () => { cancelled = true; };
+  }, [url, current.type]);
+  
+  const hasPreview = currentThumbnail && currentThumbnail !== url;
   
   const handleDownload = () => {
     if (url) {
@@ -239,7 +275,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               {/* Low-res preview (shows while full loads) */}
               {hasPreview && !isFullLoaded && (
                 <img
-                  src={thumbnailUrl}
+                  src={currentThumbnail}
                   alt=""
                   className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl blur-sm scale-[1.02]"
                   aria-hidden="true"
@@ -327,7 +363,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         >
           <div className="flex justify-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
             {attachments.map((att, i) => {
-              const thumbUrl = thumbnailUrls[att.id];
+              const thumbUrl = stripThumbnails[att.id] || displayUrls[att.id];
               const thumbCategory = getFileCategory(att.type, att.name);
               const isActive = i === currentIndex;
               

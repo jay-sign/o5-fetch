@@ -1,7 +1,7 @@
-import { forwardRef, useMemo, useState, useCallback } from 'react';
+import { forwardRef, useMemo, useState, useCallback, useEffect } from 'react';
 import { cn } from '@/lib/utils';
 import { FileText, Image, Film, Music, File, MoreHorizontal, Play } from 'lucide-react';
-import { getPreviewUrl, getFullUrl, isSupabaseStorageUrl, supportsTransformation } from '@/lib/imageOptimization';
+import { generateImageThumbnail, generateVideoPoster, isImageType, isVideoType } from '@/lib/imageOptimization';
 import type { FileAttachment } from '@/types/conversation';
 
 interface AttachmentGridProps {
@@ -19,22 +19,6 @@ function getDisplayUrl(attachment: FileAttachment): string | null {
   }
   if (attachment.url?.startsWith('blob:')) return null;
   return null;
-}
-
-// Get optimized thumbnail URL
-function getOptimizedThumbnail(attachment: FileAttachment, url: string | null): string | null {
-  if (!url) return null;
-  
-  // Use pre-generated thumbnail if available
-  if (attachment.thumbnailUrl) return attachment.thumbnailUrl;
-  
-  // For Supabase URLs with supported types, use transformations
-  if (isSupabaseStorageUrl(url) && supportsTransformation(attachment.type)) {
-    return getPreviewUrl(url, attachment.type);
-  }
-  
-  // For blob URLs or non-transformable types, return original
-  return url;
 }
 
 // Categorize file type
@@ -67,20 +51,35 @@ function getCategoryIcon(category: ReturnType<typeof getFileCategory>) {
 const MediaThumbnail = forwardRef<HTMLDivElement, {
   attachment: FileAttachment;
   url: string | null;
-  thumbnailUrl: string | null;
   onClick?: () => void;
   className?: string;
   overlay?: React.ReactNode;
-}>(({ attachment, url, thumbnailUrl, onClick, className, overlay }, ref) => {
+}>(({ attachment, url, onClick, className, overlay }, ref) => {
   const [failed, setFailed] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [thumbnail, setThumbnail] = useState<string | null>(null);
+  const [isFullLoaded, setIsFullLoaded] = useState(false);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
+  const isImage = category === 'image';
   
-  // Reset loading state when URL changes
-  const handleLoad = useCallback(() => {
-    setIsLoaded(true);
-  }, []);
+  // Generate client-side thumbnail for images and video poster
+  useEffect(() => {
+    if (!url) return;
+    
+    let cancelled = false;
+    
+    if (isImage && isImageType(attachment.type)) {
+      generateImageThumbnail(url, 'preview').then((thumb) => {
+        if (!cancelled && thumb) setThumbnail(thumb);
+      });
+    } else if (isVideo && isVideoType(attachment.type)) {
+      generateVideoPoster(url).then((poster) => {
+        if (!cancelled && poster) setThumbnail(poster);
+      });
+    }
+    
+    return () => { cancelled = true; };
+  }, [url, isImage, isVideo, attachment.type]);
   
   if (!url || failed) {
     const Icon = getCategoryIcon(category);
@@ -110,14 +109,19 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     >
       {isVideo ? (
         <>
-          <video
-            src={url}
-            className="w-full h-full object-cover"
-            muted
-            playsInline
-            preload="metadata"
-            onError={() => setFailed(true)}
-          />
+          {/* Video poster - lazy loaded, no video element until clicked */}
+          {thumbnail ? (
+            <img
+              src={thumbnail}
+              alt={attachment.name}
+              className="w-full h-full object-cover"
+              draggable={false}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-foreground/[0.04]">
+              <Film className="w-6 h-6 text-foreground/30 animate-pulse" />
+            </div>
+          )}
           {/* Play button overlay */}
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
@@ -128,23 +132,23 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
       ) : (
         <>
           {/* Low-res thumbnail (shows while full image loads) */}
-          {thumbnailUrl && thumbnailUrl !== url && !isLoaded && (
+          {thumbnail && !isFullLoaded && (
             <img
-              src={thumbnailUrl}
+              src={thumbnail}
               alt=""
-              className="absolute inset-0 w-full h-full object-cover blur-sm scale-105"
+              className="absolute inset-0 w-full h-full object-cover"
               aria-hidden="true"
             />
           )}
-          {/* Full quality image */}
+          {/* Full quality image - loads lazily */}
           <img
-            src={thumbnailUrl || url}
+            src={url}
             alt={attachment.name}
             className={cn(
               "w-full h-full object-cover transition-opacity duration-300",
-              !isLoaded && thumbnailUrl && thumbnailUrl !== url ? "opacity-0" : "opacity-100"
+              thumbnail && !isFullLoaded ? "opacity-0" : "opacity-100"
             )}
-            onLoad={handleLoad}
+            onLoad={() => setIsFullLoaded(true)}
             onError={() => setFailed(true)}
             loading="lazy"
           />
@@ -191,16 +195,13 @@ FileChip.displayName = 'FileChip';
 // Main grid component
 export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
   ({ attachments, onOpenGallery, className }, ref) => {
-    // Compute display URLs and thumbnail URLs
-    const { displayUrls, thumbnailUrls } = useMemo(() => {
-      const displayUrls: Record<string, string | null> = {};
-      const thumbnailUrls: Record<string, string | null> = {};
+    // Compute display URLs
+    const displayUrls = useMemo(() => {
+      const urls: Record<string, string | null> = {};
       for (const att of attachments) {
-        const url = getDisplayUrl(att);
-        displayUrls[att.id] = url;
-        thumbnailUrls[att.id] = getOptimizedThumbnail(att, url);
+        urls[att.id] = getDisplayUrl(att);
       }
-      return { displayUrls, thumbnailUrls };
+      return urls;
     }, [attachments]);
     
     // Separate media (images/videos) from files
@@ -233,7 +234,6 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
             <MediaThumbnail
               attachment={att}
               url={displayUrls[att.id]}
-              thumbnailUrl={thumbnailUrls[att.id]}
               onClick={() => onOpenGallery?.(0)}
               className="w-full aspect-[4/3]"
             />
@@ -257,7 +257,6 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               key={att.id}
               attachment={att}
               url={displayUrls[att.id]}
-              thumbnailUrl={thumbnailUrls[att.id]}
               onClick={() => onOpenGallery?.(i)}
               className="flex-1 aspect-square"
             />
@@ -273,7 +272,6 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
           <MediaThumbnail
             attachment={media[0]}
             url={displayUrls[media[0].id]}
-            thumbnailUrl={thumbnailUrls[media[0].id]}
             onClick={() => onOpenGallery?.(0)}
             className="flex-1 aspect-[3/4]"
           />
@@ -283,7 +281,6 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
                 key={att.id}
                 attachment={att}
                 url={displayUrls[att.id]}
-                thumbnailUrl={thumbnailUrls[att.id]}
                 onClick={() => onOpenGallery?.(i + 1)}
                 className="flex-1"
               />
@@ -305,7 +302,6 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               key={att.id}
               attachment={att}
               url={displayUrls[att.id]}
-              thumbnailUrl={thumbnailUrls[att.id]}
               onClick={() => onOpenGallery?.(i)}
               className="aspect-square"
               overlay={
@@ -338,7 +334,6 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
                 key={att.id}
                 attachment={att}
                 url={displayUrls[att.id]}
-                thumbnailUrl={thumbnailUrls[att.id]}
                 onClick={() => onOpenGallery?.(i)}
                 className="w-16 h-16"
               />
