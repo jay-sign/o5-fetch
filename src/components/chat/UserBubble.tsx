@@ -70,7 +70,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
         <div
           className={cn(
             "min-w-0 flex flex-col overflow-hidden",
-            isEditing ? "w-full max-w-none items-stretch" : "max-w-[85%] items-end"
+            isEditing ? "w-full max-w-none items-stretch" : "max-w-[90%] sm:max-w-[85%] lg:max-w-[75%] xl:max-w-[65%] items-end"
           )}
         >
           {/* Attachments - using compact grid */}
