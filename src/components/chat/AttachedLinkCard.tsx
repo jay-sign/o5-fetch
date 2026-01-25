@@ -357,30 +357,24 @@ interface AttachedLinksInBubbleProps {
 /**
  * Link previews designed to be embedded inside the user message bubble.
  * Seamlessly attached appearance with matching styling.
- * Multiple links get numbered badges for clear identification.
  */
 export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
   if (!urls.length) return null;
 
-  // Single link: clean embedded card (no number needed)
+  // Single link: clean embedded card
   if (urls.length === 1) {
     return <InBubbleLinkCard url={urls[0]} />;
   }
 
-  // Multiple links: numbered cards for clear identification
+  // Multiple links: stacked compact cards
   return (
-    <div className="flex flex-col gap-1">
-      {urls.slice(0, 5).map((url, idx) => (
-        <InBubbleLinkCard 
-          key={`${url}-${idx}`} 
-          url={url} 
-          compact 
-          linkNumber={idx + 1}
-        />
+    <div className="flex flex-col gap-1.5">
+      {urls.slice(0, 4).map((url, idx) => (
+        <InBubbleLinkCard key={`${url}-${idx}`} url={url} compact />
       ))}
-      {urls.length > 5 && (
-        <span className="text-[10px] text-foreground/40 px-2 py-1">
-          +{urls.length - 5} more link{urls.length - 5 > 1 ? 's' : ''}
+      {urls.length > 4 && (
+        <span className="text-[10px] text-foreground/40 px-1">
+          +{urls.length - 4} more
         </span>
       )}
     </div>
@@ -390,16 +384,13 @@ export function AttachedLinksInBubble({ urls }: AttachedLinksInBubbleProps) {
 interface InBubbleLinkCardProps {
   url: string;
   compact?: boolean;
-  /** Optional number badge for multi-link identification */
-  linkNumber?: number;
 }
 
 /**
  * Minimal link card that lives inside the user bubble.
  * Uses subtle styling to feel attached rather than separate.
- * Shows numbered badge when linkNumber is provided.
  */
-function InBubbleLinkCard({ url, compact = false, linkNumber }: InBubbleLinkCardProps) {
+function InBubbleLinkCard({ url, compact = false }: InBubbleLinkCardProps) {
   const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [faviconError, setFaviconError] = useState(false);
@@ -456,33 +447,20 @@ function InBubbleLinkCard({ url, compact = false, linkNumber }: InBubbleLinkCard
   const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
   const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
 
-  // Number badge component
-  const NumberBadge = linkNumber ? (
-    <span className={cn(
-      "w-5 h-5 rounded-full shrink-0",
-      "bg-foreground/[0.08] text-foreground/50",
-      "flex items-center justify-center",
-      "text-[10px] font-medium tabular-nums"
-    )}>
-      {linkNumber}
-    </span>
-  ) : null;
-
   // Loading state
   if (isLoading && !youtubeId) {
     return (
       <div className={cn(
         "rounded-xl bg-foreground/[0.04]",
-        "flex items-center gap-2 px-2.5 py-2"
+        "flex items-center gap-2.5 px-3 py-2.5"
       )}>
-        {NumberBadge}
         <Loader2 className="w-3.5 h-3.5 text-foreground/30 animate-spin shrink-0" />
         <span className="text-[12px] text-foreground/50 truncate">{domain}</span>
       </div>
     );
   }
 
-  // Compact variant: minimal row with optional number
+  // Compact variant: minimal row
   if (compact) {
     return (
       <a
@@ -490,16 +468,12 @@ function InBubbleLinkCard({ url, compact = false, linkNumber }: InBubbleLinkCard
         target="_blank"
         rel="noopener noreferrer"
         className={cn(
-          "group flex items-center gap-2 rounded-xl px-2.5 py-2",
-          "bg-foreground/[0.04] hover:bg-foreground/[0.07]",
+          "group flex items-center gap-2.5 rounded-xl px-3 py-2",
+          "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
           "transition-all duration-200"
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Number badge */}
-        {NumberBadge}
-        
-        {/* Favicon */}
         <span className="w-5 h-5 rounded-md overflow-hidden shrink-0 bg-foreground/[0.06] flex items-center justify-center">
           {!faviconError ? (
             <img
@@ -513,18 +487,10 @@ function InBubbleLinkCard({ url, compact = false, linkNumber }: InBubbleLinkCard
             <Globe className="w-3 h-3 text-foreground/40" />
           )}
         </span>
-        
-        {/* Title & domain */}
-        <div className="flex-1 min-w-0 flex flex-col">
-          <span className="text-[12px] text-foreground/75 truncate group-hover:text-foreground/90 transition-colors leading-tight">
-            {title}
-          </span>
-          <span className="text-[10px] text-foreground/40 truncate leading-tight">
-            {siteName}
-          </span>
-        </div>
-        
-        <ExternalLink className="w-3 h-3 text-foreground/25 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+        <span className="text-[12px] text-foreground/70 truncate flex-1 group-hover:text-foreground/90 transition-colors">
+          {title}
+        </span>
+        <ExternalLink className="w-3 h-3 text-foreground/30 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
       </a>
     );
   }
