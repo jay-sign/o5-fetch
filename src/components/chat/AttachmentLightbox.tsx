@@ -111,46 +111,46 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
     >
       {/* Top bar */}
       <div 
-        className="flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/60 to-transparent"
+        className="flex items-center justify-between px-3 sm:px-4 py-2 sm:py-3 bg-gradient-to-b from-black/60 to-transparent"
         onClick={e => e.stopPropagation()}
       >
         {/* Left: Counter */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {hasMultiple && (
-            <span className="text-white/70 text-sm font-medium tabular-nums">
+            <span className="text-white/70 text-xs sm:text-sm font-medium tabular-nums shrink-0">
               {currentIndex + 1} / {attachments.length}
             </span>
           )}
-          <span className="text-white/50 text-sm truncate max-w-[200px]">
+          <span className="text-white/50 text-xs sm:text-sm truncate">
             {current.name}
           </span>
         </div>
         
         {/* Right: Actions */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
           {url && (
             <button
               onClick={handleDownload}
               className={cn(
-                "p-2.5 rounded-full",
+                "p-2 sm:p-2.5 rounded-full",
                 "text-white/60 hover:text-white hover:bg-white/10",
                 "transition-colors"
               )}
               title="Download"
             >
-              <Download className="w-5 h-5" />
+              <Download className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
           )}
           <button
             onClick={handleClose}
             className={cn(
-              "p-2.5 rounded-full ml-2",
+              "p-2 sm:p-2.5 rounded-full ml-1 sm:ml-2",
               "text-white/60 hover:text-white hover:bg-white/10",
               "transition-colors"
             )}
             title="Close (Esc)"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
         </div>
       </div>
@@ -166,7 +166,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
             <button
               onClick={goToPrev}
               className={cn(
-                "absolute left-4 z-10 p-3 rounded-full",
+                "absolute left-2 sm:left-4 z-10 p-2 sm:p-3 rounded-full",
                 "bg-white/5 hover:bg-white/15 backdrop-blur-sm",
                 "text-white/70 hover:text-white",
                 "border border-white/10",
@@ -175,12 +175,12 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               )}
               title="Previous (←)"
             >
-              <ChevronLeft className="w-6 h-6" />
+              <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
             <button
               onClick={goToNext}
               className={cn(
-                "absolute right-4 z-10 p-3 rounded-full",
+                "absolute right-2 sm:right-4 z-10 p-2 sm:p-3 rounded-full",
                 "bg-white/5 hover:bg-white/15 backdrop-blur-sm",
                 "text-white/70 hover:text-white",
                 "border border-white/10",
@@ -189,7 +189,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               )}
               title="Next (→)"
             >
-              <ChevronRight className="w-6 h-6" />
+              <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
           </>
         )}
@@ -197,7 +197,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
         {/* Content */}
         <div 
           className={cn(
-            "max-w-[90vw] max-h-[75vh] flex items-center justify-center",
+            "max-w-[95vw] sm:max-w-[90vw] max-h-[65vh] sm:max-h-[75vh] flex items-center justify-center px-2 sm:px-0",
             "transition-transform duration-300 ease-out",
             isClosing && "scale-95"
           )}
@@ -206,7 +206,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
             <img
               src={url}
               alt={current.name}
-              className="max-w-full max-h-[75vh] object-contain rounded-lg shadow-2xl"
+              className="max-w-full max-h-[65vh] sm:max-h-[75vh] object-contain rounded-lg shadow-2xl"
               draggable={false}
             />
           ) : category === 'video' && url ? (
@@ -214,33 +214,33 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               src={url}
               controls
               autoPlay
-              className="max-w-full max-h-[75vh] rounded-lg shadow-2xl"
+              className="max-w-full max-h-[65vh] sm:max-h-[75vh] rounded-lg shadow-2xl"
             />
           ) : category === 'audio' && url ? (
-            <div className="flex flex-col items-center gap-6 p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10">
-              <div className="w-24 h-24 rounded-full bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 flex items-center justify-center">
-                <Music className="w-10 h-10 text-white/60" />
+            <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
+              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 flex items-center justify-center">
+                <Music className="w-7 h-7 sm:w-10 sm:h-10 text-white/60" />
               </div>
               <div className="text-center">
-                <p className="text-white/90 text-lg font-medium max-w-[280px] truncate">{current.name}</p>
-                <p className="text-white/40 text-sm mt-1">{(current.size / 1024).toFixed(1)} KB</p>
+                <p className="text-white/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">{current.name}</p>
+                <p className="text-white/40 text-xs sm:text-sm mt-1">{(current.size / 1024).toFixed(1)} KB</p>
               </div>
-              <audio src={url} controls autoPlay className="w-80" />
+              <audio src={url} controls autoPlay className="w-full max-w-[280px] sm:w-80" />
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-6 p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10">
-              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center">
                 {category === 'document' ? (
-                  <FileText className="w-9 h-9 text-white/60" />
+                  <FileText className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" />
                 ) : (
-                  <File className="w-9 h-9 text-white/60" />
+                  <File className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" />
                 )}
               </div>
               <div className="text-center">
-                <p className="text-white/90 text-lg font-medium max-w-[280px] truncate">
+                <p className="text-white/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">
                   {current.name}
                 </p>
-                <p className="text-white/40 text-sm mt-1">
+                <p className="text-white/40 text-xs sm:text-sm mt-1">
                   {(current.size / 1024).toFixed(1)} KB
                 </p>
               </div>
@@ -248,9 +248,9 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                 <button
                   onClick={handleDownload}
                   className={cn(
-                    "flex items-center gap-2 px-5 py-2.5 rounded-xl",
+                    "flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl",
                     "bg-white/10 hover:bg-white/15",
-                    "text-white/80 hover:text-white",
+                    "text-white/80 hover:text-white text-sm sm:text-base",
                     "border border-white/10",
                     "transition-colors"
                   )}
@@ -267,10 +267,10 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
       {/* Bottom thumbnail strip */}
       {hasMultiple && (
         <div 
-          className="py-4 px-6 bg-gradient-to-t from-black/60 to-transparent"
+          className="py-2 sm:py-4 px-3 sm:px-6 bg-gradient-to-t from-black/60 to-transparent"
           onClick={e => e.stopPropagation()}
         >
-          <div className="flex justify-center gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
+          <div className="flex justify-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
             {attachments.map((att, i) => {
               const thumbUrl = getDisplayUrl(att);
               const thumbCategory = getFileCategory(att.type, att.name);
@@ -281,7 +281,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                   key={att.id}
                   onClick={() => setCurrentIndex(i)}
                   className={cn(
-                    "w-14 h-14 rounded-lg overflow-hidden shrink-0",
+                    "w-10 h-10 sm:w-14 sm:h-14 rounded-md sm:rounded-lg overflow-hidden shrink-0",
                     "border-2 transition-all duration-200",
                     isActive 
                       ? "border-white ring-2 ring-white/30 scale-105" 
@@ -298,11 +298,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                   ) : (
                     <div className="w-full h-full bg-white/10 flex items-center justify-center">
                       {thumbCategory === 'document' ? (
-                        <FileText className="w-5 h-5 text-white/50" />
+                        <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" />
                       ) : thumbCategory === 'audio' ? (
-                        <Music className="w-5 h-5 text-white/50" />
+                        <Music className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" />
                       ) : (
-                        <File className="w-5 h-5 text-white/50" />
+                        <File className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" />
                       )}
                     </div>
                   )}
