@@ -56,6 +56,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
   overlay?: React.ReactNode;
 }>(({ attachment, url, onClick, className, overlay }, ref) => {
   const [failed, setFailed] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const [videoPoster, setVideoPoster] = useState<string | null>(null);
   const category = getFileCategory(attachment.type, attachment.name);
   const isVideo = category === 'video';
@@ -93,8 +94,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     );
   }
   
-  // For images: Display directly from URL with lazy loading
-  // No server-side thumbnail needed - browser handles resizing via CSS
+  // For images: Display with blur-to-clear loading effect
   if (isImage) {
     return (
       <div
@@ -108,7 +108,11 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         <img
           src={url}
           alt={attachment.name}
-          className="w-full h-full object-cover animate-fade-in"
+          className={cn(
+            "w-full h-full object-cover transition-all duration-500",
+            imageLoaded ? "blur-0 scale-100" : "blur-md scale-105"
+          )}
+          onLoad={() => setImageLoaded(true)}
           onError={() => setFailed(true)}
           loading="lazy"
         />
