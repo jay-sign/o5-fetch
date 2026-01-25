@@ -148,13 +148,14 @@ export function useImmediateUpload() {
         URL.revokeObjectURL(attachment.url);
       }
 
-      // Update with Supabase URL
+      // Update with Supabase URL and thumbnail
       setAttachments(prev => prev.map(a => 
         a.id === attachment.id 
           ? { 
               ...a, 
               url: result.url,
               storagePath: result.path,
+              thumbnailUrl: result.thumbnailUrl, // Server-generated thumbnail
               uploadStatus: 'uploaded' as UploadStatus,
               uploadProgress: 100,
               isUploaded: true,
