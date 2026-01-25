@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2 } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic, MicOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
 import { useImmediateUpload, type UploadingAttachment } from '@/hooks/useImmediateUpload';
+import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { CompactFilePreview } from './FilePreview';
+import { toast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,6 +102,32 @@ export function MessageInput({
     readyCount,
     totalCount,
   } = useImmediateUpload();
+
+  // Voice input
+  const {
+    isListening,
+    isSupported: isVoiceSupported,
+    error: voiceError,
+    toggleListening,
+  } = useVoiceInput({
+    onTranscript: (text) => {
+      // Append transcribed text to current query
+      setQuery(prev => prev ? `${prev} ${text}` : text);
+    },
+    onInterimTranscript: (text) => {
+      // Could show interim results differently if desired
+    },
+  });
+
+  // Show voice errors as toasts
+  useEffect(() => {
+    if (voiceError) {
+      toast({
+        title: "Voice input error",
+        description: voiceError,
+      });
+    }
+  }, [voiceError]);
 
   // Sync with external mode changes
   useEffect(() => {
@@ -408,6 +436,29 @@ export function MessageInput({
 
             {/* Spacer */}
             <div className="flex-1" />
+
+            {/* Voice input button */}
+            {isVoiceSupported && (
+              <button
+                type="button"
+                onClick={toggleListening}
+                className={cn(
+                  "w-8 h-8 rounded-lg flex items-center justify-center",
+                  "transition-all duration-200",
+                  isListening
+                    ? "bg-red-500/20 border border-red-500/30 text-red-400 animate-pulse"
+                    : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08] hover:border-white/[0.1]",
+                  "focus:outline-none focus:ring-1 focus:ring-white/10"
+                )}
+                title={isListening ? "Stop listening" : "Voice input"}
+              >
+                {isListening ? (
+                  <MicOff className="w-4 h-4" strokeWidth={2} />
+                ) : (
+                  <Mic className="w-4 h-4" strokeWidth={2} />
+                )}
+              </button>
+            )}
 
             {/* Queue indicator */}
             {queueCount > 0 && (
