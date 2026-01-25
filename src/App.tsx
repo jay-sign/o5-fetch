@@ -7,6 +7,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { ConversationProvider } from "@/contexts/ConversationContext";
 import Index from "./pages/Index";
 import SharedResearch from "./pages/SharedResearch";
+import SharedArtifact from "./pages/SharedArtifact";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -22,6 +23,7 @@ const App = () => (
             <Routes>
               <Route path="/" element={<Index />} />
               <Route path="/shared/:shareId" element={<SharedResearch />} />
+              <Route path="/artifact/:shareId" element={<SharedArtifact />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>

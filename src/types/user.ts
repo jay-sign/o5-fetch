@@ -22,8 +22,22 @@ export interface SharedResearch {
   isRevoked: boolean;
 }
 
+export interface SharedArtifact {
+  id: string;
+  artifactId: string;
+  conversationId: string;
+  ownerId: string;
+  ownerName: string;
+  title: string;
+  content: string;
+  createdAt: number;
+  expiresAt?: number;
+  isRevoked: boolean;
+}
+
 export interface UserData {
   profile: UserProfile;
   conversations: Record<string, any>;
   sharedResearch: Record<string, SharedResearch>;
+  sharedArtifacts: Record<string, SharedArtifact>;
 }

@@ -6,12 +6,14 @@ import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { usePanelLayout } from '@/hooks/usePanelLayout';
 import { useFirebaseSync } from '@/hooks/useFirebaseSync';
+import { useAuth } from '@/contexts/AuthContext';
 import { ChatSidebar, MessageInput, MessageList, ArtifactViewer } from '@/components/chat';
 import { ConversationSearch } from '@/components/chat/ConversationSearch';
 import { SourcesPanel } from '@/components/chat/SourcesPanel';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
+import { createArtifactShareLink, getArtifactShareUrl } from '@/services/firebase/artifactSharingService';
 import type { Source, ImageSource } from '@/types/conversation';
 
 // Helper to guess source type from URL
@@ -44,6 +46,7 @@ function guessSourceType(url: string): Source['type'] {
 
 export function ChatApp() {
   const isMobile = useIsMobile();
+  const { user, profile } = useAuth();
   
   const {
     conversations,
@@ -90,6 +93,9 @@ export function ChatApp() {
   // Track if user manually closed the panel during this generation session
   const [userClosedDuringSession, setUserClosedDuringSession] = useState(false);
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
+  
+  // Artifact sharing state
+  const [isSharing, setIsSharing] = useState(false);
 
   // Use visible messages (filtered for active branch) - memoized via store
   const messages = useMemo(() => getVisibleMessages(), [getVisibleMessages]);
@@ -299,6 +305,42 @@ export function ChatApp() {
     panelLayout.closeArtifact();
   }, [artifactViewer, panelLayout]);
 
+  const handleShareArtifact = useCallback(async () => {
+    if (!user || !profile || !artifactViewer.activeArtifact || !activeConversation) {
+      toast({
+        title: "Sign in required",
+        description: "Please sign in to share research artifacts.",
+      });
+      return;
+    }
+    
+    setIsSharing(true);
+    try {
+      const shareId = await createArtifactShareLink(
+        user.uid,
+        profile.displayName || profile.username || 'Anonymous',
+        artifactViewer.activeArtifact,
+        activeConversation.id
+      );
+      
+      const url = getArtifactShareUrl(shareId);
+      await navigator.clipboard.writeText(url);
+      
+      toast({
+        title: "Link copied",
+        description: "Share link has been copied to clipboard.",
+      });
+    } catch (error) {
+      console.error('Error sharing artifact:', error);
+      toast({
+        title: "Share failed",
+        description: "Failed to create share link. Please try again.",
+      });
+    } finally {
+      setIsSharing(false);
+    }
+  }, [user, profile, artifactViewer.activeArtifact, activeConversation]);
+
   return (
     <ErrorBoundary>
       <div className="h-full w-full flex bg-background overflow-hidden relative fixed inset-0">
@@ -435,6 +477,8 @@ export function ChatApp() {
               onToggleExpand={artifactViewer.toggleExpand}
               isMobile={isMobile}
               isOverlay={panelLayout.isArtifactOverlay}
+              onShare={handleShareArtifact}
+              isSharing={isSharing}
             />
           );
         })()}
