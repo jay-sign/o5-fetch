@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/lib/utils';
 import { X, ChevronLeft, ChevronRight, Download, FileText, Music, File } from 'lucide-react';
@@ -40,11 +40,6 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isClosing, setIsClosing] = useState(false);
   
-  // Touch swipe state
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
-  const touchDeltaRef = useRef<number>(0);
-  const [swipeOffset, setSwipeOffset] = useState(0);
-  
   // Reset state when opening
   useEffect(() => {
     setCurrentIndex(initialIndex);
@@ -82,55 +77,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   
   const goToPrev = useCallback(() => {
     setCurrentIndex(prev => (prev > 0 ? prev - 1 : attachments.length - 1));
-    setSwipeOffset(0);
   }, [attachments.length]);
   
   const goToNext = useCallback(() => {
     setCurrentIndex(prev => (prev < attachments.length - 1 ? prev + 1 : 0));
-    setSwipeOffset(0);
   }, [attachments.length]);
-  
-  // Touch handlers for swipe navigation
-  const handleTouchStart = useCallback((e: React.TouchEvent) => {
-    touchStartRef.current = {
-      x: e.touches[0].clientX,
-      y: e.touches[0].clientY
-    };
-    touchDeltaRef.current = 0;
-  }, []);
-  
-  const handleTouchMove = useCallback((e: React.TouchEvent) => {
-    if (!touchStartRef.current || attachments.length <= 1) return;
-    
-    const deltaX = e.touches[0].clientX - touchStartRef.current.x;
-    const deltaY = e.touches[0].clientY - touchStartRef.current.y;
-    
-    // Only handle horizontal swipes (ignore vertical scrolling)
-    if (Math.abs(deltaX) > Math.abs(deltaY)) {
-      e.preventDefault();
-      touchDeltaRef.current = deltaX;
-      // Limit the visual offset for feedback
-      setSwipeOffset(Math.max(-100, Math.min(100, deltaX * 0.3)));
-    }
-  }, [attachments.length]);
-  
-  const handleTouchEnd = useCallback(() => {
-    const delta = touchDeltaRef.current;
-    const threshold = 50; // Minimum swipe distance
-    
-    if (Math.abs(delta) > threshold && attachments.length > 1) {
-      if (delta > 0) {
-        goToPrev();
-      } else {
-        goToNext();
-      }
-    } else {
-      setSwipeOffset(0);
-    }
-    
-    touchStartRef.current = null;
-    touchDeltaRef.current = 0;
-  }, [attachments.length, goToPrev, goToNext]);
   
   const current = attachments[currentIndex];
   const url = getDisplayUrl(current);
@@ -206,11 +157,8 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
       
       {/* Main content area */}
       <div 
-        className="flex-1 flex items-center justify-center relative overflow-hidden touch-pan-y"
+        className="flex-1 flex items-center justify-center relative overflow-hidden"
         onClick={e => e.stopPropagation()}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
       >
         {/* Navigation arrows */}
         {hasMultiple && (
@@ -253,10 +201,6 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
             "transition-transform duration-300 ease-out",
             isClosing && "scale-95"
           )}
-          style={{ 
-            transform: `translateX(${swipeOffset}px)${isClosing ? ' scale(0.95)' : ''}`,
-            transition: swipeOffset === 0 ? 'transform 0.3s ease-out' : 'none'
-          }}
         >
           {category === 'image' && url ? (
             <img
