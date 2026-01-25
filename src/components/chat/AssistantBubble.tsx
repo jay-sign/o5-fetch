@@ -228,8 +228,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                           "bg-gradient-to-br from-card/60 to-card/40",
                           "border border-white/[0.06]",
                           "hover:from-card/70 hover:to-card/50 hover:border-white/[0.1]",
-                          "transition-all duration-300 group",
-                          "shadow-lg shadow-black/20"
+                          "transition-all duration-300 group"
                         )}
                       >
                         <div className="flex items-center gap-4 px-4 py-4">
