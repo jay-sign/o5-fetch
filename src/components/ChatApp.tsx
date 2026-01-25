@@ -437,7 +437,7 @@ export function ChatApp() {
                   o5 Fetch
                 </h1>
                 <p className={cn(
-                  "text-foreground/45 text-center max-w-lg leading-relaxed",
+                  "text-foreground/55 text-center max-w-lg leading-relaxed",
                   isMobile ? "text-[14px]" : "text-[16px]"
                 )}>
                   A workspace for deep, structured research
@@ -462,7 +462,7 @@ export function ChatApp() {
 
           {/* Input area */}
           <div className={cn(
-            "border-t border-white/[0.05] bg-[#0a0a0a] relative z-20",
+            "border-t border-white/[0.08] bg-[#0a0a0a] relative z-20",
             isMobile ? "py-3" : "py-5",
             isEmpty && "border-t-0 bg-transparent"
           )}>
