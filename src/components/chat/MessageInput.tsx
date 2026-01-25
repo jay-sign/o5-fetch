@@ -104,9 +104,7 @@ export function MessageInput({
     totalCount,
   } = useImmediateUpload();
 
-  // Voice input with NO FLICKER design
-  // The hook commits final text via onTranscript, we just append it to query
-  // Interim text is shown separately and never causes state conflicts
+  // Voice input - INSTANT response design
   const [interimText, setInterimText] = useState('');
   
   const {
@@ -116,33 +114,20 @@ export function MessageInput({
     toggleListening,
   } = useVoiceInput({
     onTranscript: (text) => {
-      // This is called with the COMPLETE accumulated text when mic stops
-      // We replace (not append) to avoid duplicates
-      setQuery(prev => {
-        // If query already contains part of this text, just set it fresh
-        // This handles the case where interim was showing partial text
-        return text;
-      });
+      // Complete text when mic stops - set directly (no append)
+      setQuery(text);
       setInterimText('');
     },
-    onInterimTranscript: (text) => {
-      // Show real-time interim speech
-      setInterimText(text);
-    },
+    onInterimTranscript: setInterimText,
     onListeningChange: (listening) => {
-      // Don't clear interim here - let onTranscript handle the commit
-      // This prevents the flicker where text disappears before being committed
-      if (!listening) {
-        // Small delay to ensure onTranscript has fired first
-        setTimeout(() => setInterimText(''), 50);
-      }
+      // Clear interim immediately when stopping - text already committed
+      if (!listening) setInterimText('');
     },
-    silenceTimeout: 1500, // Balanced auto-stop
+    silenceTimeout: 2000,
     smartStop: true,
   });
   
-  // Display: show query (committed) + interim (in-progress speech)
-  // When mic stops, interim becomes empty after onTranscript commits to query
+  // Display: committed query + live interim speech
   const displayValue = query + (interimText ? (query ? ' ' : '') + interimText : '');
 
   // Show voice errors as toasts
