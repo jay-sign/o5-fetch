@@ -62,6 +62,10 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
         ref={ref} 
         className={cn(
           "font-sans antialiased",
+          // Prevent any content from overflowing
+          "overflow-wrap-anywhere break-words",
+          // Ensure proper stacking context
+          "[&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
           variantStyles[variant],
           isArtifact && "selection:bg-foreground/15",
           className
@@ -74,6 +78,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             p: ({ children }) => (
               <p className={cn(
                 "mb-5 last:mb-0",
+                // Prevent long words/URLs from breaking layout
+                "overflow-wrap-anywhere",
                 isArtifact && "mb-6 text-foreground/[0.85]",
                 isThought && "mb-3"
               )}>
@@ -85,7 +91,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ul: ({ children }) => (
               <ul className={cn(
                 "mb-5 last:mb-0 pl-0 list-none",
-                isArtifact ? "space-y-3 mb-7" : "space-y-2"
+                // Ensure nested content is contained
+                "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1",
+                isArtifact ? "space-y-3 mb-7" : "space-y-2.5"
               )}>
                 {children}
               </ul>
@@ -95,7 +103,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <ol className={cn(
                   "mb-5 last:mb-0 pl-0 list-none",
-                  isArtifact ? "space-y-3 mb-7" : "space-y-2"
+                  // Ensure nested content is contained
+                  "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1",
+                  isArtifact ? "space-y-3 mb-7" : "space-y-2.5"
                 )}>
                   {React.Children.map(children, (child) => {
                     if (React.isValidElement(child)) {
@@ -117,8 +127,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 <li className={cn(
                   "relative flex gap-3",
                   isArtifact ? "text-foreground/[0.82] leading-[1.8]" : "text-foreground/85",
-                  // Add vertical spacing for list items that contain code blocks
-                  "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1"
+                  // Prevent nested content from overflowing
+                  "overflow-hidden"
                 )}>
                   <span className={cn(
                     "flex-shrink-0 select-none mt-[2px]",
@@ -138,7 +148,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   )}>
                     {isOrdered ? `${index}.` : '•'}
                   </span>
-                  <span className="flex-1 min-w-0">{children}</span>
+                  <span className="flex-1 min-w-0 overflow-wrap-anywhere">{children}</span>
                 </li>
               );
             },
@@ -153,6 +163,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 return (
                   <code className={cn(
                     "px-1.5 py-0.5 rounded-md font-mono",
+                    // Prevent inline code from breaking layout
+                    "whitespace-nowrap",
                     isArtifact 
                       ? "text-[14px] bg-foreground/[0.07] text-foreground/80 border border-foreground/[0.08]"
                       : "text-[13px] bg-foreground/[0.08] text-foreground/85 border border-foreground/[0.06]"
@@ -170,6 +182,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <div className={cn(
                   "code-block-wrapper",
+                  // Ensure code blocks don't overflow container
+                  "max-w-full overflow-hidden",
                   isArtifact ? "my-7" : "my-5 first:mt-0 last:mb-0"
                 )}>
                   {children}
@@ -181,6 +195,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             blockquote: ({ children }) => (
               <blockquote className={cn(
                 "mb-5 last:mb-0",
+                // Prevent content overflow
+                "overflow-hidden",
                 isArtifact 
                   ? cn(
                       "pl-6 py-4 my-8",
@@ -190,7 +206,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                       "text-[16px] leading-[1.85]"
                     )
                   : cn(
-                      "pl-5 py-2",
+                      "pl-5 py-2 my-5",
                       "border-l-[3px] border-foreground/20",
                       "bg-foreground/[0.02] rounded-r-lg",
                       "text-foreground/70 italic"
@@ -293,13 +309,15 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             img: ({ src, alt }) => (
               <figure className={cn(
                 "last:mb-0",
+                // Prevent images from overflowing
+                "max-w-full overflow-hidden",
                 isArtifact ? "my-10" : "my-6"
               )}>
                 <img 
                   src={src} 
                   alt={alt || ''} 
                   className={cn(
-                    "max-w-full h-auto",
+                    "max-w-full h-auto block",
                     isArtifact
                       ? "rounded-xl border border-border shadow-xl shadow-black/30"
                       : "rounded-xl border border-border shadow-lg shadow-black/20"
@@ -331,13 +349,15 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             // ============ TABLES ============
             table: ({ children }) => (
               <div className={cn(
-                "last:mb-0 overflow-x-auto",
+                "last:mb-0",
+                // Scrollable container for wide tables
+                "overflow-x-auto overflow-y-hidden",
                 "rounded-xl border border-border",
                 "bg-white/[0.01]",
-                isArtifact ? "my-8" : "mb-5"
+                isArtifact ? "my-8" : "my-5"
               )}>
                 <table className={cn(
-                  "w-full",
+                  "w-full min-w-max",
                   isArtifact ? "text-[15px]" : "text-[14px]"
                 )}>
                   {children}
