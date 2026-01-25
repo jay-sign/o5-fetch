@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef, useMemo, Fragment } from 'react';
 import { cn } from '@/lib/utils';
 import { Pencil, Copy, Check } from 'lucide-react';
 import type { Message, FileAttachment } from '@/types/conversation';
@@ -8,6 +8,9 @@ import { FilePreview } from './FilePreview';
 import { copyToClipboard } from '@/lib/export';
 import { extractUrls } from './LinkPreview';
 import { AttachedLinksInBubble } from './AttachedLinkCard';
+
+// URL regex for splitting text
+const URL_REGEX = /(https?:\/\/[^\s<>"{}|\\^`[\]]+)/gi;
 
 interface UserBubbleProps {
   message: Message;
@@ -44,6 +47,47 @@ function hasValidSource(attachment: FileAttachment): boolean {
   if (attachment.url?.startsWith('http')) return true;
   if (attachment.file) return true;
   return false;
+}
+
+/**
+ * Renders message text with numbered indicators next to each URL.
+ * Creates visual link between inline URLs and their preview cards below.
+ */
+function TextWithLinkIndicators({ content, urls }: { content: string; urls: string[] }) {
+  // If no URLs or only one, render plain text (single link doesn't need indicator)
+  if (urls.length <= 1) {
+    return <>{content}</>;
+  }
+
+  // Split content by URLs and render with indicators
+  const parts = content.split(URL_REGEX);
+  
+  return (
+    <>
+      {parts.map((part, i) => {
+        const urlIndex = urls.indexOf(part);
+        if (urlIndex !== -1) {
+          // This part is a URL - render with indicator
+          return (
+            <Fragment key={i}>
+              <span className="break-all">{part}</span>
+              <sup className={cn(
+                "inline-flex items-center justify-center",
+                "w-3.5 h-3.5 ml-0.5 -mr-0.5",
+                "rounded-full bg-foreground/15 text-foreground/70",
+                "text-[9px] font-medium tabular-nums",
+                "align-top translate-y-0.5"
+              )}>
+                {urlIndex + 1}
+              </sup>
+            </Fragment>
+          );
+        }
+        // Regular text
+        return <Fragment key={i}>{part}</Fragment>;
+      })}
+    </>
+  );
 }
 
 export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProps) {
@@ -153,10 +197,10 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     extractedUrls.length > 0 && "flex flex-col"
                   )}
                 >
-                  {/* Message text */}
+                  {/* Message text with inline link indicators */}
                   <div className="px-4 py-3.5">
                     <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
-                      {content}
+                      <TextWithLinkIndicators content={content} urls={extractedUrls} />
                     </p>
                   </div>
                   
