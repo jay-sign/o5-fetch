@@ -214,9 +214,9 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                 </p>
               )}
               
-              {/* Artifact cards - refined minimal design */}
+              {/* Artifact cards - show completion state correctly */}
               {hasArtifacts && (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   {artifacts.map((artifact) => {
                     const isArtifactComplete = !artifact.isStreaming;
                     return (
@@ -224,54 +224,49 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                         key={artifact.id}
                         onClick={() => onOpenArtifact(artifact)}
                         className={cn(
-                          "w-full max-w-md text-left rounded-2xl overflow-hidden",
-                          "bg-card/80 backdrop-blur-sm",
-                          "border border-border/80",
-                          "hover:bg-card hover:border-emerald-500/20",
+                          "w-full max-w-sm text-left rounded-xl overflow-hidden",
+                          "bg-gradient-to-br from-card/60 to-card/40",
+                          "border border-white/[0.06]",
+                          "hover:from-card/70 hover:to-card/50 hover:border-white/[0.1]",
                           "transition-all duration-300 group"
                         )}
                       >
-                        <div className="flex items-center gap-4 px-5 py-4">
-                          {/* Icon with subtle glow on complete */}
+                        <div className="flex items-center gap-4 px-4 py-4">
                           <div className={cn(
-                            "w-10 h-10 rounded-xl flex items-center justify-center",
-                            "bg-emerald-500/10",
-                            "border border-emerald-500/15",
-                            "group-hover:bg-emerald-500/15 group-hover:border-emerald-500/25",
+                            "w-11 h-11 rounded-xl flex items-center justify-center",
+                            isArtifactComplete 
+                              ? "bg-gradient-to-br from-emerald-500/20 to-teal-500/15"
+                              : "bg-gradient-to-br from-emerald-500/15 to-teal-500/10",
+                            "border",
+                            isArtifactComplete 
+                              ? "border-emerald-500/20" 
+                              : "border-emerald-500/10",
+                            "group-hover:from-emerald-500/25 group-hover:to-teal-500/20",
                             "transition-all duration-300"
                           )}>
-                            <FileText className="w-4.5 h-4.5 text-emerald-400/80" strokeWidth={1.5} />
+                            <FileText className={cn(
+                              "w-5 h-5 strokeWidth={1.5}",
+                              isArtifactComplete 
+                                ? "text-emerald-400/80" 
+                                : "text-emerald-400/70"
+                            )} />
                           </div>
-                          
-                          {/* Content */}
                           <div className="flex-1 min-w-0">
-                            <p className="text-[14px] font-medium text-foreground/85 truncate tracking-[-0.01em]">
+                            <p className="text-[14px] font-medium text-foreground/75 truncate tracking-[-0.01em]">
                               {artifact.name}
                             </p>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              {isArtifactComplete ? (
-                                <>
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/70" />
-                                  <span className="text-[12px] text-emerald-400/70">Ready</span>
-                                </>
-                              ) : (
-                                <>
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400/70 animate-pulse" />
-                                  <span className="text-[12px] text-muted-foreground/50">Generating...</span>
-                                </>
-                              )}
-                            </div>
+                            <p className={cn(
+                              "text-[12px]",
+                              isArtifactComplete 
+                                ? "text-emerald-400/60" 
+                                : "text-muted-foreground/45"
+                            )}>
+                              {isArtifactComplete ? 'Ready to view' : 'Generating...'}
+                            </p>
                           </div>
-                          
-                          {/* Arrow indicator */}
-                          <div className={cn(
-                            "w-8 h-8 rounded-lg flex items-center justify-center",
-                            "text-muted-foreground/30",
-                            "group-hover:text-emerald-400/70 group-hover:bg-emerald-500/10",
-                            "transition-all duration-300"
-                          )}>
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                          <div className="text-muted-foreground/30 group-hover:text-emerald-400/60 transition-colors duration-300">
+                            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
                             </svg>
                           </div>
                         </div>
