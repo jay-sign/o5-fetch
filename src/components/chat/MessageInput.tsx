@@ -448,50 +448,25 @@ export function MessageInput({
             {/* Spacer */}
             <div className="flex-1" />
 
-            {/* Voice input with fluid reactive visualization */}
+            {/* Voice input - ultra minimal */}
             {isVoiceSupported && (
-              <div className="relative flex items-center">
-                {/* Fluid wave visualization when listening */}
-                {isListening && (
-                  <div className="absolute right-full mr-2 flex items-center gap-[2px] h-6">
-                    {[...Array(5)].map((_, i) => (
-                      <span
-                        key={i}
-                        className="w-[3px] rounded-full bg-gradient-to-t from-white/40 to-white/80"
-                        style={{
-                          animation: `voiceWave 0.8s ease-in-out infinite`,
-                          animationDelay: `${i * 0.1}s`,
-                        }}
-                      />
-                    ))}
-                  </div>
+              <button
+                type="button"
+                onClick={toggleListening}
+                className={cn(
+                  "relative w-8 h-8 rounded-xl flex items-center justify-center",
+                  "transition-all duration-200",
+                  isListening
+                    ? "bg-white/10 text-foreground"
+                    : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08]",
+                  "focus:outline-none"
                 )}
-                <button
-                  type="button"
-                  onClick={toggleListening}
-                  className={cn(
-                    "relative w-9 h-9 rounded-xl flex items-center justify-center",
-                    "transition-all duration-300 ease-out",
-                    isListening
-                      ? "bg-gradient-to-br from-white/15 to-white/5 shadow-[0_0_20px_rgba(255,255,255,0.1)]"
-                      : "bg-white/[0.04] border border-white/[0.06] text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.08]",
-                    "focus:outline-none"
-                  )}
-                >
-                  {isListening && (
-                    <>
-                      {/* Outer glow ring */}
-                      <span className="absolute inset-[-3px] rounded-2xl bg-gradient-to-r from-white/10 via-white/5 to-white/10 animate-[voiceSpin_3s_linear_infinite] opacity-60" />
-                      {/* Inner pulse */}
-                      <span className="absolute inset-0 rounded-xl bg-white/10 animate-[voiceBreath_2s_ease-in-out_infinite]" />
-                    </>
-                  )}
-                  <Mic className={cn(
-                    "w-4 h-4 relative z-10 transition-all duration-300",
-                    isListening ? "text-foreground scale-110" : ""
-                  )} strokeWidth={2} />
-                </button>
-              </div>
+              >
+                {isListening && (
+                  <span className="absolute inset-0 rounded-xl bg-white/10 animate-[voice-pulse_1.5s_ease-in-out_infinite]" />
+                )}
+                <Mic className="w-4 h-4 relative z-10" strokeWidth={2} />
+              </button>
             )}
 
             {/* Queue indicator */}
