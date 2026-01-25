@@ -246,10 +246,10 @@ interface ConversationStoreType {
   moveConversationToProject: (conversationId: string, projectId: string | null) => void;
   
   // Project management
-  createProject: (name: string, icon?: import('@/types/conversation').ProjectIcon, color?: import('@/types/conversation').ProjectColor) => string;
+  createProject: (name: string, icon?: import('@/types/conversation').ProjectIcon, color?: import('@/types/conversation').ProjectColor, customColor?: string) => string;
   renameProject: (projectId: string, newName: string) => void;
   deleteProject: (projectId: string) => void;
-  updateProject: (projectId: string, updates: Partial<Pick<import('@/types/conversation').Project, 'icon' | 'color'>>) => void;
+  updateProject: (projectId: string, updates: Partial<Pick<import('@/types/conversation').Project, 'icon' | 'color' | 'customColor'>>) => void;
   replaceProjects: (newProjects: Project[]) => void;
 }
 
@@ -485,7 +485,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   // PROJECT MANAGEMENT
   // ============================================================================
 
-  const createProject = useCallback((name: string, icon?: import('@/types/conversation').ProjectIcon, color?: import('@/types/conversation').ProjectColor) => {
+  const createProject = useCallback((name: string, icon?: import('@/types/conversation').ProjectIcon, color?: import('@/types/conversation').ProjectColor, customColor?: string) => {
     const newProject: Project = {
       id: crypto.randomUUID(),
       name,
@@ -494,6 +494,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       order: projects.length,
       icon: icon || 'folder',
       color: color || 'blue',
+      customColor: color === 'custom' ? customColor : undefined,
     };
     setProjects(prev => [...prev, newProject]);
     return newProject.id;

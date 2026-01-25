@@ -26,10 +26,10 @@ interface ChatSidebarProps {
   onRenameConversation: (id: string, newTitle: string) => void;
   onTogglePinConversation: (id: string) => void;
   onMoveConversationToProject: (conversationId: string, projectId: string | null) => void;
-  onCreateProject: (name: string, icon?: ProjectIcon, color?: ProjectColor) => string;
+  onCreateProject: (name: string, icon?: ProjectIcon, color?: ProjectColor, customColor?: string) => string;
   onRenameProject: (projectId: string, newName: string) => void;
   onDeleteProject: (projectId: string) => void;
-  onUpdateProject: (projectId: string, updates: Partial<Pick<Project, 'icon' | 'color'>>) => void;
+  onUpdateProject: (projectId: string, updates: Partial<Pick<Project, 'icon' | 'color' | 'customColor'>>) => void;
 }
 
 export function ChatSidebar({

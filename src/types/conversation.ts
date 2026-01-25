@@ -180,7 +180,8 @@ export type ProjectIcon =
 export type ProjectColor = 
   | 'slate' | 'red' | 'orange' | 'amber' | 'lime'
   | 'emerald' | 'teal' | 'cyan' | 'blue' | 'violet'
-  | 'purple' | 'pink' | 'rose';
+  | 'purple' | 'pink' | 'rose'
+  | 'custom'; // For custom hex colors
 
 export interface Project {
   id: string;
@@ -193,6 +194,8 @@ export interface Project {
   icon?: ProjectIcon;
   /** Project theme color */
   color?: ProjectColor;
+  /** Custom hex color (used when color is 'custom') */
+  customColor?: string;
 }
 
 // Note: Agent-related types (AgentRequest, StreamChunk, AgentCallbacks) 

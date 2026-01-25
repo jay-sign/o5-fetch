@@ -37,7 +37,7 @@ interface ProjectSectionProps {
   onMoveConversationToProject: (conversationId: string, projectId: string | null) => void;
   onRenameProject: (newName: string) => void;
   onDeleteProject: () => void;
-  onUpdateProject: (updates: Partial<Pick<Project, 'icon' | 'color'>>) => void;
+  onUpdateProject: (updates: Partial<Pick<Project, 'icon' | 'color' | 'customColor'>>) => void;
 }
 
 const ICON_MAP: Record<ProjectIcon, typeof Folder> = {
@@ -63,7 +63,7 @@ const ICON_MAP: Record<ProjectIcon, typeof Folder> = {
   camera: Camera,
 };
 
-const COLOR_MAP: Record<ProjectColor, { text: string; bg: string }> = {
+const PRESET_COLORS: Record<Exclude<ProjectColor, 'custom'>, { text: string; bg: string }> = {
   slate: { text: 'text-slate-400', bg: 'bg-slate-500/20' },
   red: { text: 'text-red-400', bg: 'bg-red-500/20' },
   orange: { text: 'text-orange-400', bg: 'bg-orange-500/20' },
@@ -78,6 +78,21 @@ const COLOR_MAP: Record<ProjectColor, { text: string; bg: string }> = {
   pink: { text: 'text-pink-400', bg: 'bg-pink-500/20' },
   rose: { text: 'text-rose-400', bg: 'bg-rose-500/20' },
 };
+
+function getColorStyles(color?: ProjectColor, customColor?: string) {
+  if (color === 'custom' && customColor) {
+    return { 
+      text: '', 
+      bg: '', 
+      style: { 
+        backgroundColor: `${customColor}20`,
+        color: customColor 
+      } 
+    };
+  }
+  const preset = PRESET_COLORS[(color as Exclude<ProjectColor, 'custom'>) || 'blue'] || PRESET_COLORS.blue;
+  return { ...preset, style: undefined };
+}
 
 export function ProjectSection({
   project,
@@ -140,9 +155,8 @@ export function ProjectSection({
 
   // Get icon and color
   const iconName = project.icon || 'folder';
-  const colorName = project.color || 'blue';
   const IconComponent = ICON_MAP[iconName] || Folder;
-  const colorStyles = COLOR_MAP[colorName] || COLOR_MAP.blue;
+  const colorStyles = getColorStyles(project.color, project.customColor);
 
   return (
     <>
@@ -157,14 +171,19 @@ export function ProjectSection({
               strokeWidth={1.5} 
             />
             
-            {/* Project Icon - now just display, no picker */}
+            {/* Project Icon */}
             <div
               className={cn(
                 "w-6 h-6 rounded-md flex items-center justify-center flex-shrink-0",
                 colorStyles.bg
               )}
+              style={colorStyles.style ? { backgroundColor: colorStyles.style.backgroundColor } : undefined}
             >
-              <IconComponent className={cn("w-3.5 h-3.5", colorStyles.text)} strokeWidth={1.5} />
+              <IconComponent 
+                className={cn("w-3.5 h-3.5", colorStyles.text)} 
+                strokeWidth={1.5}
+                style={colorStyles.style ? { color: colorStyles.style.color } : undefined}
+              />
             </div>
             
             {isEditing ? (
