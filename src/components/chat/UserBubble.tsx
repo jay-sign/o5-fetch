@@ -183,7 +183,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       onClick={handleStartEdit}
                       className={cn(
                         "p-2 rounded-lg",
-                        "text-foreground/45 hover:text-foreground/70 hover:bg-accent/50",
+                        "text-foreground/50 hover:text-foreground/80 hover:bg-accent",
                         "transition-all duration-200"
                       )}
                       title="Edit"
@@ -200,7 +200,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       "transition-all duration-200",
                       copied 
                         ? "text-emerald-400" 
-                        : "text-foreground/45 hover:text-foreground/70 hover:bg-accent/50"
+                        : "text-foreground/50 hover:text-foreground/80 hover:bg-accent"
                     )}
                     title={copied ? "Copied" : "Copy"}
                   >

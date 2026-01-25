@@ -56,7 +56,7 @@ function CircularProgress({ progress, size = 24, strokeWidth = 2.5 }: { progress
         fill="none"
         stroke="currentColor"
         strokeWidth={strokeWidth}
-        className="text-white/10"
+        className="text-foreground/10"
       />
       {/* Progress circle */}
       <circle
@@ -445,11 +445,11 @@ export function MessageInput({
                 type="button"
                 className={cn(
                   "w-8 h-8 rounded-lg flex items-center justify-center",
-                  "bg-white/[0.05] border border-white/[0.08]",
-                  "text-foreground/55 hover:text-foreground/85",
-                  "hover:bg-white/[0.10] hover:border-white/[0.12]",
+                  "bg-secondary border border-border",
+                  "text-foreground/60 hover:text-foreground/90",
+                  "hover:bg-accent hover:border-border/80",
                   "transition-all duration-200",
-                  "focus:outline-none focus:ring-1 focus:ring-white/10"
+                  "focus:outline-none focus:ring-1 focus:ring-ring/30"
                   )}
                 >
                   <Plus className="w-4 h-4" strokeWidth={2} />
@@ -471,9 +471,9 @@ export function MessageInput({
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
                     "text-foreground/85 hover:text-foreground",
-                    "hover:bg-white/[0.08]",
+                    "hover:bg-accent",
                     "transition-colors duration-150",
-                    "focus:bg-white/[0.08]"
+                    "focus:bg-accent"
                   )}
                 >
                   <div className="w-7 h-7 rounded-md bg-white/[0.05] flex items-center justify-center">
