@@ -94,9 +94,11 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     );
   }
   
-  // For images: use server thumbnail if available, otherwise show original
+  // For images: ONLY load thumbnail in grid view (full-res loads in lightbox)
   if (isImage) {
+    // Prefer server thumbnail, fall back to original only if no thumbnail exists
     const displayUrl = serverThumbnail || url;
+    const isLoading = !displayUrl;
     
     return (
       <div
@@ -107,27 +109,24 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
           className
         )}
       >
-        {/* Low-res server thumbnail while full loads */}
-        {serverThumbnail && serverThumbnail !== url && !isFullLoaded && (
+        {isLoading ? (
+          // Shimmer loading state while thumbnail loads
+          <div className="w-full h-full flex items-center justify-center relative bg-foreground/[0.03]">
+            <div 
+              className="absolute inset-0 bg-gradient-to-r from-transparent via-foreground/[0.06] to-transparent animate-shimmer"
+              style={{ backgroundSize: '200% 100%' }} 
+            />
+            <Image className="w-6 h-6 text-foreground/20" />
+          </div>
+        ) : (
           <img
-            src={serverThumbnail}
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover"
-            aria-hidden="true"
+            src={displayUrl}
+            alt={attachment.name}
+            className="w-full h-full object-cover animate-fade-in"
+            onError={() => setFailed(true)}
+            loading="lazy"
           />
         )}
-        {/* Full quality image - loads lazily */}
-        <img
-          src={url}
-          alt={attachment.name}
-          className={cn(
-            "w-full h-full object-cover transition-opacity duration-300",
-            serverThumbnail && serverThumbnail !== url && !isFullLoaded ? "opacity-0" : "opacity-100"
-          )}
-          onLoad={() => setIsFullLoaded(true)}
-          onError={() => setFailed(true)}
-          loading="lazy"
-        />
         {overlay}
       </div>
     );
