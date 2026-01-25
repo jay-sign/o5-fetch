@@ -10,10 +10,12 @@ import type {
   QueuedMessage,
   ConversationStatus,
   FileAttachment,
-  GroundingMetadata
+  GroundingMetadata,
+  Project
 } from '@/types/conversation';
 
 const STORAGE_KEY = 'o5-fetch-conversations';
+const PROJECTS_STORAGE_KEY = 'o5-fetch-projects';
 const SAVE_DEBOUNCE_MS = 1000;
 
 // ============================================================================
@@ -138,6 +140,26 @@ function saveConversations(conversations: Conversation[]) {
   }
 }
 
+function loadProjects(): Project[] {
+  try {
+    const stored = localStorage.getItem(PROJECTS_STORAGE_KEY);
+    if (stored) {
+      return JSON.parse(stored);
+    }
+  } catch (e) {
+    console.error('Failed to load projects:', e);
+  }
+  return [];
+}
+
+function saveProjects(projects: Project[]) {
+  try {
+    localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+  } catch (e) {
+    console.error('Failed to save projects:', e);
+  }
+}
+
 // ============================================================================
 // CONTEXT TYPE
 // ============================================================================
@@ -151,6 +173,7 @@ interface ConversationStoreType {
   generatingConversationId: string | null;
   messageQueue: QueuedMessage[];
   isActiveConversationGenerating: boolean;
+  projects: Project[];
   
   // Actions
   createConversation: () => string;
@@ -215,6 +238,14 @@ interface ConversationStoreType {
   cancelQueuedMessage: (queueId: string) => void;
   getNextQueuedMessage: () => QueuedMessage | null;
   removeFromQueue: (queueId: string) => void;
+  
+  // Organization features
+  renameConversation: (conversationId: string, newTitle: string) => void;
+  togglePinConversation: (conversationId: string) => void;
+  moveToProject: (conversationId: string, projectId: string | null) => void;
+  createProject: (name: string, color: string) => string;
+  deleteProject: (projectId: string) => void;
+  replaceProjects: (projects: Project[]) => void;
 }
 
 const ConversationContext = createContext<ConversationStoreType | null>(null);
@@ -234,6 +265,7 @@ export function useConversationStore(): ConversationStoreType {
 export function ConversationProvider({ children }: { children: React.ReactNode }) {
   // Start with empty conversations - Firebase sync will populate if user is logged in
   const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
+  const [projects, setProjects] = useState<Project[]>(() => loadProjects());
   const [activeConversationId, setActiveConversationId] = useState<string | null>(() => {
     const loaded = loadConversations();
     return loaded.length > 0 ? loaded[0].id : null;
@@ -245,6 +277,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   
   const abortControllerRef = useRef<AbortController | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const projectsSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Debounced persist to localStorage (backup)
   useEffect(() => {
@@ -395,6 +428,61 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
 
   const removeFromQueue = useCallback((queueId: string) => {
     setMessageQueue(prev => prev.filter(m => m.id !== queueId));
+  }, []);
+
+  // ============================================================================
+  // ORGANIZATION FEATURES
+  // ============================================================================
+
+  // Debounced persist projects to localStorage
+  useEffect(() => {
+    if (projectsSaveTimeoutRef.current) clearTimeout(projectsSaveTimeoutRef.current);
+    projectsSaveTimeoutRef.current = setTimeout(() => saveProjects(projects), SAVE_DEBOUNCE_MS);
+    return () => { if (projectsSaveTimeoutRef.current) clearTimeout(projectsSaveTimeoutRef.current); };
+  }, [projects]);
+
+  const renameConversation = useCallback((conversationId: string, newTitle: string) => {
+    setConversations(prev => prev.map(c =>
+      c.id === conversationId ? { ...c, customTitle: newTitle, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const togglePinConversation = useCallback((conversationId: string) => {
+    setConversations(prev => prev.map(c =>
+      c.id === conversationId ? { ...c, isPinned: !c.isPinned, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const moveToProject = useCallback((conversationId: string, projectId: string | null) => {
+    setConversations(prev => prev.map(c =>
+      c.id === conversationId ? { ...c, projectId, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const createProject = useCallback((name: string, color: string) => {
+    const id = crypto.randomUUID();
+    const newProject: Project = {
+      id,
+      name,
+      color,
+      createdAt: Date.now(),
+    };
+    setProjects(prev => [...prev, newProject]);
+    return id;
+  }, []);
+
+  const deleteProject = useCallback((projectId: string) => {
+    // Remove the project
+    setProjects(prev => prev.filter(p => p.id !== projectId));
+    // Unassign conversations from this project
+    setConversations(prev => prev.map(c =>
+      c.projectId === projectId ? { ...c, projectId: null, updatedAt: Date.now() } : c
+    ));
+  }, []);
+
+  const replaceProjects = useCallback((newProjects: Project[]) => {
+    setProjects(newProjects);
+    saveProjects(newProjects);
   }, []);
 
   // Send message
@@ -994,6 +1082,13 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     cancelQueuedMessage,
     getNextQueuedMessage,
     removeFromQueue,
+    projects,
+    renameConversation,
+    togglePinConversation,
+    moveToProject,
+    createProject,
+    deleteProject,
+    replaceProjects,
   }), [
     conversations,
     activeConversation,
@@ -1002,6 +1097,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     generatingConversationId,
     messageQueue,
     isActiveConversationGenerating,
+    projects,
     createConversation,
     selectConversation,
     deleteConversation,
@@ -1036,6 +1132,12 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     cancelQueuedMessage,
     getNextQueuedMessage,
     removeFromQueue,
+    renameConversation,
+    togglePinConversation,
+    moveToProject,
+    createProject,
+    deleteProject,
+    replaceProjects,
   ]);
 
   return (
