@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, forwardRef } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
+import { PlasmaThinkingIndicator } from './PlasmaThinkingIndicator';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -41,13 +42,14 @@ interface LiveThinkingProps {
  * Live thinking display during active agent processing.
  * 
  * Design:
- * - Top: Current thought topic from model (fallback to mode label if none)
+ * - Top: Plasma indicator with luminance pulses and aurora gradients
  * - Body: Current thought content (markdown rendered)
  * - Expandable: Previous thoughts in chronological order
  * - Sources preview: Compact inline display below "show more"
  * - Merges grounding chunks with legacy sources for unified display
  */
-export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
+export const LiveThinking = forwardRef<HTMLDivElement, LiveThinkingProps>(
+  function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }, ref) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   
   const hasThoughts = thinking && thinking.length > 0;
@@ -120,28 +122,20 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="space-y-2 sm:space-y-3 min-w-0">
-      {/* Current stage label */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <div className="relative flex items-center justify-center w-4 h-4 flex-shrink-0">
-          <div className="absolute w-2 h-2 rounded-full bg-foreground/30 animate-ping" />
-          <div className="w-1.5 h-1.5 rounded-full bg-foreground/60" />
-        </div>
-        <span className="text-[12px] sm:text-[13px] font-medium text-secondary-foreground truncate">
-          {currentLabel}
-        </span>
-      </div>
+    <div ref={ref} className="space-y-3 sm:space-y-4 min-w-0">
+      {/* Plasma thinking indicator - the visual centerpiece */}
+      <PlasmaThinkingIndicator mode={mode} label={currentLabel} />
       
-      {/* Placeholder */}
+      {/* Placeholder with subtle animation */}
       {!hasAnyContent && (
-        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-5 sm:pl-6">
+        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-8 animate-pulse">
           Processing...
         </p>
       )}
 
       {/* Current thought content */}
       {hasContent && (
-        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
+        <div className="pl-8 space-y-1 animate-in fade-in duration-200 min-w-0">
           {showContentTopic && (
             <p className="text-[11px] sm:text-[12px] font-medium text-secondary-foreground break-words">
               {contentTopic}
@@ -158,7 +152,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Previous thoughts toggle */}
       {hasPreviousThoughts && (
-        <div className="pl-5 sm:pl-6">
+        <div className="pl-8">
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
@@ -199,7 +193,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Sources section */}
       {hasSources && (
-        <div className="pl-5 sm:pl-6">
+        <div className="pl-8">
           <SourcesPreview
             sources={mergedSources}
             images={images}
@@ -210,4 +204,4 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       )}
     </div>
   );
-}
+});
