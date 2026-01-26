@@ -95,7 +95,7 @@ export function SourcesPreview({
       className={cn(
         "inline-flex items-center gap-1.5 sm:gap-2 py-1.5 px-2.5 sm:px-3 rounded-full",
         "bg-surface-1 hover:bg-surface-hover",
-        "transition-all duration-200 group",
+        "transition-all duration-200 group/sources",
         "max-w-full overflow-hidden flex-shrink min-w-0"
       )}
     >
@@ -129,7 +129,7 @@ export function SourcesPreview({
       )}
 
       {/* Label with count - responsive text */}
-      <span className="text-[11px] sm:text-xs text-muted-foreground group-hover:text-secondary-foreground transition-colors whitespace-nowrap">
+      <span className="text-[11px] sm:text-xs text-muted-foreground group-hover/sources:text-secondary-foreground transition-colors whitespace-nowrap">
         {sources.length} {sources.length === 1 ? 'source' : 'sources'}
         <span className="hidden sm:inline">
           {images.length > 0 && `, ${images.length} ${images.length === 1 ? 'image' : 'images'}`}
@@ -138,7 +138,7 @@ export function SourcesPreview({
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors flex-shrink-0" 
+        className="w-3 h-3 text-subtle-foreground group-hover/sources:text-muted-foreground transition-colors flex-shrink-0" 
         strokeWidth={2.25}
       />
     </button>

@@ -115,7 +115,7 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
             className={cn(
               "inline-flex items-center gap-1.5 sm:gap-2 text-left",
               "py-1.5 px-2.5 sm:px-3 rounded-full",
-              "transition-all duration-200 group",
+              "transition-all duration-200 group/thinking",
               "flex-shrink-0 min-w-0",
               isError 
                 ? "bg-destructive/10 hover:bg-destructive/15" 
@@ -125,8 +125,8 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
             <span className={cn(
               "text-[11px] sm:text-xs transition-colors whitespace-nowrap",
               isError 
-                ? "text-destructive/70 group-hover:text-destructive" 
-                : "text-muted-foreground group-hover:text-secondary-foreground"
+                ? "text-destructive/70 group-hover/thinking:text-destructive" 
+                : "text-muted-foreground group-hover/thinking:text-secondary-foreground"
             )}>
               {isExpanded ? 'Hide' : 'View'} {summaryLabel}
             </span>
@@ -140,15 +140,15 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
               <ChevronUp className={cn(
                 "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
-                  ? "text-destructive/50 group-hover:text-destructive/70" 
-                  : "text-subtle-foreground group-hover:text-muted-foreground"
+                  ? "text-destructive/50 group-hover/thinking:text-destructive/70" 
+                  : "text-subtle-foreground group-hover/thinking:text-muted-foreground"
               )} strokeWidth={2.25} />
             ) : (
               <ChevronDown className={cn(
                 "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
-                  ? "text-destructive/50 group-hover:text-destructive/70" 
-                  : "text-subtle-foreground group-hover:text-muted-foreground"
+                  ? "text-destructive/50 group-hover/thinking:text-destructive/70" 
+                  : "text-subtle-foreground group-hover/thinking:text-muted-foreground"
               )} strokeWidth={2.25} />
             )}
           </button>

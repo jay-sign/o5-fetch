@@ -173,7 +173,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
           )}
 
           {isComplete && !isFailed && (
-            <div className="p-4 sm:p-5 md:p-6 space-y-4 sm:space-y-5 group">
+            <div className="p-4 sm:p-5 md:p-6 space-y-4 sm:space-y-5">
               {/* Expandable thinking with integrated sources preview */}
               {thinking.length > 0 && (
                 <ThinkingDisplay 
@@ -226,7 +226,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                           className={cn(
                             "w-full max-w-[260px] sm:max-w-[280px] text-left rounded-xl overflow-hidden touch-manipulation",
                             "bg-surface-1 hover:bg-surface-hover active:bg-surface-hover",
-                            "transition-all duration-200 group"
+                            "transition-all duration-200 group/artifact"
                           )}
                         >
                           <div className="flex items-center gap-2.5 sm:gap-3 px-3 sm:px-3.5 py-2.5 sm:py-3">
@@ -245,7 +245,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                                 {isArtifactComplete ? 'View report' : 'Generating...'}
                               </p>
                             </div>
-                            <div className="text-muted-foreground group-hover:text-secondary-foreground transition-colors duration-200 flex-shrink-0">
+                            <div className="text-muted-foreground group-hover/artifact:text-secondary-foreground transition-colors duration-200 flex-shrink-0">
                               <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                                 <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
                               </svg>
