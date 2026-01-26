@@ -75,7 +75,7 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
       {/* Full-width edit container */}
       <div className={cn(
         "w-full rounded-2xl overflow-hidden",
-        "bg-foreground/[0.04]"
+        "bg-surface-1"
       )}>
         <textarea
           ref={textareaRef}
