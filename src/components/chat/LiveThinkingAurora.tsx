@@ -12,14 +12,19 @@ interface LiveThinkingAuroraProps {
  * Flowing aurora gradient animation for live thinking states.
  * 
  * DESIGN PHILOSOPHY:
- * - Asymmetric wave movement creates organic, non-repetitive feel
- * - Multiple layers at different speeds for depth
- * - Luminance pulse syncs with overall flow
- * - Colors shift subtly between teal/cyan/violet spectrum
+ * - Multiple color layers that blend and shift together
+ * - Synchronized wave movement with shared timing
+ * - Luminance pulses that sync with color flow
+ * - Colors shift between teal → cyan → violet → emerald spectrum
+ * 
+ * ANIMATION SYNC:
+ * - All animations share a base period (8s) or multiples thereof
+ * - Phase offsets create wave-like cascading
+ * - Opacity and scale pulse together for unified breathing
  * 
  * MODES:
- * - chat: Subtle neutral tones with gentle movement
- * - research: Richer teal/cyan aurora with more dynamic flow
+ * - chat: Subtle silver/blue aurora with gentle movement
+ * - research: Rich teal/cyan/violet aurora with dynamic flow
  */
 export const LiveThinkingAurora = memo(forwardRef<HTMLDivElement, LiveThinkingAuroraProps>(
   function LiveThinkingAurora({ mode, isActive = true, className }, ref) {
@@ -36,295 +41,324 @@ export const LiveThinkingAurora = memo(forwardRef<HTMLDivElement, LiveThinkingAu
         )}
         aria-hidden="true"
       >
-        {/* Base luminance layer - breathing effect */}
-        <div className="aurora-luminance" />
-        
-        {/* Aurora wave layers - asymmetric movement */}
+        {/* Multi-layer aurora mesh container */}
         <div className={cn(
-          "aurora-wave aurora-wave-1",
-          isResearch && "aurora-wave-1--research"
-        )} />
-        <div className={cn(
-          "aurora-wave aurora-wave-2",
-          isResearch && "aurora-wave-2--research"
-        )} />
-        <div className={cn(
-          "aurora-wave aurora-wave-3",
-          isResearch && "aurora-wave-3--research"
-        )} />
-        
-        {/* Accent shimmer - subtle highlight that flows */}
-        <div className={cn(
-          "aurora-shimmer",
-          isResearch && "aurora-shimmer--research"
-        )} />
-        
-        {/* Core glow - central luminance pulse */}
-        <div className={cn(
-          "aurora-core",
-          isResearch && "aurora-core--research"
-        )} />
+          "aurora-container",
+          isResearch ? "aurora-container--research" : "aurora-container--chat"
+        )}>
+          {/* Orb 1 - Primary color, large, slow drift */}
+          <div className="aurora-orb aurora-orb-1" />
+          
+          {/* Orb 2 - Secondary color, counter-movement */}
+          <div className="aurora-orb aurora-orb-2" />
+          
+          {/* Orb 3 - Tertiary color, wave motion */}
+          <div className="aurora-orb aurora-orb-3" />
+          
+          {/* Orb 4 - Accent color, breathing */}
+          <div className="aurora-orb aurora-orb-4" />
+          
+          {/* Central glow - synced luminance pulse */}
+          <div className="aurora-glow" />
+        </div>
 
         <style>{`
           /* ============================================
-             AURORA LIVE THINKING - Flowing Gradient System
+             AURORA LIVE THINKING - Synchronized Color Flow
              
-             ANIMATION TIMING (asymmetric for organic feel):
-             - Wave 1: 12s (primary, slowest)
-             - Wave 2: 9s (secondary, offset start)
-             - Wave 3: 15s (tertiary, counter-movement)
-             - Luminance: 4s (breathing pulse)
-             - Shimmer: 8s (flowing highlight)
-             - Core: 6s (central glow pulse)
+             SYNC SYSTEM:
+             - Base period: 8s (all animations are multiples)
+             - Orb 1: 16s (2x base)
+             - Orb 2: 12s (1.5x base)  
+             - Orb 3: 24s (3x base)
+             - Orb 4: 8s (1x base)
+             - Glow: 4s (0.5x base)
+             
+             Phase offsets create wave cascade effect
              ============================================ */
 
-          .aurora-luminance {
+          .aurora-container {
             position: absolute;
-            inset: 0;
-            background: radial-gradient(
-              ellipse 120% 100% at 50% 100%,
-              hsla(0, 0%, 50%, 0.04) 0%,
-              transparent 60%
-            );
-            animation: aurora-breathe 4s ease-in-out infinite;
+            inset: -20%;
+            filter: blur(40px);
           }
 
-          .aurora-wave {
+          .aurora-orb {
             position: absolute;
             border-radius: 50%;
-            filter: blur(40px);
             will-change: transform, opacity;
           }
 
-          /* Wave 1 - Large, slow, primary movement */
-          .aurora-wave-1 {
-            width: 180%;
-            height: 200%;
-            top: -60%;
-            left: -40%;
-            background: radial-gradient(
-              ellipse at 30% 70%,
-              hsla(200, 15%, 45%, 0.12) 0%,
-              hsla(210, 12%, 40%, 0.06) 40%,
-              transparent 70%
-            );
-            animation: aurora-flow-1 12s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-          }
-
-          .aurora-wave-1--research {
-            background: radial-gradient(
-              ellipse at 30% 70%,
-              hsla(175, 45%, 45%, 0.16) 0%,
-              hsla(185, 40%, 40%, 0.08) 40%,
-              transparent 70%
-            );
-          }
-
-          /* Wave 2 - Medium, offset timing, counter-drift */
-          .aurora-wave-2 {
-            width: 140%;
-            height: 160%;
-            bottom: -40%;
-            right: -30%;
-            background: radial-gradient(
-              ellipse at 70% 30%,
-              hsla(220, 12%, 50%, 0.10) 0%,
-              hsla(230, 10%, 45%, 0.05) 50%,
-              transparent 80%
-            );
-            animation: aurora-flow-2 9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-            animation-delay: -3s;
-          }
-
-          .aurora-wave-2--research {
-            background: radial-gradient(
-              ellipse at 70% 30%,
-              hsla(190, 50%, 50%, 0.14) 0%,
-              hsla(200, 45%, 45%, 0.07) 50%,
-              transparent 80%
-            );
-          }
-
-          /* Wave 3 - Smaller, faster, tertiary accent */
-          .aurora-wave-3 {
-            width: 100%;
-            height: 120%;
-            top: 20%;
-            left: 20%;
-            background: radial-gradient(
-              circle at center,
-              hsla(260, 15%, 50%, 0.08) 0%,
-              hsla(270, 12%, 45%, 0.04) 50%,
-              transparent 70%
-            );
-            animation: aurora-flow-3 15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-            animation-delay: -7s;
-          }
-
-          .aurora-wave-3--research {
-            background: radial-gradient(
-              circle at center,
-              hsla(165, 40%, 50%, 0.10) 0%,
-              hsla(170, 35%, 45%, 0.05) 50%,
-              transparent 70%
-            );
-          }
-
-          /* Shimmer - flowing highlight accent */
-          .aurora-shimmer {
+          .aurora-glow {
             position: absolute;
-            inset: 0;
-            background: linear-gradient(
-              105deg,
-              transparent 0%,
-              transparent 35%,
-              hsla(0, 0%, 60%, 0.04) 50%,
-              transparent 65%,
-              transparent 100%
-            );
-            animation: aurora-shimmer-flow 8s ease-in-out infinite;
-          }
-
-          .aurora-shimmer--research {
-            background: linear-gradient(
-              105deg,
-              transparent 0%,
-              transparent 35%,
-              hsla(180, 50%, 60%, 0.06) 50%,
-              transparent 65%,
-              transparent 100%
-            );
-          }
-
-          /* Core glow - central luminance */
-          .aurora-core {
-            position: absolute;
-            width: 60%;
-            height: 60%;
+            width: 80%;
+            height: 80%;
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
             border-radius: 50%;
-            filter: blur(50px);
-            background: radial-gradient(
-              circle at center,
-              hsla(0, 0%, 55%, 0.08) 0%,
-              hsla(0, 0%, 50%, 0.03) 50%,
-              transparent 70%
-            );
-            animation: aurora-core-pulse 6s ease-in-out infinite;
-          }
-
-          .aurora-core--research {
-            background: radial-gradient(
-              circle at center,
-              hsla(175, 45%, 55%, 0.12) 0%,
-              hsla(180, 40%, 50%, 0.04) 50%,
-              transparent 70%
-            );
+            will-change: transform, opacity;
           }
 
           /* ============================================
-             KEYFRAME ANIMATIONS - Asymmetric Flow
+             CHAT MODE - Subtle silver/slate aurora
+             Elegant, understated, professional
              ============================================ */
 
-          /* Breathing luminance pulse */
-          @keyframes aurora-breathe {
-            0%, 100% {
-              opacity: 0.6;
-              transform: scale(1);
-            }
-            50% {
-              opacity: 1;
-              transform: scale(1.02);
-            }
+          .aurora-container--chat .aurora-orb-1 {
+            width: 70%;
+            height: 80%;
+            top: -10%;
+            left: -10%;
+            background: radial-gradient(
+              ellipse at 40% 60%,
+              hsla(210, 15%, 60%, 0.15) 0%,
+              hsla(220, 12%, 50%, 0.08) 50%,
+              transparent 80%
+            );
+            animation: aurora-drift-sync 16s ease-in-out infinite;
           }
 
-          /* Wave 1 - Primary drift (diagonal movement) */
-          @keyframes aurora-flow-1 {
-            0%, 100% {
-              transform: translate(0, 0) scale(1) rotate(0deg);
-              opacity: 0.7;
+          .aurora-container--chat .aurora-orb-2 {
+            width: 60%;
+            height: 70%;
+            bottom: -10%;
+            right: -5%;
+            background: radial-gradient(
+              ellipse at 60% 40%,
+              hsla(200, 18%, 55%, 0.12) 0%,
+              hsla(190, 15%, 45%, 0.06) 50%,
+              transparent 80%
+            );
+            animation: aurora-counter-sync 12s ease-in-out infinite;
+            animation-delay: -2s;
+          }
+
+          .aurora-container--chat .aurora-orb-3 {
+            width: 50%;
+            height: 60%;
+            top: 30%;
+            right: 10%;
+            background: radial-gradient(
+              circle at center,
+              hsla(230, 20%, 58%, 0.10) 0%,
+              hsla(240, 15%, 48%, 0.05) 50%,
+              transparent 70%
+            );
+            animation: aurora-wave-sync 24s ease-in-out infinite;
+            animation-delay: -4s;
+          }
+
+          .aurora-container--chat .aurora-orb-4 {
+            width: 45%;
+            height: 50%;
+            bottom: 20%;
+            left: 15%;
+            background: radial-gradient(
+              circle at center,
+              hsla(195, 15%, 52%, 0.08) 0%,
+              hsla(205, 12%, 45%, 0.04) 50%,
+              transparent 70%
+            );
+            animation: aurora-breathe-sync 8s ease-in-out infinite;
+            animation-delay: -6s;
+          }
+
+          .aurora-container--chat .aurora-glow {
+            background: radial-gradient(
+              ellipse at center,
+              hsla(210, 10%, 60%, 0.06) 0%,
+              hsla(220, 8%, 50%, 0.02) 50%,
+              transparent 70%
+            );
+            animation: aurora-pulse-sync 4s ease-in-out infinite;
+          }
+
+          /* ============================================
+             RESEARCH MODE - Rich teal/cyan/violet aurora
+             Dynamic, energetic, multi-chromatic
+             ============================================ */
+
+          .aurora-container--research .aurora-orb-1 {
+            width: 75%;
+            height: 85%;
+            top: -15%;
+            left: -10%;
+            background: radial-gradient(
+              ellipse at 35% 65%,
+              hsla(170, 55%, 50%, 0.22) 0%,
+              hsla(175, 50%, 45%, 0.12) 40%,
+              hsla(180, 45%, 40%, 0.05) 70%,
+              transparent 90%
+            );
+            animation: aurora-drift-sync 16s ease-in-out infinite;
+          }
+
+          .aurora-container--research .aurora-orb-2 {
+            width: 65%;
+            height: 75%;
+            bottom: -15%;
+            right: -10%;
+            background: radial-gradient(
+              ellipse at 65% 35%,
+              hsla(195, 60%, 55%, 0.20) 0%,
+              hsla(200, 55%, 48%, 0.10) 40%,
+              hsla(205, 50%, 42%, 0.04) 70%,
+              transparent 90%
+            );
+            animation: aurora-counter-sync 12s ease-in-out infinite;
+            animation-delay: -2s;
+          }
+
+          .aurora-container--research .aurora-orb-3 {
+            width: 55%;
+            height: 65%;
+            top: 25%;
+            right: 5%;
+            background: radial-gradient(
+              ellipse at 50% 50%,
+              hsla(260, 45%, 55%, 0.16) 0%,
+              hsla(270, 40%, 48%, 0.08) 45%,
+              hsla(280, 35%, 42%, 0.03) 75%,
+              transparent 90%
+            );
+            animation: aurora-wave-sync 24s ease-in-out infinite;
+            animation-delay: -4s;
+          }
+
+          .aurora-container--research .aurora-orb-4 {
+            width: 50%;
+            height: 55%;
+            bottom: 15%;
+            left: 10%;
+            background: radial-gradient(
+              circle at center,
+              hsla(155, 50%, 48%, 0.14) 0%,
+              hsla(160, 45%, 42%, 0.07) 45%,
+              hsla(165, 40%, 38%, 0.02) 75%,
+              transparent 90%
+            );
+            animation: aurora-breathe-sync 8s ease-in-out infinite;
+            animation-delay: -6s;
+          }
+
+          .aurora-container--research .aurora-glow {
+            background: radial-gradient(
+              ellipse at center,
+              hsla(185, 55%, 55%, 0.12) 0%,
+              hsla(190, 50%, 48%, 0.06) 40%,
+              hsla(195, 45%, 42%, 0.02) 70%,
+              transparent 90%
+            );
+            animation: aurora-pulse-sync 4s ease-in-out infinite;
+          }
+
+          /* ============================================
+             SYNCHRONIZED KEYFRAME ANIMATIONS
+             All based on 8s period for perfect sync
+             ============================================ */
+
+          /* Primary drift - 16s (2x base) - smooth diagonal flow */
+          @keyframes aurora-drift-sync {
+            0% {
+              transform: translate(0%, 0%) scale(1);
+              opacity: 0.8;
             }
             25% {
-              transform: translate(8%, 5%) scale(1.05) rotate(2deg);
-              opacity: 0.85;
+              transform: translate(8%, 12%) scale(1.08);
+              opacity: 1;
             }
             50% {
-              transform: translate(3%, 12%) scale(0.98) rotate(-1deg);
-              opacity: 0.75;
+              transform: translate(4%, 18%) scale(0.95);
+              opacity: 0.85;
             }
             75% {
-              transform: translate(-5%, 8%) scale(1.02) rotate(1deg);
+              transform: translate(-6%, 10%) scale(1.04);
+              opacity: 0.95;
+            }
+            100% {
+              transform: translate(0%, 0%) scale(1);
               opacity: 0.8;
             }
           }
 
-          /* Wave 2 - Counter movement (opposite drift) */
-          @keyframes aurora-flow-2 {
-            0%, 100% {
-              transform: translate(0, 0) scale(1);
-              opacity: 0.6;
+          /* Counter movement - 12s (1.5x base) - opposite flow */
+          @keyframes aurora-counter-sync {
+            0% {
+              transform: translate(0%, 0%) scale(1);
+              opacity: 0.75;
             }
-            30% {
-              transform: translate(-10%, -6%) scale(1.08);
+            33% {
+              transform: translate(-10%, -8%) scale(1.1);
+              opacity: 0.95;
+            }
+            66% {
+              transform: translate(6%, -14%) scale(0.92);
+              opacity: 0.7;
+            }
+            100% {
+              transform: translate(0%, 0%) scale(1);
+              opacity: 0.75;
+            }
+          }
+
+          /* Wave motion - 24s (3x base) - flowing undulation */
+          @keyframes aurora-wave-sync {
+            0% {
+              transform: translate(0%, 0%) scale(1) rotate(0deg);
+              opacity: 0.7;
+            }
+            20% {
+              transform: translate(-8%, 6%) scale(1.06) rotate(-2deg);
+              opacity: 0.85;
+            }
+            40% {
+              transform: translate(-12%, -4%) scale(0.96) rotate(-4deg);
               opacity: 0.75;
             }
             60% {
-              transform: translate(6%, -10%) scale(0.95);
-              opacity: 0.65;
+              transform: translate(4%, -10%) scale(1.08) rotate(2deg);
+              opacity: 0.9;
             }
-            85% {
-              transform: translate(-4%, 4%) scale(1.03);
+            80% {
+              transform: translate(10%, 2%) scale(0.94) rotate(3deg);
+              opacity: 0.72;
+            }
+            100% {
+              transform: translate(0%, 0%) scale(1) rotate(0deg);
               opacity: 0.7;
             }
           }
 
-          /* Wave 3 - Tertiary flow (circular drift) */
-          @keyframes aurora-flow-3 {
-            0%, 100% {
-              transform: translate(0, 0) scale(1) rotate(0deg);
-              opacity: 0.5;
-            }
-            33% {
-              transform: translate(-8%, 6%) scale(1.1) rotate(-3deg);
+          /* Breathing - 8s (1x base) - gentle pulsing */
+          @keyframes aurora-breathe-sync {
+            0% {
+              transform: translate(0%, 0%) scale(1);
               opacity: 0.65;
             }
-            66% {
-              transform: translate(10%, -8%) scale(0.92) rotate(2deg);
-              opacity: 0.55;
-            }
-          }
-
-          /* Shimmer flow - diagonal sweep */
-          @keyframes aurora-shimmer-flow {
-            0%, 100% {
-              transform: translateX(-100%) skewX(-15deg);
-              opacity: 0;
-            }
-            40% {
-              transform: translateX(0%) skewX(-15deg);
-              opacity: 1;
-            }
-            60% {
-              transform: translateX(0%) skewX(-15deg);
-              opacity: 1;
+            50% {
+              transform: translate(-4%, 5%) scale(1.12);
+              opacity: 0.9;
             }
             100% {
-              transform: translateX(100%) skewX(-15deg);
-              opacity: 0;
+              transform: translate(0%, 0%) scale(1);
+              opacity: 0.65;
             }
           }
 
-          /* Core pulse - breathing center glow */
-          @keyframes aurora-core-pulse {
-            0%, 100% {
+          /* Central pulse - 4s (0.5x base) - luminance heartbeat */
+          @keyframes aurora-pulse-sync {
+            0% {
               transform: translate(-50%, -50%) scale(1);
               opacity: 0.6;
             }
             50% {
               transform: translate(-50%, -50%) scale(1.15);
-              opacity: 0.9;
+              opacity: 1;
+            }
+            100% {
+              transform: translate(-50%, -50%) scale(1);
+              opacity: 0.6;
             }
           }
         `}</style>
