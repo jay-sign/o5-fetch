@@ -8,6 +8,7 @@ export { UserBubble } from './UserBubble';
 export { AssistantBubble } from './AssistantBubble';
 export { ThinkingDisplay } from './ThinkingDisplay';
 export { LiveThinking } from './LiveThinking';
+export { LatentSpaceThinking } from './LatentSpaceThinking';
 export { SourcesPanel } from './SourcesPanel';
 export { SourcesTrigger } from './SourcesTrigger';
 export { SourcesPreview } from './SourcesPreview';
