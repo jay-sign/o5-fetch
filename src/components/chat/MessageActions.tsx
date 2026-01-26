@@ -48,12 +48,12 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
       >
         {copied ? (
           <>
-            <Check className="w-3.5 h-3.5" />
+            <Check className="w-3.5 h-3.5" strokeWidth={2.25} />
             <span>Copied</span>
           </>
         ) : (
           <>
-            <Copy className="w-3.5 h-3.5" />
+            <Copy className="w-3.5 h-3.5" strokeWidth={2.25} />
             <span>Copy</span>
           </>
         )}
@@ -70,7 +70,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
             "transition-all duration-200"
           )}
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-3.5 h-3.5" strokeWidth={2.25} />
           <span>Retry</span>
         </button>
       )}

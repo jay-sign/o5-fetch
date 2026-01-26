@@ -74,7 +74,7 @@ export function ConversationSearch({
       )}>
         {/* Search input */}
         <div className="flex items-center gap-3 px-4 py-3 border-b border-border">
-          <Search className="w-4 h-4 text-foreground/30" />
+          <Search className="w-4 h-4 text-foreground/30" strokeWidth={2.25} />
           <input
             ref={inputRef}
             type="text"
@@ -92,7 +92,7 @@ export function ConversationSearch({
               onClick={() => setQuery('')}
               className="p-1 rounded text-foreground/30 hover:text-foreground/60"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" strokeWidth={2.25} />
             </button>
           )}
         </div>

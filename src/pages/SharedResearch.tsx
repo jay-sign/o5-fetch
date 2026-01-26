@@ -68,7 +68,7 @@ export default function SharedResearch() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center max-w-md px-6">
           <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
-            <Share2 className="w-8 h-8 text-destructive" />
+            <Share2 className="w-8 h-8 text-destructive" strokeWidth={2.25} />
           </div>
           <h1 className="text-xl font-semibold text-foreground mb-2">
             {error || 'Research not found'}
@@ -80,7 +80,7 @@ export default function SharedResearch() {
             onClick={() => navigate('/')}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={2.25} />
             Go to o5 Fetch
           </button>
         </div>
@@ -98,7 +98,7 @@ export default function SharedResearch() {
               onClick={() => navigate('/')}
               className="p-2 rounded-lg hover:bg-accent transition-colors"
             >
-              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+              <ArrowLeft className="w-5 h-5 text-muted-foreground" strokeWidth={2.25} />
             </button>
             <div>
               <h1 className="text-lg font-medium text-foreground line-clamp-1">
@@ -106,11 +106,11 @@ export default function SharedResearch() {
               </h1>
               <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <User className="w-3 h-3" />
+                  <User className="w-3 h-3" strokeWidth={2.25} />
                   {metadata.ownerName}
                 </span>
                 <span className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3" />
+                  <Calendar className="w-3 h-3" strokeWidth={2.25} />
                   {new Date(metadata.createdAt).toLocaleDateString()}
                 </span>
               </div>
@@ -120,7 +120,7 @@ export default function SharedResearch() {
             onClick={handleCopyLink}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-secondary hover:bg-secondary/80 border border-border transition-colors"
           >
-            <Share2 className="w-4 h-4" />
+            <Share2 className="w-4 h-4" strokeWidth={2.25} />
             Copy link
           </button>
         </div>

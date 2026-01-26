@@ -311,7 +311,7 @@ export function MessageInput({
           {isDragOver && (
             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/90 backdrop-blur-sm rounded-2xl border-2 border-dashed border-primary/40 animate-fade-in">
               <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-3">
-                <Upload className="w-7 h-7 text-primary" strokeWidth={1.5} />
+                <Upload className="w-7 h-7 text-primary" strokeWidth={2.25} />
               </div>
               <p className="text-sm font-medium text-foreground/80">Drop files here</p>
               <p className="text-xs text-foreground/40 mt-1">Images, PDFs, documents, and more</p>
@@ -452,7 +452,7 @@ export function MessageInput({
                   "focus:outline-none focus:ring-1 focus:ring-white/10"
                   )}
                 >
-                  <Plus className="w-4 h-4" strokeWidth={2} />
+                  <Plus className="w-4 h-4" strokeWidth={2.25} />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent 
@@ -477,7 +477,7 @@ export function MessageInput({
                   )}
                 >
                   <div className="w-7 h-7 rounded-md bg-white/[0.05] flex items-center justify-center">
-                    <Paperclip className="w-3.5 h-3.5 text-foreground/65" strokeWidth={2} />
+                    <Paperclip className="w-3.5 h-3.5 text-foreground/65" strokeWidth={2.25} />
                   </div>
                   <div className="flex flex-col">
                     <span className="text-[13px] font-medium">Attach files</span>
@@ -502,7 +502,7 @@ export function MessageInput({
                     <Search className={cn(
                       "w-3.5 h-3.5",
                       isDeepResearch ? "text-emerald-400" : "text-foreground/65"
-                    )} strokeWidth={2} />
+                    )} strokeWidth={2.25} />
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className="text-[13px] font-medium">Deep Research</span>
@@ -534,7 +534,7 @@ export function MessageInput({
                   "transition-all duration-200"
                 )}
               >
-                <Search className="w-3 h-3 text-foreground/55" strokeWidth={2} />
+                <Search className="w-3 h-3 text-foreground/55" strokeWidth={2.25} />
                 <span className="text-[11px] font-medium text-foreground/65 tracking-wide">
                   Research
                 </span>
@@ -542,7 +542,7 @@ export function MessageInput({
                   "w-3 h-3 text-foreground/30 ml-0.5",
                   "group-hover:text-foreground/55",
                   "transition-colors duration-200"
-                )} strokeWidth={2} />
+                )} strokeWidth={2.25} />
               </button>
             )}
 
@@ -589,7 +589,7 @@ export function MessageInput({
               ) : isUploading ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Send className="w-4 h-4" strokeWidth={1.5} />
+                <Send className="w-4 h-4" strokeWidth={2.25} />
               )}
             </button>
           </div>

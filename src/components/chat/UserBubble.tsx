@@ -141,12 +141,12 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                         >
                           {isExpanded ? (
                             <>
-                              <ChevronUp className="w-3.5 h-3.5" />
+                              <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.25} />
                               <span>Show less</span>
                             </>
                           ) : (
                             <>
-                              <ChevronDown className="w-3.5 h-3.5" />
+                              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.25} />
                               <span>Show more</span>
                             </>
                           )}
@@ -188,7 +188,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       )}
                       title="Edit"
                     >
-                      <Pencil className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <Pencil className="w-3.5 h-3.5" strokeWidth={2.25} />
                     </button>
                   )}
                   
@@ -204,7 +204,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     )}
                     title={copied ? "Copied" : "Copy"}
                   >
-                    {copied ? <Check className="w-3.5 h-3.5" strokeWidth={1.5} /> : <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    {copied ? <Check className="w-3.5 h-3.5" strokeWidth={2.25} /> : <Copy className="w-3.5 h-3.5" strokeWidth={2.25} />}
                   </button>
                 </div>
               )}
