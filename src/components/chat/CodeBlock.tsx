@@ -1,30 +1,8 @@
 import { useState, memo } from 'react';
-import { Highlight, PrismTheme } from 'prism-react-renderer';
+import { Highlight, themes } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
 import { Check, Copy, Terminal } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
-
-// Custom premium dark theme - inspired by One Dark Pro with enhanced contrast
-const premiumDarkTheme: PrismTheme = {
-  plain: {
-    color: '#abb2bf',
-    backgroundColor: 'transparent',
-  },
-  styles: [
-    { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#5c6370', fontStyle: 'italic' } },
-    { types: ['punctuation'], style: { color: '#abb2bf' } },
-    { types: ['namespace'], style: { opacity: 0.7 } },
-    { types: ['property', 'tag', 'boolean', 'number', 'constant', 'symbol'], style: { color: '#d19a66' } },
-    { types: ['attr-name', 'string', 'char', 'builtin', 'inserted'], style: { color: '#98c379' } },
-    { types: ['operator', 'entity', 'url'], style: { color: '#56b6c2' } },
-    { types: ['atrule', 'attr-value', 'keyword'], style: { color: '#c678dd' } },
-    { types: ['function', 'class-name'], style: { color: '#61afef' } },
-    { types: ['regex', 'important', 'variable'], style: { color: '#e06c75' } },
-    { types: ['deleted'], style: { color: '#e06c75' } },
-    { types: ['important', 'bold'], style: { fontWeight: 'bold' } },
-    { types: ['italic'], style: { fontStyle: 'italic' } },
-  ],
-};
 
 interface CodeBlockProps {
   code: string;
@@ -160,7 +138,7 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
       
       {/* Code content with synchronous syntax highlighting */}
       <div className="overflow-x-auto">
-        <Highlight theme={premiumDarkTheme} code={code.trim()} language={prismLang}>
+        <Highlight theme={themes.nightOwl} code={code.trim()} language={prismLang}>
           {({ className, style, tokens, getLineProps, getTokenProps }) => (
             <pre
               className={cn(
