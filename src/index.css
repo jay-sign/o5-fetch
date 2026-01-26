@@ -904,8 +904,153 @@
 }
 
 /* =============================================
-   VOICE INPUT ANIMATIONS
+   ARTIFACT WRITING AURORA - Pink/Rose Cosmic Effect
+   Similar structure to LatentSpaceThinking but with warm pink tones
    ============================================= */
+
+.aurora-write-container {
+  --aurora-speed-1: 9s;
+  --aurora-speed-2: 12s;
+  --aurora-speed-3: 15s;
+  --aurora-speed-4: 18s;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: hsl(var(--card));
+}
+
+/* Base layer styles - shared by all aurora layers */
+.aurora-write-layer {
+  position: absolute;
+  inset: -60%;
+  width: 220%;
+  height: 220%;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Layer 1: Rose/magenta currents */
+.aurora-write-1 {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 35% 25% at 20% 25%, hsla(340, 85%, 55%, 0.28) 0%, hsla(340, 85%, 55%, 0.1) 40%, transparent 70%),
+    radial-gradient(ellipse 25% 35% at 75% 30%, hsla(320, 90%, 50%, 0.26) 0%, hsla(320, 90%, 50%, 0.08) 45%, transparent 75%),
+    radial-gradient(ellipse 40% 20% at 50% 75%, hsla(355, 80%, 60%, 0.24) 0%, hsla(355, 80%, 60%, 0.06) 50%, transparent 80%),
+    radial-gradient(ellipse 20% 30% at 30% 65%, hsla(330, 85%, 52%, 0.22) 0%, hsla(330, 85%, 52%, 0.05) 45%, transparent 75%);
+  filter: blur(30px);
+  animation: aurora-wave var(--aurora-speed-1) ease-in-out infinite;
+}
+
+/* Layer 2: Coral/salmon ribbons */
+.aurora-write-2 {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 28% 40% at 65% 25%, hsla(15, 85%, 58%, 0.25) 0%, hsla(15, 85%, 58%, 0.08) 45%, transparent 75%),
+    radial-gradient(ellipse 35% 22% at 25% 70%, hsla(350, 88%, 55%, 0.23) 0%, hsla(350, 88%, 55%, 0.06) 50%, transparent 80%),
+    radial-gradient(ellipse 22% 32% at 80% 60%, hsla(5, 80%, 52%, 0.21) 0%, hsla(5, 80%, 52%, 0.05) 45%, transparent 75%);
+  filter: blur(35px);
+  animation: aurora-serpentine var(--aurora-speed-2) ease-in-out infinite;
+}
+
+/* Layer 3: Violet/fuchsia wisps */
+.aurora-write-3 {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 32% 28% at 40% 35%, hsla(295, 75%, 50%, 0.18) 0%, hsla(295, 75%, 50%, 0.05) 45%, transparent 75%),
+    radial-gradient(ellipse 24% 36% at 70% 65%, hsla(310, 80%, 48%, 0.16) 0%, hsla(310, 80%, 48%, 0.04) 50%, transparent 80%),
+    radial-gradient(ellipse 28% 20% at 20% 50%, hsla(280, 78%, 45%, 0.14) 0%, hsla(280, 78%, 45%, 0.03) 45%, transparent 75%);
+  filter: blur(40px);
+  animation: aurora-breathe var(--aurora-speed-3) ease-in-out infinite;
+}
+
+/* Layer 4: Deep rose nebula glow */
+.aurora-write-4 {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 45% 35% at 35% 50%, hsla(345, 70%, 40%, 0.15) 0%, hsla(345, 70%, 40%, 0.04) 50%, transparent 85%),
+    radial-gradient(ellipse 35% 45% at 65% 50%, hsla(360, 65%, 45%, 0.13) 0%, hsla(360, 65%, 45%, 0.03) 55%, transparent 90%);
+  filter: blur(50px);
+  animation: aurora-drift var(--aurora-speed-4) ease-in-out infinite;
+}
+
+/* Luminous pulse - brightness bloom */
+.aurora-write-lumen {
+  position: absolute;
+  inset: -30%;
+  z-index: 4;
+  background: radial-gradient(
+    circle at 50% 50%,
+    hsla(340, 60%, 60%, 0.15) 0%,
+    hsla(340, 60%, 60%, 0.05) 30%,
+    transparent 60%
+  );
+  filter: blur(40px);
+  opacity: 0.4;
+  pointer-events: none;
+  animation: aurora-lumen-pulse 3s ease-in-out infinite;
+}
+
+@keyframes aurora-lumen-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.1); }
+}
+
+/* Wave flow - horizontal undulating motion */
+@keyframes aurora-wave {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+  15% { transform: translate3d(-15%, 10%, 0) scaleX(1.08) scaleY(0.94); }
+  35% { transform: translate3d(-25%, -5%, 0) scaleX(0.94) scaleY(1.06); }
+  50% { transform: translate3d(-12%, -12%, 0) scaleX(1.04) scaleY(0.98); }
+  70% { transform: translate3d(6%, -6%, 0) scaleX(0.96) scaleY(1.08); }
+  85% { transform: translate3d(10%, 8%, 0) scaleX(1.06) scaleY(0.95); }
+}
+
+/* Serpentine - S-curve path with skew */
+@keyframes aurora-serpentine {
+  0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg) skewY(0deg); }
+  12% { transform: translate3d(14%, -10%, 0) skewX(5deg) skewY(-3deg); }
+  28% { transform: translate3d(20%, 6%, 0) skewX(-3deg) skewY(5deg); }
+  45% { transform: translate3d(4%, 15%, 0) skewX(4deg) skewY(-4deg); }
+  62% { transform: translate3d(-14%, 8%, 0) skewX(-5deg) skewY(5deg); }
+  78% { transform: translate3d(-18%, -12%, 0) skewX(3deg) skewY(-3deg); }
+  90% { transform: translate3d(-6%, -15%, 0) skewX(-2deg) skewY(2deg); }
+}
+
+/* Aurora breathe - vertical pulse with scale */
+@keyframes aurora-breathe {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  25% { transform: translate3d(-6%, 12%, 0) scale(1.06); }
+  50% { transform: translate3d(8%, 4%, 0) scale(0.95); }
+  75% { transform: translate3d(4%, -10%, 0) scale(1.03); }
+}
+
+/* Nebula drift - diagonal wave motion */
+@keyframes aurora-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  33% { transform: translate3d(-10%, 6%, 0) scale(1.04) rotate(1.5deg); }
+  66% { transform: translate3d(6%, -8%, 0) scale(0.96) rotate(-1.5deg); }
+}
+
+/* Mobile: reduce blur for performance */
+@media (max-width: 640px) {
+  .aurora-write-1 { filter: blur(20px); }
+  .aurora-write-2 { filter: blur(25px); }
+  .aurora-write-3 { filter: blur(30px); opacity: 0.7; }
+  .aurora-write-4 { filter: blur(40px); opacity: 0.6; }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-write-1,
+  .aurora-write-2,
+  .aurora-write-3,
+  .aurora-write-4,
+  .aurora-write-lumen {
+    animation: none !important;
+  }
+}
 
 /* Ripple effect for listening state - smoother easing */
 @keyframes ripple {

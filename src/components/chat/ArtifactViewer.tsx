@@ -30,11 +30,15 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
+    // TESTING: Force streaming state to always true to preview pink aurora
+    const forceStreaming = true; // Set to false for production
+    const isStreaming = forceStreaming || artifact?.isStreaming;
+    
     useEffect(() => {
-      if (contentRef.current && artifact?.isStreaming) {
+      if (contentRef.current && isStreaming) {
         contentRef.current.scrollTop = contentRef.current.scrollHeight;
       }
-    }, [artifact?.content, artifact?.isStreaming]);
+    }, [artifact?.content, isStreaming]);
 
     const handleCopy = async () => {
       if (!artifact) return;
@@ -66,9 +70,9 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
     // Content component shared between mobile and desktop
     const content = (
       <>
-        {/* Plasma effect when writing */}
+        {/* Pink aurora effect when writing */}
         <AuroraGradient 
-          state={artifact.isStreaming ? 'writing' : 'idle'} 
+          state={isStreaming ? 'writing' : 'idle'} 
           className="rounded-none" 
         />
         
@@ -82,7 +86,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               <h3 className="text-sm font-sans font-medium text-foreground truncate">
                 {artifact.name}
               </h3>
-              {artifact.isStreaming && (
+              {isStreaming && (
                 <span className="text-xs text-muted-foreground">
                   Generating...
                 </span>
@@ -113,7 +117,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             {onShare && (
               <button
                 onClick={onShare}
-                disabled={artifact.isStreaming || isSharing}
+                disabled={isStreaming || isSharing}
                 className="p-2.5 rounded-lg hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
                 title="Share research"
               >
@@ -164,7 +168,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
                 variant="artifact"
                 className="prose-article"
               />
-              {artifact.isStreaming && (
+              {isStreaming && (
                 <span className="inline-block w-0.5 h-5 bg-foreground/40 animate-pulse ml-0.5 align-middle" />
               )}
             </article>
