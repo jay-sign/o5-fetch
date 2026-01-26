@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
-import { codeToHtml } from 'shiki';
+import { useState, memo } from 'react';
+import { Highlight, themes } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
 import { Check, Copy, Terminal } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
@@ -47,7 +47,7 @@ const LANGUAGE_META: Record<string, { label: string; color: string }> = {
   text: { label: 'Text', color: 'text-muted-foreground' },
 };
 
-// Map common aliases to shiki-supported language names
+// Map common aliases to prism-supported language names
 const LANGUAGE_MAP: Record<string, string> = {
   js: 'javascript',
   ts: 'typescript',
@@ -57,59 +57,20 @@ const LANGUAGE_MAP: Record<string, string> = {
   yml: 'yaml',
   md: 'markdown',
   cs: 'csharp',
-  text: 'text',
-  plaintext: 'text',
+  text: 'plaintext',
+  plaintext: 'plaintext',
 };
 
 /**
- * Code block component with full syntax highlighting via Shiki.
- * Supports 100+ languages with accurate, language-specific color schemes.
+ * Code block component with synchronous syntax highlighting via Prism.
+ * Fast, no flash, smooth rendering.
  */
-export function CodeBlock({ code, language, inline }: CodeBlockProps) {
+export const CodeBlock = memo(function CodeBlock({ code, language, inline }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
-  const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null);
   
   const lang = language?.toLowerCase() || 'plaintext';
-  const shikiLang = LANGUAGE_MAP[lang] || lang;
+  const prismLang = LANGUAGE_MAP[lang] || lang;
   const meta = LANGUAGE_META[lang] || { label: lang.toUpperCase(), color: 'text-muted-foreground' };
-  
-  // Memoize code to prevent unnecessary re-renders
-  const codeKey = useMemo(() => `${code}-${shikiLang}`, [code, shikiLang]);
-  
-  useEffect(() => {
-    let cancelled = false;
-    
-    const highlight = async () => {
-      try {
-        const html = await codeToHtml(code, {
-          lang: shikiLang,
-          theme: 'tokyo-night',
-        });
-        if (!cancelled) {
-          setHighlightedHtml(html);
-        }
-      } catch (error) {
-        // Fallback to plaintext if language not supported
-        try {
-          const html = await codeToHtml(code, {
-            lang: 'plaintext',
-            theme: 'tokyo-night',
-          });
-          if (!cancelled) {
-            setHighlightedHtml(html);
-          }
-        } catch {
-          // Final fallback - no highlighting
-          if (!cancelled) {
-            setHighlightedHtml(null);
-          }
-        }
-      }
-    };
-    
-    highlight();
-    return () => { cancelled = true; };
-  }, [codeKey, code, shikiLang]);
   
   const handleCopy = async () => {
     const success = await copyToClipboardSilent(code);
@@ -119,7 +80,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
     }
   };
   
-  // Inline code - no highlighting needed
+  // Inline code - simple styling
   if (inline) {
     return (
       <code className={cn(
@@ -135,12 +96,12 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   return (
     <div className={cn(
       "group relative rounded-xl overflow-hidden",
-      "bg-[hsl(0,0%,10%)] border border-border"
+      "bg-[hsl(228,12%,8%)] border border-border"
     )}>
       {/* Header */}
       <div className={cn(
         "flex items-center justify-between px-4 py-2.5",
-        "bg-[hsl(0,0%,12%)] border-b border-border"
+        "bg-[hsl(228,12%,10%)] border-b border-border"
       )}>
         <div className="flex items-center gap-2">
           <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
@@ -155,7 +116,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
           className={cn(
             "flex items-center gap-1.5 px-2.5 py-1 rounded-md",
             "text-xs font-medium",
-            "transition-all duration-200",
+            "transition-colors duration-150",
             copied 
               ? "bg-accent/50 text-accent-foreground" 
               : "text-muted-foreground hover:text-foreground hover:bg-accent"
@@ -175,29 +136,34 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
         </button>
       </div>
       
-      {/* Code content with syntax highlighting */}
+      {/* Code content with synchronous syntax highlighting */}
       <div className="overflow-x-auto">
-        {highlightedHtml ? (
-          <div 
-            className={cn(
-              "p-4 font-mono text-sm leading-relaxed",
-              "[&_pre]:!bg-transparent [&_pre]:!m-0 [&_pre]:!p-0",
-              "[&_code]:!bg-transparent",
-              "whitespace-pre-wrap break-words"
-            )}
-            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-          />
-        ) : (
-          // Fallback while loading or if highlighting fails
-          <pre className={cn(
-            "p-4 font-mono text-sm leading-relaxed",
-            "text-[hsl(0,0%,75%)]",
-            "whitespace-pre-wrap break-words"
-          )}>
-            <code className="block">{code}</code>
-          </pre>
-        )}
+        <Highlight theme={themes.nightOwl} code={code.trim()} language={prismLang}>
+          {({ className, style, tokens, getLineProps, getTokenProps }) => (
+            <pre
+              className={cn(
+                className,
+                "p-4 font-mono text-sm leading-relaxed",
+                "!bg-transparent !m-0"
+              )}
+              style={{ ...style, background: 'transparent' }}
+            >
+              {tokens.map((line, i) => (
+                <div key={i} {...getLineProps({ line })} className="table-row">
+                  <span className="table-cell pr-4 text-right select-none text-muted-foreground/40 text-xs w-8">
+                    {i + 1}
+                  </span>
+                  <span className="table-cell">
+                    {line.map((token, key) => (
+                      <span key={key} {...getTokenProps({ token })} />
+                    ))}
+                  </span>
+                </div>
+              ))}
+            </pre>
+          )}
+        </Highlight>
       </div>
     </div>
   );
-}
+});
