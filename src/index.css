@@ -904,6 +904,339 @@
 }
 
 /* =============================================
+   AURORA GRADIENT - Processing State Effects
+   
+   Three states: thinking (neutral), writing (pink),
+   synthesizing (crystallizing). Writing state uses
+   the same 4-layer cosmic aurora as latent space.
+   ============================================= */
+
+/* === THINKING STATE - Neutral plasma === */
+.aurora-think-cloud {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.aurora-think-cloud-1 {
+  width: 120%;
+  height: 150%;
+  top: -40%;
+  left: -30%;
+  background: radial-gradient(
+    ellipse at 30% 40%,
+    rgba(156, 163, 175, 0.2) 0%,
+    rgba(107, 114, 128, 0.12) 30%,
+    rgba(75, 85, 99, 0.06) 60%,
+    transparent 80%
+  );
+  animation: aurora-think-1 6s ease-in-out infinite;
+}
+
+.aurora-think-cloud-2 {
+  width: 100%;
+  height: 120%;
+  bottom: -30%;
+  right: -20%;
+  background: radial-gradient(
+    ellipse at 70% 60%,
+    rgba(148, 163, 184, 0.18) 0%,
+    rgba(100, 116, 139, 0.1) 40%,
+    rgba(71, 85, 105, 0.05) 70%,
+    transparent 90%
+  );
+  animation: aurora-think-2 8s ease-in-out infinite;
+}
+
+.aurora-think-cloud-3 {
+  width: 80%;
+  height: 100%;
+  top: 10%;
+  left: 30%;
+  background: radial-gradient(
+    circle at center,
+    rgba(168, 162, 158, 0.15) 0%,
+    rgba(120, 113, 108, 0.08) 50%,
+    transparent 80%
+  );
+  animation: aurora-think-3 5s ease-in-out infinite;
+}
+
+.aurora-think-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(156, 163, 175, 0.06) 0%,
+    transparent 70%
+  );
+  animation: aurora-think-pulse 4s ease-in-out infinite;
+}
+
+@keyframes aurora-think-1 {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 0.35; }
+  33% { transform: translate(15%, 10%) scale(1.15) rotate(5deg); opacity: 0.5; }
+  66% { transform: translate(5%, 20%) scale(1.05) rotate(-3deg); opacity: 0.4; }
+}
+
+@keyframes aurora-think-2 {
+  0%, 100% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 0.3; }
+  50% { transform: translate(-20%, -15%) scale(1.2) rotate(-8deg); opacity: 0.45; }
+}
+
+@keyframes aurora-think-3 {
+  0%, 100% { transform: translate(0, 0) scale(0.9); opacity: 0.2; }
+  50% { transform: translate(-10%, 5%) scale(1.1); opacity: 0.35; }
+}
+
+@keyframes aurora-think-pulse {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.45; }
+}
+
+/* === WRITING STATE - Pink Cosmic Aurora === */
+.aurora-writing-container {
+  --aurora-speed-1: 8s;
+  --aurora-speed-2: 11s;
+  --aurora-speed-3: 14s;
+  --aurora-speed-4: 19s;
+  isolation: isolate;
+}
+
+.aurora-writing-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Soft vignette for seamless edges */
+.aurora-writing-canvas::after {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  z-index: 5;
+  background: radial-gradient(
+    ellipse 95% 90% at 50% 50%,
+    transparent 0%,
+    transparent 50%,
+    hsla(0, 0%, 8%, 0.15) 70%,
+    hsla(0, 0%, 8%, 0.4) 85%,
+    hsl(0, 0%, 8%) 100%
+  );
+}
+
+/* Base styles for all writing aurora layers */
+.aurora-writing-layer-1,
+.aurora-writing-layer-2,
+.aurora-writing-layer-3,
+.aurora-writing-layer-4 {
+  position: absolute;
+  inset: -80%;
+  width: 260%;
+  height: 260%;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
+/* Layer 1: Rose/pink warm currents */
+.aurora-writing-layer-1 {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 35% 25% at 15% 20%, hsla(340, 75%, 45%, 0.28) 0%, hsla(340, 75%, 45%, 0.1) 40%, transparent 70%),
+    radial-gradient(ellipse 25% 35% at 75% 25%, hsla(350, 80%, 50%, 0.26) 0%, hsla(350, 80%, 50%, 0.08) 45%, transparent 75%),
+    radial-gradient(ellipse 40% 20% at 50% 70%, hsla(320, 70%, 42%, 0.24) 0%, hsla(320, 70%, 42%, 0.06) 50%, transparent 80%),
+    radial-gradient(ellipse 20% 30% at 25% 60%, hsla(355, 75%, 48%, 0.22) 0%, hsla(355, 75%, 48%, 0.05) 45%, transparent 75%),
+    radial-gradient(ellipse 30% 25% at 85% 65%, hsla(330, 72%, 40%, 0.20) 0%, hsla(330, 72%, 40%, 0.04) 50%, transparent 80%);
+  filter: blur(35px);
+  animation: aurora-write-wave var(--aurora-speed-1) ease-in-out infinite;
+}
+
+/* Layer 2: Magenta ribbons */
+.aurora-writing-layer-2 {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 28% 40% at 70% 20%, hsla(315, 75%, 45%, 0.25) 0%, hsla(315, 75%, 45%, 0.08) 45%, transparent 75%),
+    radial-gradient(ellipse 35% 22% at 20% 75%, hsla(335, 78%, 48%, 0.23) 0%, hsla(335, 78%, 48%, 0.06) 50%, transparent 80%),
+    radial-gradient(ellipse 22% 32% at 80% 55%, hsla(305, 70%, 40%, 0.21) 0%, hsla(305, 70%, 40%, 0.05) 45%, transparent 75%),
+    radial-gradient(ellipse 30% 18% at 45% 40%, hsla(345, 75%, 52%, 0.19) 0%, hsla(345, 75%, 52%, 0.04) 50%, transparent 80%);
+  filter: blur(40px);
+  animation: aurora-write-serpentine var(--aurora-speed-2) ease-in-out infinite;
+}
+
+/* Layer 3: Soft coral wisps */
+.aurora-writing-layer-3 {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse 32% 28% at 35% 30%, hsla(10, 70%, 55%, 0.18) 0%, hsla(10, 70%, 55%, 0.05) 45%, transparent 75%),
+    radial-gradient(ellipse 24% 36% at 75% 70%, hsla(0, 65%, 50%, 0.16) 0%, hsla(0, 65%, 50%, 0.04) 50%, transparent 80%),
+    radial-gradient(ellipse 28% 20% at 15% 55%, hsla(355, 68%, 48%, 0.14) 0%, hsla(355, 68%, 48%, 0.03) 45%, transparent 75%),
+    radial-gradient(ellipse 20% 30% at 55% 15%, hsla(15, 60%, 52%, 0.12) 0%, hsla(15, 60%, 52%, 0.02) 50%, transparent 80%);
+  filter: blur(45px);
+  animation: aurora-write-breathe var(--aurora-speed-3) ease-in-out infinite;
+}
+
+/* Layer 4: Deep burgundy nebula */
+.aurora-writing-layer-4 {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 45% 35% at 30% 45%, hsla(345, 60%, 30%, 0.15) 0%, hsla(345, 60%, 30%, 0.04) 50%, transparent 85%),
+    radial-gradient(ellipse 35% 45% at 70% 55%, hsla(330, 55%, 35%, 0.13) 0%, hsla(330, 55%, 35%, 0.03) 55%, transparent 90%),
+    radial-gradient(ellipse 40% 30% at 50% 20%, hsla(350, 50%, 32%, 0.11) 0%, hsla(350, 50%, 32%, 0.02) 50%, transparent 85%);
+  filter: blur(60px);
+  animation: aurora-write-drift var(--aurora-speed-4) ease-in-out infinite;
+}
+
+/* Luminous pulse for writing */
+.aurora-writing-lumen {
+  position: absolute;
+  inset: -50%;
+  z-index: 4;
+  background: radial-gradient(
+    circle at 50% 50%,
+    hsla(340, 60%, 55%, 0.12) 0%,
+    hsla(340, 60%, 55%, 0.04) 30%,
+    transparent 60%
+  );
+  filter: blur(50px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 800ms ease-out, transform 1200ms ease-out;
+}
+
+.aurora-writing-pulse-active .aurora-writing-lumen {
+  opacity: 0.5;
+  transform: scale(1.4);
+}
+
+/* Writing animations - wave, serpentine, breathe, drift */
+@keyframes aurora-write-wave {
+  0%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+  15% { transform: translate3d(-20%, 12%, 0) scaleX(1.12) scaleY(0.90); }
+  35% { transform: translate3d(-35%, -5%, 0) scaleX(0.92) scaleY(1.08); }
+  50% { transform: translate3d(-18%, -18%, 0) scaleX(1.06) scaleY(0.96); }
+  70% { transform: translate3d(8%, -8%, 0) scaleX(0.94) scaleY(1.10); }
+  85% { transform: translate3d(15%, 10%, 0) scaleX(1.08) scaleY(0.94); }
+}
+
+@keyframes aurora-write-serpentine {
+  0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg) skewY(0deg); }
+  12% { transform: translate3d(18%, -12%, 0) skewX(6deg) skewY(-4deg); }
+  28% { transform: translate3d(25%, 8%, 0) skewX(-4deg) skewY(7deg); }
+  45% { transform: translate3d(5%, 20%, 0) skewX(5deg) skewY(-5deg); }
+  62% { transform: translate3d(-18%, 10%, 0) skewX(-6deg) skewY(6deg); }
+  78% { transform: translate3d(-22%, -15%, 0) skewX(4deg) skewY(-4deg); }
+  90% { transform: translate3d(-8%, -20%, 0) skewX(-3deg) skewY(3deg); }
+}
+
+@keyframes aurora-write-breathe {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  25% { transform: translate3d(-8%, 15%, 0) scale(1.08); }
+  50% { transform: translate3d(10%, 5%, 0) scale(0.94); }
+  75% { transform: translate3d(5%, -12%, 0) scale(1.04); }
+}
+
+@keyframes aurora-write-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  33% { transform: translate3d(-12%, 8%, 0) scale(1.06) rotate(2deg); }
+  66% { transform: translate3d(8%, -10%, 0) scale(0.95) rotate(-2deg); }
+}
+
+/* Mobile performance optimization */
+@media (max-width: 640px) {
+  .aurora-writing-layer-1 { filter: blur(25px); }
+  .aurora-writing-layer-2 { filter: blur(30px); }
+  .aurora-writing-layer-3 { filter: blur(35px); opacity: 0.7; }
+  .aurora-writing-layer-4 { filter: blur(45px); opacity: 0.6; }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-writing-layer-1,
+  .aurora-writing-layer-2,
+  .aurora-writing-layer-3,
+  .aurora-writing-layer-4,
+  .aurora-writing-lumen,
+  .aurora-think-cloud,
+  .aurora-think-glow {
+    animation: none !important;
+  }
+}
+
+/* === SYNTHESIZING STATE - Crystallizing === */
+.aurora-synth-wave {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(45px);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.aurora-synth-wave-1 {
+  width: 150%;
+  height: 150%;
+  top: -25%;
+  left: -25%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(148, 163, 184, 0.25) 0%,
+    rgba(100, 116, 139, 0.12) 40%,
+    transparent 70%
+  );
+  animation: aurora-synth-expand 3s ease-in-out infinite;
+}
+
+.aurora-synth-wave-2 {
+  width: 80%;
+  height: 80%;
+  top: 10%;
+  left: 10%;
+  background: radial-gradient(
+    circle at center,
+    rgba(168, 162, 158, 0.2) 0%,
+    rgba(120, 113, 108, 0.08) 60%,
+    transparent 80%
+  );
+  animation: aurora-synth-contract 2.5s ease-in-out infinite;
+}
+
+.aurora-synth-core {
+  position: absolute;
+  width: 50%;
+  height: 50%;
+  top: 25%;
+  left: 25%;
+  border-radius: 50%;
+  filter: blur(30px);
+  background: radial-gradient(
+    circle at center,
+    rgba(156, 163, 175, 0.3) 0%,
+    rgba(107, 114, 128, 0.12) 50%,
+    transparent 70%
+  );
+  animation: aurora-synth-pulse 2s ease-in-out infinite;
+}
+
+@keyframes aurora-synth-expand {
+  0%, 100% { transform: scale(0.9); opacity: 0.3; }
+  50% { transform: scale(1.1); opacity: 0.45; }
+}
+
+@keyframes aurora-synth-contract {
+  0%, 100% { transform: scale(1.1); opacity: 0.25; }
+  50% { transform: scale(0.85); opacity: 0.4; }
+}
+
+@keyframes aurora-synth-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.35; }
+  50% { transform: scale(1.3); opacity: 0.55; }
+}
+
+/* =============================================
    VOICE INPUT ANIMATIONS
    ============================================= */
 
