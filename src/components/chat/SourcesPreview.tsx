@@ -9,6 +9,8 @@ interface SourcesPreviewProps {
   images: ImageSource[];
   onClick: () => void;
   isLive?: boolean;
+  /** Visual variant - 'default' or 'error' for failed states */
+  variant?: 'default' | 'error';
 }
 
 // Reliable favicon component with fallback
@@ -76,9 +78,11 @@ export function SourcesPreview({
   images,
   onClick,
   isLive = false,
+  variant = 'default',
 }: SourcesPreviewProps) {
   // Enrich sources with metadata (favicons, titles)
   const enrichedSources = useSourceMetadata(sources);
+  const isError = variant === 'error';
   
   if (sources.length === 0 && images.length === 0) return null;
 
@@ -94,9 +98,11 @@ export function SourcesPreview({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-1.5 sm:gap-2 py-1.5 px-2.5 sm:px-3 rounded-full",
-        "bg-surface-1 hover:bg-surface-hover",
         "transition-all duration-200 group/sources",
-        "max-w-full overflow-hidden flex-shrink min-w-0"
+        "max-w-full overflow-hidden flex-shrink min-w-0",
+        isError 
+          ? "bg-destructive/10 hover:bg-destructive/15" 
+          : "bg-surface-1 hover:bg-surface-hover"
       )}
     >
       {/* Stacked favicons - hide on very small screens if many sources */}
@@ -129,7 +135,12 @@ export function SourcesPreview({
       )}
 
       {/* Label with count - responsive text */}
-      <span className="text-[11px] sm:text-xs text-muted-foreground group-hover/sources:text-secondary-foreground transition-colors whitespace-nowrap">
+      <span className={cn(
+        "text-[11px] sm:text-xs transition-colors whitespace-nowrap",
+        isError 
+          ? "text-destructive/70 group-hover/sources:text-destructive" 
+          : "text-muted-foreground group-hover/sources:text-secondary-foreground"
+      )}>
         {sources.length} {sources.length === 1 ? 'source' : 'sources'}
         <span className="hidden sm:inline">
           {images.length > 0 && `, ${images.length} ${images.length === 1 ? 'image' : 'images'}`}
@@ -138,7 +149,12 @@ export function SourcesPreview({
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-3 h-3 text-subtle-foreground group-hover/sources:text-muted-foreground transition-colors flex-shrink-0" 
+        className={cn(
+          "w-3 h-3 transition-colors flex-shrink-0",
+          isError 
+            ? "text-destructive/50 group-hover/sources:text-destructive/70" 
+            : "text-subtle-foreground group-hover/sources:text-muted-foreground"
+        )}
         strokeWidth={2.25}
       />
     </button>
