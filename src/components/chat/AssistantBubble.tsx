@@ -43,11 +43,22 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
   const hasArtifacts = artifacts.length > 0;
   const hasContent = content && content.length > 0;
   const isActive = !isComplete;
+  
   // "Failed" can mean either: (a) hard failure (no usable output), or (b) interrupted with partial output.
   // We render (b) with the normal completed UI + a small notice, to avoid the big red error shell
   // when the user can still read the response.
+  // 
+  // EXPANDED PARTIAL OUTPUT DETECTION:
+  // - hasContent: Response text was streamed
+  // - hasArtifacts: Research artifact was created
+  // - hasMeaningfulThinking: Actual thought content (not just topic headers)
+  // - hasSources: Sources were discovered during research
+  // - hasGrounding: Grounding/citation data was received
   const hasMeaningfulThinking = (thinking || []).some(t => t.content && t.content.trim().length > 0);
-  const hasPartialOutput = hasContent || hasArtifacts || hasMeaningfulThinking;
+  const hasSources = sources.length > 0 || images.length > 0;
+  const hasGrounding = !!(grounding?.groundingChunks?.length || grounding?.groundingSupports?.length);
+  const hasPartialOutput = hasContent || hasArtifacts || hasMeaningfulThinking || hasSources || hasGrounding;
+  
   const isSoftFailedComplete = !!isComplete && !!isFailed && hasPartialOutput;
   const isHardFailedComplete = !!isComplete && !!isFailed && !hasPartialOutput;
   const hasBranches = siblingIds && siblingIds.length > 1;
@@ -122,8 +133,8 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                 </div>
               </div>
               
-              {/* Show partial content if any */}
-              {(hasContent || thinking.length > 0) && (
+              {/* Show any partial content we have */}
+              {(hasContent || thinking.length > 0 || hasSources) && (
                 <div className="border-t border-destructive/10 px-3 sm:px-4 py-2.5 sm:py-3">
                   <p className="text-[11px] sm:text-[12px] text-muted-foreground uppercase tracking-wider mb-2">Partial output</p>
                   {thinking.length > 0 && (
