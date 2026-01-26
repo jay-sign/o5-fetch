@@ -74,7 +74,6 @@ function getDiceBearAvatar(seed: string, style?: string): string {
   const radius = [0, 10, 20, 50][Math.abs(colorHash >> 4) % 4];
   
   return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128&radius=${radius}`;
-  return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128`;
 }
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
