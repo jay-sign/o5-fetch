@@ -243,8 +243,8 @@ export function FilePreview({
             className="w-full h-full object-cover"
           />
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-foreground/[0.08] to-foreground/[0.04] flex items-center justify-center">
-            <FileVideo className="w-8 h-8 text-foreground/15" strokeWidth={1.5} />
+          <div className="w-full h-full bg-gradient-to-br from-surface-hover to-surface-1 flex items-center justify-center">
+            <FileVideo className="w-8 h-8 text-muted-foreground" strokeWidth={1.5} />
           </div>
         )}
         {/* Subtle gradient overlay for depth */}
@@ -257,7 +257,7 @@ export function FilePreview({
             "group-hover:bg-overlay/60 group-hover:scale-105",
             "transition-all duration-300 ease-out"
           )}>
-            <Play className="w-4 h-4 text-foreground/90 fill-foreground/90 ml-0.5" strokeWidth={1.5} />
+            <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" strokeWidth={1.5} />
           </div>
         </div>
       </a>

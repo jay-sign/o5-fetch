@@ -156,7 +156,7 @@ export default function SharedArtifact() {
                 title="Copy link"
               >
                 {copied ? (
-                  <Check className="w-4 h-4 text-emerald-400" strokeWidth={2.25} />
+                  <Check className="w-4 h-4 text-accent-foreground" strokeWidth={2.25} />
                 ) : (
                   <Copy className="w-4 h-4" strokeWidth={2.25} />
                 )}

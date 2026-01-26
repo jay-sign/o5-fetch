@@ -42,7 +42,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
           "text-xs font-medium",
           "transition-all duration-200",
           copied 
-            ? "bg-emerald-500/10 text-emerald-400" 
+            ? "bg-accent/50 text-accent-foreground" 
             : "text-muted-foreground hover:text-secondary-foreground hover:bg-accent/50"
         )}
       >

@@ -198,7 +198,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       "p-2 rounded-lg",
                       "transition-all duration-200",
                       copied 
-                        ? "text-emerald-400" 
+                        ? "text-accent-foreground" 
                         : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
                     )}
                     title={copied ? "Copied" : "Copy"}

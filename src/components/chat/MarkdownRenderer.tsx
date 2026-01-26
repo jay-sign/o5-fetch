@@ -319,8 +319,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   className={cn(
                     "max-w-full h-auto block",
                     isArtifact
-                      ? "rounded-xl border border-border shadow-xl shadow-black/30"
-                      : "rounded-xl border border-border shadow-lg shadow-black/20"
+                      ? "rounded-xl border border-border shadow-xl shadow-overlay/30"
+                      : "rounded-xl border border-border shadow-lg shadow-overlay/20"
                   )}
                   loading="lazy"
                 />

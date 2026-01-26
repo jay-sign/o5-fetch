@@ -72,15 +72,15 @@ export function SourcesPanel({
       {/* Header */}
       <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-border relative z-10 bg-card/90 backdrop-blur-sm">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-            <Link2 className="w-4 h-4 text-emerald-400/70" />
+          <div className="w-8 h-8 rounded-lg bg-accent/50 flex items-center justify-center">
+            <Link2 className="w-4 h-4 text-accent-foreground" />
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-sans font-medium text-foreground/90">
+            <h3 className="text-sm font-sans font-medium text-foreground">
               Research Sources
             </h3>
             {isLive && (
-              <span className="text-xs text-emerald-400/60">
+              <span className="text-xs text-accent-foreground">
                 Collecting...
               </span>
             )}

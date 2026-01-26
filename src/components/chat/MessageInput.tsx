@@ -69,7 +69,7 @@ function CircularProgress({ progress, size = 24, strokeWidth = 2.5 }: { progress
         strokeDasharray={circumference}
         strokeDashoffset={offset}
         strokeLinecap="round"
-        className="text-blue-400 transition-all duration-200"
+        className="text-accent-foreground transition-all duration-200"
       />
     </svg>
   );
@@ -456,7 +456,7 @@ export function MessageInput({
                 className={cn(
                   "w-56 p-2",
                   "bg-popover backdrop-blur-xl",
-                  "shadow-2xl shadow-black/50",
+                  "shadow-2xl shadow-overlay/50",
                   "rounded-xl"
                 )}
               >

@@ -128,8 +128,8 @@ function CitationMarker({ indices, chunks, onClick }: CitationMarkerProps) {
           className={cn(
             "inline-flex items-center justify-center",
             "ml-0.5 align-super",
-            "text-[9px] font-medium text-emerald-400/70",
-            "hover:text-emerald-400 transition-colors",
+            "text-[9px] font-medium text-accent-foreground",
+            "hover:text-foreground transition-colors",
             "cursor-pointer"
           )}
         >
