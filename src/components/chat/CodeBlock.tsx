@@ -85,7 +85,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
       )}>
         <div className="flex items-center gap-2">
           <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
-          <span className={cn("text-[11px] font-medium tracking-wide uppercase", meta.color)}>
+          <span className={cn("text-xs font-medium tracking-wide uppercase", meta.color)}>
             {meta.label}
           </span>
         </div>
@@ -95,7 +95,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
           onClick={handleCopy}
           className={cn(
             "flex items-center gap-1.5 px-2.5 py-1 rounded-md",
-            "text-[11px] font-medium tracking-wide",
+            "text-xs font-medium",
             "transition-all duration-200",
             copied 
               ? "bg-emerald-500/15 text-emerald-400" 
@@ -119,8 +119,8 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
       {/* Code content */}
       <div className="overflow-x-auto">
         <pre className={cn(
-          "p-4 font-mono text-[13px] leading-[1.65]",
-          "text-foreground/85",
+          "p-4 font-mono text-sm leading-relaxed",
+          "text-secondary-foreground",
           "whitespace-pre-wrap break-words"
         )}>
           <code className="block">{code}</code>
