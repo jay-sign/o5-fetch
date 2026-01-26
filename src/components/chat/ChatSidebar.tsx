@@ -123,7 +123,6 @@ export function ChatSidebar({
             "bg-sidebar-accent hover:bg-accent",
             "border border-sidebar-border hover:border-border",
             "text-foreground hover:text-foreground",
-            "transition-all duration-200",
             isCollapsed && "justify-center px-2.5"
           )}
         >
@@ -137,8 +136,7 @@ export function ChatSidebar({
             className={cn(
               "w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl",
               "hover:bg-sidebar-accent",
-              "text-muted-foreground hover:text-foreground",
-              "transition-all duration-200"
+              "text-muted-foreground hover:text-foreground"
             )}
           >
             <FolderPlus className="w-4 h-4 flex-shrink-0" strokeWidth={2.25} />
@@ -264,7 +262,7 @@ export function ChatSidebar({
             {remainingCount > 0 && (
               <button
                 onClick={onToggleCollapse}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors mt-1"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-sidebar-accent mt-1"
                 title={`${remainingCount} more conversations`}
               >
                 +{remainingCount}
