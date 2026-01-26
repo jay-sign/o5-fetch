@@ -97,8 +97,8 @@ export function ProjectIconPicker({
                   className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
                     icon === iconName 
-                      ? cn("ring-1 ring-white/20 bg-white/[0.08]", selectedColorClass.replace('bg-', 'text-').replace('-500', '-400'))
-                      : "hover:bg-white/[0.06] text-foreground/40 hover:text-foreground/60"
+                      ? cn("ring-1 ring-foreground/20 bg-surface-2", selectedColorClass.replace('bg-', 'text-').replace('-500', '-400'))
+                      : "hover:bg-surface-hover text-foreground/40 hover:text-foreground/60"
                   )}
                 >
                   <Icon className="w-3.5 h-3.5" strokeWidth={2.25} />
@@ -121,7 +121,7 @@ export function ProjectIconPicker({
                     "w-6 h-6 rounded-full transition-all",
                     colorClass,
                     color === colorName 
-                      ? "ring-2 ring-white/40 ring-offset-1 ring-offset-[#1a1a1a] scale-110" 
+                      ? "ring-2 ring-foreground/40 ring-offset-1 ring-offset-popover scale-110" 
                       : "opacity-50 hover:opacity-100 hover:scale-105"
                   )}
                 />

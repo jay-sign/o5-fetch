@@ -231,8 +231,8 @@ export function FilePreview({
         rel="noopener noreferrer"
         className={cn(
           "relative rounded-2xl overflow-hidden group",
-          "bg-black/20 ring-1 ring-white/[0.08]",
-          "hover:ring-white/[0.15] transition-all duration-300",
+          "bg-overlay/20",
+          "hover:bg-overlay/30 transition-all duration-300",
           config.image
         )}
       >
@@ -248,16 +248,16 @@ export function FilePreview({
           </div>
         )}
         {/* Subtle gradient overlay for depth */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-overlay/40 via-transparent to-transparent opacity-60" />
         {/* Play button - elegant glass style */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className={cn(
             "w-11 h-11 rounded-full flex items-center justify-center",
-            "bg-black/50 backdrop-blur-md ring-1 ring-white/20",
-            "group-hover:bg-black/60 group-hover:ring-white/30 group-hover:scale-105",
+            "bg-overlay/50 backdrop-blur-md",
+            "group-hover:bg-overlay/60 group-hover:scale-105",
             "transition-all duration-300 ease-out"
           )}>
-            <Play className="w-4 h-4 text-white/90 fill-white/90 ml-0.5" strokeWidth={1.5} />
+            <Play className="w-4 h-4 text-foreground/90 fill-foreground/90 ml-0.5" strokeWidth={1.5} />
           </div>
         </div>
       </a>
@@ -460,7 +460,7 @@ export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewP
           onClick={(e) => { e.stopPropagation(); onRemove(); }}
           className={cn(
             "p-1 rounded transition-colors",
-            "text-foreground/40 hover:text-foreground/70 hover:bg-white/[0.06]"
+            "text-foreground/40 hover:text-foreground/70 hover:bg-surface-hover"
           )}
           title="Remove"
         >

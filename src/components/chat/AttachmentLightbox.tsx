@@ -150,17 +150,17 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
     >
       {/* Top bar */}
       <div 
-        className="flex items-center justify-between px-3 sm:px-4 py-2 sm:py-3 bg-gradient-to-b from-black/60 to-transparent"
+        className="flex items-center justify-between px-3 sm:px-4 py-2 sm:py-3 bg-gradient-to-b from-overlay/60 to-transparent"
         onClick={e => e.stopPropagation()}
       >
         {/* Left: Counter */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           {hasMultiple && (
-            <span className="text-white/70 text-xs sm:text-sm font-medium tabular-nums shrink-0">
+            <span className="text-foreground/70 text-xs sm:text-sm font-medium tabular-nums shrink-0">
               {currentIndex + 1} / {attachments.length}
             </span>
           )}
-          <span className="text-white/50 text-xs sm:text-sm truncate">
+          <span className="text-foreground/50 text-xs sm:text-sm truncate">
             {current.name}
           </span>
         </div>
@@ -172,7 +172,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               onClick={handleDownload}
               className={cn(
                 "p-2 sm:p-2.5 rounded-full",
-                "text-white/60 hover:text-white hover:bg-white/10",
+                "text-foreground/60 hover:text-foreground hover:bg-foreground/10",
                 "transition-colors"
               )}
               title="Download"
@@ -182,11 +182,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
           )}
           <button
             onClick={handleClose}
-            className={cn(
-              "p-2 sm:p-2.5 rounded-full ml-1 sm:ml-2",
-              "text-white/60 hover:text-white hover:bg-white/10",
-              "transition-colors"
-            )}
+              className={cn(
+                "p-2 sm:p-2.5 rounded-full ml-1 sm:ml-2",
+                "text-foreground/60 hover:text-foreground hover:bg-foreground/10",
+                "transition-colors"
+              )}
             title="Close (Esc)"
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.25} />
@@ -206,9 +206,8 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               onClick={goToPrev}
               className={cn(
                 "absolute left-2 sm:left-4 z-10 p-2 sm:p-3 rounded-full",
-                "bg-white/5 hover:bg-white/15 backdrop-blur-sm",
-                "text-white/70 hover:text-white",
-                "border border-white/10",
+                "bg-foreground/10 hover:bg-foreground/20 backdrop-blur-sm",
+                "text-foreground/70 hover:text-foreground",
                 "transition-all duration-200",
                 "hover:scale-105"
               )}
@@ -220,9 +219,8 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               onClick={goToNext}
               className={cn(
                 "absolute right-2 sm:right-4 z-10 p-2 sm:p-3 rounded-full",
-                "bg-white/5 hover:bg-white/15 backdrop-blur-sm",
-                "text-white/70 hover:text-white",
-                "border border-white/10",
+                "bg-foreground/10 hover:bg-foreground/20 backdrop-blur-sm",
+                "text-foreground/70 hover:text-foreground",
                 "transition-all duration-200",
                 "hover:scale-105"
               )}

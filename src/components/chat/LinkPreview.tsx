@@ -79,7 +79,7 @@ function YouTubePreview({ videoId, url, variant }: { videoId: string; url: strin
       )}>
         {!imgLoaded && (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-8 h-8 rounded-full bg-white/5 animate-pulse" />
+            <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
           </div>
         )}
         <img
