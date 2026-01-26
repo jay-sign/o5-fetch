@@ -121,23 +121,30 @@
        Systematic visual hierarchy for thought displays
        
        STRUCTURE:
-       - Current (active) thinking: prominent, readable
-       - History (previous) thinking: clearly subordinate
+       - Stage label: top-level category (most prominent)
+       - Current topic: thought-level heading (subordinate)
+       - Current content: readable body text
+       - History: clearly subordinate versions
        
-       BRIGHTNESS SCALE (gaps ensure clear separation):
-       Current: topic 88% → content 55% (33% gap)
-       History: topic 72% → content 45% (27% gap)
+       BRIGHTNESS SCALE (clear separation):
+       Stage: 88% (primary heading)
+       Topic: 68% (secondary, subordinate to stage)
+       Content: 55% (body text)
+       History: 65% topic → 45% content
        ============================================ */
     
+    /* Stage label - the main phase heading (e.g., "Researching", "Investigating") */
+    --thinking-stage: 0 0% 88%;           /* Stage label - most prominent */
+    
     /* Current/Active thinking */
-    --thinking-topic: 0 0% 88%;           /* Current topic label - prominent */
+    --thinking-topic: 0 0% 68%;           /* Current topic label - subordinate to stage */
     --thinking-content: 0 0% 55%;         /* Current thought body */
     --thinking-heading: 0 0% 60%;         /* Headings in current thoughts */
     --thinking-strong: 0 0% 65%;          /* Bold/strong in current */
     --thinking-em: 0 0% 50%;              /* Emphasized/italic in current */
     
     /* History/Previous thinking (clearly subordinate) */
-    --thinking-history-topic: 0 0% 72%;   /* Previous topic labels */
+    --thinking-history-topic: 0 0% 65%;   /* Previous topic labels */
     --thinking-history-content: 0 0% 45%; /* Previous thought body */
     --thinking-history-heading: 0 0% 52%; /* Headings in history */
     --thinking-history-strong: 0 0% 48%;  /* Bold in history */

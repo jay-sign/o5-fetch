@@ -92,6 +92,7 @@ export default {
         },
         // Thinking hierarchy tokens
         thinking: {
+          stage: "hsl(var(--thinking-stage))",
           topic: "hsl(var(--thinking-topic))",
           content: "hsl(var(--thinking-content))",
           heading: "hsl(var(--thinking-heading))",

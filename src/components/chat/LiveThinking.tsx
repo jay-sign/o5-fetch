@@ -41,17 +41,19 @@ interface LiveThinkingProps {
  * Live thinking display during active agent processing.
  * 
  * Design:
- * - Top: Current thought topic from model (fallback to mode label if none)
+ * - Top: Stage label (e.g., "Researching", "Investigating") - most prominent
+ * - Topic: Current thought topic - subordinate heading
  * - Body: Current thought content (markdown rendered)
  * - Expandable: Previous thoughts in chronological order
  * - Sources preview: Compact inline display below "show more"
  * - Merges grounding chunks with legacy sources for unified display
  * 
  * COLOR HIERARCHY:
- * - Current topic: 88% brightness (prominent)
+ * - Stage label: 88% brightness (--thinking-stage, most prominent)
+ * - Current topic: 68% brightness (--thinking-topic, subordinate)
  * - Current content: 55% brightness (via MarkdownRenderer thought variant)
  * - Previous topics: 65% brightness (dimmed)
- * - Previous content: 50% brightness (clearly subordinate)
+ * - Previous content: 45% brightness (clearly subordinate)
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -126,9 +128,9 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
   return (
     <div className="space-y-2 sm:space-y-3 min-w-0">
-      {/* Current stage label - uses semantic token */}
+      {/* Stage label - primary heading, most prominent */}
       <div className="flex items-center">
-        <span className="text-[12px] sm:text-[13px] font-medium text-thinking-topic truncate">
+        <span className="text-[12px] sm:text-[13px] font-medium text-thinking-stage truncate">
           {currentLabel}
         </span>
       </div>
