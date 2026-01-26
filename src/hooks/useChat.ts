@@ -277,8 +277,9 @@ export function useChat() {
             errorMessage: 'Generation was stopped',
           });
         }
-        // Clear streaming artifact on abort
-        setStreamingArtifact(null);
+        // IMPORTANT: Don't clear the artifact object; just stop the streaming flag.
+        // Otherwise the ArtifactViewer falls back to a stale `activeArtifact` that still has `isStreaming: true`.
+        setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
       } else {
         toast.error('An error occurred', {
           description: error instanceof Error ? error.message : 'Please try again' 
@@ -292,8 +293,8 @@ export function useChat() {
             errorMessage: error instanceof Error ? error.message : 'Unknown error',
           });
         }
-        // Clear streaming artifact on error
-        setStreamingArtifact(null);
+        // Same reasoning as AbortError: keep the artifact, stop streaming.
+        setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
       }
     } finally {
       // ALWAYS ensure these are reset, regardless of success/failure
@@ -303,8 +304,9 @@ export function useChat() {
       // This ensures we never get stuck in "processing" state even if onComplete wasn't called
       store.forceStopProcessing();
       
-      // CRITICAL: Clear streaming artifact to stop animations in ArtifactViewer
-      setStreamingArtifact(null);
+      // CRITICAL: Ensure artifact UI stops animating even if we exited via AbortError.
+      // Keep content so the viewer can show partial output, but stop the streaming flag.
+      setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
     }
   }, [store]);
 
@@ -642,8 +644,8 @@ export function useChat() {
     editMessage,
     navigateBranch,
     stop: () => {
-      // Clear local streaming artifact state immediately
-      setStreamingArtifact(null);
+      // Stop artifact animations immediately if the panel is open
+      setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
       // Then call store's stop function
       store.stopGeneration();
     },
