@@ -179,66 +179,40 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
   }
   
   return (
-    <div className={cn(
-      "group relative rounded-xl overflow-hidden",
-      "bg-[#1e1e1e] border border-[#3c3c3c]"
-    )}>
-      {/* Header */}
-      <div className={cn(
-        "flex items-center justify-between px-4 py-2.5",
-        "bg-[#252526] border-b border-[#3c3c3c]"
-      )}>
-        <div className="flex items-center gap-2">
-          <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
-          <span className={cn("text-xs font-medium tracking-wide uppercase", meta.color)}>
-            {meta.label}
-          </span>
-        </div>
-        
-        {/* Copy button */}
-        <button
-          onClick={handleCopy}
-          className={cn(
-            "flex items-center gap-1.5 px-2.5 py-1 rounded-md",
-            "text-xs font-medium",
-            "transition-colors duration-150",
-            copied 
-              ? "bg-accent/50 text-accent-foreground" 
-              : "text-muted-foreground hover:text-foreground hover:bg-accent"
-          )}
-        >
-          {copied ? (
-            <>
-              <Check className="w-3 h-3" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3 h-3" />
-              <span>Copy</span>
-            </>
-          )}
-        </button>
-      </div>
+    <div className="group relative rounded-lg overflow-hidden bg-[#0d0d0d]">
+      {/* Minimal floating copy button */}
+      <button
+        onClick={handleCopy}
+        className={cn(
+          "absolute top-2 right-2 z-10 p-1.5 rounded-md",
+          "opacity-0 group-hover:opacity-100 transition-opacity duration-150",
+          copied 
+            ? "bg-green-500/20 text-green-400" 
+            : "bg-white/5 text-white/40 hover:text-white/70 hover:bg-white/10"
+        )}
+        aria-label="Copy code"
+      >
+        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+      </button>
       
-      {/* Code content with VS Code Dark+ syntax highlighting */}
+      {/* Code content */}
       <div className="overflow-x-auto">
         <Highlight theme={vscodeDarkPlusTheme} code={code.trim()} language={prismLang}>
           {({ className, style, tokens, getLineProps, getTokenProps }) => (
             <pre
               className={cn(
                 className,
-                "p-4 font-mono text-sm leading-relaxed",
+                "py-3 px-0 font-mono text-[13px] leading-[1.6]",
                 "!bg-transparent !m-0"
               )}
               style={{ ...style, background: 'transparent' }}
             >
               {tokens.map((line, i) => (
-                <div key={i} {...getLineProps({ line })} className="table-row">
-                  <span className="table-cell pr-4 text-right select-none text-muted-foreground/40 text-xs w-8">
+                <div key={i} {...getLineProps({ line })} className="flex">
+                  <span className="w-10 flex-shrink-0 text-right pr-4 select-none text-white/20 text-xs leading-[1.6]">
                     {i + 1}
                   </span>
-                  <span className="table-cell">
+                  <span className="flex-1 pr-4">
                     {line.map((token, key) => (
                       <span key={key} {...getTokenProps({ token })} />
                     ))}
