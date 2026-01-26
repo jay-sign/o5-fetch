@@ -46,6 +46,12 @@ interface LiveThinkingProps {
  * - Expandable: Previous thoughts in chronological order
  * - Sources preview: Compact inline display below "show more"
  * - Merges grounding chunks with legacy sources for unified display
+ * 
+ * COLOR HIERARCHY:
+ * - Current topic: 88% brightness (prominent)
+ * - Current content: 55% brightness (via MarkdownRenderer thought variant)
+ * - Previous topics: 65% brightness (dimmed)
+ * - Previous content: 50% brightness (clearly subordinate)
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -53,7 +59,6 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   const hasThoughts = thinking && thinking.length > 0;
   
   // Find the most recent thought that has actual content
-  // This ensures we display real thoughts even when a stage label is the "latest"
   const thoughtsWithContent = hasThoughts 
     ? thinking.filter(t => t.content && t.content.trim().length > 0)
     : [];
@@ -141,9 +146,9 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Current thought content */}
       {hasContent && (
-        <div className="pl-5 sm:pl-6 space-y-1.5 animate-in fade-in duration-200 min-w-0">
+        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
           {showContentTopic && (
-            <p className="text-[11px] sm:text-[12px] font-semibold text-foreground break-words">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
               {contentTopic}
             </p>
           )}
@@ -176,15 +181,15 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           
           {/* Expanded previous thoughts */}
           {isHistoryExpanded && (
-            <div className="mt-2 sm:mt-3 space-y-2 sm:space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-150">
+            <div className="mt-2 sm:mt-3 space-y-2.5 sm:space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-150">
               {previousThoughtsWithContent.map((step, i) => (
-                <div key={i} className="space-y-1 opacity-80 min-w-0">
+                <div key={i} className="space-y-0.5 min-w-0">
                   {step.topic && (
-                    <p className="text-[10px] sm:text-[11px] font-semibold text-secondary-foreground break-words">
+                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,65%)] break-words">
                       {step.topic}
                     </p>
                   )}
-                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere">
+                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,50%)]">
                     <MarkdownRenderer
                       content={step.content} 
                       variant="compact"
