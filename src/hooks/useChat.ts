@@ -418,91 +418,104 @@ export function useChat() {
       return;
     }
     
-    // Process the retry
-    isRunningRef.current = true;
-    setStreamingArtifact(null);
-    
     const { conversationId, assistantMessageId, abortSignal, messages, attachments } = result;
     
-    // Convert attachments to base64 for the agent
-    const files = await convertAttachments(attachments);
-    
-    // Run the agent with the context
-    agentService.run(
-      { messages, mode: currentMode, abortSignal, files },
-      {
-        onThinking: (topic, thought) => {
-          if (abortSignal.aborted) return;
-          store.addThinking(conversationId, assistantMessageId, topic, thought);
-        },
-        onSearchQueries: (queries) => {
-          if (abortSignal.aborted) return;
-          store.setSearchQueries(conversationId, assistantMessageId, queries);
-        },
-        onSource: (source) => {
-          if (abortSignal.aborted) return;
-          store.addSource(conversationId, assistantMessageId, source);
-        },
-        onImage: (image) => {
-          if (abortSignal.aborted) return;
-          store.addImage(conversationId, assistantMessageId, image);
-        },
-        onContent: (text) => {
-          if (abortSignal.aborted) return;
-          store.appendContent(conversationId, assistantMessageId, text);
-        },
-        onGrounding: (grounding) => {
-          if (abortSignal.aborted) return;
-          store.setGrounding(conversationId, assistantMessageId, grounding);
-        },
-        onArtifactStart: (name) => {
-          if (abortSignal.aborted) return '';
-          const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
-          setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
-          return artifactId;
-        },
-        onArtifactContent: (artifactId, text) => {
-          if (abortSignal.aborted) return;
-          store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
-          setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
-        },
-        onArtifactComplete: (artifactId) => {
-          if (abortSignal.aborted) return;
-          store.completeArtifact(conversationId, assistantMessageId, artifactId);
-          setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null);
-          setCurrentMode('chat');
-        },
-        onComplete: () => {
-          if (abortSignal.aborted) return;
-          store.completeMessage(conversationId, assistantMessageId);
-          isRunningRef.current = false;
-        },
-        onError: (error) => {
-          console.error('Retry error:', error);
-          setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
-          
-          // Determine failure stage
-          const conversation = store.conversations.find(c => c.id === conversationId);
-          const message = conversation?.messages.find(m => m.id === assistantMessageId);
-          let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
-          if (message) {
-            if (message.artifacts && message.artifacts.length > 0) failedAt = 'synthesizing';
-            else if (message.content && message.content.length > 0) failedAt = 'writing';
-            else if (message.sources && message.sources.length > 0) failedAt = 'searching';
-          }
-          
-          store.updateAssistantMessage(conversationId, assistantMessageId, {
-            isStreaming: false, isComplete: true, isFailed: true, failedAt, errorMessage: error,
-          });
-          
-          // CRITICAL: Reset generation state on error
-          isRunningRef.current = false;
-          store.completeMessage(conversationId, assistantMessageId);
-          
-          toast.error('Retry failed', { description: error });
-        },
+    // Guaranteed cleanup helper
+    const cleanup = (failed: boolean = false, error?: string) => {
+      isRunningRef.current = false;
+      setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+      
+      if (failed) {
+        // Determine failure stage
+        const conversation = store.conversations.find(c => c.id === conversationId);
+        const message = conversation?.messages.find(m => m.id === assistantMessageId);
+        let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
+        if (message) {
+          if (message.artifacts && message.artifacts.length > 0) failedAt = 'synthesizing';
+          else if (message.content && message.content.length > 0) failedAt = 'writing';
+          else if (message.sources && message.sources.length > 0) failedAt = 'searching';
+        }
+        
+        store.updateAssistantMessage(conversationId, assistantMessageId, {
+          isStreaming: false, isComplete: true, isFailed: true, failedAt, errorMessage: error,
+        });
       }
-    ).finally(() => { isRunningRef.current = false; });
+      
+      // Always reset processing state
+      store.completeMessage(conversationId, assistantMessageId);
+    };
+    
+    try {
+      // Set processing state
+      isRunningRef.current = true;
+      setStreamingArtifact(null);
+      
+      // Convert attachments to base64 for the agent
+      const files = await convertAttachments(attachments);
+      
+      // Run the agent with the context - must await to catch errors
+      await agentService.run(
+        { messages, mode: currentMode, abortSignal, files },
+        {
+          onThinking: (topic, thought) => {
+            if (abortSignal.aborted) return;
+            store.addThinking(conversationId, assistantMessageId, topic, thought);
+          },
+          onSearchQueries: (queries) => {
+            if (abortSignal.aborted) return;
+            store.setSearchQueries(conversationId, assistantMessageId, queries);
+          },
+          onSource: (source) => {
+            if (abortSignal.aborted) return;
+            store.addSource(conversationId, assistantMessageId, source);
+          },
+          onImage: (image) => {
+            if (abortSignal.aborted) return;
+            store.addImage(conversationId, assistantMessageId, image);
+          },
+          onContent: (text) => {
+            if (abortSignal.aborted) return;
+            store.appendContent(conversationId, assistantMessageId, text);
+          },
+          onGrounding: (grounding) => {
+            if (abortSignal.aborted) return;
+            store.setGrounding(conversationId, assistantMessageId, grounding);
+          },
+          onArtifactStart: (name) => {
+            if (abortSignal.aborted) return '';
+            const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
+            setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
+            return artifactId;
+          },
+          onArtifactContent: (artifactId, text) => {
+            if (abortSignal.aborted) return;
+            store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
+            setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
+          },
+          onArtifactComplete: (artifactId) => {
+            if (abortSignal.aborted) return;
+            store.completeArtifact(conversationId, assistantMessageId, artifactId);
+            setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null);
+            setCurrentMode('chat');
+          },
+          onComplete: () => {
+            if (abortSignal.aborted) return;
+            cleanup(false);
+          },
+          onError: (error) => {
+            console.error('Retry error:', error);
+            cleanup(true, error);
+            toast.error('Retry failed', { description: error });
+          },
+        }
+      );
+    } catch (error) {
+      // Catch any unhandled errors (e.g., attachment conversion, initialization)
+      console.error('Retry exception:', error);
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      cleanup(true, errorMsg);
+      toast.error('Retry failed', { description: errorMsg });
+    }
   }, [store, currentMode]);
 
   // Edit a user message and create a new branch
@@ -520,64 +533,86 @@ export function useChat() {
       return;
     }
     
-    // Process similar to retry
-    isRunningRef.current = true;
-    setStreamingArtifact(null);
-    
     const { conversationId, assistantMessageId, abortSignal, messages, attachments } = result;
     
-    // Convert attachments to base64 for the agent
-    const files = await convertAttachments(attachments);
-    
-    agentService.run(
-      { messages, mode: currentMode, abortSignal, files },
-      {
-        onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
-        onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },
-        onSource: (source) => { if (!abortSignal.aborted) store.addSource(conversationId, assistantMessageId, source); },
-        onImage: (image) => { if (!abortSignal.aborted) store.addImage(conversationId, assistantMessageId, image); },
-        onContent: (text) => { if (!abortSignal.aborted) store.appendContent(conversationId, assistantMessageId, text); },
-        onGrounding: (grounding) => { if (!abortSignal.aborted) store.setGrounding(conversationId, assistantMessageId, grounding); },
-        onArtifactStart: (name) => {
-          if (abortSignal.aborted) return '';
-          const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
-          setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
-          return artifactId;
-        },
-        onArtifactContent: (artifactId, text) => {
-          if (abortSignal.aborted) return;
-          store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
-          setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
-        },
-        onArtifactComplete: (artifactId) => {
-          if (!abortSignal.aborted) { store.completeArtifact(conversationId, assistantMessageId, artifactId); setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null); setCurrentMode('chat'); }
-        },
-        onComplete: () => { if (!abortSignal.aborted) { store.completeMessage(conversationId, assistantMessageId); isRunningRef.current = false; } },
-        onError: (error) => {
-          setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
-          
-          // Determine failure stage
-          const conversation = store.conversations.find(c => c.id === conversationId);
-          const message = conversation?.messages.find(m => m.id === assistantMessageId);
-          let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
-          if (message) {
-            if (message.artifacts && message.artifacts.length > 0) failedAt = 'synthesizing';
-            else if (message.content && message.content.length > 0) failedAt = 'writing';
-            else if (message.sources && message.sources.length > 0) failedAt = 'searching';
-          }
-          
-          store.updateAssistantMessage(conversationId, assistantMessageId, {
-            isStreaming: false, isComplete: true, isFailed: true, failedAt, errorMessage: error,
-          });
-          
-          // CRITICAL: Reset generation state on error
-          isRunningRef.current = false;
-          store.completeMessage(conversationId, assistantMessageId);
-          
-          toast.error('Edit failed', { description: error });
-        },
+    // Guaranteed cleanup helper
+    const cleanup = (failed: boolean = false, error?: string) => {
+      isRunningRef.current = false;
+      setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+      
+      if (failed) {
+        // Determine failure stage
+        const conversation = store.conversations.find(c => c.id === conversationId);
+        const message = conversation?.messages.find(m => m.id === assistantMessageId);
+        let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
+        if (message) {
+          if (message.artifacts && message.artifacts.length > 0) failedAt = 'synthesizing';
+          else if (message.content && message.content.length > 0) failedAt = 'writing';
+          else if (message.sources && message.sources.length > 0) failedAt = 'searching';
+        }
+        
+        store.updateAssistantMessage(conversationId, assistantMessageId, {
+          isStreaming: false, isComplete: true, isFailed: true, failedAt, errorMessage: error,
+        });
       }
-    ).finally(() => { isRunningRef.current = false; });
+      
+      // Always reset processing state
+      store.completeMessage(conversationId, assistantMessageId);
+    };
+    
+    try {
+      // Set processing state
+      isRunningRef.current = true;
+      setStreamingArtifact(null);
+      
+      // Convert attachments to base64 for the agent
+      const files = await convertAttachments(attachments);
+      
+      // Run the agent with the context - must await to catch errors
+      await agentService.run(
+        { messages, mode: currentMode, abortSignal, files },
+        {
+          onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
+          onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },
+          onSource: (source) => { if (!abortSignal.aborted) store.addSource(conversationId, assistantMessageId, source); },
+          onImage: (image) => { if (!abortSignal.aborted) store.addImage(conversationId, assistantMessageId, image); },
+          onContent: (text) => { if (!abortSignal.aborted) store.appendContent(conversationId, assistantMessageId, text); },
+          onGrounding: (grounding) => { if (!abortSignal.aborted) store.setGrounding(conversationId, assistantMessageId, grounding); },
+          onArtifactStart: (name) => {
+            if (abortSignal.aborted) return '';
+            const artifactId = store.startArtifact(conversationId, assistantMessageId, name);
+            setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
+            return artifactId;
+          },
+          onArtifactContent: (artifactId, text) => {
+            if (abortSignal.aborted) return;
+            store.appendArtifactContent(conversationId, assistantMessageId, artifactId, text);
+            setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
+          },
+          onArtifactComplete: (artifactId) => {
+            if (!abortSignal.aborted) { 
+              store.completeArtifact(conversationId, assistantMessageId, artifactId); 
+              setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null); 
+              setCurrentMode('chat'); 
+            }
+          },
+          onComplete: () => { 
+            if (!abortSignal.aborted) cleanup(false); 
+          },
+          onError: (error) => {
+            console.error('Edit error:', error);
+            cleanup(true, error);
+            toast.error('Edit failed', { description: error });
+          },
+        }
+      );
+    } catch (error) {
+      // Catch any unhandled errors (e.g., attachment conversion, initialization)
+      console.error('Edit exception:', error);
+      const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+      cleanup(true, errorMsg);
+      toast.error('Edit failed', { description: errorMsg });
+    }
   }, [store, currentMode]);
 
   // Navigate between branches
