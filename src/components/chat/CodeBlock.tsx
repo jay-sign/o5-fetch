@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Highlight, themes } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
 import { Check, Copy, Terminal } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
@@ -46,13 +47,21 @@ const LANGUAGE_META: Record<string, { label: string; color: string }> = {
   text: { label: 'Text', color: 'text-muted-foreground' },
 };
 
+// Map language aliases to prism-supported languages
+const LANGUAGE_MAP: Record<string, string> = {
+  js: 'javascript',
+  ts: 'typescript',
+  py: 'python',
+  sh: 'bash',
+  shell: 'bash',
+  yml: 'yaml',
+  md: 'markdown',
+  cs: 'csharp',
+  text: 'plaintext',
+};
+
 /**
- * Code block component with syntax highlighting colors and copy functionality.
- * 
- * HIERARCHY:
- * - Language label: Colored based on language
- * - Code content: 75% brightness for readability
- * - Actions: muted until hover
+ * Code block component with syntax highlighting and copy functionality.
  */
 export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
@@ -80,6 +89,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   
   const lang = language?.toLowerCase() || 'plaintext';
   const meta = LANGUAGE_META[lang] || { label: lang.toUpperCase(), color: 'text-muted-foreground' };
+  const prismLanguage = LANGUAGE_MAP[lang] || lang;
   
   return (
     <div className={cn(
@@ -124,15 +134,33 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
         </button>
       </div>
       
-      {/* Code content - improved brightness for readability */}
+      {/* Code content with syntax highlighting */}
       <div className="overflow-x-auto">
-        <pre className={cn(
-          "p-4 font-mono text-sm leading-relaxed",
-          "text-[hsl(0,0%,75%)]",
-          "whitespace-pre-wrap break-words"
-        )}>
-          <code className="block">{code}</code>
-        </pre>
+        <Highlight
+          theme={themes.nightOwl}
+          code={code}
+          language={prismLanguage}
+        >
+          {({ className, style, tokens, getLineProps, getTokenProps }) => (
+            <pre 
+              className={cn(
+                className,
+                "p-4 font-mono text-sm leading-relaxed",
+                "whitespace-pre-wrap break-words",
+                "!bg-transparent"
+              )}
+              style={{ ...style, background: 'transparent' }}
+            >
+              {tokens.map((line, i) => (
+                <div key={i} {...getLineProps({ line })}>
+                  {line.map((token, key) => (
+                    <span key={key} {...getTokenProps({ token })} />
+                  ))}
+                </div>
+              ))}
+            </pre>
+          )}
+        </Highlight>
       </div>
     </div>
   );
