@@ -135,10 +135,10 @@ export function GroundingSources({
 
             {/* Source info */}
             <div className="flex-1 min-w-0">
-              <p className="text-[13px] text-foreground/70 truncate group-hover:text-foreground/90 transition-colors">
+              <p className="text-[13px] text-secondary-foreground truncate group-hover:text-foreground transition-colors">
                 {chunk.title || chunk.domain}
               </p>
-              <p className="text-[11px] text-muted-foreground/40 truncate">
+              <p className="text-[11px] text-muted-foreground truncate">
                 {chunk.domain}
               </p>
             </div>
@@ -146,7 +146,7 @@ export function GroundingSources({
             {/* Citation number */}
             <span className={cn(
               "w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0",
-              "bg-accent/30 text-[10px] font-medium text-accent-foreground/70"
+              "bg-accent/30 text-[10px] font-medium text-secondary-foreground"
             )}>
               {i + 1}
             </span>

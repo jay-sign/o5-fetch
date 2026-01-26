@@ -86,7 +86,7 @@ export function ProjectIconPicker({
         <div className="space-y-3">
           {/* Icon Grid */}
           <div>
-            <label className="text-[10px] text-foreground/40 uppercase tracking-wider font-medium mb-2 block">
+            <label className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium mb-2 block">
               Icon
             </label>
             <div className="grid grid-cols-5 gap-1">
@@ -97,8 +97,8 @@ export function ProjectIconPicker({
                   className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center transition-all",
                     icon === iconName 
-                      ? cn("ring-1 ring-foreground/20 bg-surface-2", selectedColorClass.replace('bg-', 'text-').replace('-500', '-400'))
-                      : "hover:bg-surface-hover text-foreground/40 hover:text-foreground/60"
+                      ? cn("ring-1 ring-border bg-surface-2", selectedColorClass.replace('bg-', 'text-').replace('-500', '-400'))
+                      : "hover:bg-surface-hover text-muted-foreground hover:text-secondary-foreground"
                   )}
                 >
                   <Icon className="w-3.5 h-3.5" strokeWidth={2.25} />

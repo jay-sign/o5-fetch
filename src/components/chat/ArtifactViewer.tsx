@@ -75,11 +75,11 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-border relative z-10 bg-card/90 backdrop-blur-sm">
           <div className="flex items-center gap-3 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-4 h-4 text-foreground/60" strokeWidth={2.25} />
+            <div className="w-8 h-8 rounded-lg bg-surface-1 flex items-center justify-center flex-shrink-0">
+              <FileText className="w-4 h-4 text-secondary-foreground" strokeWidth={2.25} />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="text-sm font-sans font-medium text-foreground/90 truncate">
+              <h3 className="text-sm font-sans font-medium text-foreground truncate">
                 {artifact.name}
               </h3>
               {artifact.isStreaming && (
@@ -188,7 +188,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           >
             {/* Mobile drag handle */}
             <div className="flex justify-center pt-3 pb-1">
-              <div className="w-10 h-1 rounded-full bg-white/20" />
+              <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
             </div>
             {content}
           </SheetContent>

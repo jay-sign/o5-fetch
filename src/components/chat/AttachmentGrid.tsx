@@ -84,11 +84,11 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         ref={ref}
         onClick={onClick}
         className={cn(
-          "flex items-center justify-center bg-foreground/[0.04] rounded-lg cursor-pointer",
+          "flex items-center justify-center bg-surface-1 rounded-lg cursor-pointer",
           className
         )}
       >
-        <Icon className="w-6 h-6 text-foreground/30" strokeWidth={2.25} />
+        <Icon className="w-6 h-6 text-muted-foreground" strokeWidth={2.25} />
         {overlay}
       </div>
     );
@@ -136,13 +136,13 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
     >
       {isLoading ? (
         // Shimmer loading state
-        <div className="w-full h-full flex items-center justify-center relative bg-foreground/[0.03]">
+        <div className="w-full h-full flex items-center justify-center relative bg-surface-1">
           {/* Shimmer animation */}
           <div 
-            className="absolute inset-0 bg-gradient-to-r from-transparent via-foreground/[0.06] to-transparent animate-shimmer"
+            className="absolute inset-0 bg-gradient-to-r from-transparent via-surface-hover to-transparent animate-shimmer"
             style={{ backgroundSize: '200% 100%' }} 
           />
-          <Film className="w-6 h-6 text-foreground/20" strokeWidth={2.25} />
+          <Film className="w-6 h-6 text-muted-foreground" strokeWidth={2.25} />
         </div>
       ) : (
         <img
@@ -180,12 +180,12 @@ const FileChip = forwardRef<HTMLDivElement, {
       onClick={onClick}
       className={cn(
         "flex items-center gap-1.5 px-2 py-1 rounded-md cursor-pointer",
-        "bg-foreground/[0.04]",
-        "hover:bg-foreground/[0.06] transition-colors"
+        "bg-surface-1",
+        "hover:bg-surface-hover transition-colors"
       )}
     >
-      <Icon className="w-3.5 h-3.5 text-foreground/40 shrink-0" strokeWidth={2.25} />
-      <span className="text-xs text-foreground/60 truncate max-w-[80px]">
+      <Icon className="w-3.5 h-3.5 text-muted-foreground shrink-0" strokeWidth={2.25} />
+      <span className="text-xs text-secondary-foreground truncate max-w-[80px]">
         {attachment.name.length > 12 
           ? `${attachment.name.slice(0, 8)}...${ext.toLowerCase()}` 
           : attachment.name}

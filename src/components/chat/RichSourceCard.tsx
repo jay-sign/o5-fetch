@@ -249,7 +249,7 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
             />
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="text-[13px] font-medium text-foreground/80 group-hover:text-foreground line-clamp-2 leading-snug transition-colors">
+            <h4 className="text-[13px] font-medium text-foreground group-hover:text-foreground line-clamp-2 leading-snug transition-colors">
               {displayTitle}
             </h4>
             <p className="text-[11px] text-muted-foreground mt-0.5 truncate">

@@ -137,7 +137,7 @@ function LinkChip({
       <span className={cn(
         "truncate max-w-[220px] font-medium",
         isArtifact ? "text-[13px]" : "text-[12px]",
-        "text-foreground/80 group-hover:text-foreground"
+        "text-secondary-foreground group-hover:text-foreground"
       )}>
         {displayText}
       </span>
@@ -145,7 +145,7 @@ function LinkChip({
       {/* External indicator */}
       <ExternalLink className={cn(
         "w-3 h-3 shrink-0 transition-all duration-150",
-        "text-muted-foreground/50 group-hover:text-muted-foreground"
+        "text-muted-foreground group-hover:text-secondary-foreground"
       )} />
     </span>
   );

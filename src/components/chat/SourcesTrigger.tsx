@@ -108,7 +108,7 @@ export function SourcesTrigger({
 
       {/* Label */}
       <div className="flex-1 min-w-0">
-        <span className="text-[12px] text-foreground/50 group-hover:text-foreground/70 transition-colors">
+        <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors">
           {searchQueriesCount > 0 && `${searchQueriesCount} search${searchQueriesCount !== 1 ? 'es' : ''}`}
           {searchQueriesCount > 0 && sources.length > 0 && ' · '}
           {sources.length > 0 && `${sources.length} source${sources.length !== 1 ? 's' : ''}`}
