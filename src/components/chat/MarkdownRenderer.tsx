@@ -217,9 +217,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             
             // ============ HEADINGS ============
+            // Hierarchy: H1-H2 use full foreground, H3-H4 slightly muted, H5-H6 subtle
             h1: ({ children }) => (
               <h1 className={cn(
-                "font-semibold text-foreground tracking-[-0.025em]",
+                "font-semibold tracking-[-0.025em]",
+                // Primary heading: full brightness for maximum impact
+                "text-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[32px] leading-[1.25] mt-12 mb-6" 
@@ -231,10 +234,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h2: ({ children }) => (
               <h2 className={cn(
-                "font-semibold text-foreground tracking-[-0.02em]",
+                "font-semibold tracking-[-0.02em]",
+                // Section heading: full brightness with subtle bottom border
+                "text-foreground",
                 "first:mt-0",
                 isArtifact 
-                  ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/[0.08]" 
+                  ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/10" 
                   : "text-[18px] mt-7 mb-3",
                 isThought && "text-sm"
               )}>
@@ -243,7 +248,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h3: ({ children }) => (
               <h3 className={cn(
-                "font-semibold text-foreground tracking-[-0.015em]",
+                "font-semibold tracking-[-0.015em]",
+                // Subsection: slightly softer to show hierarchy
+                "text-foreground/90",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[20px] leading-[1.35] mt-9 mb-4" 
@@ -255,7 +262,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h4: ({ children }) => (
               <h4 className={cn(
-                "font-medium text-foreground/95 tracking-[-0.01em]",
+                "font-medium tracking-[-0.01em]",
+                // Minor heading: secondary foreground for clear hierarchy
+                "text-secondary-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[17px] leading-[1.4] mt-8 mb-3" 
@@ -267,7 +276,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h5: ({ children }) => (
               <h5 className={cn(
-                "font-medium text-foreground/90",
+                "font-medium",
+                // Label-style: accent foreground
+                "text-accent-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[15.5px] mt-6 mb-3" 
@@ -278,7 +289,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h6: ({ children }) => (
               <h6 className={cn(
-                "font-medium text-foreground/75 uppercase tracking-wider",
+                "font-medium uppercase tracking-wider",
+                // Smallest heading: muted for subtle categorization
+                "text-muted-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[12px] mt-6 mb-3" 
