@@ -298,10 +298,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             </div>
             {!isCollapsed && (
               <div className="flex-1 text-left min-w-0 overflow-hidden">
-                <p className="text-[13px] text-foreground truncate leading-tight font-medium">
+                <p className="text-[11px] text-foreground/70 truncate leading-tight font-medium">
                   {profile.displayName}
                 </p>
-                <p className="text-[11px] text-muted-foreground truncate leading-tight">
+                <p className="text-[10px] text-foreground/40 truncate leading-tight">
                   @{profile.username}
                 </p>
               </div>
@@ -324,15 +324,15 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                   className="w-full h-full"
                 />
               </div>
-              <div className="flex-1 min-w-0 pt-0.5">
-                <p className="text-[15px] text-foreground font-medium truncate">
+              <div className="flex-1 min-w-0 pt-1">
+                <p className="text-[14px] text-foreground font-medium truncate">
                   {profile.displayName}
                 </p>
                 
                 {isEditingUsername ? (
-                  <div className="mt-2.5 space-y-2">
-                    <div className="flex items-center gap-1.5 bg-input rounded-xl px-3 py-2 border border-border">
-                      <span className="text-[13px] text-muted-foreground">@</span>
+                  <div className="mt-2 space-y-2">
+                    <div className="flex items-center gap-1.5 bg-input rounded-xl px-3 py-1.5 border border-border">
+                      <span className="text-[11px] text-muted-foreground">@</span>
                       <input
                         ref={inputRef}
                         type="text"
@@ -340,7 +340,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                         onChange={(e) => setNewUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
                         onKeyDown={handleUsernameKeyDown}
                         onClick={(e) => e.stopPropagation()}
-                        className="flex-1 min-w-0 text-[13px] bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground"
+                        className="flex-1 min-w-0 text-[12px] bg-transparent border-none outline-none text-foreground placeholder:text-muted-foreground"
                         placeholder="username"
                         maxLength={20}
                       />
@@ -362,7 +362,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                     <div className="flex gap-1.5">
                       <button
                         onClick={(e) => { e.stopPropagation(); cancelEditingUsername(); }}
-                        className="flex-1 px-3 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-all"
+                        className="flex-1 px-3 py-1.5 text-[11px] text-muted-foreground hover:text-foreground hover:bg-accent rounded-xl transition-all"
                       >
                         Cancel
                       </button>
@@ -370,7 +370,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                         onClick={(e) => { e.stopPropagation(); saveUsername(); }}
                         disabled={usernameStatus !== 'available' || isSavingUsername}
                         className={cn(
-                          "flex-1 px-3 py-2 text-[13px] rounded-xl transition-all",
+                          "flex-1 px-3 py-1.5 text-[11px] rounded-xl transition-all",
                           usernameStatus === 'available'
                             ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15"
                             : "text-muted-foreground bg-muted/30"
@@ -381,13 +381,13 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="text-[13px] text-muted-foreground">@{profile.username}</span>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span className="text-[12px] text-muted-foreground">@{profile.username}</span>
                     <button 
                       onClick={startEditingUsername}
                       className="p-1 rounded-lg hover:bg-accent transition-all"
                     >
-                      <Pencil className="w-3 h-3 text-muted-foreground hover:text-foreground" />
+                      <Pencil className="w-2.5 h-2.5 text-muted-foreground hover:text-foreground" />
                     </button>
                   </div>
                 )}
@@ -401,14 +401,14 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             <DropdownMenuItem 
               onClick={(e) => { e.preventDefault(); shuffleAvatar(); }}
               onSelect={(e) => e.preventDefault()}
-              className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
+              className="text-foreground/80 hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
             >
               <Dices className="w-4 h-4" strokeWidth={1.5} />
               Randomize avatar
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={resetToOAuthAvatar}
-              className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
+              className="text-foreground/80 hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
               Reset to profile picture
@@ -418,7 +418,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             
             <DropdownMenuItem 
               onClick={handleSignOut} 
-              className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
+              className="text-foreground/80 hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[12px] px-3 py-2"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.5} />
               Sign out
@@ -447,7 +447,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             <LogIn className="w-4 h-4" strokeWidth={1.5} />
           )}
           {!isCollapsed && (
-            <span className="text-[13px] font-medium">
+            <span className="text-[12px] font-medium">
               {isSigningIn ? 'Signing in...' : 'Sign in'}
             </span>
           )}
@@ -462,7 +462,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[13px] text-secondary-foreground hover:text-foreground focus:bg-accent"
+          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-foreground/80 hover:text-foreground focus:bg-accent"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -475,7 +475,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <DropdownMenuItem 
           onClick={handleGitHubSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[13px] text-secondary-foreground hover:text-foreground focus:bg-accent"
+          className="gap-3 py-2.5 px-3 rounded-xl text-[12px] text-foreground/80 hover:text-foreground focus:bg-accent"
         >
           <Github className="w-4 h-4" />
           Continue with GitHub
