@@ -136,14 +136,17 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           {thoughtsWithContent.map((step, i) => (
             <div 
               key={i} 
-              className="pl-3 border-l-2 border-border/60 hover:border-muted-foreground/40 transition-colors"
+              className="space-y-1.5"
             >
               {step.topic && (
-                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
-                  {step.topic}
-                </span>
+                <div className="flex items-center gap-2">
+                  <div className="w-1.5 h-1.5 rounded-full bg-foreground/40" />
+                  <span className="text-[11px] font-semibold text-foreground/80 uppercase tracking-widest">
+                    {step.topic}
+                  </span>
+                </div>
               )}
-              <div className="text-secondary-foreground/90">
+              <div className="pl-3.5 text-muted-foreground text-[13px] leading-relaxed">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"
