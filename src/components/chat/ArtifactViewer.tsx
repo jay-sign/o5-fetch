@@ -206,7 +206,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           }}
         >
           {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={handleClose} />
+          <div className="absolute inset-0 bg-overlay/60 backdrop-blur-sm" onClick={handleClose} />
           
           {/* Panel */}
           <div

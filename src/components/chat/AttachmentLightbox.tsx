@@ -142,7 +142,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
     <div
       className={cn(
         "fixed inset-0 z-[9999] flex flex-col",
-        "bg-black/95",
+        "bg-overlay/95",
         "transition-opacity duration-200",
         isClosing ? "opacity-0" : "opacity-100"
       )}

@@ -166,8 +166,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                     // Prevent inline code from breaking layout
                     "whitespace-nowrap",
                     isArtifact 
-                      ? "text-[14px] bg-foreground/[0.07] text-foreground/80 border border-foreground/[0.08]"
-                      : "text-[13px] bg-foreground/[0.08] text-foreground/85 border border-foreground/[0.06]"
+                      ? "text-[14px] bg-code text-code-foreground border border-border"
+                      : "text-[13px] bg-code text-code-foreground border border-border"
                   )}>
                     {codeString}
                   </code>

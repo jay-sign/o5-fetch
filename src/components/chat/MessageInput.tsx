@@ -56,7 +56,7 @@ function CircularProgress({ progress, size = 24, strokeWidth = 2.5 }: { progress
         fill="none"
         stroke="currentColor"
         strokeWidth={strokeWidth}
-        className="text-muted-foreground/20"
+        className="text-border"
       />
       {/* Progress circle */}
       <circle

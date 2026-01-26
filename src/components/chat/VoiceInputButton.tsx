@@ -68,13 +68,13 @@ export function VoiceInputButton({
       {/* Ripple rings when listening */}
       {isActive && (
         <>
-          <span className="absolute inset-0 rounded-full bg-foreground/25 animate-ripple_1" />
-          <span className="absolute inset-0 rounded-full bg-foreground/18 animate-ripple_2" />
-          <span className="absolute inset-0 rounded-full bg-foreground/12 animate-ripple_3" />
+          <span className="absolute inset-0 rounded-full bg-muted animate-ripple_1" />
+          <span className="absolute inset-0 rounded-full bg-muted animate-ripple_2" />
+          <span className="absolute inset-0 rounded-full bg-muted animate-ripple_3" />
           
           {/* Voice-reactive pulse ring */}
           <span
-            className="absolute inset-[-2px] rounded-full border-2 border-foreground/40 transition-all duration-100 ease-out"
+            className="absolute inset-[-2px] rounded-full border-2 border-muted-foreground transition-all duration-100 ease-out"
             style={{
               transform: `scale(${1 + intensity * 0.2})`,
               opacity: 0.4 + intensity * 0.4,

@@ -140,9 +140,9 @@ export function ConversationItem({
           <div className={cn(
             "w-2 h-2 rounded-full transition-all duration-200",
             isActive 
-              ? "bg-foreground/80" 
-              : "bg-muted-foreground/50 group-hover/collapsed:bg-muted-foreground",
-            conversation.isPinned && !isActive && "bg-primary/40"
+              ? "bg-foreground" 
+              : "bg-muted-foreground group-hover/collapsed:bg-secondary-foreground",
+            conversation.isPinned && !isActive && "bg-primary"
           )} />
         )}
       </button>

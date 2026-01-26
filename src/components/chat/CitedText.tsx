@@ -106,7 +106,7 @@ function CitationMarker({ indices, chunks, onClick }: CitationMarkerProps) {
           href={source.uri}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 text-[12px] text-foreground/80 hover:text-emerald-400 transition-colors"
+          className="flex items-center gap-2 text-[12px] text-secondary-foreground hover:text-foreground transition-colors"
           onClick={(e) => e.stopPropagation()}
         >
           <img 
