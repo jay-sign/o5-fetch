@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
+import { AuroraThinkingIndicator } from './AuroraThinkingIndicator';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -41,37 +42,26 @@ interface LiveThinkingProps {
  * Live thinking display during active agent processing.
  * 
  * Design:
- * - Top: Current thought topic from model (fallback to mode label if none)
- * - Body: Current thought content (markdown rendered)
- * - Expandable: Previous thoughts in chronological order
- * - Sources preview: Compact inline display below "show more"
- * - Merges grounding chunks with legacy sources for unified display
- * 
- * COLOR HIERARCHY:
- * - Current topic: 88% brightness (prominent)
- * - Current content: 55% brightness (via MarkdownRenderer thought variant)
- * - Previous topics: 65% brightness (dimmed)
- * - Previous content: 50% brightness (clearly subordinate)
+ * - Aurora gradient indicator with flowing waves
+ * - Current thought content with smooth animations
+ * - Expandable previous thoughts
+ * - Sources preview inline
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   
   const hasThoughts = thinking && thinking.length > 0;
   
-  // Find the most recent thought that has actual content
+  // Find thoughts with actual content
   const thoughtsWithContent = hasThoughts 
     ? thinking.filter(t => t.content && t.content.trim().length > 0)
     : [];
   
-  // The latest thought (may be empty stage label)
   const latestThought = hasThoughts ? thinking[thinking.length - 1] : null;
-  
-  // The most recent thought WITH content (this is what we display)
   const latestContentThought = thoughtsWithContent.length > 0 
     ? thoughtsWithContent[thoughtsWithContent.length - 1] 
     : null;
   
-  // For history, show all thoughts with content except the one we're currently displaying
   const previousThoughtsWithContent = latestContentThought
     ? thoughtsWithContent.slice(0, -1)
     : [];
@@ -90,7 +80,6 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       timestamp: Date.now(),
     }));
     
-    // Dedupe: grounding takes priority
     const seenUrls = new Set<string>();
     const allSources: Source[] = [];
     
@@ -112,43 +101,36 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   
   const hasSources = mergedSources.length > 0 || images.length > 0;
 
-  // Show the latest topic (from stage label or from content thought)
   const modeLabel = mode === 'research' ? 'Researching' : 'Thinking';
   const currentLabel = latestThought?.topic || latestContentThought?.topic || modeLabel;
-  
-  // Display topic from the content thought if different from stage label
   const contentTopic = latestContentThought?.topic;
   const showContentTopic = contentTopic && contentTopic !== currentLabel;
-  
-  // Check if we have content to show
   const hasContent = latestContentThought?.content && latestContentThought.content.trim().length > 0;
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="space-y-2 sm:space-y-3 min-w-0">
-      {/* Current stage label */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <div className="relative flex items-center justify-center w-4 h-4 flex-shrink-0">
-          <div className="absolute w-2 h-2 rounded-full bg-foreground/30 animate-ping" />
-          <div className="w-1.5 h-1.5 rounded-full bg-foreground/60" />
-        </div>
-        <span className="text-[12px] sm:text-[13px] font-medium text-secondary-foreground truncate">
-          {currentLabel}
-        </span>
-      </div>
+    <div className="live-thinking-container space-y-3 sm:space-y-4 min-w-0">
+      {/* Aurora gradient background glow */}
+      <div className="aurora-glow-container" />
       
-      {/* Placeholder */}
+      {/* Aurora indicator with label */}
+      <AuroraThinkingIndicator 
+        mode={mode} 
+        label={currentLabel}
+      />
+      
+      {/* Placeholder when no content yet */}
       {!hasAnyContent && (
-        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-5 sm:pl-6">
+        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-9 animate-pulse">
           Processing...
         </p>
       )}
 
       {/* Current thought content */}
       {hasContent && (
-        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
+        <div className="pl-9 space-y-1.5 animate-in fade-in slide-in-from-left-1 duration-300 min-w-0">
           {showContentTopic && (
-            <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,80%)] break-words">
               {contentTopic}
             </p>
           )}
@@ -163,12 +145,13 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Previous thoughts toggle */}
       {hasPreviousThoughts && (
-        <div className="pl-5 sm:pl-6">
+        <div className="pl-9">
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground",
-              "hover:text-secondary-foreground transition-colors"
+              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px]",
+              "text-muted-foreground hover:text-secondary-foreground",
+              "transition-colors duration-200"
             )}
           >
             {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
@@ -181,15 +164,15 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           
           {/* Expanded previous thoughts */}
           {isHistoryExpanded && (
-            <div className="mt-2 sm:mt-3 space-y-2.5 sm:space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-150">
+            <div className="mt-3 space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-200">
               {previousThoughtsWithContent.map((step, i) => (
-                <div key={i} className="space-y-0.5 min-w-0">
+                <div key={i} className="space-y-1 min-w-0 pl-2 border-l border-border/20">
                   {step.topic && (
-                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,65%)] break-words">
+                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,60%)] break-words">
                       {step.topic}
                     </p>
                   )}
-                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,50%)]">
+                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,45%)]">
                     <MarkdownRenderer
                       content={step.content} 
                       variant="compact"
@@ -204,7 +187,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Sources section */}
       {hasSources && (
-        <div className="pl-5 sm:pl-6">
+        <div className="pl-9">
           <SourcesPreview
             sources={mergedSources}
             images={images}
@@ -213,6 +196,41 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           />
         </div>
       )}
+
+      <style>{`
+        .live-thinking-container {
+          position: relative;
+        }
+
+        .aurora-glow-container {
+          position: absolute;
+          top: -8px;
+          left: -12px;
+          right: -12px;
+          height: 60px;
+          pointer-events: none;
+          background: radial-gradient(
+            ellipse 80% 50% at 10% 20%,
+            hsla(220, 60%, 50%, 0.08) 0%,
+            hsla(260, 50%, 50%, 0.04) 40%,
+            transparent 70%
+          );
+          filter: blur(20px);
+          animation: aurora-ambient 6s ease-in-out infinite;
+          z-index: 0;
+        }
+
+        @keyframes aurora-ambient {
+          0%, 100% {
+            opacity: 0.4;
+            transform: translateX(0) scale(1);
+          }
+          50% {
+            opacity: 0.7;
+            transform: translateX(5%) scale(1.05);
+          }
+        }
+      `}</style>
     </div>
   );
 }
