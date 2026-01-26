@@ -126,13 +126,8 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
   return (
     <div className="live-thinking-container space-y-2 sm:space-y-3 min-w-0">
-      {/* Current stage label with subtle glow indicator */}
+      {/* Current stage label */}
       <div className="flex items-center gap-2">
-        {/* Breathing dot indicator */}
-        <div className="relative flex-shrink-0">
-          <div className="w-1.5 h-1.5 rounded-full bg-thinking-topic animate-thinking-dot" />
-          <div className="absolute inset-0 w-1.5 h-1.5 rounded-full bg-thinking-topic/50 animate-thinking-dot-glow" />
-        </div>
         <span className="text-[12px] sm:text-[13px] font-medium text-thinking-topic truncate">
           {currentLabel}
         </span>
@@ -214,39 +209,6 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           />
         </div>
       )}
-
-      {/* Scoped animations for live thinking */}
-      <style>{`
-        @keyframes thinking-dot-pulse {
-          0%, 100% {
-            opacity: 0.6;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 1;
-            transform: scale(1.2);
-          }
-        }
-
-        @keyframes thinking-dot-glow-pulse {
-          0%, 100% {
-            opacity: 0;
-            transform: scale(1);
-          }
-          50% {
-            opacity: 0.6;
-            transform: scale(2);
-          }
-        }
-
-        .animate-thinking-dot {
-          animation: thinking-dot-pulse 2s ease-in-out infinite;
-        }
-
-        .animate-thinking-dot-glow {
-          animation: thinking-dot-glow-pulse 2s ease-in-out infinite;
-        }
-      `}</style>
     </div>
   );
 }
