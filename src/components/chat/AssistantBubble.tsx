@@ -104,12 +104,11 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
             <div className="p-5">
               <div className={cn(
                 "rounded-xl overflow-hidden",
-                "bg-gradient-to-br from-red-500/[0.08] to-orange-500/[0.04]",
-                "border border-red-500/15"
+                "bg-destructive/[0.06]"
               )}>
                 <div className="px-4 py-3 flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <AlertCircle className="w-4 h-4 text-red-400/70" strokeWidth={2.25} />
+                  <div className="w-8 h-8 rounded-lg bg-destructive/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <AlertCircle className="w-4 h-4 text-destructive/70" strokeWidth={2.25} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-[14px] font-medium text-foreground/85">
@@ -123,13 +122,14 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                 
                 {/* Show partial content if any */}
                 {(hasContent || thinking.length > 0) && (
-                  <div className="border-t border-red-500/10 px-4 py-3">
+                  <div className="border-t border-destructive/10 px-4 py-3">
                     <p className="text-[12px] text-muted-foreground uppercase tracking-wider mb-2">Partial output</p>
                     {thinking.length > 0 && (
                       <ThinkingDisplay 
                         thinking={thinking} 
                         sources={sources}
                         mode={mode}
+                        variant="error"
                       />
                     )}
                     {hasContent && (
@@ -141,7 +141,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                 )}
                 
                 {/* Retry button for failed generations */}
-                <div className="border-t border-red-500/10 px-4 py-3 flex items-center gap-2">
+                <div className="border-t border-destructive/10 px-4 py-3 flex items-center gap-2">
                   {/* Branch navigator for failed messages */}
                   {hasBranches && onNavigateBranch && (
                     <BranchNavigator
@@ -157,7 +157,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                       className={cn(
                         "flex items-center gap-2 px-3 py-2 rounded-lg ml-auto",
                         "text-[13px] font-medium",
-                        "bg-red-500/10 text-red-400 hover:bg-red-500/20",
+                        "bg-destructive/10 text-destructive hover:bg-destructive/15",
                         "transition-all duration-200"
                       )}
                     >

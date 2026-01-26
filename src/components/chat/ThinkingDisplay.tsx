@@ -35,6 +35,8 @@ interface ThinkingDisplayProps {
   mode: ResponseMode;
   grounding?: GroundingMetadata;
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
+  /** Visual variant - 'default' or 'error' for failed states */
+  variant?: 'default' | 'error';
 }
 
 /**
@@ -43,8 +45,9 @@ interface ThinkingDisplayProps {
  * Sources preview is displayed inline after the toggle button.
  * Merges grounding chunks with legacy sources for unified display.
  */
-export function ThinkingDisplay({ thinking, sources, images = [], mode, grounding, onOpenSources }: ThinkingDisplayProps) {
+export function ThinkingDisplay({ thinking, sources, images = [], mode, grounding, onOpenSources, variant = 'default' }: ThinkingDisplayProps) {
   const [isExpanded, setIsExpanded] = useState(false);
+  const isError = variant === 'error';
 
   // Merge grounding chunks with legacy sources
   const mergedSources = useMemo(() => {
@@ -108,20 +111,40 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
             className={cn(
               "inline-flex items-center gap-2 text-left",
               "py-1.5 px-3 rounded-full",
-              "bg-surface-1 hover:bg-surface-hover",
-              "transition-all duration-200 group"
+              "transition-all duration-200 group",
+              isError 
+                ? "bg-destructive/10 hover:bg-destructive/15" 
+                : "bg-surface-1 hover:bg-surface-hover"
             )}
           >
-            <span className="text-xs text-muted-foreground group-hover:text-secondary-foreground transition-colors">
+            <span className={cn(
+              "text-xs transition-colors",
+              isError 
+                ? "text-destructive/70 group-hover:text-destructive" 
+                : "text-muted-foreground group-hover:text-secondary-foreground"
+            )}>
               {isExpanded ? 'Hide' : 'View'} {summaryLabel}
             </span>
-            <span className="text-xs text-subtle-foreground tabular-nums">
+            <span className={cn(
+              "text-xs tabular-nums",
+              isError ? "text-destructive/50" : "text-subtle-foreground"
+            )}>
               ({thoughtsWithContent.length})
             </span>
             {isExpanded ? (
-              <ChevronUp className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2.25} />
+              <ChevronUp className={cn(
+                "w-3 h-3 transition-colors",
+                isError 
+                  ? "text-destructive/50 group-hover:text-destructive/70" 
+                  : "text-subtle-foreground group-hover:text-muted-foreground"
+              )} strokeWidth={2.25} />
             ) : (
-              <ChevronDown className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2.25} />
+              <ChevronDown className={cn(
+                "w-3 h-3 transition-colors",
+                isError 
+                  ? "text-destructive/50 group-hover:text-destructive/70" 
+                  : "text-subtle-foreground group-hover:text-muted-foreground"
+              )} strokeWidth={2.25} />
             )}
           </button>
         )}
@@ -135,11 +158,11 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
         )}
       </div>
 
-      {/* Expanded thinking steps */}
       {isExpanded && hasThoughts && (
         <div className={cn(
-          "space-y-4 pl-4 border-l-2 border-border/20",
-          "animate-in fade-in slide-in-from-top-1 duration-200"
+          "space-y-4 pl-4 border-l-2",
+          "animate-in fade-in slide-in-from-top-1 duration-200",
+          isError ? "border-destructive/20" : "border-border/20"
         )}>
           {thoughtsWithContent.map((step, i) => (
             <div key={i} className="space-y-1">
