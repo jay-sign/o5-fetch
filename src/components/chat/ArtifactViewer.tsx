@@ -30,9 +30,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
-    // TESTING: Force streaming state to always true to preview pink aurora
-    const forceStreaming = true; // Set to false for production
-    const isStreaming = forceStreaming || artifact?.isStreaming;
+    const isStreaming = artifact?.isStreaming;
     
     useEffect(() => {
       if (contentRef.current && isStreaming) {
