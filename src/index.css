@@ -6,11 +6,15 @@
 
 @layer base {
   :root {
-    /* o5 Fetch - Soft Dark Design System - Base: #141414 */
-    /* Lighter, easier on the eyes */
+    /* o5 Fetch - Soft Dark Design System
+       Base: #141414 (8% lightness)
+       Elevated surfaces: ~13% lightness (#1e1f20)
+       Creates clear visual hierarchy with good contrast */
+    
     --background: 0 0% 8%;
     --foreground: 0 0% 94%;
 
+    /* Elevated surfaces - consistent 13% lightness */
     --card: 0 0% 13%;
     --card-foreground: 0 0% 94%;
 
@@ -20,11 +24,12 @@
     --primary: 0 0% 94%;
     --primary-foreground: 0 0% 8%;
 
-    --secondary: 0 0% 15%;
-    --secondary-foreground: 0 0% 82%;
+    /* Interactive surfaces - slightly above card */
+    --secondary: 0 0% 16%;
+    --secondary-foreground: 0 0% 85%;
 
     --muted: 0 0% 18%;
-    --muted-foreground: 0 0% 55%;
+    --muted-foreground: 0 0% 58%;
 
     --accent: 0 0% 20%;
     --accent-foreground: 0 0% 94%;
@@ -32,13 +37,14 @@
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 0 0% 22%;
-    --input: 0 0% 15%;
+    /* Borders and inputs - better visibility */
+    --border: 0 0% 24%;
+    --input: 0 0% 13%;
     --ring: 0 0% 60%;
 
     --radius: 0.625rem;
 
-    /* Phase Colors - softer for lighter theme */
+    /* Phase Colors */
     --phase-init: 0 0% 48%;
     --phase-plan: 215 60% 52%;
     --phase-search: 160 42% 45%;
@@ -52,24 +58,24 @@
     --font-body: 'Source Serif 4', Georgia, serif;
     --font-sans: 'Inter', system-ui, sans-serif;
 
-    /* Gradients - adjusted for lighter base */
-    --gradient-surface: linear-gradient(180deg, hsl(0 0% 9%) 0%, hsl(0 0% 8%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 11%) 0%, hsl(0 0% 9%) 100%);
-    --gradient-artifact: linear-gradient(180deg, hsl(0 0% 12%) 0%, hsl(0 0% 9%) 100%);
+    /* Gradients - updated for new elevated surface values */
+    --gradient-surface: linear-gradient(180deg, hsl(0 0% 10%) 0%, hsl(0 0% 8%) 100%);
+    --gradient-card: linear-gradient(145deg, hsl(0 0% 14%) 0%, hsl(0 0% 12%) 100%);
+    --gradient-artifact: linear-gradient(180deg, hsl(0 0% 14%) 0%, hsl(0 0% 11%) 100%);
 
-    /* Shadows - slightly softer */
+    /* Shadows */
     --shadow-soft: 0 4px 20px -4px hsla(0, 0%, 0%, 0.5);
     --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.6);
     --shadow-glow: 0 0 50px -15px;
 
-    /* Sidebar - slightly lighter for contrast against base */
+    /* Sidebar - matches card for unified elevated look */
     --sidebar-background: 0 0% 13%;
     --sidebar-foreground: 0 0% 94%;
     --sidebar-primary: 0 0% 94%;
     --sidebar-primary-foreground: 0 0% 13%;
-    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent: 0 0% 20%;
     --sidebar-accent-foreground: 0 0% 94%;
-    --sidebar-border: 0 0% 22%;
+    --sidebar-border: 0 0% 24%;
     --sidebar-ring: 0 0% 60%;
   }
 }
