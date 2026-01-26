@@ -48,11 +48,10 @@ interface LiveThinkingProps {
  * - Merges grounding chunks with legacy sources for unified display
  * 
  * COLOR HIERARCHY:
- * - Current stage label: 75% brightness (text-[hsl(0,0%,75%)])
- * - Current topic: 88% brightness (text-[hsl(0,0%,88%)])
- * - Current content: 60% brightness (text-[hsl(0,0%,60%)])
- * - Previous topics: 65% brightness (text-[hsl(0,0%,65%)])
- * - Previous content: 50% brightness (text-[hsl(0,0%,50%)])
+ * - Current topic: 88% brightness (prominent)
+ * - Current content: 55% brightness (via MarkdownRenderer thought variant)
+ * - Previous topics: 65% brightness (dimmed)
+ * - Previous content: 50% brightness (clearly subordinate)
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -129,7 +128,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
     <div className="space-y-2 sm:space-y-3 min-w-0">
       {/* Current stage label */}
       <div className="flex items-center">
-        <span className="text-[12px] sm:text-[13px] font-medium text-[hsl(0,0%,75%)] truncate">
+        <span className="text-[12px] sm:text-[13px] font-medium text-secondary-foreground truncate">
           {currentLabel}
         </span>
       </div>
@@ -143,13 +142,13 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Current thought content */}
       {hasContent && (
-        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0 text-[hsl(0,0%,60%)]">
+        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
           {showContentTopic && (
             <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
               {contentTopic}
             </p>
           )}
-          <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere [&_*]:!text-[hsl(0,0%,60%)]">
+          <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
             <MarkdownRenderer 
               content={latestContentThought!.content} 
               variant="thought"
