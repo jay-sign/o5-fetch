@@ -101,7 +101,7 @@ export function ConversationItem({
         <span className="flex items-center gap-1.5">
           <Loader2 className="w-2.5 h-2.5 animate-spin text-foreground/35" />
           {!isCollapsed && (
-            <span className="text-[9px] text-foreground/30 uppercase tracking-wider font-medium">
+            <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
               generating
             </span>
           )}
@@ -112,7 +112,7 @@ export function ConversationItem({
     if (isQueued) {
       const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
       return (
-        <span className="text-[9px] text-foreground/25 uppercase tracking-wider font-medium">
+        <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
           {queuedCount} queued
         </span>
       );
@@ -140,7 +140,7 @@ export function ConversationItem({
           <div className={cn(
             "w-2 h-2 rounded-full transition-all duration-200",
             isActive 
-              ? "bg-foreground/70" 
+              ? "bg-foreground/80" 
               : "bg-muted-foreground/50 group-hover/collapsed:bg-muted-foreground",
             conversation.isPinned && !isActive && "bg-primary/40"
           )} />
@@ -170,7 +170,7 @@ export function ConversationItem({
               onChange={e => setEditValue(e.target.value)}
               onKeyDown={handleKeyDown}
               onBlur={handleSaveEdit}
-              className="flex-1 bg-secondary border border-sidebar-border rounded px-1.5 py-0.5 text-[13px] text-foreground/85 outline-none focus:border-ring/50"
+              className="flex-1 bg-secondary border border-sidebar-border rounded px-1.5 py-0.5 text-[13px] text-foreground outline-none focus:border-ring/50"
             />
             <button 
               onClick={handleSaveEdit}
@@ -189,14 +189,14 @@ export function ConversationItem({
           <>
             <div className="flex items-center gap-1.5">
               {conversation.isPinned && (
-                <Pin className="w-2.5 h-2.5 text-primary/50 flex-shrink-0" strokeWidth={2} />
+                <Pin className="w-2.5 h-2.5 text-primary/60 flex-shrink-0" strokeWidth={2} />
               )}
-              <p className="text-[13px] text-foreground/70 line-clamp-1 pr-5 tracking-[-0.01em]">
+              <p className="text-[13px] text-foreground/85 line-clamp-1 pr-5 tracking-[-0.01em]">
                 {displayTitle}
               </p>
             </div>
             <div className="flex items-center justify-between mt-0.5">
-              <span className="text-[10px] text-muted-foreground/70 tabular-nums">
+              <span className="text-[10px] text-muted-foreground tabular-nums">
                 {formatTime(conversation.updatedAt)}
               </span>
               {getStatusIndicator()}
@@ -211,7 +211,7 @@ export function ConversationItem({
             <button
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md
                        opacity-0 group-hover:opacity-100
-                       text-muted-foreground hover:text-foreground/85
+                       text-muted-foreground hover:text-foreground
                        hover:bg-sidebar-accent transition-all duration-200"
               onClick={e => e.stopPropagation()}
             >
@@ -223,18 +223,18 @@ export function ConversationItem({
             className="w-48 bg-popover border-sidebar-border"
             onClick={e => e.stopPropagation()}
           >
-            <DropdownMenuItem onClick={handleStartEdit} className="text-foreground/80">
+            <DropdownMenuItem onClick={handleStartEdit} className="text-foreground/90">
               <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
               Rename
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={onTogglePin} className="text-foreground/80">
+            <DropdownMenuItem onClick={onTogglePin} className="text-foreground/90">
               <Pin className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
               {conversation.isPinned ? 'Unpin' : 'Pin to top'}
             </DropdownMenuItem>
             
             {projects.length > 0 && (
               <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="text-foreground/80">
+                <DropdownMenuSubTrigger className="text-foreground/90">
                   <FolderInput className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
                   Move to project
                 </DropdownMenuSubTrigger>
@@ -242,7 +242,7 @@ export function ConversationItem({
                   {conversation.projectId && (
                     <DropdownMenuItem 
                       onClick={() => onMoveToProject(null)}
-                      className="text-foreground/80"
+                      className="text-foreground/90"
                     >
                       Remove from project
                     </DropdownMenuItem>
@@ -251,7 +251,7 @@ export function ConversationItem({
                     <DropdownMenuItem
                       key={project.id}
                       onClick={() => onMoveToProject(project.id)}
-                      className="text-foreground/80"
+                      className="text-foreground/90"
                     >
                       {project.name}
                     </DropdownMenuItem>
