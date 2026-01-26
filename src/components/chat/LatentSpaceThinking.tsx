@@ -248,10 +248,10 @@ export function LatentSpaceThinking({
            ============================================ */
 
         .latent-space-container {
-          --speed-1: 23s;
-          --speed-2: 31s;
-          --speed-3: 41s;
-          --speed-4: 53s;
+          --speed-1: 8s;
+          --speed-2: 11s;
+          --speed-3: 14s;
+          --speed-4: 19s;
           background: hsl(230 20% 4%);
           isolation: isolate;
           contain: layout style paint;
@@ -281,15 +281,15 @@ export function LatentSpaceThinking({
         .latent-mesh,
         .latent-nebula {
           position: absolute;
-          inset: -80%;
-          width: 260%;
-          height: 260%;
+          inset: -100%;
+          width: 300%;
+          height: 300%;
           will-change: transform;
           backface-visibility: hidden;
           transform: translateZ(0);
         }
 
-        /* Layer 1: Deep ocean currents - slow drift */
+        /* Layer 1: Deep ocean currents - wave motion */
         .latent-spectrum {
           z-index: 0;
           background:
@@ -297,81 +297,76 @@ export function LatentSpaceThinking({
             radial-gradient(ellipse 25% 35% at 75% 25%, hsla(180, 90%, 32%, 0.26) 0%, hsla(180, 90%, 32%, 0.08) 45%, transparent 75%),
             radial-gradient(ellipse 40% 20% at 50% 70%, hsla(165, 80%, 30%, 0.24) 0%, hsla(165, 80%, 30%, 0.06) 50%, transparent 80%),
             radial-gradient(ellipse 20% 30% at 25% 60%, hsla(220, 85%, 40%, 0.22) 0%, hsla(220, 85%, 40%, 0.05) 45%, transparent 75%),
-            radial-gradient(ellipse 30% 25% at 85% 65%, hsla(195, 88%, 35%, 0.20) 0%, hsla(195, 88%, 35%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 22% 28% at 40% 35%, hsla(210, 82%, 38%, 0.18) 0%, hsla(210, 82%, 38%, 0.03) 45%, transparent 75%);
+            radial-gradient(ellipse 30% 25% at 85% 65%, hsla(195, 88%, 35%, 0.20) 0%, hsla(195, 88%, 35%, 0.04) 50%, transparent 80%);
           filter: blur(35px);
-          animation: drift-1 var(--speed-1) linear infinite;
+          animation: wave-flow-1 var(--speed-1) ease-in-out infinite;
         }
 
-        /* Layer 2: Aurora ribbons - medium drift, counter-rotate */
+        /* Layer 2: Aurora ribbons - serpentine motion */
         .latent-spectrum-2 {
           z-index: 1;
           background:
             radial-gradient(ellipse 28% 40% at 70% 20%, hsla(155, 85%, 32%, 0.25) 0%, hsla(155, 85%, 32%, 0.08) 45%, transparent 75%),
             radial-gradient(ellipse 35% 22% at 20% 75%, hsla(175, 88%, 35%, 0.23) 0%, hsla(175, 88%, 35%, 0.06) 50%, transparent 80%),
             radial-gradient(ellipse 22% 32% at 80% 55%, hsla(140, 80%, 28%, 0.21) 0%, hsla(140, 80%, 28%, 0.05) 45%, transparent 75%),
-            radial-gradient(ellipse 30% 18% at 45% 40%, hsla(190, 85%, 38%, 0.19) 0%, hsla(190, 85%, 38%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 18% 26% at 60% 80%, hsla(168, 82%, 30%, 0.17) 0%, hsla(168, 82%, 30%, 0.03) 45%, transparent 75%);
+            radial-gradient(ellipse 30% 18% at 45% 40%, hsla(190, 85%, 38%, 0.19) 0%, hsla(190, 85%, 38%, 0.04) 50%, transparent 80%);
           filter: blur(40px);
-          animation: drift-2 var(--speed-2) linear infinite;
+          animation: serpentine-1 var(--speed-2) ease-in-out infinite;
         }
 
-        /* Layer 3: Cosmic violet wisps - slow ethereal movement */
+        /* Layer 3: Cosmic violet wisps - breathing wave */
         .latent-mesh {
           z-index: 2;
           background:
             radial-gradient(ellipse 32% 28% at 35% 30%, hsla(250, 75%, 45%, 0.18) 0%, hsla(250, 75%, 45%, 0.05) 45%, transparent 75%),
             radial-gradient(ellipse 24% 36% at 75% 70%, hsla(270, 80%, 40%, 0.16) 0%, hsla(270, 80%, 40%, 0.04) 50%, transparent 80%),
             radial-gradient(ellipse 28% 20% at 15% 55%, hsla(235, 78%, 42%, 0.14) 0%, hsla(235, 78%, 42%, 0.03) 45%, transparent 75%),
-            radial-gradient(ellipse 20% 30% at 55% 15%, hsla(260, 72%, 38%, 0.12) 0%, hsla(260, 72%, 38%, 0.02) 50%, transparent 80%),
-            radial-gradient(ellipse 26% 22% at 90% 40%, hsla(280, 70%, 35%, 0.10) 0%, hsla(280, 70%, 35%, 0.02) 45%, transparent 75%);
+            radial-gradient(ellipse 20% 30% at 55% 15%, hsla(260, 72%, 38%, 0.12) 0%, hsla(260, 72%, 38%, 0.02) 50%, transparent 80%);
           filter: blur(45px);
-          animation: drift-3 var(--speed-3) linear infinite;
+          animation: aurora-breathe var(--speed-3) ease-in-out infinite;
         }
 
-        /* Layer 4: Deep nebula glow - slowest, largest forms */
+        /* Layer 4: Deep nebula glow - slow pulse drift */
         .latent-nebula {
           z-index: 0;
           background:
             radial-gradient(ellipse 45% 35% at 30% 45%, hsla(215, 70%, 25%, 0.15) 0%, hsla(215, 70%, 25%, 0.04) 50%, transparent 85%),
             radial-gradient(ellipse 35% 45% at 70% 55%, hsla(185, 65%, 28%, 0.13) 0%, hsla(185, 65%, 28%, 0.03) 55%, transparent 90%),
-            radial-gradient(ellipse 40% 30% at 50% 20%, hsla(240, 60%, 30%, 0.11) 0%, hsla(240, 60%, 30%, 0.02) 50%, transparent 85%),
-            radial-gradient(ellipse 30% 40% at 20% 80%, hsla(160, 58%, 25%, 0.09) 0%, hsla(160, 58%, 25%, 0.02) 55%, transparent 90%);
+            radial-gradient(ellipse 40% 30% at 50% 20%, hsla(240, 60%, 30%, 0.11) 0%, hsla(240, 60%, 30%, 0.02) 50%, transparent 85%);
           filter: blur(60px);
-          animation: drift-4 var(--speed-4) linear infinite;
+          animation: nebula-drift var(--speed-4) ease-in-out infinite;
         }
 
-        /* Closed-loop keyframes - start === end for seamless loops */
-        @keyframes drift-1 {
-          0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-          25% { transform: translate3d(-8%, -12%, 0) rotate(90deg) scale(1.02); }
-          50% { transform: translate3d(-15%, -8%, 0) rotate(180deg) scale(1); }
-          75% { transform: translate3d(-6%, -14%, 0) rotate(270deg) scale(0.98); }
-          100% { transform: translate3d(0, 0, 0) rotate(360deg) scale(1); }
+        /* Wave flow - horizontal wave with vertical undulation */
+        @keyframes wave-flow-1 {
+          0%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+          25% { transform: translate3d(-15%, 8%, 0) scaleX(1.05) scaleY(0.95); }
+          50% { transform: translate3d(-25%, 0, 0) scaleX(1) scaleY(1.02); }
+          75% { transform: translate3d(-12%, -10%, 0) scaleX(0.96) scaleY(1.04); }
         }
 
-        @keyframes drift-2 {
-          0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-          25% { transform: translate3d(10%, -6%, 0) rotate(-90deg) scale(0.98); }
-          50% { transform: translate3d(5%, -12%, 0) rotate(-180deg) scale(1.02); }
-          75% { transform: translate3d(12%, -4%, 0) rotate(-270deg) scale(1); }
-          100% { transform: translate3d(0, 0, 0) rotate(-360deg) scale(1); }
+        /* Serpentine - S-curve aurora ribbon motion */
+        @keyframes serpentine-1 {
+          0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg) skewY(0deg); }
+          20% { transform: translate3d(12%, -8%, 0) skewX(3deg) skewY(-2deg); }
+          40% { transform: translate3d(8%, 12%, 0) skewX(-2deg) skewY(4deg); }
+          60% { transform: translate3d(-10%, 6%, 0) skewX(4deg) skewY(-3deg); }
+          80% { transform: translate3d(-5%, -12%, 0) skewX(-3deg) skewY(2deg); }
         }
 
-        @keyframes drift-3 {
-          0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-          25% { transform: translate3d(-5%, 8%, 0) rotate(90deg) scale(1.01); }
-          50% { transform: translate3d(-10%, 5%, 0) rotate(180deg) scale(0.99); }
-          75% { transform: translate3d(-3%, 10%, 0) rotate(270deg) scale(1.01); }
-          100% { transform: translate3d(0, 0, 0) rotate(360deg) scale(1); }
+        /* Aurora breathe - organic expansion/contraction with drift */
+        @keyframes aurora-breathe {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          25% { transform: translate3d(-8%, 15%, 0) scale(1.08); }
+          50% { transform: translate3d(10%, 5%, 0) scale(0.94); }
+          75% { transform: translate3d(5%, -12%, 0) scale(1.04); }
         }
 
-        @keyframes drift-4 {
-          0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
-          25% { transform: translate3d(4%, 6%, 0) rotate(-45deg) scale(1.03); }
-          50% { transform: translate3d(8%, 3%, 0) rotate(-90deg) scale(1); }
-          75% { transform: translate3d(3%, 7%, 0) rotate(-135deg) scale(0.97); }
-          100% { transform: translate3d(0, 0, 0) rotate(-180deg) scale(1); }
+        /* Nebula drift - slow organic float */
+        @keyframes nebula-drift {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+          33% { transform: translate3d(-12%, 8%, 0) scale(1.06) rotate(2deg); }
+          66% { transform: translate3d(8%, -10%, 0) scale(0.95) rotate(-2deg); }
         }
 
         /* Luminous pulse - subtle brightness wave */
