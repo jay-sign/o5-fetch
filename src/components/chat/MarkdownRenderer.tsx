@@ -55,16 +55,27 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     };
 
     const isArtifact = variant === 'artifact';
-    const isThought = variant === 'thought' || variant === 'compact';
+    const isThought = variant === 'thought';
+    const isCompact = variant === 'compact';
+    const isThoughtOrCompact = isThought || isCompact;
     
     // Color values based on variant for clear hierarchy
-    const bodyColor = isThought ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,70%)]";
-    const headingH1H2 = isThought ? "text-[hsl(0,0%,75%)]" : "text-[hsl(0,0%,95%)]";
-    const headingH3 = isThought ? "text-[hsl(0,0%,70%)]" : "text-[hsl(0,0%,88%)]";
-    const headingH4 = isThought ? "text-[hsl(0,0%,65%)]" : "text-[hsl(0,0%,85%)]";
-    const strongColor = isThought ? "text-[hsl(0,0%,72%)]" : "text-[hsl(0,0%,92%)]";
-    const emColor = isThought ? "text-[hsl(0,0%,50%)]" : "text-[hsl(0,0%,65%)]";
-    // Caption color - more readable than before
+    // HIERARCHY: thought=55%, compact=50% (for "show more" previous content)
+    const bodyColor = isCompact 
+      ? "text-[hsl(0,0%,50%)]" 
+      : isThought 
+        ? "text-[hsl(0,0%,55%)]" 
+        : "text-[hsl(0,0%,70%)]";
+    const headingH1H2 = isThoughtOrCompact ? "text-[hsl(0,0%,60%)]" : "text-[hsl(0,0%,95%)]";
+    const headingH3 = isThoughtOrCompact ? "text-[hsl(0,0%,58%)]" : "text-[hsl(0,0%,88%)]";
+    const headingH4 = isThoughtOrCompact ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,85%)]";
+    const strongColor = isCompact 
+      ? "text-[hsl(0,0%,58%)]" 
+      : isThought 
+        ? "text-[hsl(0,0%,65%)]" 
+        : "text-[hsl(0,0%,92%)]";
+    const emColor = isThoughtOrCompact ? "text-[hsl(0,0%,45%)]" : "text-[hsl(0,0%,65%)]";
+    // Caption color
     const captionColor = isArtifact ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,50%)]";
 
     // Early return AFTER hooks
