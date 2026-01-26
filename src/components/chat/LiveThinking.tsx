@@ -123,14 +123,14 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
     <div className="space-y-3">
       {/* Current stage label - always show the active stage */}
       <div className="flex items-center gap-2">
-        <span className="text-[13px] font-medium text-secondary-foreground tracking-wide">
+        <span className="text-[13px] font-medium text-secondary-foreground/90 tracking-wide">
           {currentLabel}...
         </span>
       </div>
       
       {/* Show placeholder until we have actual thought content */}
       {!hasAnyContent && (
-        <p className="text-[14px] text-muted-foreground italic">
+        <p className="text-[13px] text-muted-foreground">
           Processing your request...
         </p>
       )}
@@ -140,7 +140,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
         <div className="animate-in fade-in duration-200">
           {/* Show content topic if different from stage label */}
           {showContentTopic && (
-            <span className="text-[10px] font-medium text-emerald-400/50 uppercase tracking-wider mb-2 block">
+            <span className="text-[10px] font-medium text-muted-foreground/70 uppercase tracking-wider mb-1.5 block">
               {contentTopic}
             </span>
           )}
@@ -153,7 +153,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Previous thoughts toggle */}
       {hasPreviousThoughts && (
-        <div className="pt-3 border-t border-border">
+        <div className="pt-3 border-t border-border/50">
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
@@ -171,14 +171,14 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           
           {/* Expanded previous thoughts - only shows thoughts with content */}
           {isHistoryExpanded && (
-            <div className="mt-3 space-y-4 max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="mt-3 space-y-3 max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200">
               {previousThoughtsWithContent.map((step, i) => (
                 <div 
                   key={i} 
-                  className="pl-3 border-l-2 border-border hover:border-emerald-500/20 transition-colors"
+                  className="pl-3 border-l-2 border-border/60 hover:border-muted-foreground/40 transition-colors"
                 >
                   {step.topic && (
-                    <span className="text-[10px] font-medium text-emerald-400/40 uppercase tracking-wider block mb-1.5">
+                    <span className="text-[10px] font-medium text-muted-foreground/70 uppercase tracking-wider block mb-1">
                       {step.topic}
                     </span>
                   )}
@@ -197,7 +197,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       {hasSources && (
         <div className={cn(
           "pt-3",
-          hasPreviousThoughts && "mt-3 border-t border-border"
+          hasPreviousThoughts && "mt-3 border-t border-border/50"
         )}>
           <SourcesPreview
             sources={mergedSources}

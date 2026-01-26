@@ -106,10 +106,10 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           onClick={() => setIsExpanded(!isExpanded)}
           className={cn(
             "flex items-center gap-2.5 w-full text-left",
-            "py-2.5 px-3.5 rounded-xl",
-            "bg-secondary/40 hover:bg-secondary/60",
-            "border border-border hover:border-border/80",
-            "transition-all duration-300 group"
+            "py-2 px-3 rounded-lg",
+            "bg-secondary/30 hover:bg-secondary/50",
+            "border border-border/50 hover:border-border",
+            "transition-all duration-200 group"
           )}
         >
           {isExpanded ? (
@@ -120,7 +120,7 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground tracking-wide transition-colors">
             {isExpanded ? 'Hide' : 'View'} {summaryLabel}
           </span>
-          <span className="text-[10px] text-muted-foreground ml-auto tabular-nums">
+          <span className="text-[10px] text-muted-foreground/70 ml-auto tabular-nums">
             {thoughtsWithContent.length} {thoughtsWithContent.length === 1 ? 'step' : 'steps'}
           </span>
         </button>
@@ -129,21 +129,21 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
       {/* Expanded thinking steps */}
       {isExpanded && hasThoughts && (
         <div className={cn(
-          "space-y-4 p-5 rounded-xl",
-          "bg-secondary/30 border border-border",
+          "space-y-3 p-4 rounded-lg",
+          "bg-secondary/20 border border-border/50",
           "animate-in fade-in slide-in-from-top-2 duration-300"
         )}>
           {thoughtsWithContent.map((step, i) => (
             <div 
               key={i} 
-              className="pl-4 border-l-2 border-border hover:border-emerald-500/30 transition-colors"
+              className="pl-3 border-l-2 border-border/60 hover:border-muted-foreground/40 transition-colors"
             >
               {step.topic && (
-                <span className="text-[10px] font-medium text-emerald-400 uppercase tracking-wider mb-2 block">
+                <span className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5 block">
                   {step.topic}
                 </span>
               )}
-              <div className="text-secondary-foreground">
+              <div className="text-secondary-foreground/90">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"
