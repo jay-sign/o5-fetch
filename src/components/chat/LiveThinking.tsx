@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
+import { AuroraThinkingIndicator } from './AuroraThinkingIndicator';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -41,11 +42,11 @@ interface LiveThinkingProps {
  * Live thinking display during active agent processing.
  * 
  * Design:
- * - Top: Current thought topic from model (fallback to mode label if none)
+ * - Aurora gradient indicator replacing pulsing dot
+ * - Current thought topic from model (fallback to mode label if none)
  * - Body: Current thought content (markdown rendered)
  * - Expandable: Previous thoughts in chronological order
- * - Sources preview: Compact inline display below "show more"
- * - Merges grounding chunks with legacy sources for unified display
+ * - Sources preview: Compact inline display
  * 
  * COLOR HIERARCHY:
  * - Current topic: 88% brightness (prominent)
@@ -125,30 +126,27 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="space-y-2 sm:space-y-3 min-w-0">
-      {/* Current stage label */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <div className="relative flex items-center justify-center w-4 h-4 flex-shrink-0">
-          <div className="absolute w-2 h-2 rounded-full bg-foreground/30 animate-ping" />
-          <div className="w-1.5 h-1.5 rounded-full bg-foreground/60" />
-        </div>
-        <span className="text-[12px] sm:text-[13px] font-medium text-secondary-foreground truncate">
+    <div className="space-y-2.5 sm:space-y-3 min-w-0">
+      {/* Current stage label with aurora indicator */}
+      <div className="flex items-center gap-3">
+        <AuroraThinkingIndicator size="md" />
+        <span className="text-[12px] sm:text-[13px] font-medium text-[hsl(0,0%,82%)] truncate">
           {currentLabel}
         </span>
       </div>
       
       {/* Placeholder */}
       {!hasAnyContent && (
-        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-5 sm:pl-6">
+        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-[92px] sm:pl-[92px]">
           Processing...
         </p>
       )}
 
       {/* Current thought content */}
       {hasContent && (
-        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
+        <div className="pl-[92px] sm:pl-[92px] space-y-1.5 animate-in fade-in duration-200 min-w-0">
           {showContentTopic && (
-            <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,80%)] break-words">
               {contentTopic}
             </p>
           )}
@@ -163,7 +161,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Previous thoughts toggle */}
       {hasPreviousThoughts && (
-        <div className="pl-5 sm:pl-6">
+        <div className="pl-[92px] sm:pl-[92px]">
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
@@ -185,7 +183,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
               {previousThoughtsWithContent.map((step, i) => (
                 <div key={i} className="space-y-0.5 min-w-0">
                   {step.topic && (
-                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,65%)] break-words">
+                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,60%)] break-words">
                       {step.topic}
                     </p>
                   )}
@@ -204,7 +202,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Sources section */}
       {hasSources && (
-        <div className="pl-5 sm:pl-6">
+        <div className="pl-[92px] sm:pl-[92px]">
           <SourcesPreview
             sources={mergedSources}
             images={images}
