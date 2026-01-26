@@ -87,7 +87,7 @@ export function ChatApp() {
   const panelLayout = usePanelLayout(isMobile);
   
   // Firebase sync for authenticated users
-  useFirebaseSync();
+  const { isInitialLoading } = useFirebaseSync();
   
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false); // Mobile sidebar state
@@ -349,6 +349,18 @@ export function ChatApp() {
       setIsSharing(false);
     }
   }, [user, profile, artifactViewer.activeArtifact, activeConversation]);
+
+  // Show loading state during initial Firebase sync
+  if (isInitialLoading) {
+    return (
+      <div className="h-full w-full flex items-center justify-center bg-background fixed inset-0">
+        <div className="flex flex-col items-center gap-4 animate-ink-in">
+          <div className="w-8 h-8 border-2 border-foreground/20 border-t-foreground/60 rounded-full animate-spin" />
+          <p className="text-muted-foreground text-sm">Loading your conversations...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <ErrorBoundary>

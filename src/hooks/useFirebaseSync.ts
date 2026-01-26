@@ -57,6 +57,7 @@ export function useFirebaseSync() {
   const lastAppliedRemoteProjectHashRef = useRef<string>('');
   
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [lastSynced, setLastSynced] = useState<number | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -100,6 +101,8 @@ export function useFirebaseSync() {
     if (!user) {
       isInitialLoadRef.current = true;
       hasLoadedRef.current = false;
+      // Not logged in - no initial loading needed
+      setIsInitialLoading(false);
       return;
     }
 
@@ -149,6 +152,7 @@ export function useFirebaseSync() {
 
         setLastSynced(Date.now());
         isInitialLoadRef.current = false;
+        setIsInitialLoading(false);
         
         // Subscribe to real-time conversation updates
         unsubscribeConvsRef.current = subscribeToConversations(user.uid, (updatedConversations) => {
@@ -194,6 +198,7 @@ export function useFirebaseSync() {
         console.error('[FirebaseSync] Error initializing sync:', error);
         setSyncError('Failed to sync with cloud');
         isInitialLoadRef.current = false;
+        setIsInitialLoading(false);
       } finally {
         if (isMounted) {
           setIsSyncing(false);
@@ -344,6 +349,7 @@ export function useFirebaseSync() {
 
   return {
     isSyncing,
+    isInitialLoading: isInitialLoading && !!user, // Only show loading if user is logged in
     lastSynced,
     syncError,
     isAuthenticated: !!user,
