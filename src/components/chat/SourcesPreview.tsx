@@ -93,22 +93,16 @@ export function SourcesPreview({
     <button
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-2 py-1.5 px-2.5 rounded-lg",
-        "bg-secondary/40 hover:bg-secondary/60",
-        "border border-border hover:border-border/80",
+        "inline-flex items-center gap-2 py-1.5 px-3 rounded-full",
+        "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
         "transition-all duration-200 group",
         "max-w-full overflow-hidden flex-shrink min-w-0"
       )}
     >
-      {/* Label */}
-      <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground flex-shrink-0">
-        Sources
-      </span>
-
-      {/* Stacked favicons - constrained width */}
+      {/* Stacked favicons */}
       {enrichedSources.length > 0 && (
-        <div className="flex items-center -space-x-1 flex-shrink-0">
-          {visibleSources.slice(0, 6).map((source, i) => {
+        <div className="flex items-center -space-x-1.5 flex-shrink-0">
+          {visibleSources.slice(0, 5).map((source, i) => {
             const domain = (() => {
               try { return new URL(source.url).hostname.replace('www.', ''); }
               catch { return source.siteName || 'unknown'; }
@@ -118,8 +112,8 @@ export function SourcesPreview({
               <div
                 key={source.id}
                 className={cn(
-                  "w-5 h-5 rounded flex items-center justify-center relative flex-shrink-0",
-                  "bg-background border border-border",
+                  "w-4 h-4 rounded-full flex items-center justify-center relative flex-shrink-0",
+                  "bg-background border border-border/50",
                   isLive && "animate-in fade-in slide-in-from-left-1 duration-150"
                 )}
                 style={{
@@ -127,49 +121,23 @@ export function SourcesPreview({
                   zIndex: visibleSources.length - i,
                 }}
               >
-                <SourceFavicon src={source.favicon} domain={domain} />
+                <SourceFavicon src={source.favicon} domain={domain} className="w-2.5 h-2.5" />
               </div>
             );
           })}
-          {(hiddenSourceCount > 0 || visibleSources.length > 6) && (
-            <span className="text-[9px] text-muted-foreground ml-1.5 flex-shrink-0">
-              +{Math.max(hiddenSourceCount, visibleSources.length - 6 + hiddenSourceCount)}
-            </span>
-          )}
         </div>
       )}
 
-      {/* Image thumbnails - constrained */}
-      {images.length > 0 && (
-        <>
-          {enrichedSources.length > 0 && <div className="w-px h-3 bg-border flex-shrink-0" />}
-          <div className="flex items-center gap-0.5 flex-shrink-0">
-            {visibleImages.slice(0, 3).map((img, i) => (
-              <div
-                key={img.id}
-                className={cn(
-                  "w-5 h-4 rounded overflow-hidden flex-shrink-0",
-                  "border border-border",
-                  isLive && "animate-in fade-in zoom-in-95 duration-150"
-                )}
-                style={{ animationDelay: isLive ? `${(visibleSources.length + i) * 20}ms` : undefined }}
-              >
-                <img src={img.thumbnailUrl} alt="" className="w-full h-full object-cover" />
-              </div>
-            ))}
-            {(hiddenImageCount > 0 || visibleImages.length > 3) && (
-              <span className="text-[9px] text-muted-foreground ml-0.5 flex-shrink-0">
-                +{Math.max(hiddenImageCount, visibleImages.length - 3 + hiddenImageCount)}
-              </span>
-            )}
-          </div>
-        </>
-      )}
+      {/* Label with count */}
+      <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors flex-shrink-0">
+        {sources.length} {sources.length === 1 ? 'source' : 'sources'}
+        {images.length > 0 && `, ${images.length} ${images.length === 1 ? 'image' : 'images'}`}
+      </span>
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-3 h-3 text-muted-foreground group-hover:text-secondary-foreground transition-colors flex-shrink-0" 
-        strokeWidth={1.5}
+        className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors flex-shrink-0" 
+        strokeWidth={2}
       />
     </button>
   );
