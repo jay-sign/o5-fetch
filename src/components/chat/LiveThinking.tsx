@@ -185,12 +185,12 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
                       {step.topic}
                     </p>
                   )}
-                <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere">
-                  <MarkdownRenderer
-                    content={step.content} 
-                    variant="compact"
-                  />
-                </div>
+                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,50%)]">
+                    <MarkdownRenderer
+                      content={step.content} 
+                      variant="compact"
+                    />
+                  </div>
                 </div>
               ))}
             </div>
