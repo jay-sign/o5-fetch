@@ -141,13 +141,13 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Current thought content */}
       {hasContent && (
-        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
+        <div className="pl-5 sm:pl-6 space-y-1.5 animate-in fade-in duration-200 min-w-0">
           {showContentTopic && (
-            <p className="text-[11px] sm:text-[12px] font-medium text-secondary-foreground break-words">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-foreground break-words">
               {contentTopic}
             </p>
           )}
-          <div className="text-[12px] sm:text-[13px] text-muted-foreground leading-relaxed overflow-wrap-anywhere">
+          <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
             <MarkdownRenderer 
               content={latestContentThought!.content} 
               variant="thought"
@@ -178,13 +178,13 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           {isHistoryExpanded && (
             <div className="mt-2 sm:mt-3 space-y-2 sm:space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-150">
               {previousThoughtsWithContent.map((step, i) => (
-                <div key={i} className="space-y-0.5 opacity-70 min-w-0">
+                <div key={i} className="space-y-1 opacity-80 min-w-0">
                   {step.topic && (
-                    <p className="text-[10px] sm:text-[11px] font-medium text-muted-foreground break-words">
+                    <p className="text-[10px] sm:text-[11px] font-semibold text-secondary-foreground break-words">
                       {step.topic}
                     </p>
                   )}
-                  <div className="text-[11px] sm:text-[12px] text-muted-foreground leading-relaxed overflow-wrap-anywhere">
+                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere">
                     <MarkdownRenderer
                       content={step.content} 
                       variant="compact"

@@ -166,13 +166,13 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           isError ? "border-destructive/20" : "border-border/20"
         )}>
           {thoughtsWithContent.map((step, i) => (
-            <div key={i} className="space-y-1 min-w-0">
+            <div key={i} className="space-y-1.5 min-w-0">
               {step.topic && (
-                <p className="text-[11px] sm:text-[12px] font-medium text-secondary-foreground break-words">
+                <p className="text-[11px] sm:text-[12px] font-semibold text-foreground break-words">
                   {step.topic}
                 </p>
               )}
-              <div className="text-[12px] sm:text-[13px] text-muted-foreground leading-relaxed overflow-wrap-anywhere">
+              <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"
