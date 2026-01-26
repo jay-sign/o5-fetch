@@ -121,33 +121,33 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
   return (
     <div className="space-y-3">
-      {/* Current stage label - always show the active stage */}
-      <div className="flex items-center gap-2">
-        <span className="text-[13px] font-medium text-secondary-foreground/90 tracking-wide">
-          {currentLabel}...
+      {/* Current stage label */}
+      <div className="flex items-center gap-2.5">
+        <div className="relative flex items-center justify-center w-4 h-4">
+          <div className="absolute w-2 h-2 rounded-full bg-foreground/30 animate-ping" />
+          <div className="w-1.5 h-1.5 rounded-full bg-foreground/60" />
+        </div>
+        <span className="text-[13px] font-medium text-secondary-foreground">
+          {currentLabel}
         </span>
       </div>
       
-      {/* Show placeholder until we have actual thought content */}
+      {/* Placeholder */}
       {!hasAnyContent && (
-        <p className="text-[13px] text-muted-foreground">
-          Processing your request...
+        <p className="text-[13px] text-muted-foreground pl-6">
+          Processing...
         </p>
       )}
 
-      {/* Current thought content - show the most recent thought with content */}
+      {/* Current thought content */}
       {hasContent && (
-        <div className="animate-in fade-in duration-200 space-y-1.5">
-          {/* Show content topic if different from stage label */}
+        <div className="pl-6 space-y-1 animate-in fade-in duration-200">
           {showContentTopic && (
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-foreground/40 animate-pulse" />
-              <span className="text-[11px] font-semibold text-foreground/80 uppercase tracking-widest">
-                {contentTopic}
-              </span>
-            </div>
+            <p className="text-[12px] font-medium text-secondary-foreground/80">
+              {contentTopic}
+            </p>
           )}
-          <div className="pl-3.5 text-muted-foreground text-[13px] leading-relaxed">
+          <div className="text-[13px] text-muted-foreground leading-relaxed">
             <MarkdownRenderer 
               content={latestContentThought!.content} 
               variant="thought"
@@ -158,39 +158,33 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Previous thoughts toggle */}
       {hasPreviousThoughts && (
-        <div className="pt-3 border-t border-border/50">
+        <div className="pl-6">
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "flex items-center gap-1.5 text-[11px] text-muted-foreground",
-              "hover:text-secondary-foreground transition-colors"
+              "inline-flex items-center gap-1.5 text-[11px] text-muted-foreground/70",
+              "hover:text-muted-foreground transition-colors"
             )}
           >
+            {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
             {isHistoryExpanded ? (
-              <ChevronUp className="w-3 h-3" strokeWidth={1.5} />
+              <ChevronUp className="w-3 h-3" strokeWidth={2} />
             ) : (
-              <ChevronDown className="w-3 h-3" strokeWidth={1.5} />
+              <ChevronDown className="w-3 h-3" strokeWidth={2} />
             )}
-            {isHistoryExpanded ? 'Show less' : 'Show more'}
           </button>
           
-          {/* Expanded previous thoughts - only shows thoughts with content */}
+          {/* Expanded previous thoughts */}
           {isHistoryExpanded && (
-            <div className="mt-3 space-y-3 max-h-64 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="mt-3 space-y-3 max-h-64 overflow-y-auto animate-in fade-in duration-150">
               {previousThoughtsWithContent.map((step, i) => (
-                <div 
-                  key={i} 
-                  className="space-y-1"
-                >
+                <div key={i} className="space-y-0.5 opacity-70">
                   {step.topic && (
-                    <div className="flex items-center gap-2">
-                      <div className="w-1 h-1 rounded-full bg-muted-foreground/50" />
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
-                        {step.topic}
-                      </span>
-                    </div>
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      {step.topic}
+                    </p>
                   )}
-                  <div className="pl-3 text-muted-foreground/80 text-[12px] leading-relaxed">
+                  <div className="text-[12px] text-muted-foreground/80 leading-relaxed">
                     <MarkdownRenderer 
                       content={step.content} 
                       variant="compact"
@@ -203,12 +197,9 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
         </div>
       )}
 
-      {/* Sources section - BELOW the show more area */}
+      {/* Sources section */}
       {hasSources && (
-        <div className={cn(
-          "pt-3",
-          hasPreviousThoughts && "mt-3 border-t border-border/50"
-        )}>
+        <div className="pl-6">
           <SourcesPreview
             sources={mergedSources}
             images={images}

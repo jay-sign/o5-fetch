@@ -105,48 +105,40 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
         <button
           onClick={() => setIsExpanded(!isExpanded)}
           className={cn(
-            "flex items-center gap-2.5 w-full text-left",
-            "py-2 px-3 rounded-lg",
-            "bg-secondary/30 hover:bg-secondary/50",
-            "border border-border/50 hover:border-border",
+            "inline-flex items-center gap-2 text-left",
+            "py-1.5 px-3 rounded-full",
+            "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
             "transition-all duration-200 group"
           )}
         >
-          {isExpanded ? (
-            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground group-hover:text-secondary-foreground transition-colors" strokeWidth={1.5} />
-          ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground group-hover:text-secondary-foreground transition-colors" strokeWidth={1.5} />
-          )}
-          <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground tracking-wide transition-colors">
+          <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors">
             {isExpanded ? 'Hide' : 'View'} {summaryLabel}
           </span>
-          <span className="text-[10px] text-muted-foreground/70 ml-auto tabular-nums">
-            {thoughtsWithContent.length} {thoughtsWithContent.length === 1 ? 'step' : 'steps'}
+          <span className="text-[11px] text-muted-foreground/60 tabular-nums">
+            ({thoughtsWithContent.length})
           </span>
+          {isExpanded ? (
+            <ChevronUp className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+          ) : (
+            <ChevronDown className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+          )}
         </button>
       )}
 
       {/* Expanded thinking steps */}
       {isExpanded && hasThoughts && (
         <div className={cn(
-          "space-y-3 p-4 rounded-lg",
-          "bg-secondary/20 border border-border/50",
-          "animate-in fade-in slide-in-from-top-2 duration-300"
+          "space-y-4 pl-4 border-l border-border/40",
+          "animate-in fade-in slide-in-from-top-1 duration-200"
         )}>
           {thoughtsWithContent.map((step, i) => (
-            <div 
-              key={i} 
-              className="space-y-1.5"
-            >
+            <div key={i} className="space-y-1">
               {step.topic && (
-                <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-foreground/40" />
-                  <span className="text-[11px] font-semibold text-foreground/80 uppercase tracking-widest">
-                    {step.topic}
-                  </span>
-                </div>
+                <p className="text-[12px] font-medium text-secondary-foreground">
+                  {step.topic}
+                </p>
               )}
-              <div className="pl-3.5 text-muted-foreground text-[13px] leading-relaxed">
+              <div className="text-[13px] text-muted-foreground leading-relaxed">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"
