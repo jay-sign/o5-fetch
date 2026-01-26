@@ -102,6 +102,10 @@
     --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.55);
     --shadow-glow: 0 0 50px -15px;
 
+    /* Voice input - visible ripple color */
+    --voice-accent: 0 0% 75%;
+    --voice-ring: 0 0% 65%;
+
     /* Sidebar */
     --sidebar-background: 0 0% 13%;
     --sidebar-foreground: 0 0% 83%;
