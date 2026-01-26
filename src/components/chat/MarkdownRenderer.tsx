@@ -58,15 +58,14 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     const isThought = variant === 'thought' || variant === 'compact';
     
     // Color values based on variant for clear hierarchy
-    // ⚠️ MINIMUM 60% brightness for all readable text
-    const bodyColor = isThought ? "text-[hsl(0,0%,66%)]" : "text-[hsl(0,0%,77%)]";
-    const headingH1H2 = isThought ? "text-[hsl(0,0%,80%)]" : "text-[hsl(0,0%,95%)]";
-    const headingH3 = isThought ? "text-[hsl(0,0%,75%)]" : "text-[hsl(0,0%,88%)]";
-    const headingH4 = isThought ? "text-[hsl(0,0%,70%)]" : "text-[hsl(0,0%,85%)]";
-    const strongColor = isThought ? "text-[hsl(0,0%,78%)]" : "text-[hsl(0,0%,92%)]";
-    const emColor = isThought ? "text-[hsl(0,0%,62%)]" : "text-[hsl(0,0%,70%)]";
+    const bodyColor = isThought ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,70%)]";
+    const headingH1H2 = isThought ? "text-[hsl(0,0%,75%)]" : "text-[hsl(0,0%,95%)]";
+    const headingH3 = isThought ? "text-[hsl(0,0%,70%)]" : "text-[hsl(0,0%,88%)]";
+    const headingH4 = isThought ? "text-[hsl(0,0%,65%)]" : "text-[hsl(0,0%,85%)]";
+    const strongColor = isThought ? "text-[hsl(0,0%,72%)]" : "text-[hsl(0,0%,92%)]";
+    const emColor = isThought ? "text-[hsl(0,0%,50%)]" : "text-[hsl(0,0%,65%)]";
     // Caption color - more readable than before
-    const captionColor = isArtifact ? "text-[hsl(0,0%,60%)]" : "text-[hsl(0,0%,60%)]";
+    const captionColor = isArtifact ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,50%)]";
 
     // Early return AFTER hooks
     if (!content) {

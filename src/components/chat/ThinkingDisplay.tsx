@@ -176,10 +176,10 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
                   {step.topic}
                 </p>
               )}
-            <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,66%)]">
+              <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
                 <MarkdownRenderer 
                   content={step.content} 
-                variant="thought"
+                  variant="compact"
                 />
               </div>
             </div>
