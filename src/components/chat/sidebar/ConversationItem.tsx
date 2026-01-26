@@ -86,11 +86,13 @@ export function ConversationItem({
   const getStatusIndicator = () => {
     if (isGenerating) {
       return (
-        <span className="flex items-center justify-center w-4 h-4">
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary/40"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary/70"></span>
-          </span>
+        <span className="flex items-center gap-1.5">
+          <Loader2 className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
+          {!isCollapsed && (
+            <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
+              generating
+            </span>
+          )}
         </span>
       );
     }
@@ -98,11 +100,8 @@ export function ConversationItem({
     if (isQueued) {
       const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
       return (
-        <span className="flex items-center gap-1">
-          <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50"></span>
-          <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
-            {queuedCount}
-          </span>
+        <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
+          {queuedCount} queued
         </span>
       );
     }
