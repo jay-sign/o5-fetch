@@ -73,7 +73,7 @@ export function ChatSidebar({
   return (
     <aside
       className={cn(
-        "h-full border-r border-border flex flex-col transition-all duration-200 ease-out",
+        "h-full border-r border-border flex flex-col transition-[width] duration-200 ease-out",
         "bg-sidebar",
         "z-20 relative",
         isMobile ? "w-72" : isCollapsed ? "w-[52px]" : "w-72"
@@ -94,7 +94,7 @@ export function ChatSidebar({
             <button
               onClick={onOpenSearch}
               className={cn(
-                "p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors"
+                "p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors duration-150"
               )}
               title="Search (⌘K)"
             >
@@ -103,7 +103,7 @@ export function ChatSidebar({
           )}
           <button
             onClick={onToggleCollapse}
-            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors"
+            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors duration-150"
           >
             {isCollapsed ? (
               <PanelLeft className="w-4 h-4" strokeWidth={2.25} />
@@ -123,7 +123,7 @@ export function ChatSidebar({
             "bg-sidebar-accent hover:bg-accent",
             "border border-sidebar-border hover:border-border",
             "text-foreground hover:text-foreground",
-            "transition-all duration-200",
+            "transition-colors duration-150",
             isCollapsed && "justify-center px-2.5"
           )}
         >
@@ -138,7 +138,7 @@ export function ChatSidebar({
               "w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl",
               "hover:bg-sidebar-accent",
               "text-muted-foreground hover:text-foreground",
-              "transition-all duration-200"
+              "transition-colors duration-150"
             )}
           >
             <FolderPlus className="w-4 h-4 flex-shrink-0" strokeWidth={2.25} />
@@ -264,7 +264,7 @@ export function ChatSidebar({
             {remainingCount > 0 && (
               <button
                 onClick={onToggleCollapse}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors mt-1"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors duration-150 mt-1"
                 title={`${remainingCount} more conversations`}
               >
                 +{remainingCount}
