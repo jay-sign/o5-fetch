@@ -140,7 +140,7 @@ export function ConversationItem({
   return (
     <div
       className={cn(
-        "group relative rounded-lg transition-colors duration-150",
+        "group relative rounded-lg transition-colors duration-150 contain-layout contain-paint",
         isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
         isGenerating && "ring-1 ring-sidebar-border",
         isQueued && "ring-1 ring-muted/30"
@@ -197,9 +197,9 @@ export function ConversationItem({
           <DropdownMenuTrigger asChild>
             <button
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg
-                       opacity-0 group-hover:opacity-100
+                       opacity-0 group-hover:opacity-100 pointer-events-none group-hover:pointer-events-auto
                        text-secondary-foreground hover:text-foreground
-                       hover:bg-accent transition-opacity duration-150"
+                       hover:bg-accent transition-opacity duration-100 will-change-opacity"
               onClick={e => e.stopPropagation()}
             >
               <MoreHorizontal className="w-4 h-4" strokeWidth={2.25} />
