@@ -137,7 +137,7 @@ function LinkChip({
       <span className={cn(
         "truncate max-w-[220px] font-medium",
         isArtifact ? "text-[13px]" : "text-[12px]",
-        "text-foreground group-hover:text-primary transition-colors"
+        "text-[hsl(210,80%,75%)] group-hover:text-[hsl(210,85%,85%)] transition-colors"
       )}>
         {displayText}
       </span>

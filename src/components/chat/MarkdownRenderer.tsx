@@ -45,10 +45,10 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     // Variant-specific base styles - optimized for reading with good contrast
     // thought/compact variants use muted-foreground to contrast with brighter topic labels
     const variantStyles = {
-      default: "text-[15px] leading-[1.7] text-accent-foreground tracking-[-0.01em]",
+      default: "text-[15px] leading-[1.7] tracking-[-0.01em]",
       thought: "text-sm leading-relaxed text-muted-foreground",
       compact: "text-sm leading-relaxed text-muted-foreground",
-      artifact: "text-base leading-[1.85] text-accent-foreground tracking-[-0.01em]"
+      artifact: "text-base leading-[1.85] tracking-[-0.01em]"
     };
 
     const isArtifact = variant === 'artifact';
@@ -79,7 +79,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             // ============ PARAGRAPHS ============
             p: ({ children }) => (
               <p className={cn(
-                "mb-5 last:mb-0",
+                "mb-5 last:mb-0 text-[hsl(0,0%,70%)]",
                 // Prevent long words/URLs from breaking layout
                 "overflow-wrap-anywhere",
                 isArtifact && "mb-6",
@@ -128,7 +128,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <li className={cn(
                   "relative flex gap-3",
-                  isArtifact ? "text-foreground leading-[1.8]" : "text-foreground",
+                  "text-[hsl(0,0%,70%)] leading-[1.7]",
                   // Prevent nested content from overflowing
                   "overflow-hidden"
                 )}>
@@ -223,8 +223,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h1: ({ children }) => (
               <h1 className={cn(
                 "font-semibold tracking-[-0.025em]",
-              // Top-tier heading: maximum brightness (83%)
-              "text-foreground",
+                "text-[hsl(0,0%,95%)]",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[32px] leading-[1.25] mt-12 mb-6" 
@@ -237,8 +236,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h2: ({ children }) => (
               <h2 className={cn(
                 "font-semibold tracking-[-0.02em]",
-              // Top-tier heading: maximum brightness (83%)
-              "text-foreground",
+                "text-[hsl(0,0%,95%)]",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/10" 
@@ -251,7 +249,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h3: ({ children }) => (
               <h3 className={cn(
                 "font-semibold tracking-[-0.015em]",
-                "text-foreground",
+                "text-[hsl(0,0%,88%)]",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[20px] leading-[1.35] mt-9 mb-4" 
@@ -264,7 +262,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h4: ({ children }) => (
               <h4 className={cn(
               "font-medium tracking-[-0.01em]",
-                "text-foreground/90",
+                "text-[hsl(0,0%,85%)]",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[17px] leading-[1.4] mt-8 mb-3" 
@@ -400,7 +398,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             td: ({ children }) => (
               <td className={cn(
-                "text-accent-foreground",
+                "text-[hsl(0,0%,72%)]",
                 isArtifact ? "px-5 py-4" : "px-4 py-3"
               )}>
                 {children}
@@ -411,7 +409,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             strong: ({ children }) => (
               <strong className={cn(
                 "font-semibold",
-                "text-foreground"
+                "text-[hsl(0,0%,92%)]"
               )}>
                 {children}
               </strong>
@@ -419,7 +417,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             em: ({ children }) => (
               <em className={cn(
                 "italic",
-                isArtifact ? "text-accent-foreground" : "text-accent-foreground/90"
+                "text-[hsl(0,0%,65%)]"
               )}>
                 {children}
               </em>
