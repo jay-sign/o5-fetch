@@ -47,7 +47,7 @@ export function GroundingPanel({
           "flex items-center gap-2.5 w-full text-left",
           "py-2.5 px-3.5 rounded-xl",
           "bg-secondary/40 hover:bg-secondary/60",
-          "border border-border hover:border-white/18",
+          "border border-border hover:border-border/80",
           "transition-all duration-300 group"
         )}
       >
@@ -58,28 +58,28 @@ export function GroundingPanel({
           isLive && "animate-pulse"
         )}>
           {hasQueries && !hasSources ? (
-            <Search className="w-3 h-3 text-blue-400/70" strokeWidth={1.5} />
+            <Search className="w-3 h-3 text-blue-400" strokeWidth={1.5} />
           ) : (
-            <Globe className="w-3 h-3 text-blue-400/70" strokeWidth={1.5} />
+            <Globe className="w-3 h-3 text-blue-400" strokeWidth={1.5} />
           )}
         </div>
 
         {/* Label */}
-        <span className="flex-1 text-[12px] text-muted-foreground/60 group-hover:text-muted-foreground/80 tracking-wide transition-colors">
+        <span className="flex-1 text-[12px] text-muted-foreground group-hover:text-secondary-foreground tracking-wide transition-colors">
           {isLive ? 'Researching...' : 'Research evidence'}
         </span>
 
         {/* Summary */}
-        <span className="text-[10px] text-muted-foreground/40 tabular-nums">
+        <span className="text-[10px] text-muted-foreground tabular-nums">
           {summaryText}
           {hasCitations && ` · ${groundingSupports.length} citations`}
         </span>
 
         {/* Expand/collapse icon */}
         {isExpanded ? (
-          <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
+          <ChevronUp className="w-3.5 h-3.5 text-muted-foreground group-hover:text-secondary-foreground transition-colors" strokeWidth={1.5} />
         ) : (
-          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
+          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground group-hover:text-secondary-foreground transition-colors" strokeWidth={1.5} />
         )}
       </button>
 
@@ -100,7 +100,7 @@ export function GroundingPanel({
 
           {/* Separator */}
           {hasQueries && hasSources && (
-            <div className="h-px bg-white/[0.04]" />
+            <div className="h-px bg-border" />
           )}
 
           {/* Sources */}

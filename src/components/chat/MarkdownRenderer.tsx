@@ -80,7 +80,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 "mb-5 last:mb-0",
                 // Prevent long words/URLs from breaking layout
                 "overflow-wrap-anywhere",
-                isArtifact && "mb-6 text-foreground/[0.85]",
+                isArtifact && "mb-6",
                 isThought && "mb-3"
               )}>
                 {children}
@@ -126,7 +126,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <li className={cn(
                   "relative flex gap-3",
-                  isArtifact ? "text-foreground/[0.82] leading-[1.8]" : "text-foreground/85",
+                  isArtifact ? "text-foreground leading-[1.8]" : "text-foreground",
                   // Prevent nested content from overflowing
                   "overflow-hidden"
                 )}>
@@ -136,14 +136,14 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                       ? cn(
                           "font-medium min-w-[1.5rem]",
                           isArtifact 
-                            ? "text-foreground/50 text-[15px]" 
-                            : "text-foreground/40 text-[14px]"
+                            ? "text-muted-foreground text-[15px]" 
+                            : "text-muted-foreground text-[14px]"
                         )
                       : cn(
                           "leading-none",
                           isArtifact 
-                            ? "text-foreground/30 text-[20px]" 
-                            : "text-foreground/25 text-[18px]"
+                            ? "text-muted-foreground text-[20px]" 
+                            : "text-muted-foreground text-[18px]"
                         )
                   )}>
                     {isOrdered ? `${index}.` : '•'}

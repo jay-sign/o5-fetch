@@ -57,7 +57,7 @@ export default function SharedResearch() {
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-foreground/60">Loading shared research...</p>
+          <p className="text-muted-foreground">Loading shared research...</p>
         </div>
       </div>
     );
@@ -73,7 +73,7 @@ export default function SharedResearch() {
           <h1 className="text-xl font-semibold text-foreground mb-2">
             {error || 'Research not found'}
           </h1>
-          <p className="text-foreground/60 mb-6">
+          <p className="text-muted-foreground mb-6">
             This research may have been revoked or expired.
           </p>
           <button
@@ -96,15 +96,15 @@ export default function SharedResearch() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => navigate('/')}
-              className="p-2 rounded-lg hover:bg-white/[0.05] transition-colors"
+              className="p-2 rounded-lg hover:bg-accent transition-colors"
             >
-              <ArrowLeft className="w-5 h-5 text-foreground/60" />
+              <ArrowLeft className="w-5 h-5 text-muted-foreground" />
             </button>
             <div>
               <h1 className="text-lg font-medium text-foreground line-clamp-1">
                 {metadata.title}
               </h1>
-              <div className="flex items-center gap-3 text-xs text-foreground/50">
+              <div className="flex items-center gap-3 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <User className="w-3 h-3" />
                   {metadata.ownerName}
@@ -118,7 +118,7 @@ export default function SharedResearch() {
           </div>
           <button
             onClick={handleCopyLink}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-white/[0.05] hover:bg-white/[0.08] border border-white/[0.08] transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm bg-secondary hover:bg-secondary/80 border border-border transition-colors"
           >
             <Share2 className="w-4 h-4" />
             Copy link
@@ -145,8 +145,8 @@ export default function SharedResearch() {
         </div>
 
         {/* Footer */}
-        <div className="mt-12 pt-6 border-t border-white/[0.06] text-center">
-          <p className="text-sm text-foreground/40">
+        <div className="mt-12 pt-6 border-t border-border text-center">
+          <p className="text-sm text-muted-foreground">
             Shared from{' '}
             <a href="/" className="text-primary hover:underline">
               o5 Fetch

@@ -95,13 +95,13 @@ export function SourcesPreview({
       className={cn(
         "inline-flex items-center gap-2 py-1.5 px-2.5 rounded-lg",
         "bg-secondary/40 hover:bg-secondary/60",
-        "border border-border hover:border-white/15",
+        "border border-border hover:border-border/80",
         "transition-all duration-200 group",
         "max-w-full overflow-hidden flex-shrink min-w-0"
       )}
     >
       {/* Label */}
-      <span className="text-[10px] uppercase tracking-wider font-medium text-foreground/45 flex-shrink-0">
+      <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground flex-shrink-0">
         Sources
       </span>
 
@@ -132,7 +132,7 @@ export function SourcesPreview({
             );
           })}
           {(hiddenSourceCount > 0 || visibleSources.length > 6) && (
-            <span className="text-[9px] text-foreground/40 ml-1.5 flex-shrink-0">
+            <span className="text-[9px] text-muted-foreground ml-1.5 flex-shrink-0">
               +{Math.max(hiddenSourceCount, visibleSources.length - 6 + hiddenSourceCount)}
             </span>
           )}
@@ -158,7 +158,7 @@ export function SourcesPreview({
               </div>
             ))}
             {(hiddenImageCount > 0 || visibleImages.length > 3) && (
-              <span className="text-[9px] text-foreground/40 ml-0.5 flex-shrink-0">
+              <span className="text-[9px] text-muted-foreground ml-0.5 flex-shrink-0">
                 +{Math.max(hiddenImageCount, visibleImages.length - 3 + hiddenImageCount)}
               </span>
             )}
@@ -168,7 +168,7 @@ export function SourcesPreview({
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-3 h-3 text-muted-foreground/30 group-hover:text-foreground/50 transition-colors flex-shrink-0" 
+        className="w-3 h-3 text-muted-foreground group-hover:text-secondary-foreground transition-colors flex-shrink-0" 
         strokeWidth={1.5}
       />
     </button>

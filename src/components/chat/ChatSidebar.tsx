@@ -264,7 +264,7 @@ export function ChatSidebar({
             {remainingCount > 0 && (
               <button
                 onClick={onToggleCollapse}
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-muted-foreground hover:text-foreground/70 hover:bg-sidebar-accent transition-colors mt-1"
+                className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-medium text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors mt-1"
                 title={`${remainingCount} more conversations`}
               >
                 +{remainingCount}

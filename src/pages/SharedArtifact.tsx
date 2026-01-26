@@ -68,8 +68,8 @@ export default function SharedArtifact() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-4">
-          <Loader2 className="w-8 h-8 text-foreground/40 animate-spin" />
-          <p className="text-foreground/50 text-sm">Loading research...</p>
+          <Loader2 className="w-8 h-8 text-muted-foreground animate-spin" />
+          <p className="text-muted-foreground text-sm">Loading research...</p>
         </div>
       </div>
     );
@@ -80,21 +80,21 @@ export default function SharedArtifact() {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="text-center max-w-md">
-          <div className="w-16 h-16 rounded-2xl bg-foreground/5 flex items-center justify-center mx-auto mb-6">
-            <AlertCircle className="w-8 h-8 text-foreground/40" />
+          <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h1 className="text-2xl font-serif text-foreground/90 mb-3">
+          <h1 className="text-2xl font-serif text-foreground mb-3">
             Research Not Found
           </h1>
-          <p className="text-foreground/50 mb-6 leading-relaxed">
+          <p className="text-muted-foreground mb-6 leading-relaxed">
             This research artifact may have been removed, expired, or the link may be incorrect.
           </p>
           <button
             onClick={() => navigate('/')}
             className={cn(
               "px-5 py-2.5 rounded-xl",
-              "bg-foreground/[0.08] hover:bg-foreground/[0.12]",
-              "text-foreground/80 text-sm font-medium",
+              "bg-secondary hover:bg-secondary/80",
+              "text-foreground text-sm font-medium",
               "transition-colors"
             )}
           >
@@ -151,7 +151,7 @@ export default function SharedArtifact() {
                 onClick={handleCopyLink}
                 className={cn(
                   "p-2.5 rounded-lg transition-colors",
-                  "text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.06]"
+                  "text-muted-foreground hover:text-foreground hover:bg-accent"
                 )}
                 title="Copy link"
               >
@@ -165,7 +165,7 @@ export default function SharedArtifact() {
                 onClick={handleDownload}
                 className={cn(
                   "p-2.5 rounded-lg transition-colors",
-                  "text-foreground/50 hover:text-foreground/80 hover:bg-white/[0.06]"
+                  "text-muted-foreground hover:text-foreground hover:bg-accent"
                 )}
                 title="Download as Markdown"
               >
@@ -190,13 +190,13 @@ export default function SharedArtifact() {
       </main>
 
       {/* Footer - inside scrollable area */}
-      <footer className="border-t border-white/[0.06] py-8 mt-auto flex-shrink-0">
+      <footer className="border-t border-border py-8 mt-auto flex-shrink-0">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center">
-          <p className="text-foreground/30 text-sm">
+          <p className="text-muted-foreground text-sm">
             Created with{' '}
             <a 
               href="/" 
-              className="text-foreground/50 hover:text-foreground/70 transition-colors"
+              className="text-secondary-foreground hover:text-foreground transition-colors"
             >
               o5 Fetch
             </a>
