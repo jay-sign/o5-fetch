@@ -39,7 +39,7 @@ export const AuroraGradient = forwardRef<HTMLDivElement, AuroraGradientProps>(
       
       {/* Writing response - pink cosmic aurora */}
       {state === 'writing' && (
-        <div className="absolute inset-0 aurora-write-container aurora-pulse-active">
+        <div className="absolute inset-0 aurora-write-container">
           <div className="aurora-write-layer aurora-write-1" />
           <div className="aurora-write-layer aurora-write-2" />
           <div className="aurora-write-layer aurora-write-3" />
