@@ -298,7 +298,7 @@ export function LatentSpaceThinking({
             radial-gradient(ellipse 30% 25% at 85% 65%, hsla(195, 88%, 35%, 0.20) 0%, hsla(195, 88%, 35%, 0.04) 50%, transparent 80%),
             radial-gradient(ellipse 22% 28% at 40% 35%, hsla(210, 82%, 38%, 0.18) 0%, hsla(210, 82%, 38%, 0.03) 45%, transparent 75%);
           filter: blur(35px);
-          animation: cascade-down var(--speed-1) ease-in-out infinite;
+          animation: wave-flow-1 var(--speed-1) ease-in-out infinite;
         }
 
         /* Layer 2: Serpentine drift - S-curve motion */
@@ -311,7 +311,7 @@ export function LatentSpaceThinking({
             radial-gradient(ellipse 30% 18% at 45% 40%, hsla(190, 85%, 38%, 0.19) 0%, hsla(190, 85%, 38%, 0.04) 50%, transparent 80%),
             radial-gradient(ellipse 18% 26% at 60% 80%, hsla(168, 82%, 30%, 0.17) 0%, hsla(168, 82%, 30%, 0.03) 45%, transparent 75%);
           filter: blur(40px);
-          animation: rise-up var(--speed-2) ease-in-out infinite;
+          animation: serpentine-1 var(--speed-2) ease-in-out infinite;
         }
 
         /* Layer 3: Aurora breathe - vertical pulse with scale */
@@ -324,7 +324,7 @@ export function LatentSpaceThinking({
             radial-gradient(ellipse 20% 30% at 55% 15%, hsla(260, 72%, 38%, 0.12) 0%, hsla(260, 72%, 38%, 0.02) 50%, transparent 80%),
             radial-gradient(ellipse 26% 22% at 90% 40%, hsla(280, 70%, 35%, 0.10) 0%, hsla(280, 70%, 35%, 0.02) 45%, transparent 75%);
           filter: blur(45px);
-          animation: aurora-fall var(--speed-3) ease-in-out infinite;
+          animation: aurora-breathe var(--speed-3) ease-in-out infinite;
         }
 
         /* Layer 4: Nebula drift - diagonal wave */
@@ -336,34 +336,39 @@ export function LatentSpaceThinking({
             radial-gradient(ellipse 40% 30% at 50% 20%, hsla(240, 60%, 30%, 0.11) 0%, hsla(240, 60%, 30%, 0.02) 50%, transparent 85%),
             radial-gradient(ellipse 30% 40% at 20% 80%, hsla(160, 58%, 25%, 0.09) 0%, hsla(160, 58%, 25%, 0.02) 55%, transparent 90%);
           filter: blur(60px);
-          animation: nebula-rise var(--speed-4) ease-in-out infinite;
+          animation: nebula-drift var(--speed-4) ease-in-out infinite;
         }
 
-        /* Cascade down - flowing from top */
-        @keyframes cascade-down {
-          0%, 100% { transform: translate3d(0, -20%, 0) scaleY(1.02); }
-          50% { transform: translate3d(5%, 20%, 0) scaleY(0.98); }
+        /* Wave flow - horizontal undulating motion */
+        @keyframes wave-flow-1 {
+          0%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
+          25% { transform: translate3d(-15%, 8%, 0) scaleX(1.05) scaleY(0.95); }
+          50% { transform: translate3d(-25%, 0, 0) scaleX(1) scaleY(1.02); }
+          75% { transform: translate3d(-12%, -10%, 0) scaleX(0.96) scaleY(1.04); }
         }
 
-        /* Rise up - flowing from bottom */
-        @keyframes rise-up {
-          0%, 100% { transform: translate3d(0, 25%, 0) scaleX(1.03); }
-          50% { transform: translate3d(-6%, -18%, 0) scaleX(0.97); }
+        /* Serpentine - S-curve path with skew */
+        @keyframes serpentine-1 {
+          0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg) skewY(0deg); }
+          20% { transform: translate3d(12%, -8%, 0) skewX(3deg) skewY(-2deg); }
+          40% { transform: translate3d(8%, 12%, 0) skewX(-2deg) skewY(4deg); }
+          60% { transform: translate3d(-10%, 6%, 0) skewX(4deg) skewY(-3deg); }
+          80% { transform: translate3d(-5%, -12%, 0) skewX(-3deg) skewY(2deg); }
         }
 
-        /* Aurora fall - diagonal descent with gentle sway */
-        @keyframes aurora-fall {
-          0%, 100% { transform: translate3d(8%, -22%, 0) scale(1); }
-          33% { transform: translate3d(-5%, 8%, 0) scale(1.05); }
-          66% { transform: translate3d(3%, 18%, 0) scale(0.96); }
+        /* Aurora breathe - vertical pulse with scale */
+        @keyframes aurora-breathe {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+          25% { transform: translate3d(-8%, 15%, 0) scale(1.08); }
+          50% { transform: translate3d(10%, 5%, 0) scale(0.94); }
+          75% { transform: translate3d(5%, -12%, 0) scale(1.04); }
         }
 
-        /* Nebula rise - ascending with lateral drift */
-        @keyframes nebula-rise {
-          0%, 100% { transform: translate3d(-6%, 28%, 0) scale(1); }
-          25% { transform: translate3d(4%, 10%, 0) scale(1.04); }
-          50% { transform: translate3d(-3%, -15%, 0) scale(0.97); }
-          75% { transform: translate3d(5%, -5%, 0) scale(1.02); }
+        /* Nebula drift - diagonal wave motion */
+        @keyframes nebula-drift {
+          0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+          33% { transform: translate3d(-12%, 8%, 0) scale(1.06) rotate(2deg); }
+          66% { transform: translate3d(8%, -10%, 0) scale(0.95) rotate(-2deg); }
         }
 
         /* Luminous pulse - subtle brightness wave */
