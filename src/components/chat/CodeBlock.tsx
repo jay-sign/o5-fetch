@@ -11,50 +11,50 @@ interface CodeBlockProps {
 }
 
 /**
- * Custom One Dark Pro inspired theme - the most popular VS Code theme
- * Carefully tuned colors for maximum readability and aesthetics
+ * GitHub Dark Theme - The clean, trusted theme used on GitHub
+ * Familiar to millions of developers worldwide
  */
-const oneDarkProTheme: PrismTheme = {
+const githubDarkTheme: PrismTheme = {
   plain: {
-    color: '#abb2bf',
-    backgroundColor: '#282c34',
+    color: '#e6edf3',
+    backgroundColor: '#0d1117',
   },
   styles: [
     {
       types: ['comment', 'prolog', 'doctype', 'cdata'],
-      style: { color: '#5c6370', fontStyle: 'italic' },
+      style: { color: '#8b949e', fontStyle: 'italic' },
     },
     {
       types: ['punctuation'],
-      style: { color: '#abb2bf' },
+      style: { color: '#e6edf3' },
     },
     {
       types: ['property', 'tag', 'constant', 'symbol', 'deleted'],
-      style: { color: '#e06c75' },
+      style: { color: '#7ee787' },
     },
     {
       types: ['boolean', 'number'],
-      style: { color: '#d19a66' },
+      style: { color: '#79c0ff' },
     },
     {
       types: ['selector', 'attr-name', 'string', 'char', 'builtin', 'inserted'],
-      style: { color: '#98c379' },
+      style: { color: '#a5d6ff' },
     },
     {
       types: ['operator', 'entity', 'url', 'variable'],
-      style: { color: '#56b6c2' },
+      style: { color: '#79c0ff' },
     },
     {
       types: ['atrule', 'attr-value', 'function', 'class-name'],
-      style: { color: '#61afef' },
+      style: { color: '#d2a8ff' },
     },
     {
       types: ['keyword'],
-      style: { color: '#c678dd' },
+      style: { color: '#ff7b72' },
     },
     {
       types: ['regex', 'important'],
-      style: { color: '#e5c07b' },
+      style: { color: '#a5d6ff' },
     },
     {
       types: ['important', 'bold'],
@@ -75,41 +75,41 @@ const oneDarkProTheme: PrismTheme = {
   ],
 };
 
-// Language display names and accent colors for headers
+// Language display names and accent colors for headers (GitHub Dark palette)
 const LANGUAGE_META: Record<string, { label: string; color: string }> = {
-  javascript: { label: 'JavaScript', color: 'text-[#e5c07b]' },
-  js: { label: 'JavaScript', color: 'text-[#e5c07b]' },
-  typescript: { label: 'TypeScript', color: 'text-[#61afef]' },
-  ts: { label: 'TypeScript', color: 'text-[#61afef]' },
-  tsx: { label: 'TSX', color: 'text-[#61afef]' },
-  jsx: { label: 'JSX', color: 'text-[#e5c07b]' },
-  python: { label: 'Python', color: 'text-[#61afef]' },
-  py: { label: 'Python', color: 'text-[#61afef]' },
-  html: { label: 'HTML', color: 'text-[#e06c75]' },
-  css: { label: 'CSS', color: 'text-[#61afef]' },
-  scss: { label: 'SCSS', color: 'text-[#c678dd]' },
-  json: { label: 'JSON', color: 'text-[#e5c07b]' },
-  bash: { label: 'Bash', color: 'text-[#98c379]' },
-  sh: { label: 'Shell', color: 'text-[#98c379]' },
-  shell: { label: 'Shell', color: 'text-[#98c379]' },
-  sql: { label: 'SQL', color: 'text-[#56b6c2]' },
-  markdown: { label: 'Markdown', color: 'text-[#abb2bf]' },
-  md: { label: 'Markdown', color: 'text-[#abb2bf]' },
-  yaml: { label: 'YAML', color: 'text-[#c678dd]' },
-  yml: { label: 'YAML', color: 'text-[#c678dd]' },
-  rust: { label: 'Rust', color: 'text-[#d19a66]' },
-  go: { label: 'Go', color: 'text-[#56b6c2]' },
-  java: { label: 'Java', color: 'text-[#d19a66]' },
-  c: { label: 'C', color: 'text-[#61afef]' },
-  cpp: { label: 'C++', color: 'text-[#61afef]' },
-  csharp: { label: 'C#', color: 'text-[#c678dd]' },
-  cs: { label: 'C#', color: 'text-[#c678dd]' },
-  php: { label: 'PHP', color: 'text-[#c678dd]' },
-  ruby: { label: 'Ruby', color: 'text-[#e06c75]' },
-  swift: { label: 'Swift', color: 'text-[#d19a66]' },
-  kotlin: { label: 'Kotlin', color: 'text-[#c678dd]' },
-  plaintext: { label: 'Text', color: 'text-[#5c6370]' },
-  text: { label: 'Text', color: 'text-[#5c6370]' },
+  javascript: { label: 'JavaScript', color: 'text-[#f0e68c]' },
+  js: { label: 'JavaScript', color: 'text-[#f0e68c]' },
+  typescript: { label: 'TypeScript', color: 'text-[#79c0ff]' },
+  ts: { label: 'TypeScript', color: 'text-[#79c0ff]' },
+  tsx: { label: 'TSX', color: 'text-[#79c0ff]' },
+  jsx: { label: 'JSX', color: 'text-[#f0e68c]' },
+  python: { label: 'Python', color: 'text-[#79c0ff]' },
+  py: { label: 'Python', color: 'text-[#79c0ff]' },
+  html: { label: 'HTML', color: 'text-[#ff7b72]' },
+  css: { label: 'CSS', color: 'text-[#79c0ff]' },
+  scss: { label: 'SCSS', color: 'text-[#d2a8ff]' },
+  json: { label: 'JSON', color: 'text-[#7ee787]' },
+  bash: { label: 'Bash', color: 'text-[#7ee787]' },
+  sh: { label: 'Shell', color: 'text-[#7ee787]' },
+  shell: { label: 'Shell', color: 'text-[#7ee787]' },
+  sql: { label: 'SQL', color: 'text-[#79c0ff]' },
+  markdown: { label: 'Markdown', color: 'text-[#e6edf3]' },
+  md: { label: 'Markdown', color: 'text-[#e6edf3]' },
+  yaml: { label: 'YAML', color: 'text-[#d2a8ff]' },
+  yml: { label: 'YAML', color: 'text-[#d2a8ff]' },
+  rust: { label: 'Rust', color: 'text-[#ffa657]' },
+  go: { label: 'Go', color: 'text-[#79c0ff]' },
+  java: { label: 'Java', color: 'text-[#ffa657]' },
+  c: { label: 'C', color: 'text-[#79c0ff]' },
+  cpp: { label: 'C++', color: 'text-[#79c0ff]' },
+  csharp: { label: 'C#', color: 'text-[#d2a8ff]' },
+  cs: { label: 'C#', color: 'text-[#d2a8ff]' },
+  php: { label: 'PHP', color: 'text-[#d2a8ff]' },
+  ruby: { label: 'Ruby', color: 'text-[#ff7b72]' },
+  swift: { label: 'Swift', color: 'text-[#ffa657]' },
+  kotlin: { label: 'Kotlin', color: 'text-[#d2a8ff]' },
+  plaintext: { label: 'Text', color: 'text-[#8b949e]' },
+  text: { label: 'Text', color: 'text-[#8b949e]' },
 };
 
 // Map common aliases to prism-supported language names
@@ -161,12 +161,12 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
   return (
     <div className={cn(
       "group relative rounded-xl overflow-hidden",
-      "bg-[hsl(228,12%,8%)] border border-border"
+      "bg-[#0d1117] border border-[#30363d]"
     )}>
       {/* Header */}
       <div className={cn(
         "flex items-center justify-between px-4 py-2.5",
-        "bg-[hsl(228,12%,10%)] border-b border-border"
+        "bg-[#161b22] border-b border-[#30363d]"
       )}>
         <div className="flex items-center gap-2">
           <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
@@ -203,7 +203,7 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
       
       {/* Code content with One Dark Pro syntax highlighting */}
       <div className="overflow-x-auto">
-        <Highlight theme={oneDarkProTheme} code={code.trim()} language={prismLang}>
+        <Highlight theme={githubDarkTheme} code={code.trim()} language={prismLang}>
           {({ className, style, tokens, getLineProps, getTokenProps }) => (
             <pre
               className={cn(
