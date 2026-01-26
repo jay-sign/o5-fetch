@@ -45,12 +45,9 @@ interface ThinkingDisplayProps {
  * Sources preview is displayed inline after the toggle button.
  * Merges grounding chunks with legacy sources for unified display.
  * 
- * STRICT COLOR HIERARCHY (explicit HSL only - never use semantic tokens):
- * - Topic labels: 88% brightness (text-[hsl(0,0%,88%)])
- * - Content text: 55% brightness (via MarkdownRenderer compact variant)
- * - Toggle button: 40% brightness base, 55% hover (text-[hsl(0,0%,40%)])
- * - Button icons: 35% brightness (text-[hsl(0,0%,35%)])
- * - Count badge: 45% brightness (text-[hsl(0,0%,45%)])
+ * COLOR HIERARCHY:
+ * - Topic labels: 88% brightness (prominent)
+ * - Content text: 55% brightness (clearly subordinate via MarkdownRenderer thought variant)
  */
 export function ThinkingDisplay({ thinking, sources, images = [], mode, grounding, onOpenSources, variant = 'default' }: ThinkingDisplayProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -129,13 +126,13 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
               "text-[11px] sm:text-xs transition-colors whitespace-nowrap",
               isError 
                 ? "text-destructive/70 group-hover/thinking:text-destructive" 
-                 : "text-[hsl(0,0%,40%)] group-hover/thinking:text-[hsl(0,0%,55%)]"
+                : "text-muted-foreground group-hover/thinking:text-secondary-foreground"
             )}>
               {isExpanded ? 'Hide' : 'View'} {summaryLabel}
             </span>
             <span className={cn(
               "text-[11px] sm:text-xs tabular-nums",
-               isError ? "text-destructive/50" : "text-[hsl(0,0%,45%)]"
+              isError ? "text-destructive/50" : "text-subtle-foreground"
             )}>
               ({thoughtsWithContent.length})
             </span>
@@ -144,14 +141,14 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
                 "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
                   ? "text-destructive/50 group-hover/thinking:text-destructive/70" 
-                   : "text-[hsl(0,0%,35%)] group-hover/thinking:text-[hsl(0,0%,45%)]"
+                  : "text-subtle-foreground group-hover/thinking:text-muted-foreground"
               )} strokeWidth={2.25} />
             ) : (
               <ChevronDown className={cn(
                 "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
                   ? "text-destructive/50 group-hover/thinking:text-destructive/70" 
-                   : "text-[hsl(0,0%,35%)] group-hover/thinking:text-[hsl(0,0%,45%)]"
+                  : "text-subtle-foreground group-hover/thinking:text-muted-foreground"
               )} strokeWidth={2.25} />
             )}
           </button>

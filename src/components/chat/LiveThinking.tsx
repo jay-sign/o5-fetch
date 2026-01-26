@@ -47,13 +47,11 @@ interface LiveThinkingProps {
  * - Sources preview: Compact inline display below "show more"
  * - Merges grounding chunks with legacy sources for unified display
  * 
- * STRICT COLOR HIERARCHY (explicit HSL only - never use semantic tokens):
- * - Current topic/status: 88% brightness (text-[hsl(0,0%,88%)])
- * - Current thought content: 55% brightness (via MarkdownRenderer thought variant)
- * - Previous topics: 65% brightness (text-[hsl(0,0%,65%)])
- * - Previous content: 50% brightness (text-[hsl(0,0%,50%)])
- * - UI controls (buttons): 40% brightness base, 55% hover (text-[hsl(0,0%,40%)])
- * - Placeholder text: 45% brightness (text-[hsl(0,0%,45%)])
+ * COLOR HIERARCHY:
+ * - Current topic: 88% brightness (prominent)
+ * - Current content: 55% brightness (via MarkdownRenderer thought variant)
+ * - Previous topics: 65% brightness (dimmed)
+ * - Previous content: 50% brightness (clearly subordinate)
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -137,7 +135,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       
       {/* Placeholder */}
       {!hasAnyContent && (
-         <p className="text-[12px] sm:text-[13px] text-[hsl(0,0%,45%)] pl-5 sm:pl-6">
+        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-5 sm:pl-6">
           Processing...
         </p>
       )}
@@ -165,15 +163,15 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-               "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-[hsl(0,0%,40%)]",
-               "hover:text-[hsl(0,0%,55%)] transition-colors"
+              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground",
+              "hover:text-secondary-foreground transition-colors"
             )}
           >
             {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
             {isHistoryExpanded ? (
-              <ChevronUp className="w-3 h-3 flex-shrink-0 text-[hsl(0,0%,45%)]" strokeWidth={2.25} />
+              <ChevronUp className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
             ) : (
-              <ChevronDown className="w-3 h-3 flex-shrink-0 text-[hsl(0,0%,45%)]" strokeWidth={2.25} />
+              <ChevronDown className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
             )}
           </button>
           
