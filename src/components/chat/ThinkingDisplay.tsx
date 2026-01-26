@@ -100,30 +100,40 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
 
   return (
     <div className="mb-4 space-y-3">
-      {/* Toggle button - only show if we have thoughts */}
-      {hasThoughts && (
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className={cn(
-            "inline-flex items-center gap-2 text-left",
-            "py-1.5 px-3 rounded-full",
-            "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
-            "transition-all duration-200 group"
-          )}
-        >
-          <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors">
-            {isExpanded ? 'Hide' : 'View'} {summaryLabel}
-          </span>
-          <span className="text-[11px] text-muted-foreground/60 tabular-nums">
-            ({thoughtsWithContent.length})
-          </span>
-          {isExpanded ? (
-            <ChevronUp className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
-          ) : (
-            <ChevronDown className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
-          )}
-        </button>
-      )}
+      {/* Combined toggle: thinking + sources in one pill */}
+      <div className="flex items-center gap-2">
+        {hasThoughts && (
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className={cn(
+              "inline-flex items-center gap-2 text-left",
+              "py-1.5 px-3 rounded-full",
+              "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
+              "transition-all duration-200 group"
+            )}
+          >
+            <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors">
+              {isExpanded ? 'Hide' : 'View'} {summaryLabel}
+            </span>
+            <span className="text-[11px] text-muted-foreground/60 tabular-nums">
+              ({thoughtsWithContent.length})
+            </span>
+            {isExpanded ? (
+              <ChevronUp className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+            ) : (
+              <ChevronDown className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+            )}
+          </button>
+        )}
+
+        {hasSources && (
+          <SourcesPreview
+            sources={mergedSources}
+            images={images}
+            onClick={() => onOpenSources?.(mergedSources, images, false)}
+          />
+        )}
+      </div>
 
       {/* Expanded thinking steps */}
       {isExpanded && hasThoughts && (
@@ -147,15 +157,6 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
             </div>
           ))}
         </div>
-      )}
-
-      {/* Sources section - BELOW the thinking expansion */}
-      {hasSources && (
-        <SourcesPreview
-          sources={mergedSources}
-          images={images}
-          onClick={() => onOpenSources?.(mergedSources, images, false)}
-        />
       )}
     </div>
   );
