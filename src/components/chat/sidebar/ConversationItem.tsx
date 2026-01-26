@@ -82,18 +82,6 @@ export function ConversationItem({
     }
   };
 
-  const formatTime = (timestamp: number) => {
-    const now = Date.now();
-    const diff = now - timestamp;
-    const minutes = Math.floor(diff / 60000);
-    const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
-
-    if (minutes < 1) return 'Just now';
-    if (minutes < 60) return `${minutes}m ago`;
-    if (hours < 24) return `${hours}h ago`;
-    return `${days}d ago`;
-  };
 
   const getStatusIndicator = () => {
     if (isGenerating) {
@@ -195,12 +183,11 @@ export function ConversationItem({
                 {displayTitle}
               </p>
             </div>
-            <div className="flex items-center justify-between mt-0.5">
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {formatTime(conversation.updatedAt)}
-              </span>
-              {getStatusIndicator()}
-            </div>
+            {getStatusIndicator() && (
+              <div className="mt-0.5">
+                {getStatusIndicator()}
+              </div>
+            )}
           </>
         )}
       </button>
