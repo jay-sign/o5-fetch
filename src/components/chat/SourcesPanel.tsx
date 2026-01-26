@@ -177,7 +177,7 @@ export function SourcesPanel({
                 const typeSources = groupedSources[type];
                 return (
                   <div key={type}>
-                    <h4 className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-subtle-foreground font-medium mb-3">
+                    <h4 className="flex items-center gap-2 text-xs uppercase tracking-wider text-subtle-foreground font-medium mb-3">
                       {typeLabels[type] || type}
                       <span className="text-subtle-foreground">({typeSources.length})</span>
                     </h4>

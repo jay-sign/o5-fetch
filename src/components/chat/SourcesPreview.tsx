@@ -129,7 +129,7 @@ export function SourcesPreview({
       )}
 
       {/* Label with count */}
-      <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors flex-shrink-0">
+      <span className="text-xs text-muted-foreground group-hover:text-secondary-foreground transition-colors flex-shrink-0">
         {sources.length} {sources.length === 1 ? 'source' : 'sources'}
         {images.length > 0 && `, ${images.length} ${images.length === 1 ? 'image' : 'images'}`}
       </span>

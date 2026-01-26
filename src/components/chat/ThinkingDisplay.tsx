@@ -112,10 +112,10 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
               "transition-all duration-200 group"
             )}
           >
-            <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors">
+            <span className="text-xs text-muted-foreground group-hover:text-secondary-foreground transition-colors">
               {isExpanded ? 'Hide' : 'View'} {summaryLabel}
             </span>
-            <span className="text-[11px] text-subtle-foreground tabular-nums">
+            <span className="text-xs text-subtle-foreground tabular-nums">
               ({thoughtsWithContent.length})
             </span>
             {isExpanded ? (

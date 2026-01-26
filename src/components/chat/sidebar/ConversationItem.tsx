@@ -191,12 +191,12 @@ export function ConversationItem({
               {conversation.isPinned && (
                 <Pin className="w-2.5 h-2.5 text-primary/70 flex-shrink-0" strokeWidth={2} />
               )}
-              <p className="text-[13px] text-foreground line-clamp-1 pr-5 tracking-[-0.01em]">
+              <p className="text-sm text-foreground line-clamp-1 pr-5">
                 {displayTitle}
               </p>
             </div>
             <div className="flex items-center justify-between mt-0.5">
-              <span className="text-[10px] text-muted-foreground tabular-nums">
+              <span className="text-xs text-muted-foreground tabular-nums">
                 {formatTime(conversation.updatedAt)}
               </span>
               {getStatusIndicator()}

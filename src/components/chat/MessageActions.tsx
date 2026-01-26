@@ -39,7 +39,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
         onClick={handleCopy}
         className={cn(
           "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
-          "text-[12px] font-medium",
+          "text-xs font-medium",
           "transition-all duration-200",
           copied 
             ? "bg-emerald-500/10 text-emerald-400" 

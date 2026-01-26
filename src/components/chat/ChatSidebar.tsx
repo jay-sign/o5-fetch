@@ -128,7 +128,7 @@ export function ChatSidebar({
           )}
         >
           <Plus className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
-          {!isCollapsed && <span className="text-[13px] font-medium tracking-[-0.01em]">New Chat</span>}
+          {!isCollapsed && <span className="text-sm font-medium">New Chat</span>}
         </button>
         
         {!isCollapsed && (
@@ -142,7 +142,7 @@ export function ChatSidebar({
             )}
           >
             <FolderPlus className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
-            <span className="text-[13px] font-medium tracking-[-0.01em]">New Project</span>
+            <span className="text-sm font-medium">New Project</span>
           </button>
         )}
       </div>
@@ -154,7 +154,7 @@ export function ChatSidebar({
         {!isCollapsed && pinnedConversations.length > 0 && (
           <div>
             <div className="flex items-center gap-2 px-2 py-2 mb-1">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-[0.08em] font-medium">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                 Pinned
               </span>
             </div>
@@ -183,7 +183,7 @@ export function ChatSidebar({
         {!isCollapsed && projects.length > 0 && (
           <div>
             <div className="flex items-center px-2 py-2 mb-1">
-              <span className="text-[10px] text-muted-foreground uppercase tracking-[0.08em] font-medium">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                 Projects
               </span>
             </div>
@@ -217,7 +217,7 @@ export function ChatSidebar({
           <div>
             <div className="flex items-center gap-2 px-2 py-2 mb-1">
               <Clock className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
-              <span className="text-[10px] text-muted-foreground uppercase tracking-[0.08em] font-medium">
+              <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                 History
               </span>
             </div>

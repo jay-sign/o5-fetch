@@ -239,10 +239,10 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                             <FileText className="w-4 h-4 text-emerald-400/70" strokeWidth={1.5} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[13px] font-medium text-foreground truncate">
+                            <p className="text-sm font-medium text-foreground truncate">
                               {artifact.name}
                             </p>
-                            <p className="text-[11px] text-muted-foreground">
+                            <p className="text-xs text-muted-foreground">
                               {isArtifactComplete ? 'View report' : 'Generating...'}
                             </p>
                           </div>
