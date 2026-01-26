@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Loader2, Trash2, Pin, FolderInput, Pencil, MoreHorizontal, Check, X } from 'lucide-react';
+import { Trash2, Pin, FolderInput, Pencil, MoreHorizontal, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, QueuedMessage, Project } from '@/types/conversation';
 import {
@@ -84,19 +84,7 @@ export function ConversationItem({
 
 
   const getStatusIndicator = () => {
-    if (isGenerating) {
-      return (
-        <span className="flex items-center gap-1.5">
-          <Loader2 className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
-          {!isCollapsed && (
-            <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
-              generating
-            </span>
-          )}
-        </span>
-      );
-    }
-    
+    // Queued status only - generating uses tint instead
     if (isQueued) {
       const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
       return (
@@ -114,25 +102,26 @@ export function ConversationItem({
       <button
         onClick={onSelect}
         className={cn(
-          "w-7 h-7 rounded-lg flex items-center justify-center group/collapsed",
+          "w-7 h-7 rounded-lg flex items-center justify-center group/collapsed relative overflow-hidden",
           isActive 
             ? "bg-sidebar-accent ring-1 ring-border" 
             : "hover:bg-sidebar-accent/60",
-          isGenerating && "ring-1 ring-primary/30"
+          isGenerating && "bg-primary/8"
         )}
         title={displayTitle}
       >
-        {isGenerating ? (
-          <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
-        ) : (
-          <div className={cn(
-            "w-2 h-2 rounded-full",
-            isActive 
-              ? "bg-foreground" 
-              : "bg-muted-foreground group-hover/collapsed:bg-secondary-foreground",
-            conversation.isPinned && !isActive && "bg-primary"
-          )} />
+        {/* Subtle animated glow for generating state */}
+        {isGenerating && (
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent animate-shimmer" />
         )}
+        <div className={cn(
+          "w-2 h-2 rounded-full relative z-10",
+          isActive 
+            ? "bg-foreground" 
+            : "bg-muted-foreground group-hover/collapsed:bg-secondary-foreground",
+          conversation.isPinned && !isActive && "bg-primary",
+          isGenerating && "bg-primary/70"
+        )} />
       </button>
     );
   }
@@ -140,13 +129,17 @@ export function ConversationItem({
   return (
     <div
       className={cn(
-        "group relative rounded-lg",
+        "group relative rounded-lg overflow-hidden",
         isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
-        isGenerating && "ring-1 ring-sidebar-border",
+        isGenerating && "bg-primary/8",
         isQueued && "ring-1 ring-muted/30"
       )}
       style={{ contain: 'layout style' }}
     >
+      {/* Subtle animated shimmer for generating state */}
+      {isGenerating && (
+        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent animate-shimmer pointer-events-none" />
+      )}
       <button
         onClick={onSelect}
         className="w-full text-left px-2.5 py-2 rounded-lg"
