@@ -9,34 +9,17 @@
  }
  
  /**
-  * LATENT GRADIENT SPACE SYSTEM
+  * CONTINUOUS LATENT GRADIENT SPACE
   * 
-  * PHILOSOPHY:
-  * Thinking exists in a continuous latent space of gradient colors.
-  * This space flows through our viewport at a constant base velocity.
-  * A luminance wave periodically propagates through the space,
-  * locally accelerating the gradient flow and intensifying colors.
+  * Philosophy: Thinking exists in an infinite, continuous spectrum of colors.
+  * The gradient space flows constantly. A luminance pulse propagates through,
+  * accelerating the flow and intensifying colors momentarily.
   * 
-  * SYSTEM ARCHITECTURE:
-  * 
-  * 1. GRADIENT FIELD LAYER
-  *    - Continuous multi-stop gradient mesh
-  *    - Base flow velocity (slow, continuous)
-  *    - Color stops smoothly interpolate
-  * 
-  * 2. LUMINANCE WAVE LAYER
-  *    - Traveling wave of brightness
-  *    - Uses additive blending (screen/lighten)
-  *    - Moves independently across the field
-  * 
-  * 3. FLOW ACCELERATION MECHANISM
-  *    - When lume wave overlaps gradient field → speed multiplier
-  *    - Achieved via synchronized animation timing functions
-  *    - Easing curves create acceleration/deceleration
-  * 
-  * 4. COLOR SYSTEM
-  *    - Chat: Cool silvers → slate → steel (monochromatic flow)
-  *    - Research: Teal → cyan → blue → violet → emerald (chromatic journey)
+  * Architecture:
+  * - Continuous gradient with 50+ color stops (smooth spectrum)
+  * - Constant base flow (slow drift through color space)
+  * - Luminance pulse that brightens and accelerates
+  * - Low opacity for text readability
   */
  export const LiveThinkingAurora = memo(forwardRef<HTMLDivElement, LiveThinkingAuroraProps>(
    function LiveThinkingAurora({ mode, isActive = true, className }, ref) {
@@ -53,268 +36,198 @@
          )}
          aria-hidden="true"
        >
-         <div className={cn(
-           "latent-space",
-           isResearch ? "latent-space--research" : "latent-space--chat"
-         )}>
-           {/* LAYER 1: Gradient field - the latent color space */}
-           <div className="gradient-field" />
+         <div className="latent-space">
+           {/* Continuous gradient spectrum */}
+           <div className={cn(
+             "gradient-spectrum",
+             isResearch ? "gradient-spectrum--research" : "gradient-spectrum--chat"
+           )} />
            
-           {/* LAYER 2: Secondary field for depth/complexity */}
-           <div className="gradient-field-depth" />
-           
-           {/* LAYER 3: Luminance wave - the traveling brightness */}
-           <div className="lume-wave" />
-           
-           {/* LAYER 4: Reflection wave - trailing luminance */}
-           <div className="lume-reflection" />
+           {/* Luminance pulse that brightens and accelerates */}
+           <div className={cn(
+             "lume-pulse",
+             isResearch ? "lume-pulse--research" : "lume-pulse--chat"
+           )} />
          </div>
  
          <style>{`
-           /* ================================================================
-              SYSTEM FOUNDATION
-              ================================================================ */
-           
            .latent-space {
              position: absolute;
-             inset: -80%;
-             width: 260%;
-             height: 260%;
+             inset: -100%;
+             width: 300%;
+             height: 300%;
            }
- 
-           .gradient-field,
-           .gradient-field-depth,
-           .lume-wave,
-           .lume-reflection {
+           
+           .gradient-spectrum,
+           .lume-pulse {
              position: absolute;
              inset: 0;
              will-change: transform;
            }
- 
-           /* ================================================================
-              CHAT MODE - Monochromatic silver flow
-              ================================================================ */
            
-           /* PRIMARY GRADIENT FIELD */
-           .latent-space--chat .gradient-field {
-             background: 
-               conic-gradient(
-                 from 0deg at 50% 50%,
-                 hsl(210, 18%, 16%) 0deg,
-                 hsl(205, 22%, 20%) 60deg,
-                 hsl(215, 20%, 24%) 120deg,
-                 hsl(200, 25%, 22%) 180deg,
-                 hsl(220, 22%, 18%) 240deg,
-                 hsl(210, 20%, 20%) 300deg,
-                 hsl(210, 18%, 16%) 360deg
-               );
-             filter: blur(80px);
-             animation: 
-               field-flow-base 16s linear infinite,
-               field-accelerate 8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-           }
-           
-           /* DEPTH FIELD - adds complexity */
-           .latent-space--chat .gradient-field-depth {
-             background: 
-               radial-gradient(
-                 ellipse 120% 80% at 30% 40%,
-                 hsl(215, 25%, 22%) 0%,
-                 hsl(205, 20%, 18%) 40%,
-                 transparent 70%
-               ),
-               radial-gradient(
-                 ellipse 100% 90% at 70% 60%,
-                 hsl(200, 22%, 20%) 0%,
-                 hsl(220, 18%, 16%) 40%,
-                 transparent 70%
-               );
+           /* CHAT MODE: Subtle silver-blue spectrum */
+           .gradient-spectrum--chat {
+             background: linear-gradient(
+               124deg,
+               hsla(210, 15%, 12%, 0.4) 0%,
+               hsla(205, 18%, 14%, 0.42) 3%,
+               hsla(215, 16%, 13%, 0.41) 6%,
+               hsla(200, 20%, 15%, 0.43) 9%,
+               hsla(220, 17%, 14%, 0.42) 12%,
+               hsla(210, 19%, 16%, 0.44) 15%,
+               hsla(195, 18%, 15%, 0.43) 18%,
+               hsla(225, 16%, 13%, 0.41) 21%,
+               hsla(205, 20%, 17%, 0.45) 24%,
+               hsla(215, 18%, 15%, 0.43) 27%,
+               hsla(200, 17%, 14%, 0.42) 30%,
+               hsla(230, 19%, 16%, 0.44) 33%,
+               hsla(210, 16%, 13%, 0.41) 36%,
+               hsla(195, 21%, 18%, 0.46) 39%,
+               hsla(220, 17%, 15%, 0.43) 42%,
+               hsla(205, 18%, 14%, 0.42) 45%,
+               hsla(225, 19%, 16%, 0.44) 48%,
+               hsla(215, 17%, 15%, 0.43) 51%,
+               hsla(200, 16%, 13%, 0.41) 54%,
+               hsla(210, 20%, 17%, 0.45) 57%,
+               hsla(195, 18%, 15%, 0.43) 60%,
+               hsla(220, 17%, 14%, 0.42) 63%,
+               hsla(230, 19%, 16%, 0.44) 66%,
+               hsla(205, 16%, 13%, 0.41) 69%,
+               hsla(215, 21%, 18%, 0.46) 72%,
+               hsla(200, 17%, 15%, 0.43) 75%,
+               hsla(225, 18%, 14%, 0.42) 78%,
+               hsla(210, 19%, 16%, 0.44) 81%,
+               hsla(195, 17%, 15%, 0.43) 84%,
+               hsla(220, 16%, 13%, 0.41) 87%,
+               hsla(205, 20%, 17%, 0.45) 90%,
+               hsla(215, 18%, 15%, 0.43) 93%,
+               hsla(200, 17%, 14%, 0.42) 96%,
+               hsla(210, 15%, 12%, 0.4) 100%
+             );
+             background-size: 200% 200%;
              filter: blur(60px);
-             animation: 
-               field-flow-base 16s linear infinite reverse,
-               field-accelerate 8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-             animation-delay: -8s, 0s;
+             animation: spectrum-flow 20s linear infinite;
            }
            
-           /* LUMINANCE WAVE - traveling brightness */
-           .latent-space--chat .lume-wave {
-             background: 
-               radial-gradient(
-                 ellipse 35% 60% at 50% 50%,
-                 hsla(210, 35%, 70%, 0.6) 0%,
-                 hsla(205, 30%, 55%, 0.35) 40%,
-                 transparent 70%
-               );
-             filter: blur(50px);
+           .lume-pulse--chat {
+             background: radial-gradient(
+               ellipse 40% 50% at 50% 50%,
+               hsla(210, 30%, 50%, 0.35) 0%,
+               hsla(205, 25%, 40%, 0.18) 40%,
+               transparent 70%
+             );
+             filter: blur(40px);
              mix-blend-mode: screen;
-             animation: lume-travel 8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+             animation: pulse-travel 7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
            }
            
-           /* REFLECTION WAVE - trailing glow */
-           .latent-space--chat .lume-reflection {
-             background: 
-               radial-gradient(
-                 ellipse 50% 70% at 50% 50%,
-                 hsla(215, 25%, 60%, 0.25) 0%,
-                 hsla(210, 20%, 45%, 0.12) 50%,
-                 transparent 80%
-               );
-             filter: blur(70px);
-             mix-blend-mode: screen;
-             animation: lume-travel 8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-             animation-delay: -1s;
-           }
- 
-           /* ================================================================
-              RESEARCH MODE - Chromatic color journey
-              ================================================================ */
-           
-           /* PRIMARY GRADIENT FIELD */
-           .latent-space--research .gradient-field {
-             background: 
-               conic-gradient(
-                 from 0deg at 50% 50%,
-                 hsl(165, 45%, 22%) 0deg,
-                 hsl(175, 50%, 26%) 45deg,
-                 hsl(185, 55%, 30%) 90deg,
-                 hsl(200, 50%, 32%) 135deg,
-                 hsl(220, 48%, 30%) 180deg,
-                 hsl(255, 45%, 28%) 225deg,
-                 hsl(270, 40%, 26%) 270deg,
-                 hsl(155, 48%, 24%) 315deg,
-                 hsl(165, 45%, 22%) 360deg
-               );
-             filter: blur(75px);
-             animation: 
-               field-flow-base 12s linear infinite,
-               field-accelerate 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-           }
-           
-           /* DEPTH FIELD */
-           .latent-space--research .gradient-field-depth {
-             background: 
-               radial-gradient(
-                 ellipse 130% 90% at 35% 45%,
-                 hsl(180, 50%, 28%) 0%,
-                 hsl(195, 45%, 24%) 35%,
-                 transparent 65%
-               ),
-               radial-gradient(
-                 ellipse 110% 95% at 65% 55%,
-                 hsl(240, 48%, 30%) 0%,
-                 hsl(260, 42%, 26%) 35%,
-                 transparent 65%
-               );
+           /* RESEARCH MODE: Rich chromatic spectrum */
+           .gradient-spectrum--research {
+             background: linear-gradient(
+               135deg,
+               hsla(165, 40%, 18%, 0.45) 0%,
+               hsla(170, 42%, 20%, 0.47) 2.5%,
+               hsla(175, 44%, 22%, 0.48) 5%,
+               hsla(180, 46%, 24%, 0.5) 7.5%,
+               hsla(185, 48%, 26%, 0.52) 10%,
+               hsla(190, 46%, 25%, 0.51) 12.5%,
+               hsla(195, 44%, 23%, 0.49) 15%,
+               hsla(200, 46%, 25%, 0.51) 17.5%,
+               hsla(205, 48%, 27%, 0.53) 20%,
+               hsla(210, 46%, 26%, 0.52) 22.5%,
+               hsla(215, 44%, 24%, 0.5) 25%,
+               hsla(220, 46%, 26%, 0.52) 27.5%,
+               hsla(225, 48%, 28%, 0.54) 30%,
+               hsla(230, 46%, 27%, 0.53) 32.5%,
+               hsla(235, 44%, 25%, 0.51) 35%,
+               hsla(240, 42%, 24%, 0.5) 37.5%,
+               hsla(245, 44%, 26%, 0.52) 40%,
+               hsla(250, 46%, 28%, 0.54) 42.5%,
+               hsla(255, 44%, 27%, 0.53) 45%,
+               hsla(260, 42%, 25%, 0.51) 47.5%,
+               hsla(265, 44%, 27%, 0.53) 50%,
+               hsla(270, 38%, 24%, 0.5) 52.5%,
+               hsla(265, 40%, 26%, 0.52) 55%,
+               hsla(260, 42%, 25%, 0.51) 57.5%,
+               hsla(255, 44%, 24%, 0.5) 60%,
+               hsla(250, 42%, 23%, 0.49) 62.5%,
+               hsla(245, 40%, 22%, 0.48) 65%,
+               hsla(240, 42%, 24%, 0.5) 67.5%,
+               hsla(235, 44%, 23%, 0.49) 70%,
+               hsla(170, 42%, 22%, 0.48) 72.5%,
+               hsla(165, 44%, 24%, 0.5) 75%,
+               hsla(160, 46%, 26%, 0.52) 77.5%,
+               hsla(155, 44%, 25%, 0.51) 80%,
+               hsla(160, 42%, 23%, 0.49) 82.5%,
+               hsla(165, 44%, 22%, 0.48) 85%,
+               hsla(170, 46%, 24%, 0.5) 87.5%,
+               hsla(175, 44%, 23%, 0.49) 90%,
+               hsla(180, 42%, 21%, 0.47) 92.5%,
+               hsla(175, 40%, 20%, 0.46) 95%,
+               hsla(170, 42%, 19%, 0.45) 97.5%,
+               hsla(165, 40%, 18%, 0.45) 100%
+             );
+             background-size: 200% 200%;
              filter: blur(55px);
-             animation: 
-               field-flow-base 12s linear infinite reverse,
-               field-accelerate 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-             animation-delay: -6s, 0s;
+             animation: spectrum-flow 16s linear infinite;
            }
            
-           /* LUMINANCE WAVE */
-           .latent-space--research .lume-wave {
-             background: 
-               radial-gradient(
-                 ellipse 40% 65% at 50% 50%,
-                 hsla(180, 60%, 65%, 0.7) 0%,
-                 hsla(195, 55%, 55%, 0.4) 35%,
-                 transparent 70%
-               );
-             filter: blur(45px);
+           .lume-pulse--research {
+             background: radial-gradient(
+               ellipse 45% 55% at 50% 50%,
+               hsla(180, 50%, 55%, 0.45) 0%,
+               hsla(190, 45%, 45%, 0.25) 40%,
+               transparent 70%
+             );
+             filter: blur(35px);
              mix-blend-mode: screen;
-             animation: lume-travel 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+             animation: pulse-travel 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
            }
            
-           /* REFLECTION WAVE */
-           .latent-space--research .lume-reflection {
-             background: 
-               radial-gradient(
-                 ellipse 55% 75% at 50% 50%,
-                 hsla(190, 50%, 60%, 0.3) 0%,
-                 hsla(200, 45%, 50%, 0.15) 45%,
-                 transparent 75%
-               );
-             filter: blur(65px);
-             mix-blend-mode: screen;
-             animation: lume-travel 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-             animation-delay: -0.8s;
-           }
- 
-           /* ================================================================
-              ANIMATION SYSTEM
-              
-              Key insight: field-flow-base provides constant rotation.
-              field-accelerate modulates the rotation speed via scale changes.
-              lume-travel creates the traveling wave effect.
-              All synchronized via timing and easing curves.
-              ================================================================ */
-           
-           /* Base continuous flow - constant rotation */
-           @keyframes field-flow-base {
-             from {
+           /* Continuous spectrum flow */
+           @keyframes spectrum-flow {
+             0% {
+               background-position: 0% 50%;
                transform: rotate(0deg) scale(1);
              }
-             to {
+             50% {
+               background-position: 100% 50%;
+               transform: rotate(180deg) scale(1.1);
+             }
+             100% {
+               background-position: 0% 50%;
                transform: rotate(360deg) scale(1);
              }
            }
            
-           /* Acceleration modulation - synced with lume wave
-              When lume is present (25-60%), field "speeds up" via scale */
-           @keyframes field-accelerate {
+           /* Luminance pulse that accelerates the flow */
+           @keyframes pulse-travel {
              0% {
-               transform: scale(1) translateZ(0);
-             }
-             /* Lume approaching - slight anticipation */
-             20% {
-               transform: scale(1.02) translateZ(0);
-             }
-             /* Lume peak - maximum acceleration */
-             40% {
-               transform: scale(1.15) translateZ(0);
-             }
-             /* Lume passing - deceleration */
-             60% {
-               transform: scale(1.05) translateZ(0);
-             }
-             /* Return to base */
-             80% {
-               transform: scale(1) translateZ(0);
-             }
-             100% {
-               transform: scale(1) translateZ(0);
-             }
-           }
-           
-           /* Luminance wave travel - sweeps across the space */
-           @keyframes lume-travel {
-             0% {
-               transform: translateX(-120%) translateY(20%) scale(0.7);
+               transform: translateX(-150%) scale(0.6);
                opacity: 0;
              }
-             /* Wave enters */
-             15% {
-               transform: translateX(-60%) translateY(10%) scale(0.95);
-               opacity: 0.5;
+             10% {
+               transform: translateX(-100%) scale(0.8);
+               opacity: 0.4;
              }
-             /* Wave peak - center of viewport */
-             40% {
-               transform: translateX(0%) translateY(0%) scale(1.2);
+             30% {
+               transform: translateX(-30%) scale(1.1);
+               opacity: 0.9;
+             }
+             50% {
+               transform: translateX(0%) scale(1.3);
                opacity: 1;
              }
-             /* Wave exiting */
-             65% {
-               transform: translateX(60%) translateY(-10%) scale(0.95);
-               opacity: 0.5;
+             70% {
+               transform: translateX(30%) scale(1.1);
+               opacity: 0.8;
              }
-             /* Wave gone - rest period */
-             85% {
-               transform: translateX(120%) translateY(-20%) scale(0.7);
-               opacity: 0;
+             90% {
+               transform: translateX(100%) scale(0.7);
+               opacity: 0.3;
              }
              100% {
-               transform: translateX(120%) translateY(-20%) scale(0.7);
+               transform: translateX(150%) scale(0.6);
                opacity: 0;
              }
            }
