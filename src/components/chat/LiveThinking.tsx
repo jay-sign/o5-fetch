@@ -163,15 +163,15 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground",
-              "hover:text-secondary-foreground transition-colors"
+              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-[hsl(0,0%,55%)]",
+              "hover:text-[hsl(0,0%,70%)] transition-colors"
             )}
           >
             {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
             {isHistoryExpanded ? (
-              <ChevronUp className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
+              <ChevronUp className="w-3 h-3 flex-shrink-0 text-[hsl(0,0%,45%)]" strokeWidth={2.25} />
             ) : (
-              <ChevronDown className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
+              <ChevronDown className="w-3 h-3 flex-shrink-0 text-[hsl(0,0%,45%)]" strokeWidth={2.25} />
             )}
           </button>
           
