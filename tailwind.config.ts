@@ -16,7 +16,7 @@ export default {
       fontFamily: {
         serif: ['Instrument Serif', 'Georgia', 'serif'],
         body: ['Source Serif 4', 'Georgia', 'serif'],
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['DM Sans', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
