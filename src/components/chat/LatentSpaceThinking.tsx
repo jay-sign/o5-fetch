@@ -235,236 +235,247 @@ export function LatentSpaceThinking({
       {/* ========== LATENT SPACE STYLES ========== */}
       <style>{`
         /* ============================================
-           LATENT SPACE - COSMIC AURORA TRAVERSAL
+           LATENT SPACE - CONTINUOUS COSMIC FLOW
            
-           Philosophy: Flow THROUGH an infinite cosmic space
-           of deep, vibrant aurora colors. No rotation - 
-           pure traversal through dimensions of color.
+           Multiple color orbs floating independently,
+           always overlapping, always blending, never stopping.
+           Smooth sine-wave motion paths.
            ============================================ */
         
         .latent-space-container {
-          --traverse-speed: 20s;
-          --traverse-speed-fast: 6s;
-          background: hsl(220 25% 6%);
+          --flow: 30s;
+          --flow-fast: 10s;
+          background: hsl(225 30% 5%);
+          isolation: isolate;
         }
 
         .latent-canvas {
           position: absolute;
-          inset: 0;
+          inset: -50%;
+          width: 200%;
+          height: 200%;
           overflow: hidden;
+          pointer-events: none;
+          mix-blend-mode: screen;
+        }
+
+        /* ============================================
+           COSMIC ORBS - Independent floating color masses
+           Each moves on its own smooth path
+           ============================================ */
+        
+        /* Orb 1: Deep Violet */
+        .latent-spectrum {
+          position: absolute;
+          width: 70%;
+          height: 70%;
+          top: 15%;
+          left: 10%;
+          background: radial-gradient(
+            circle at 50% 50%,
+            hsla(270, 70%, 35%, 0.8) 0%,
+            hsla(280, 65%, 30%, 0.5) 30%,
+            hsla(290, 60%, 25%, 0.2) 60%,
+            transparent 80%
+          );
+          filter: blur(60px);
+          animation: orbit-1 var(--flow) linear infinite;
+          will-change: transform;
+        }
+
+        /* Orb 2: Deep Teal */
+        .latent-spectrum-2 {
+          position: absolute;
+          width: 65%;
+          height: 65%;
+          top: 25%;
+          left: 30%;
+          background: radial-gradient(
+            circle at 50% 50%,
+            hsla(185, 75%, 30%, 0.75) 0%,
+            hsla(175, 70%, 28%, 0.45) 35%,
+            hsla(165, 65%, 25%, 0.2) 60%,
+            transparent 80%
+          );
+          filter: blur(55px);
+          animation: orbit-2 calc(var(--flow) * 1.2) linear infinite;
+          will-change: transform;
+        }
+
+        /* Orb 3: Deep Magenta */
+        .latent-mesh {
+          position: absolute;
+          width: 60%;
+          height: 60%;
+          top: 20%;
+          left: 25%;
+          background: radial-gradient(
+            circle at 50% 50%,
+            hsla(320, 65%, 35%, 0.7) 0%,
+            hsla(330, 60%, 30%, 0.4) 35%,
+            hsla(340, 55%, 25%, 0.15) 60%,
+            transparent 80%
+          );
+          filter: blur(50px);
+          animation: orbit-3 calc(var(--flow) * 0.85) linear infinite;
+          will-change: transform;
+        }
+
+        /* Orb 4: Deep Indigo-Blue */
+        .latent-lumen {
+          position: absolute;
+          width: 75%;
+          height: 75%;
+          top: 10%;
+          left: 15%;
+          background: radial-gradient(
+            circle at 50% 50%,
+            hsla(230, 70%, 32%, 0.7) 0%,
+            hsla(240, 65%, 28%, 0.4) 35%,
+            hsla(250, 60%, 24%, 0.15) 60%,
+            transparent 80%
+          );
+          filter: blur(65px);
+          animation: orbit-4 calc(var(--flow) * 1.4) linear infinite;
+          will-change: transform;
+          opacity: 1;
           pointer-events: none;
         }
 
-        /* ============================================
-           LAYER 1: Deep Space Nebula
-           Slow diagonal traverse through cosmic purples and blues
-           ============================================ */
-        .latent-spectrum {
-          position: absolute;
-          width: 400%;
-          height: 400%;
-          top: -150%;
-          left: -150%;
-          background: 
-            radial-gradient(ellipse 80% 60% at 20% 30%, hsla(280, 75%, 35%, 0.6) 0%, transparent 50%),
-            radial-gradient(ellipse 70% 80% at 70% 20%, hsla(220, 80%, 30%, 0.55) 0%, transparent 45%),
-            radial-gradient(ellipse 90% 70% at 40% 70%, hsla(260, 70%, 28%, 0.5) 0%, transparent 55%),
-            radial-gradient(ellipse 60% 90% at 80% 60%, hsla(200, 85%, 25%, 0.6) 0%, transparent 50%),
-            radial-gradient(ellipse 75% 55% at 10% 80%, hsla(240, 65%, 32%, 0.45) 0%, transparent 45%),
-            radial-gradient(ellipse 85% 75% at 60% 10%, hsla(190, 75%, 28%, 0.5) 0%, transparent 50%);
-          filter: blur(40px);
-          animation: nebula-traverse var(--traverse-speed) ease-in-out infinite;
-          will-change: transform;
-        }
-
-        .latent-pulse-active .latent-spectrum {
-          animation-duration: var(--traverse-speed-fast);
-        }
-
-        @keyframes nebula-traverse {
-          0% { transform: translate(0%, 0%) scale(1); }
-          25% { transform: translate(-30%, -20%) scale(1.1); }
-          50% { transform: translate(-50%, -40%) scale(0.95); }
-          75% { transform: translate(-20%, -60%) scale(1.05); }
-          100% { transform: translate(0%, 0%) scale(1); }
-        }
-
-        /* ============================================
-           LAYER 2: Aurora Borealis Flow
-           Flowing teals, cyans, and emeralds
-           ============================================ */
-        .latent-spectrum-2 {
-          position: absolute;
-          width: 350%;
-          height: 350%;
-          top: -125%;
-          left: -125%;
-          background: 
-            radial-gradient(ellipse 60% 80% at 30% 40%, hsla(175, 80%, 32%, 0.55) 0%, transparent 50%),
-            radial-gradient(ellipse 75% 65% at 75% 30%, hsla(160, 75%, 28%, 0.5) 0%, transparent 45%),
-            radial-gradient(ellipse 80% 90% at 50% 80%, hsla(185, 70%, 30%, 0.6) 0%, transparent 55%),
-            radial-gradient(ellipse 70% 70% at 15% 60%, hsla(145, 65%, 25%, 0.5) 0%, transparent 50%),
-            radial-gradient(ellipse 65% 85% at 85% 70%, hsla(195, 80%, 28%, 0.55) 0%, transparent 45%),
-            radial-gradient(ellipse 90% 60% at 45% 15%, hsla(170, 70%, 26%, 0.45) 0%, transparent 50%);
-          filter: blur(50px);
-          animation: aurora-traverse calc(var(--traverse-speed) * 1.3) ease-in-out infinite reverse;
-          will-change: transform;
-        }
-
-        .latent-pulse-active .latent-spectrum-2 {
-          animation-duration: calc(var(--traverse-speed-fast) * 1.3);
-        }
-
-        @keyframes aurora-traverse {
-          0% { transform: translate(0%, 0%) scale(1); }
-          20% { transform: translate(25%, -15%) scale(1.08); }
-          40% { transform: translate(45%, -35%) scale(0.92); }
-          60% { transform: translate(35%, -55%) scale(1.12); }
-          80% { transform: translate(15%, -30%) scale(0.98); }
-          100% { transform: translate(0%, 0%) scale(1); }
-        }
-
-        /* ============================================
-           LAYER 3: Cosmic Magenta & Rose Drift
-           Deep pinks and magentas flowing through
-           ============================================ */
-        .latent-mesh {
-          position: absolute;
-          width: 380%;
-          height: 380%;
-          top: -140%;
-          left: -140%;
-          background: 
-            radial-gradient(ellipse 70% 75% at 25% 35%, hsla(320, 70%, 32%, 0.5) 0%, transparent 50%),
-            radial-gradient(ellipse 85% 65% at 70% 25%, hsla(340, 65%, 28%, 0.45) 0%, transparent 45%),
-            radial-gradient(ellipse 75% 85% at 45% 75%, hsla(300, 60%, 30%, 0.55) 0%, transparent 50%),
-            radial-gradient(ellipse 60% 70% at 85% 55%, hsla(330, 75%, 26%, 0.5) 0%, transparent 45%),
-            radial-gradient(ellipse 80% 60% at 10% 70%, hsla(350, 55%, 32%, 0.4) 0%, transparent 50%),
-            radial-gradient(ellipse 65% 80% at 55% 20%, hsla(310, 65%, 28%, 0.5) 0%, transparent 55%);
-          filter: blur(55px);
-          animation: magenta-drift calc(var(--traverse-speed) * 0.9) ease-in-out infinite;
-          will-change: transform;
-        }
-
-        .latent-pulse-active .latent-mesh {
-          animation-duration: calc(var(--traverse-speed-fast) * 0.9);
-        }
-
-        @keyframes magenta-drift {
-          0% { transform: translate(0%, 0%) scale(1); }
-          30% { transform: translate(-35%, 20%) scale(1.06); }
-          50% { transform: translate(-55%, -10%) scale(0.94); }
-          70% { transform: translate(-25%, -40%) scale(1.1); }
-          100% { transform: translate(0%, 0%) scale(1); }
-        }
-
-        /* ============================================
-           LAYER 4: Deep Ocean Indigo Layer
-           Additional depth with indigos and deep blues
-           ============================================ */
+        /* Additional orbs via pseudo-elements */
+        
+        /* Orb 5: Deep Emerald */
         .latent-canvas::before {
           content: '';
           position: absolute;
-          width: 320%;
-          height: 320%;
-          top: -110%;
-          left: -110%;
-          background: 
-            radial-gradient(ellipse 65% 70% at 35% 45%, hsla(235, 75%, 28%, 0.5) 0%, transparent 50%),
-            radial-gradient(ellipse 80% 60% at 65% 35%, hsla(250, 65%, 25%, 0.45) 0%, transparent 45%),
-            radial-gradient(ellipse 70% 80% at 50% 70%, hsla(225, 70%, 30%, 0.55) 0%, transparent 50%),
-            radial-gradient(ellipse 55% 75% at 20% 55%, hsla(210, 80%, 26%, 0.5) 0%, transparent 45%),
-            radial-gradient(ellipse 75% 65% at 80% 65%, hsla(245, 60%, 32%, 0.4) 0%, transparent 50%);
+          width: 55%;
+          height: 55%;
+          top: 30%;
+          left: 20%;
+          background: radial-gradient(
+            circle at 50% 50%,
+            hsla(155, 65%, 28%, 0.65) 0%,
+            hsla(145, 60%, 25%, 0.35) 35%,
+            hsla(135, 55%, 22%, 0.12) 60%,
+            transparent 80%
+          );
           filter: blur(45px);
-          animation: indigo-flow calc(var(--traverse-speed) * 1.1) ease-in-out infinite;
+          animation: orbit-5 calc(var(--flow) * 1.1) linear infinite;
           will-change: transform;
         }
 
-        .latent-pulse-active .latent-canvas::before {
-          animation-duration: calc(var(--traverse-speed-fast) * 1.1);
+        /* Orb 6: Deep Rose */
+        .latent-canvas::after {
+          content: '';
+          position: absolute;
+          width: 50%;
+          height: 50%;
+          top: 25%;
+          left: 35%;
+          background: radial-gradient(
+            circle at 50% 50%,
+            hsla(350, 60%, 35%, 0.6) 0%,
+            hsla(355, 55%, 30%, 0.3) 35%,
+            hsla(0, 50%, 25%, 0.1) 60%,
+            transparent 80%
+          );
+          filter: blur(50px);
+          animation: orbit-6 calc(var(--flow) * 0.95) linear infinite;
+          will-change: transform;
         }
 
-        @keyframes indigo-flow {
+        /* ============================================
+           SMOOTH ORBITAL PATHS
+           Continuous figure-8 and circular motions
+           ============================================ */
+        
+        @keyframes orbit-1 {
           0% { transform: translate(0%, 0%); }
-          25% { transform: translate(20%, 30%) scale(1.05); }
-          50% { transform: translate(40%, 10%) scale(0.96); }
-          75% { transform: translate(15%, -25%) scale(1.08); }
+          25% { transform: translate(40%, 20%); }
+          50% { transform: translate(60%, 50%); }
+          75% { transform: translate(30%, 70%); }
+          100% { transform: translate(0%, 0%); }
+        }
+
+        @keyframes orbit-2 {
+          0% { transform: translate(0%, 0%); }
+          25% { transform: translate(-35%, 40%); }
+          50% { transform: translate(-20%, 60%); }
+          75% { transform: translate(25%, 35%); }
+          100% { transform: translate(0%, 0%); }
+        }
+
+        @keyframes orbit-3 {
+          0% { transform: translate(0%, 0%); }
+          25% { transform: translate(50%, -30%); }
+          50% { transform: translate(20%, 40%); }
+          75% { transform: translate(-30%, 20%); }
+          100% { transform: translate(0%, 0%); }
+        }
+
+        @keyframes orbit-4 {
+          0% { transform: translate(0%, 0%); }
+          25% { transform: translate(-40%, -25%); }
+          50% { transform: translate(30%, 35%); }
+          75% { transform: translate(50%, -15%); }
+          100% { transform: translate(0%, 0%); }
+        }
+
+        @keyframes orbit-5 {
+          0% { transform: translate(0%, 0%); }
+          25% { transform: translate(45%, 50%); }
+          50% { transform: translate(-25%, 30%); }
+          75% { transform: translate(-50%, -20%); }
+          100% { transform: translate(0%, 0%); }
+        }
+
+        @keyframes orbit-6 {
+          0% { transform: translate(0%, 0%); }
+          25% { transform: translate(-30%, 45%); }
+          50% { transform: translate(40%, 25%); }
+          75% { transform: translate(20%, -35%); }
           100% { transform: translate(0%, 0%); }
         }
 
         /* ============================================
-           LAYER 5: Emerald Whisper
-           Subtle greens weaving through
+           PULSE ACCELERATION
+           All orbs speed up when pulse is active
            ============================================ */
-        .latent-canvas::after {
-          content: '';
-          position: absolute;
-          width: 300%;
-          height: 300%;
-          top: -100%;
-          left: -100%;
-          background: 
-            radial-gradient(ellipse 75% 65% at 40% 50%, hsla(155, 70%, 25%, 0.4) 0%, transparent 45%),
-            radial-gradient(ellipse 60% 75% at 70% 40%, hsla(140, 65%, 22%, 0.35) 0%, transparent 40%),
-            radial-gradient(ellipse 80% 55% at 25% 65%, hsla(165, 60%, 28%, 0.45) 0%, transparent 50%),
-            radial-gradient(ellipse 65% 80% at 75% 75%, hsla(130, 55%, 24%, 0.4) 0%, transparent 45%);
-          filter: blur(60px);
-          animation: emerald-weave calc(var(--traverse-speed) * 1.5) ease-in-out infinite reverse;
-          will-change: transform;
-        }
-
-        .latent-pulse-active .latent-canvas::after {
-          animation-duration: calc(var(--traverse-speed-fast) * 1.5);
-        }
-
-        @keyframes emerald-weave {
-          0% { transform: translate(0%, 0%) scale(1); }
-          20% { transform: translate(-20%, 25%) scale(1.04); }
-          40% { transform: translate(-40%, 5%) scale(0.97); }
-          60% { transform: translate(-30%, -20%) scale(1.06); }
-          80% { transform: translate(-10%, -35%) scale(0.99); }
-          100% { transform: translate(0%, 0%) scale(1); }
-        }
+        .latent-pulse-active .latent-spectrum { animation-duration: var(--flow-fast); }
+        .latent-pulse-active .latent-spectrum-2 { animation-duration: calc(var(--flow-fast) * 1.2); }
+        .latent-pulse-active .latent-mesh { animation-duration: calc(var(--flow-fast) * 0.85); }
+        .latent-pulse-active .latent-lumen { animation-duration: calc(var(--flow-fast) * 1.4); }
+        .latent-pulse-active .latent-canvas::before { animation-duration: calc(var(--flow-fast) * 1.1); }
+        .latent-pulse-active .latent-canvas::after { animation-duration: calc(var(--flow-fast) * 0.95); }
 
         /* ============================================
-           LUMINOUS PULSE - Accelerating Wave
-           Propagates and temporarily speeds all layers
+           LUMINOUS WAVE - Pulse overlay effect
            ============================================ */
-        .latent-lumen {
+        .latent-space-container::after {
+          content: '';
           position: absolute;
-          top: 50%;
-          left: 50%;
-          width: 150%;
-          height: 150%;
-          transform: translate(-50%, -50%) scale(0.2);
+          inset: 0;
           background: radial-gradient(
-            circle at center,
-            hsla(200, 60%, 70%, 0.35) 0%,
-            hsla(220, 50%, 60%, 0.2) 25%,
-            hsla(180, 40%, 50%, 0.1) 50%,
+            circle at 50% 50%,
+            hsla(200, 50%, 70%, 0.25) 0%,
+            hsla(220, 40%, 60%, 0.1) 40%,
             transparent 70%
           );
-          filter: blur(40px);
+          filter: blur(30px);
           opacity: 0;
           pointer-events: none;
+          z-index: 5;
         }
 
-        .latent-pulse-active .latent-lumen {
-          animation: lumen-propagate 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        .latent-pulse-active .latent-space-container::after,
+        .latent-pulse-active::after {
+          animation: pulse-wave 1s ease-out forwards;
         }
 
-        @keyframes lumen-propagate {
-          0% {
-            transform: translate(-50%, -50%) scale(0.2);
-            opacity: 0;
-          }
-          15% {
-            opacity: 0.8;
-          }
-          100% {
-            transform: translate(-50%, -50%) scale(3);
-            opacity: 0;
-          }
+        @keyframes pulse-wave {
+          0% { opacity: 0; transform: scale(0.5); }
+          30% { opacity: 1; }
+          100% { opacity: 0; transform: scale(2); }
         }
       `}</style>
     </div>
