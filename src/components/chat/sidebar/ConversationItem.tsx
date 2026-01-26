@@ -102,25 +102,21 @@ export function ConversationItem({
       <button
         onClick={onSelect}
         className={cn(
-          "w-7 h-7 rounded-lg flex items-center justify-center group/collapsed relative overflow-hidden",
+          "w-7 h-7 rounded-lg flex items-center justify-center group/collapsed",
           isActive 
             ? "bg-sidebar-accent ring-1 ring-border" 
             : "hover:bg-sidebar-accent/60",
-          isGenerating && "bg-primary/8"
+          isGenerating && "bg-primary/15"
         )}
         title={displayTitle}
       >
-        {/* Subtle animated glow for generating state */}
-        {isGenerating && (
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent animate-shimmer" />
-        )}
         <div className={cn(
-          "w-2 h-2 rounded-full relative z-10",
+          "w-2 h-2 rounded-full",
           isActive 
             ? "bg-foreground" 
             : "bg-muted-foreground group-hover/collapsed:bg-secondary-foreground",
           conversation.isPinned && !isActive && "bg-primary",
-          isGenerating && "bg-primary/70"
+          isGenerating && "bg-primary"
         )} />
       </button>
     );
@@ -129,17 +125,13 @@ export function ConversationItem({
   return (
     <div
       className={cn(
-        "group relative rounded-lg overflow-hidden",
+        "group relative rounded-lg",
         isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
-        isGenerating && "bg-primary/8",
+        isGenerating && "bg-primary/12",
         isQueued && "ring-1 ring-muted/30"
       )}
       style={{ contain: 'layout style' }}
     >
-      {/* Subtle animated shimmer for generating state */}
-      {isGenerating && (
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-primary/10 to-transparent animate-shimmer pointer-events-none" />
-      )}
       <button
         onClick={onSelect}
         className="w-full text-left px-2.5 py-2 rounded-lg"
