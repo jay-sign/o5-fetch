@@ -151,7 +151,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
             <MarkdownRenderer 
               content={latestContentThought!.content} 
-              variant="thought"
+              variant="compact"
             />
           </div>
         </div>
@@ -181,11 +181,11 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
               {previousThoughtsWithContent.map((step, i) => (
                 <div key={i} className="space-y-0.5 min-w-0">
                   {step.topic && (
-                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,65%)] break-words">
+                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,70%)] break-words">
                       {step.topic}
                     </p>
                   )}
-                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,50%)]">
+                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,62%)]">
                     <MarkdownRenderer
                       content={step.content} 
                       variant="compact"
