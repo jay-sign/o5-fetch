@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Highlight, themes } from 'prism-react-renderer';
+import { useState, useEffect, useMemo } from 'react';
+import { codeToHtml } from 'shiki';
 import { cn } from '@/lib/utils';
 import { Check, Copy, Terminal } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
@@ -10,7 +10,7 @@ interface CodeBlockProps {
   inline?: boolean;
 }
 
-// Language display names and colors
+// Language display names and accent colors for headers
 const LANGUAGE_META: Record<string, { label: string; color: string }> = {
   javascript: { label: 'JavaScript', color: 'text-[hsl(45,80%,70%)]' },
   js: { label: 'JavaScript', color: 'text-[hsl(45,80%,70%)]' },
@@ -47,7 +47,7 @@ const LANGUAGE_META: Record<string, { label: string; color: string }> = {
   text: { label: 'Text', color: 'text-muted-foreground' },
 };
 
-// Map language aliases to prism-supported languages
+// Map common aliases to shiki-supported language names
 const LANGUAGE_MAP: Record<string, string> = {
   js: 'javascript',
   ts: 'typescript',
@@ -57,14 +57,59 @@ const LANGUAGE_MAP: Record<string, string> = {
   yml: 'yaml',
   md: 'markdown',
   cs: 'csharp',
-  text: 'plaintext',
+  text: 'text',
+  plaintext: 'text',
 };
 
 /**
- * Code block component with syntax highlighting and copy functionality.
+ * Code block component with full syntax highlighting via Shiki.
+ * Supports 100+ languages with accurate, language-specific color schemes.
  */
 export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
+  const [highlightedHtml, setHighlightedHtml] = useState<string | null>(null);
+  
+  const lang = language?.toLowerCase() || 'plaintext';
+  const shikiLang = LANGUAGE_MAP[lang] || lang;
+  const meta = LANGUAGE_META[lang] || { label: lang.toUpperCase(), color: 'text-muted-foreground' };
+  
+  // Memoize code to prevent unnecessary re-renders
+  const codeKey = useMemo(() => `${code}-${shikiLang}`, [code, shikiLang]);
+  
+  useEffect(() => {
+    let cancelled = false;
+    
+    const highlight = async () => {
+      try {
+        const html = await codeToHtml(code, {
+          lang: shikiLang,
+          theme: 'tokyo-night',
+        });
+        if (!cancelled) {
+          setHighlightedHtml(html);
+        }
+      } catch (error) {
+        // Fallback to plaintext if language not supported
+        try {
+          const html = await codeToHtml(code, {
+            lang: 'plaintext',
+            theme: 'tokyo-night',
+          });
+          if (!cancelled) {
+            setHighlightedHtml(html);
+          }
+        } catch {
+          // Final fallback - no highlighting
+          if (!cancelled) {
+            setHighlightedHtml(null);
+          }
+        }
+      }
+    };
+    
+    highlight();
+    return () => { cancelled = true; };
+  }, [codeKey, code, shikiLang]);
   
   const handleCopy = async () => {
     const success = await copyToClipboardSilent(code);
@@ -74,7 +119,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
     }
   };
   
-  // Inline code
+  // Inline code - no highlighting needed
   if (inline) {
     return (
       <code className={cn(
@@ -87,19 +132,15 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
     );
   }
   
-  const lang = language?.toLowerCase() || 'plaintext';
-  const meta = LANGUAGE_META[lang] || { label: lang.toUpperCase(), color: 'text-muted-foreground' };
-  const prismLanguage = LANGUAGE_MAP[lang] || lang;
-  
   return (
     <div className={cn(
       "group relative rounded-xl overflow-hidden",
-      "bg-[hsl(var(--card))] border border-border"
+      "bg-[hsl(0,0%,10%)] border border-border"
     )}>
       {/* Header */}
       <div className={cn(
         "flex items-center justify-between px-4 py-2.5",
-        "bg-secondary/30 border-b border-border"
+        "bg-[hsl(0,0%,12%)] border-b border-border"
       )}>
         <div className="flex items-center gap-2">
           <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
@@ -136,31 +177,26 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
       
       {/* Code content with syntax highlighting */}
       <div className="overflow-x-auto">
-        <Highlight
-          theme={themes.nightOwl}
-          code={code}
-          language={prismLanguage}
-        >
-          {({ className, style, tokens, getLineProps, getTokenProps }) => (
-            <pre 
-              className={cn(
-                className,
-                "p-4 font-mono text-sm leading-relaxed",
-                "whitespace-pre-wrap break-words",
-                "!bg-transparent"
-              )}
-              style={{ ...style, background: 'transparent' }}
-            >
-              {tokens.map((line, i) => (
-                <div key={i} {...getLineProps({ line })}>
-                  {line.map((token, key) => (
-                    <span key={key} {...getTokenProps({ token })} />
-                  ))}
-                </div>
-              ))}
-            </pre>
-          )}
-        </Highlight>
+        {highlightedHtml ? (
+          <div 
+            className={cn(
+              "p-4 font-mono text-sm leading-relaxed",
+              "[&_pre]:!bg-transparent [&_pre]:!m-0 [&_pre]:!p-0",
+              "[&_code]:!bg-transparent",
+              "whitespace-pre-wrap break-words"
+            )}
+            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+          />
+        ) : (
+          // Fallback while loading or if highlighting fails
+          <pre className={cn(
+            "p-4 font-mono text-sm leading-relaxed",
+            "text-[hsl(0,0%,75%)]",
+            "whitespace-pre-wrap break-words"
+          )}>
+            <code className="block">{code}</code>
+          </pre>
+        )}
       </div>
     </div>
   );
