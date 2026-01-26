@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
-import { AuroraThinkingIndicator } from './AuroraThinkingIndicator';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -39,20 +38,15 @@ interface LiveThinkingProps {
 }
 
 /**
- * Live thinking display during active agent processing.
- * 
- * Design:
- * - Aurora gradient indicator with flowing waves
- * - Current thought content with smooth animations
- * - Expandable previous thoughts
- * - Sources preview inline
+ * Live thinking display with aurora gradient background.
+ * The entire container glows with flowing aurora colors that pulse and wave.
+ * Text content sits on top with proper contrast for readability.
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   
   const hasThoughts = thinking && thinking.length > 0;
   
-  // Find thoughts with actual content
   const thoughtsWithContent = hasThoughts 
     ? thinking.filter(t => t.content && t.content.trim().length > 0)
     : [];
@@ -67,7 +61,6 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
     : [];
   const hasPreviousThoughts = previousThoughtsWithContent.length > 0;
   
-  // Merge grounding chunks with legacy sources
   const mergedSources = useMemo(() => {
     const groundingChunks = grounding?.groundingChunks || [];
     const groundingSources: Source[] = groundingChunks.map((chunk, idx) => ({
@@ -101,133 +94,326 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   
   const hasSources = mergedSources.length > 0 || images.length > 0;
 
-  const modeLabel = mode === 'research' ? 'Researching' : 'Thinking';
-  const currentLabel = latestThought?.topic || latestContentThought?.topic || modeLabel;
+  const currentLabel = latestThought?.topic || latestContentThought?.topic;
   const contentTopic = latestContentThought?.topic;
   const showContentTopic = contentTopic && contentTopic !== currentLabel;
   const hasContent = latestContentThought?.content && latestContentThought.content.trim().length > 0;
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="live-thinking-container space-y-3 sm:space-y-4 min-w-0">
-      {/* Aurora gradient background glow */}
-      <div className="aurora-glow-container" />
+    <div className="aurora-thinking">
+      {/* Aurora gradient layers */}
+      <div className="aurora-layer aurora-layer-1" />
+      <div className="aurora-layer aurora-layer-2" />
+      <div className="aurora-layer aurora-layer-3" />
+      <div className="aurora-shimmer" />
       
-      {/* Aurora indicator with label */}
-      <AuroraThinkingIndicator 
-        mode={mode} 
-        label={currentLabel}
-      />
-      
-      {/* Placeholder when no content yet */}
-      {!hasAnyContent && (
-        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-9 animate-pulse">
-          Processing...
-        </p>
-      )}
+      {/* Content */}
+      <div className="aurora-content">
+        {/* Current stage label */}
+        {currentLabel && (
+          <p className="aurora-label">
+            {currentLabel}
+          </p>
+        )}
+        
+        {/* Placeholder */}
+        {!hasAnyContent && !currentLabel && (
+          <p className="aurora-placeholder">
+            Thinking...
+          </p>
+        )}
 
-      {/* Current thought content */}
-      {hasContent && (
-        <div className="pl-9 space-y-1.5 animate-in fade-in slide-in-from-left-1 duration-300 min-w-0">
-          {showContentTopic && (
-            <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,80%)] break-words">
-              {contentTopic}
-            </p>
-          )}
-          <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
-            <MarkdownRenderer 
-              content={latestContentThought!.content} 
-              variant="thought"
+        {/* Current thought content */}
+        {hasContent && (
+          <div className="aurora-thought">
+            {showContentTopic && (
+              <p className="aurora-topic">
+                {contentTopic}
+              </p>
+            )}
+            <div className="aurora-text">
+              <MarkdownRenderer 
+                content={latestContentThought!.content} 
+                variant="thought"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Previous thoughts toggle */}
+        {hasPreviousThoughts && (
+          <div className="aurora-history">
+            <button
+              onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
+              className="aurora-toggle"
+            >
+              {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
+              {isHistoryExpanded ? (
+                <ChevronUp className="w-3 h-3" strokeWidth={2.25} />
+              ) : (
+                <ChevronDown className="w-3 h-3" strokeWidth={2.25} />
+              )}
+            </button>
+            
+            {isHistoryExpanded && (
+              <div className="aurora-past">
+                {previousThoughtsWithContent.map((step, i) => (
+                  <div key={i} className="aurora-past-item">
+                    {step.topic && (
+                      <p className="aurora-past-topic">{step.topic}</p>
+                    )}
+                    <div className="aurora-past-text">
+                      <MarkdownRenderer content={step.content} variant="compact" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Sources */}
+        {hasSources && (
+          <div className="aurora-sources">
+            <SourcesPreview
+              sources={mergedSources}
+              images={images}
+              onClick={() => onOpenSources?.(mergedSources, images, true)}
+              isLive
             />
           </div>
-        </div>
-      )}
-
-      {/* Previous thoughts toggle */}
-      {hasPreviousThoughts && (
-        <div className="pl-9">
-          <button
-            onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
-            className={cn(
-              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px]",
-              "text-muted-foreground hover:text-secondary-foreground",
-              "transition-colors duration-200"
-            )}
-          >
-            {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
-            {isHistoryExpanded ? (
-              <ChevronUp className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
-            ) : (
-              <ChevronDown className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
-            )}
-          </button>
-          
-          {/* Expanded previous thoughts */}
-          {isHistoryExpanded && (
-            <div className="mt-3 space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-200">
-              {previousThoughtsWithContent.map((step, i) => (
-                <div key={i} className="space-y-1 min-w-0 pl-2 border-l border-border/20">
-                  {step.topic && (
-                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,60%)] break-words">
-                      {step.topic}
-                    </p>
-                  )}
-                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere text-[hsl(0,0%,45%)]">
-                    <MarkdownRenderer
-                      content={step.content} 
-                      variant="compact"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Sources section */}
-      {hasSources && (
-        <div className="pl-9">
-          <SourcesPreview
-            sources={mergedSources}
-            images={images}
-            onClick={() => onOpenSources?.(mergedSources, images, true)}
-            isLive
-          />
-        </div>
-      )}
+        )}
+      </div>
 
       <style>{`
-        .live-thinking-container {
+        .aurora-thinking {
           position: relative;
+          padding: 16px 20px;
+          border-radius: 16px;
+          overflow: hidden;
+          background: hsl(0, 0%, 10%);
         }
 
-        .aurora-glow-container {
+        /* Aurora gradient layers - flowing colors */
+        .aurora-layer {
           position: absolute;
-          top: -8px;
-          left: -12px;
-          right: -12px;
-          height: 60px;
+          inset: -50%;
+          border-radius: 50%;
+          filter: blur(60px);
+          opacity: 0;
+          will-change: transform, opacity;
           pointer-events: none;
+        }
+
+        .aurora-layer-1 {
           background: radial-gradient(
-            ellipse 80% 50% at 10% 20%,
-            hsla(220, 60%, 50%, 0.08) 0%,
-            hsla(260, 50%, 50%, 0.04) 40%,
+            ellipse at 20% 30%,
+            hsla(200, 80%, 50%, 0.35) 0%,
+            hsla(220, 70%, 45%, 0.2) 40%,
             transparent 70%
           );
-          filter: blur(20px);
-          animation: aurora-ambient 6s ease-in-out infinite;
-          z-index: 0;
+          animation: aurora-wave-1 8s ease-in-out infinite;
         }
 
-        @keyframes aurora-ambient {
+        .aurora-layer-2 {
+          background: radial-gradient(
+            ellipse at 80% 60%,
+            hsla(280, 60%, 50%, 0.3) 0%,
+            hsla(260, 50%, 45%, 0.15) 45%,
+            transparent 75%
+          );
+          animation: aurora-wave-2 10s ease-in-out infinite;
+        }
+
+        .aurora-layer-3 {
+          background: radial-gradient(
+            ellipse at 50% 80%,
+            hsla(320, 50%, 45%, 0.25) 0%,
+            hsla(340, 40%, 40%, 0.1) 50%,
+            transparent 80%
+          );
+          animation: aurora-wave-3 12s ease-in-out infinite;
+        }
+
+        .aurora-shimmer {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(
+            110deg,
+            transparent 20%,
+            hsla(200, 60%, 60%, 0.08) 40%,
+            hsla(260, 50%, 55%, 0.06) 60%,
+            transparent 80%
+          );
+          background-size: 200% 100%;
+          animation: aurora-shimmer 4s ease-in-out infinite;
+          pointer-events: none;
+        }
+
+        @keyframes aurora-wave-1 {
           0%, 100% {
-            opacity: 0.4;
-            transform: translateX(0) scale(1);
+            transform: translate(0, 0) rotate(0deg) scale(1);
+            opacity: 0.6;
+          }
+          25% {
+            transform: translate(15%, 10%) rotate(5deg) scale(1.1);
+            opacity: 0.8;
           }
           50% {
+            transform: translate(25%, 5%) rotate(-3deg) scale(1.05);
             opacity: 0.7;
-            transform: translateX(5%) scale(1.05);
+          }
+          75% {
+            transform: translate(10%, 15%) rotate(8deg) scale(1.15);
+            opacity: 0.9;
+          }
+        }
+
+        @keyframes aurora-wave-2 {
+          0%, 100% {
+            transform: translate(0, 0) rotate(0deg) scale(1);
+            opacity: 0.5;
+          }
+          33% {
+            transform: translate(-20%, 15%) rotate(-10deg) scale(1.2);
+            opacity: 0.75;
+          }
+          66% {
+            transform: translate(-10%, -10%) rotate(5deg) scale(0.95);
+            opacity: 0.6;
+          }
+        }
+
+        @keyframes aurora-wave-3 {
+          0%, 100% {
+            transform: translate(0, 0) rotate(0deg) scale(0.9);
+            opacity: 0.4;
+          }
+          50% {
+            transform: translate(10%, -20%) rotate(-8deg) scale(1.1);
+            opacity: 0.7;
+          }
+        }
+
+        @keyframes aurora-shimmer {
+          0%, 100% {
+            background-position: 200% 0;
+            opacity: 0.3;
+          }
+          50% {
+            background-position: -200% 0;
+            opacity: 0.6;
+          }
+        }
+
+        /* Content styling */
+        .aurora-content {
+          position: relative;
+          z-index: 1;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+
+        .aurora-label {
+          font-size: 13px;
+          font-weight: 600;
+          color: hsl(0, 0%, 90%);
+          letter-spacing: 0.01em;
+        }
+
+        .aurora-placeholder {
+          font-size: 13px;
+          color: hsl(0, 0%, 60%);
+        }
+
+        .aurora-thought {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .aurora-topic {
+          font-size: 12px;
+          font-weight: 600;
+          color: hsl(0, 0%, 82%);
+        }
+
+        .aurora-text {
+          font-size: 13px;
+          line-height: 1.6;
+          color: hsl(0, 0%, 65%);
+        }
+
+        .aurora-history {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+        }
+
+        .aurora-toggle {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          font-size: 11px;
+          color: hsl(0, 0%, 50%);
+          transition: color 0.2s;
+          background: none;
+          border: none;
+          padding: 0;
+          cursor: pointer;
+        }
+
+        .aurora-toggle:hover {
+          color: hsl(0, 0%, 70%);
+        }
+
+        .aurora-past {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          max-height: 200px;
+          overflow-y: auto;
+          padding-left: 12px;
+          border-left: 1px solid hsl(0, 0%, 20%);
+        }
+
+        .aurora-past-item {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .aurora-past-topic {
+          font-size: 11px;
+          font-weight: 500;
+          color: hsl(0, 0%, 55%);
+        }
+
+        .aurora-past-text {
+          font-size: 12px;
+          line-height: 1.5;
+          color: hsl(0, 0%, 45%);
+        }
+
+        .aurora-sources {
+          margin-top: 4px;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 640px) {
+          .aurora-thinking {
+            padding: 14px 16px;
+            border-radius: 14px;
+          }
+          
+          .aurora-label {
+            font-size: 12px;
+          }
+          
+          .aurora-text {
+            font-size: 12px;
           }
         }
       `}</style>
