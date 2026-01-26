@@ -9,38 +9,40 @@
     /* o5 Fetch - Soft Dark Design System
        Base: #141414 (8% lightness)
        Elevated surfaces: ~13% lightness (#1e1f20)
-       Creates clear visual hierarchy with good contrast */
+       Text: Warm off-white for eye comfort */
     
     --background: 0 0% 8%;
-    --foreground: 0 0% 94%;
+    /* Main text: Soft off-white (not pure white) for reduced eye strain */
+    --foreground: 40 6% 90%;
 
     /* Elevated surfaces - consistent 13% lightness */
     --card: 0 0% 13%;
-    --card-foreground: 0 0% 94%;
+    --card-foreground: 40 6% 90%;
 
     --popover: 0 0% 14%;
-    --popover-foreground: 0 0% 94%;
+    --popover-foreground: 40 6% 90%;
 
-    --primary: 0 0% 94%;
+    --primary: 40 6% 92%;
     --primary-foreground: 0 0% 8%;
 
-    /* Interactive surfaces - slightly above card */
+    /* Interactive surfaces */
     --secondary: 0 0% 16%;
-    --secondary-foreground: 0 0% 85%;
+    --secondary-foreground: 40 5% 82%;
 
+    /* Muted text: Readable but subdued */
     --muted: 0 0% 18%;
-    --muted-foreground: 0 0% 58%;
+    --muted-foreground: 40 4% 62%;
 
     --accent: 0 0% 20%;
-    --accent-foreground: 0 0% 94%;
+    --accent-foreground: 40 6% 90%;
 
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
 
-    /* Borders and inputs - better visibility */
+    /* Borders and inputs */
     --border: 0 0% 24%;
     --input: 0 0% 13%;
-    --ring: 0 0% 60%;
+    --ring: 40 5% 50%;
 
     --radius: 0.625rem;
 
@@ -58,7 +60,7 @@
     --font-body: 'Source Serif 4', Georgia, serif;
     --font-sans: 'Inter', system-ui, sans-serif;
 
-    /* Gradients - updated for new elevated surface values */
+    /* Gradients */
     --gradient-surface: linear-gradient(180deg, hsl(0 0% 10%) 0%, hsl(0 0% 8%) 100%);
     --gradient-card: linear-gradient(145deg, hsl(0 0% 14%) 0%, hsl(0 0% 12%) 100%);
     --gradient-artifact: linear-gradient(180deg, hsl(0 0% 14%) 0%, hsl(0 0% 11%) 100%);
@@ -68,15 +70,15 @@
     --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.6);
     --shadow-glow: 0 0 50px -15px;
 
-    /* Sidebar - matches card for unified elevated look */
+    /* Sidebar */
     --sidebar-background: 0 0% 13%;
-    --sidebar-foreground: 0 0% 94%;
-    --sidebar-primary: 0 0% 94%;
+    --sidebar-foreground: 40 6% 90%;
+    --sidebar-primary: 40 6% 92%;
     --sidebar-primary-foreground: 0 0% 13%;
     --sidebar-accent: 0 0% 20%;
-    --sidebar-accent-foreground: 0 0% 94%;
+    --sidebar-accent-foreground: 40 6% 90%;
     --sidebar-border: 0 0% 24%;
-    --sidebar-ring: 0 0% 60%;
+    --sidebar-ring: 40 5% 50%;
   }
 }
 
