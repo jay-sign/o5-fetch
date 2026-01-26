@@ -224,7 +224,7 @@ export function CreateProjectDialog({
                     "w-7 h-7 rounded-full transition-all",
                     colorClass,
                     selectedColor === color 
-                      ? "ring-2 ring-white/40 ring-offset-2 ring-offset-popover scale-110" 
+                      ? "ring-2 ring-foreground/40 ring-offset-2 ring-offset-popover scale-110" 
                       : "opacity-60 hover:opacity-100 hover:scale-105"
                   )}
                 />

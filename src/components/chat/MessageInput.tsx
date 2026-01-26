@@ -347,7 +347,7 @@ export function MessageInput({
                       />
                       {/* Circular progress overlay for images */}
                       {!isComplete && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                        <div className="absolute inset-0 flex items-center justify-center bg-overlay/50">
                           {isUploadingFile ? (
                             <CircularProgress progress={attachment.uploadProgress} size={28} strokeWidth={2.5} />
                           ) : isFailed ? (
@@ -370,7 +370,7 @@ export function MessageInput({
                         onClick={() => removeAttachment(attachment.id)}
                         className={cn(
                           "absolute -top-1 -right-1 p-1 rounded-full",
-                          "bg-background border border-white/10",
+                          "bg-background",
                           "text-foreground/50 hover:text-foreground",
                           "opacity-0 group-hover:opacity-100 transition-all duration-200",
                           "hover:scale-110"
@@ -440,11 +440,11 @@ export function MessageInput({
                 type="button"
                 className={cn(
                   "w-8 h-8 rounded-lg flex items-center justify-center",
-                  "bg-white/[0.05]",
+                  "bg-surface-1",
                   "text-foreground/55 hover:text-foreground/85",
-                  "hover:bg-white/[0.10]",
+                  "hover:bg-surface-hover",
                   "transition-all duration-200",
-                  "focus:outline-none focus:ring-1 focus:ring-white/10"
+                  "focus:outline-none focus:ring-1 focus:ring-ring/30"
                   )}
                 >
                   <Plus className="w-4 h-4" strokeWidth={2.25} />
@@ -465,12 +465,12 @@ export function MessageInput({
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer",
                     "text-foreground/85 hover:text-foreground",
-                    "hover:bg-white/[0.08]",
+                    "hover:bg-surface-hover",
                     "transition-colors duration-150",
-                    "focus:bg-white/[0.08]"
+                    "focus:bg-surface-hover"
                   )}
                 >
-                  <div className="w-7 h-7 rounded-md bg-white/[0.05] flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-md bg-surface-1 flex items-center justify-center">
                     <Paperclip className="w-3.5 h-3.5 text-foreground/65" strokeWidth={2.25} />
                   </div>
                   <div className="flex flex-col">
@@ -483,15 +483,15 @@ export function MessageInput({
                   className={cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer mt-1",
                     "transition-colors duration-150",
-                    "focus:bg-white/[0.08]",
+                    "focus:bg-surface-hover",
                     isDeepResearch 
-                      ? "bg-white/[0.10] text-foreground" 
-                      : "text-foreground/85 hover:text-foreground hover:bg-white/[0.08]"
+                      ? "bg-surface-2 text-foreground" 
+                      : "text-foreground/85 hover:text-foreground hover:bg-surface-hover"
                   )}
                 >
                   <div className={cn(
                     "w-7 h-7 rounded-md flex items-center justify-center",
-                    isDeepResearch ? "bg-emerald-500/20" : "bg-white/[0.05]"
+                    isDeepResearch ? "bg-emerald-500/20" : "bg-surface-1"
                   )}>
                     <Search className={cn(
                       "w-3.5 h-3.5",
@@ -523,7 +523,7 @@ export function MessageInput({
                 onClick={toggleDeepResearch}
                 className={cn(
                   "group flex items-center gap-1.5 h-7 pl-2.5 pr-2 rounded-md",
-                  "bg-white/[0.06] hover:bg-white/[0.10]",
+                  "bg-surface-1 hover:bg-surface-hover",
                   "transition-all duration-200"
                 )}
               >
@@ -570,10 +570,10 @@ export function MessageInput({
                 "w-9 h-9 rounded-xl flex items-center justify-center",
                 "transition-all duration-200",
                 showStopButton
-                  ? "bg-white/[0.06] text-foreground/60 hover:bg-white/[0.1] hover:text-foreground"
+                  ? "bg-surface-1 text-foreground/60 hover:bg-surface-hover hover:text-foreground"
                   : canSubmit
-                    ? "bg-foreground text-background hover:opacity-90 shadow-lg shadow-white/5"
-                    : "bg-white/[0.03] text-foreground/20"
+                    ? "bg-foreground text-background hover:opacity-90"
+                    : "bg-surface-1/50 text-foreground/20"
               )}
               title={showStopButton ? "Stop generation" : isUploading ? "Uploading files..." : "Send message"}
             >

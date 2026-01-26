@@ -93,7 +93,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
           <div className="flex items-center gap-1 flex-shrink-0">
             <button
               onClick={handleCopy}
-              className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+              className="p-2.5 rounded-lg hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors"
               title="Copy to clipboard"
             >
               {copied ? (
@@ -104,7 +104,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             </button>
             <button
               onClick={handleDownload}
-              className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+              className="p-2.5 rounded-lg hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors"
               title="Download as Markdown"
             >
               <Download className="w-4 h-4" strokeWidth={2.25} />
@@ -114,7 +114,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               <button
                 onClick={onShare}
                 disabled={artifact.isStreaming || isSharing}
-                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                className="p-2.5 rounded-lg hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
                 title="Share research"
               >
                 {isSharing ? (
@@ -128,7 +128,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             {!isMobile && !isOverlay && (
               <button
                 onClick={onToggleExpand}
-                className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+                className="p-2.5 rounded-lg hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors"
                 title={isExpanded ? "Minimize" : "Expand"}
               >
                 {isExpanded ? (
@@ -141,7 +141,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             {/* Close button - ALWAYS visible on all devices */}
             <button
               onClick={handleClose}
-              className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+              className="p-2.5 rounded-lg hover:bg-surface-hover text-muted-foreground hover:text-foreground transition-colors"
               title="Close panel"
             >
               <X className="w-4 h-4" strokeWidth={2.25} />

@@ -125,8 +125,8 @@ export function SourcesPanel({
           className={cn(
             "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
             activeTab === 'sources'
-              ? "bg-white/[0.08] text-foreground/90"
-              : "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]"
+              ? "bg-surface-2 text-foreground/90"
+              : "text-foreground/40 hover:text-foreground/60 hover:bg-surface-1"
           )}
         >
           <Globe className="w-4 h-4" strokeWidth={1.5} />
@@ -135,7 +135,7 @@ export function SourcesPanel({
             "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'sources' 
               ? "bg-emerald-500/20 text-emerald-400" 
-              : "bg-white/[0.06] text-foreground/30"
+              : "bg-surface-1 text-foreground/30"
           )}>
             {sources.length}
           </span>
@@ -145,8 +145,8 @@ export function SourcesPanel({
           className={cn(
             "flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-[13px] font-medium transition-all",
             activeTab === 'images'
-              ? "bg-white/[0.08] text-foreground/90"
-              : "text-foreground/40 hover:text-foreground/60 hover:bg-white/[0.03]"
+              ? "bg-surface-2 text-foreground/90"
+              : "text-foreground/40 hover:text-foreground/60 hover:bg-surface-1"
           )}
         >
           <Image className="w-4 h-4" strokeWidth={1.5} />
@@ -155,7 +155,7 @@ export function SourcesPanel({
             "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'images' 
               ? "bg-sky-500/20 text-sky-400" 
-              : "bg-white/[0.06] text-foreground/30"
+              : "bg-surface-1 text-foreground/30"
           )}>
             {images.length}
           </span>
@@ -227,8 +227,8 @@ export function SourcesPanel({
                       className="w-full h-full object-cover"
                       loading="lazy"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
-                      <span className="text-[11px] text-white/80 line-clamp-2">
+                    <div className="absolute inset-0 bg-gradient-to-t from-overlay/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                      <span className="text-[11px] text-foreground/80 line-clamp-2">
                         {img.title || 'View image'}
                       </span>
                     </div>
@@ -244,7 +244,7 @@ export function SourcesPanel({
       {selectedImage && (
         <div
           className={cn(
-            "fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-sm",
+            "fixed inset-0 z-[60] flex items-center justify-center bg-overlay/90 backdrop-blur-sm",
             isMobile ? "p-4" : "p-8"
           )}
           onClick={() => setSelectedImage(null)}
@@ -257,7 +257,7 @@ export function SourcesPanel({
             />
             {selectedImage.title && (
               <p className={cn(
-                "mt-4 text-center text-white/60 max-w-lg",
+                "mt-4 text-center text-foreground/60 max-w-lg",
                 isMobile ? "text-[12px]" : "text-[13px]"
               )}>
                 {selectedImage.title}
@@ -265,7 +265,7 @@ export function SourcesPanel({
             )}
             <button
               onClick={() => setSelectedImage(null)}
-              className="absolute -top-2 -right-2 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              className="absolute -top-2 -right-2 p-2.5 rounded-full bg-foreground/10 hover:bg-foreground/20 text-foreground transition-colors"
             >
               <X className="w-5 h-5" />
             </button>

@@ -154,8 +154,8 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
       )}
       {/* Play button overlay */}
       <div className="absolute inset-0 flex items-center justify-center">
-        <div className="w-12 h-12 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
-          <Play className="w-5 h-5 text-white fill-white ml-0.5" />
+        <div className="w-12 h-12 rounded-full bg-overlay/50 backdrop-blur-sm flex items-center justify-center">
+          <Play className="w-5 h-5 text-foreground fill-foreground ml-0.5" />
         </div>
       </div>
       {overlay}

@@ -180,7 +180,7 @@ const RichPreviewCard = forwardRef<
             loading="lazy"
             referrerPolicy="no-referrer"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-overlay/70 via-transparent to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-red-600 flex items-center justify-center shadow-lg">
               <Play className="w-5 h-5 text-white fill-white ml-0.5" />
@@ -254,7 +254,7 @@ const RichPreviewCard = forwardRef<
             onError={() => setImgError(true)}
           />
           {isVideo && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+            <div className="absolute inset-0 flex items-center justify-center bg-overlay/20">
               <div className="w-10 h-10 rounded-full bg-background/90 flex items-center justify-center">
                 <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" />
               </div>

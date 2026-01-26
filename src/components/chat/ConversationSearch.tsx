@@ -67,8 +67,8 @@ export function ConversationSearch({
       {/* Modal */}
       <div className={cn(
         "relative w-full max-w-lg mx-4",
-        "bg-popover border border-border",
-        "rounded-2xl shadow-2xl shadow-black/40",
+        "bg-popover",
+        "rounded-2xl shadow-2xl shadow-overlay/50",
         "overflow-hidden",
         "animate-in fade-in slide-in-from-top-4 duration-200"
       )}>
