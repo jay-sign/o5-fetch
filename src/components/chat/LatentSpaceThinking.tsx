@@ -143,6 +143,10 @@ export function LatentSpaceThinking({
         <div className="latent-mesh" />
         {/* Layer 4: Deep nebula glow */}
         <div className="latent-nebula" />
+        {/* Layer 5: Deep green phase */}
+        <div className="latent-emerald" />
+        {/* Layer 6: Cosmic fire phase */}
+        <div className="latent-cosmic" />
         {/* Luminous pulse wave */}
         <div className="latent-lumen" />
       </div>
@@ -252,6 +256,9 @@ export function LatentSpaceThinking({
           --speed-2: 11s;
           --speed-3: 14s;
           --speed-4: 19s;
+          --phase-1: 12s;
+          --phase-2: 17s;
+          --phase-3: 23s;
           background: hsl(230 20% 4%);
           isolation: isolate;
           contain: layout style paint;
@@ -277,12 +284,14 @@ export function LatentSpaceThinking({
         .latent-spectrum,
         .latent-spectrum-2,
         .latent-mesh,
-        .latent-nebula {
+        .latent-nebula,
+        .latent-emerald,
+        .latent-cosmic {
           position: absolute;
           inset: -80%;
           width: 260%;
           height: 260%;
-          will-change: transform;
+          will-change: transform, opacity;
           backface-visibility: hidden;
           transform: translateZ(0);
         }
@@ -344,6 +353,57 @@ export function LatentSpaceThinking({
             radial-gradient(ellipse 38% 28% at 65% 75%, hsla(310, 65%, 42%, 0.11) 0%, hsla(310, 65%, 42%, 0.02) 50%, transparent 85%);
           filter: blur(60px);
           animation: nebula-drift var(--speed-4) ease-in-out infinite;
+        }
+
+        /* Layer 5: Deep emerald/forest phase - fades in and out */
+        .latent-emerald {
+          z-index: 1;
+          background:
+            radial-gradient(ellipse 40% 35% at 25% 30%, hsla(145, 75%, 22%, 0.30) 0%, hsla(145, 75%, 22%, 0.08) 45%, transparent 75%),
+            radial-gradient(ellipse 35% 45% at 70% 65%, hsla(130, 80%, 18%, 0.28) 0%, hsla(130, 80%, 18%, 0.06) 50%, transparent 80%),
+            radial-gradient(ellipse 30% 28% at 50% 50%, hsla(160, 70%, 25%, 0.25) 0%, hsla(160, 70%, 25%, 0.05) 45%, transparent 75%),
+            radial-gradient(ellipse 25% 38% at 85% 35%, hsla(120, 65%, 20%, 0.22) 0%, hsla(120, 65%, 20%, 0.04) 50%, transparent 80%),
+            radial-gradient(ellipse 32% 22% at 15% 75%, hsla(150, 72%, 28%, 0.20) 0%, hsla(150, 72%, 28%, 0.04) 45%, transparent 75%);
+          filter: blur(45px);
+          animation: 
+            wave-flow-1 var(--speed-2) ease-in-out infinite,
+            phase-fade-1 var(--phase-1) ease-in-out infinite;
+        }
+
+        /* Layer 6: Cosmic fire/nebula phase - alternates with emerald */
+        .latent-cosmic {
+          z-index: 1;
+          background:
+            radial-gradient(ellipse 38% 32% at 75% 25%, hsla(280, 85%, 35%, 0.28) 0%, hsla(280, 85%, 35%, 0.07) 45%, transparent 75%),
+            radial-gradient(ellipse 30% 40% at 20% 70%, hsla(310, 80%, 40%, 0.25) 0%, hsla(310, 80%, 40%, 0.05) 50%, transparent 80%),
+            radial-gradient(ellipse 35% 25% at 55% 45%, hsla(350, 75%, 45%, 0.22) 0%, hsla(350, 75%, 45%, 0.04) 45%, transparent 75%),
+            radial-gradient(ellipse 28% 35% at 40% 20%, hsla(25, 90%, 50%, 0.20) 0%, hsla(25, 90%, 50%, 0.04) 50%, transparent 80%),
+            radial-gradient(ellipse 32% 28% at 85% 80%, hsla(265, 78%, 42%, 0.18) 0%, hsla(265, 78%, 42%, 0.03) 45%, transparent 75%);
+          filter: blur(48px);
+          animation: 
+            serpentine-1 var(--speed-3) ease-in-out infinite,
+            phase-fade-2 var(--phase-2) ease-in-out infinite;
+        }
+
+        /* Phase fade animations - colors cycle in and out */
+        @keyframes phase-fade-1 {
+          0%, 100% { opacity: 0.15; }
+          25% { opacity: 0.9; }
+          50% { opacity: 0.7; }
+          75% { opacity: 0.2; }
+        }
+
+        @keyframes phase-fade-2 {
+          0%, 100% { opacity: 0.8; }
+          25% { opacity: 0.2; }
+          50% { opacity: 0.1; }
+          75% { opacity: 0.95; }
+        }
+
+        @keyframes phase-fade-3 {
+          0%, 100% { opacity: 0.5; }
+          33% { opacity: 0.95; }
+          66% { opacity: 0.15; }
         }
 
         /* Wave flow - dramatic horizontal undulating motion */
@@ -410,6 +470,8 @@ export function LatentSpaceThinking({
           .latent-spectrum-2 { filter: blur(30px); }
           .latent-mesh { filter: blur(35px); opacity: 0.7; }
           .latent-nebula { filter: blur(45px); opacity: 0.6; }
+          .latent-emerald { filter: blur(35px); }
+          .latent-cosmic { filter: blur(38px); }
         }
 
         @media (prefers-reduced-motion: reduce) {
@@ -417,6 +479,8 @@ export function LatentSpaceThinking({
           .latent-spectrum-2,
           .latent-mesh,
           .latent-nebula,
+          .latent-emerald,
+          .latent-cosmic,
           .latent-lumen {
             animation: none !important;
           }
