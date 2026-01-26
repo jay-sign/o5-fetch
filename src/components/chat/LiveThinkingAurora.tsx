@@ -65,44 +65,23 @@
              will-change: transform;
            }
            
-           /* CHAT MODE: Subtle silver-blue spectrum */
+           /* CHAT MODE: Cool spectrum (silver → blue → slate → steel) */
            .gradient-spectrum--chat {
-             background: linear-gradient(
-               124deg,
-               hsla(210, 15%, 12%, 0.4) 0%,
-               hsla(205, 18%, 14%, 0.42) 3%,
-               hsla(215, 16%, 13%, 0.41) 6%,
-               hsla(200, 20%, 15%, 0.43) 9%,
-               hsla(220, 17%, 14%, 0.42) 12%,
-               hsla(210, 19%, 16%, 0.44) 15%,
-               hsla(195, 18%, 15%, 0.43) 18%,
-               hsla(225, 16%, 13%, 0.41) 21%,
-               hsla(205, 20%, 17%, 0.45) 24%,
-               hsla(215, 18%, 15%, 0.43) 27%,
-               hsla(200, 17%, 14%, 0.42) 30%,
-               hsla(230, 19%, 16%, 0.44) 33%,
-               hsla(210, 16%, 13%, 0.41) 36%,
-               hsla(195, 21%, 18%, 0.46) 39%,
-               hsla(220, 17%, 15%, 0.43) 42%,
-               hsla(205, 18%, 14%, 0.42) 45%,
-               hsla(225, 19%, 16%, 0.44) 48%,
-               hsla(215, 17%, 15%, 0.43) 51%,
-               hsla(200, 16%, 13%, 0.41) 54%,
-               hsla(210, 20%, 17%, 0.45) 57%,
-               hsla(195, 18%, 15%, 0.43) 60%,
-               hsla(220, 17%, 14%, 0.42) 63%,
-               hsla(230, 19%, 16%, 0.44) 66%,
-               hsla(205, 16%, 13%, 0.41) 69%,
-               hsla(215, 21%, 18%, 0.46) 72%,
-               hsla(200, 17%, 15%, 0.43) 75%,
-               hsla(225, 18%, 14%, 0.42) 78%,
-               hsla(210, 19%, 16%, 0.44) 81%,
-               hsla(195, 17%, 15%, 0.43) 84%,
-               hsla(220, 16%, 13%, 0.41) 87%,
-               hsla(205, 20%, 17%, 0.45) 90%,
-               hsla(215, 18%, 15%, 0.43) 93%,
-               hsla(200, 17%, 14%, 0.42) 96%,
-               hsla(210, 15%, 12%, 0.4) 100%
+             background: conic-gradient(
+               from 0deg at 50% 50%,
+               hsla(200, 20%, 30%, 0.35),
+               hsla(210, 25%, 35%, 0.38),
+               hsla(220, 22%, 32%, 0.36),
+               hsla(205, 28%, 38%, 0.4),
+               hsla(215, 20%, 30%, 0.35),
+               hsla(195, 25%, 35%, 0.38),
+               hsla(225, 22%, 32%, 0.36),
+               hsla(210, 28%, 40%, 0.42),
+               hsla(200, 20%, 28%, 0.34),
+               hsla(230, 25%, 35%, 0.38),
+               hsla(205, 22%, 32%, 0.36),
+               hsla(220, 28%, 38%, 0.4),
+               hsla(200, 20%, 30%, 0.35)
              );
              background-size: 200% 200%;
              filter: blur(60px);
@@ -121,53 +100,40 @@
              animation: pulse-travel 7s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
            }
            
-           /* RESEARCH MODE: Rich chromatic spectrum */
+           /* RESEARCH MODE: Full chromatic spectrum 
+              Teal → Cyan → Blue → Violet → Purple → Magenta → Pink → 
+              Red → Orange → Yellow → Green → Emerald → Teal */
            .gradient-spectrum--research {
-             background: linear-gradient(
-               135deg,
-               hsla(165, 40%, 18%, 0.45) 0%,
-               hsla(170, 42%, 20%, 0.47) 2.5%,
-               hsla(175, 44%, 22%, 0.48) 5%,
-               hsla(180, 46%, 24%, 0.5) 7.5%,
-               hsla(185, 48%, 26%, 0.52) 10%,
-               hsla(190, 46%, 25%, 0.51) 12.5%,
-               hsla(195, 44%, 23%, 0.49) 15%,
-               hsla(200, 46%, 25%, 0.51) 17.5%,
-               hsla(205, 48%, 27%, 0.53) 20%,
-               hsla(210, 46%, 26%, 0.52) 22.5%,
-               hsla(215, 44%, 24%, 0.5) 25%,
-               hsla(220, 46%, 26%, 0.52) 27.5%,
-               hsla(225, 48%, 28%, 0.54) 30%,
-               hsla(230, 46%, 27%, 0.53) 32.5%,
-               hsla(235, 44%, 25%, 0.51) 35%,
-               hsla(240, 42%, 24%, 0.5) 37.5%,
-               hsla(245, 44%, 26%, 0.52) 40%,
-               hsla(250, 46%, 28%, 0.54) 42.5%,
-               hsla(255, 44%, 27%, 0.53) 45%,
-               hsla(260, 42%, 25%, 0.51) 47.5%,
-               hsla(265, 44%, 27%, 0.53) 50%,
-               hsla(270, 38%, 24%, 0.5) 52.5%,
-               hsla(265, 40%, 26%, 0.52) 55%,
-               hsla(260, 42%, 25%, 0.51) 57.5%,
-               hsla(255, 44%, 24%, 0.5) 60%,
-               hsla(250, 42%, 23%, 0.49) 62.5%,
-               hsla(245, 40%, 22%, 0.48) 65%,
-               hsla(240, 42%, 24%, 0.5) 67.5%,
-               hsla(235, 44%, 23%, 0.49) 70%,
-               hsla(170, 42%, 22%, 0.48) 72.5%,
-               hsla(165, 44%, 24%, 0.5) 75%,
-               hsla(160, 46%, 26%, 0.52) 77.5%,
-               hsla(155, 44%, 25%, 0.51) 80%,
-               hsla(160, 42%, 23%, 0.49) 82.5%,
-               hsla(165, 44%, 22%, 0.48) 85%,
-               hsla(170, 46%, 24%, 0.5) 87.5%,
-               hsla(175, 44%, 23%, 0.49) 90%,
-               hsla(180, 42%, 21%, 0.47) 92.5%,
-               hsla(175, 40%, 20%, 0.46) 95%,
-               hsla(170, 42%, 19%, 0.45) 97.5%,
-               hsla(165, 40%, 18%, 0.45) 100%
+             background: conic-gradient(
+               from 0deg at 50% 50%,
+               hsla(165, 55%, 35%, 0.4),
+               hsla(175, 60%, 40%, 0.45),
+               hsla(185, 65%, 42%, 0.48),
+               hsla(195, 60%, 40%, 0.45),
+               hsla(205, 55%, 38%, 0.42),
+               hsla(215, 60%, 40%, 0.45),
+               hsla(230, 55%, 38%, 0.42),
+               hsla(245, 60%, 40%, 0.45),
+               hsla(260, 65%, 42%, 0.48),
+               hsla(275, 60%, 40%, 0.45),
+               hsla(290, 55%, 38%, 0.42),
+               hsla(305, 60%, 40%, 0.45),
+               hsla(320, 65%, 42%, 0.48),
+               hsla(335, 60%, 40%, 0.45),
+               hsla(350, 55%, 38%, 0.42),
+               hsla(5, 60%, 40%, 0.45),
+               hsla(20, 65%, 42%, 0.48),
+               hsla(35, 60%, 40%, 0.45),
+               hsla(50, 55%, 38%, 0.42),
+               hsla(65, 60%, 40%, 0.45),
+               hsla(80, 65%, 42%, 0.48),
+               hsla(95, 60%, 40%, 0.45),
+               hsla(110, 55%, 38%, 0.42),
+               hsla(125, 60%, 40%, 0.45),
+               hsla(140, 65%, 42%, 0.48),
+               hsla(155, 60%, 40%, 0.45),
+               hsla(165, 55%, 35%, 0.4)
              );
-             background-size: 200% 200%;
              filter: blur(55px);
              animation: spectrum-flow 16s linear infinite;
            }
@@ -184,18 +150,15 @@
              animation: pulse-travel 5.5s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
            }
            
-           /* Continuous spectrum flow */
+           /* Continuous spectrum flow - rotates the conic gradient */
            @keyframes spectrum-flow {
              0% {
-               background-position: 0% 50%;
                transform: rotate(0deg) scale(1);
              }
              50% {
-               background-position: 100% 50%;
-               transform: rotate(180deg) scale(1.1);
+               transform: rotate(180deg) scale(1.08);
              }
              100% {
-               background-position: 0% 50%;
                transform: rotate(360deg) scale(1);
              }
            }
