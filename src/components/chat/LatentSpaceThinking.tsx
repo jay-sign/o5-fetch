@@ -5,23 +5,23 @@ import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
 
-// Helper to guess source type from URL
+/** Infer source type from URL patterns */
 function guessSourceType(url: string): Source['type'] {
-  const lowerUrl = url.toLowerCase();
+  const lower = url.toLowerCase();
   
-  if (lowerUrl.includes('arxiv') || lowerUrl.includes('scholar') || 
-      lowerUrl.includes('.edu') || lowerUrl.includes('pubmed')) {
+  if (lower.includes('arxiv') || lower.includes('scholar') || 
+      lower.includes('.edu') || lower.includes('pubmed')) {
     return 'academic';
   }
-  if (lowerUrl.includes('news') || lowerUrl.includes('cnn') || 
-      lowerUrl.includes('bbc') || lowerUrl.includes('reuters')) {
+  if (lower.includes('news') || lower.includes('cnn') || 
+      lower.includes('bbc') || lower.includes('reuters')) {
     return 'news';
   }
-  if (lowerUrl.includes('.gov') || lowerUrl.includes('report')) {
+  if (lower.includes('.gov') || lower.includes('report')) {
     return 'report';
   }
-  if (lowerUrl.includes('twitter') || lowerUrl.includes('reddit') || 
-      lowerUrl.includes('x.com')) {
+  if (lower.includes('twitter') || lower.includes('reddit') || 
+      lower.includes('x.com')) {
     return 'social';
   }
   
@@ -40,13 +40,11 @@ interface LatentSpaceThinkingProps {
 /**
  * Latent Space Thinking Display
  * 
- * DESIGN PHILOSOPHY:
- * The thinking process exists within a continuous "latent space" of gradient colors.
- * The space itself flows through the design - a river of color that never stops.
- * We traverse the FULL color spectrum continuously.
+ * A live thinking indicator with a cosmic aurora background.
+ * Four gradient layers animate with wave, serpentine, breathe, and drift
+ * motions at prime-number intervals to create endless, non-repeating patterns.
  * 
- * A "luminous pulse" periodically propagates through, accelerating the flow
- * momentarily before returning to its meditative normal speed.
+ * Styles are defined in index.css under "LATENT SPACE THINKING" section.
  */
 export function LatentSpaceThinking({ 
   thinking, 
@@ -62,7 +60,7 @@ export function LatentSpaceThinking({
   
   const hasThoughts = thinking && thinking.length > 0;
   
-  // Trigger pulse when new thoughts arrive
+  // Trigger luminous pulse when new thoughts arrive
   useEffect(() => {
     if (thinking.length > lastThoughtCountRef.current) {
       setPulseActive(true);
@@ -72,10 +70,11 @@ export function LatentSpaceThinking({
     }
   }, [thinking.length]);
   
-  // Find thoughts with content
-  const thoughtsWithContent = hasThoughts 
-    ? thinking.filter(t => t.content && t.content.trim().length > 0)
-    : [];
+  // Filter thoughts with actual content
+  const thoughtsWithContent = useMemo(() => 
+    hasThoughts ? thinking.filter(t => t.content?.trim()) : [],
+    [thinking, hasThoughts]
+  );
   
   const latestThought = hasThoughts ? thinking[thinking.length - 1] : null;
   const latestContentThought = thoughtsWithContent.length > 0 
@@ -85,9 +84,8 @@ export function LatentSpaceThinking({
   const previousThoughtsWithContent = latestContentThought
     ? thoughtsWithContent.slice(0, -1)
     : [];
-  const hasPreviousThoughts = previousThoughtsWithContent.length > 0;
   
-  // Merge grounding chunks with legacy sources
+  // Merge grounding chunks with legacy sources (deduplicated)
   const mergedSources = useMemo(() => {
     const groundingChunks = grounding?.groundingChunks || [];
     const groundingSources: Source[] = groundingChunks.map((chunk, idx) => ({
@@ -103,6 +101,7 @@ export function LatentSpaceThinking({
     const seenUrls = new Set<string>();
     const allSources: Source[] = [];
     
+    // Grounding sources take priority
     for (const s of groundingSources) {
       if (!seenUrls.has(s.url)) {
         seenUrls.add(s.url);
@@ -120,12 +119,14 @@ export function LatentSpaceThinking({
   }, [sources, grounding]);
   
   const hasSources = mergedSources.length > 0 || images.length > 0;
+  const hasPreviousThoughts = previousThoughtsWithContent.length > 0;
 
+  // Labels
   const modeLabel = mode === 'research' ? 'Researching' : 'Thinking';
   const currentLabel = latestThought?.topic || latestContentThought?.topic || modeLabel;
   const contentTopic = latestContentThought?.topic;
   const showContentTopic = contentTopic && contentTopic !== currentLabel;
-  const hasContent = latestContentThought?.content && latestContentThought.content.trim().length > 0;
+  const hasContent = latestContentThought?.content?.trim();
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
@@ -133,21 +134,16 @@ export function LatentSpaceThinking({
       "latent-space-container relative overflow-hidden rounded-2xl",
       pulseActive && "latent-pulse-active"
     )}>
-      {/* ========== LATENT SPACE GRADIENT BACKGROUND ========== */}
+      {/* Aurora gradient background layers */}
       <div className="latent-canvas" aria-hidden="true">
-        {/* Layer 1: Deep ocean currents */}
         <div className="latent-spectrum" />
-        {/* Layer 2: Aurora ribbons */}
         <div className="latent-spectrum-2" />
-        {/* Layer 3: Cosmic violet wisps */}
         <div className="latent-mesh" />
-        {/* Layer 4: Deep nebula glow */}
         <div className="latent-nebula" />
-        {/* Luminous pulse wave */}
         <div className="latent-lumen" />
       </div>
 
-      {/* ========== CONTENT ========== */}
+      {/* Content */}
       <div className="relative z-10 p-5 sm:p-6 space-y-2 sm:space-y-3 min-w-0">
         {/* Stage label */}
         <div className="flex items-center">
@@ -156,7 +152,7 @@ export function LatentSpaceThinking({
           </span>
         </div>
         
-        {/* Placeholder */}
+        {/* Placeholder when no content yet */}
         {!hasAnyContent && (
           <p className="text-[12px] sm:text-[13px] text-muted-foreground">
             Processing your request...
@@ -198,7 +194,7 @@ export function LatentSpaceThinking({
               )}
             </button>
             
-            {/* Expanded previous thoughts */}
+            {/* Expanded history */}
             {isHistoryExpanded && (
               <div className="mt-2 sm:mt-3 space-y-2.5 sm:space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-150">
                 {previousThoughtsWithContent.map((step, i) => (
@@ -221,7 +217,7 @@ export function LatentSpaceThinking({
           </div>
         )}
 
-        {/* Sources section */}
+        {/* Sources preview */}
         {hasSources && (
           <div>
             <SourcesPreview
@@ -233,188 +229,6 @@ export function LatentSpaceThinking({
           </div>
         )}
       </div>
-
-      {/* ========== LATENT SPACE STYLES ========== */}
-      <style>{`
-        /* ============================================
-           LATENT SPACE - INFINITE COSMIC AURORA
-           
-           Fixes:
-           - Larger overscan (inset -80%) to hide all edges
-           - More complex, varied gradient shapes
-           - Softer falloffs for seamless blending
-           - 4 distinct layers with prime durations
-           - Closed-loop keyframes for no cuts
-           ============================================ */
-
-        .latent-space-container {
-          --speed-1: 8s;
-          --speed-2: 11s;
-          --speed-3: 14s;
-          --speed-4: 19s;
-          background: hsl(230 20% 4%);
-          isolation: isolate;
-          contain: layout style paint;
-        }
-
-        .latent-canvas {
-          position: absolute;
-          inset: 0;
-          overflow: hidden;
-          pointer-events: none;
-        }
-
-        .latent-canvas::after {
-          content: "";
-          position: absolute;
-          inset: -30%;
-          pointer-events: none;
-          z-index: 5;
-          background:
-            radial-gradient(ellipse 95% 90% at 50% 50%, transparent 0%, transparent 50%, hsla(230, 20%, 4%, 0.15) 70%, hsla(230, 20%, 4%, 0.4) 85%, hsl(230, 20%, 4%) 100%);
-        }
-
-        .latent-spectrum,
-        .latent-spectrum-2,
-        .latent-mesh,
-        .latent-nebula {
-          position: absolute;
-          inset: -80%;
-          width: 260%;
-          height: 260%;
-          will-change: transform;
-          backface-visibility: hidden;
-          transform: translateZ(0);
-        }
-
-        /* Layer 1: Wave flow - horizontal undulation */
-        .latent-spectrum {
-          z-index: 0;
-          background:
-            radial-gradient(ellipse 35% 25% at 15% 20%, hsla(200, 85%, 35%, 0.28) 0%, hsla(200, 85%, 35%, 0.1) 40%, transparent 70%),
-            radial-gradient(ellipse 25% 35% at 75% 25%, hsla(180, 90%, 32%, 0.26) 0%, hsla(180, 90%, 32%, 0.08) 45%, transparent 75%),
-            radial-gradient(ellipse 40% 20% at 50% 70%, hsla(165, 80%, 30%, 0.24) 0%, hsla(165, 80%, 30%, 0.06) 50%, transparent 80%),
-            radial-gradient(ellipse 20% 30% at 25% 60%, hsla(220, 85%, 40%, 0.22) 0%, hsla(220, 85%, 40%, 0.05) 45%, transparent 75%),
-            radial-gradient(ellipse 30% 25% at 85% 65%, hsla(195, 88%, 35%, 0.20) 0%, hsla(195, 88%, 35%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 22% 28% at 40% 35%, hsla(210, 82%, 38%, 0.18) 0%, hsla(210, 82%, 38%, 0.03) 45%, transparent 75%);
-          filter: blur(35px);
-          animation: wave-flow-1 var(--speed-1) ease-in-out infinite;
-        }
-
-        /* Layer 2: Serpentine drift - S-curve motion */
-        .latent-spectrum-2 {
-          z-index: 1;
-          background:
-            radial-gradient(ellipse 28% 40% at 70% 20%, hsla(155, 85%, 32%, 0.25) 0%, hsla(155, 85%, 32%, 0.08) 45%, transparent 75%),
-            radial-gradient(ellipse 35% 22% at 20% 75%, hsla(175, 88%, 35%, 0.23) 0%, hsla(175, 88%, 35%, 0.06) 50%, transparent 80%),
-            radial-gradient(ellipse 22% 32% at 80% 55%, hsla(140, 80%, 28%, 0.21) 0%, hsla(140, 80%, 28%, 0.05) 45%, transparent 75%),
-            radial-gradient(ellipse 30% 18% at 45% 40%, hsla(190, 85%, 38%, 0.19) 0%, hsla(190, 85%, 38%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 18% 26% at 60% 80%, hsla(168, 82%, 30%, 0.17) 0%, hsla(168, 82%, 30%, 0.03) 45%, transparent 75%);
-          filter: blur(40px);
-          animation: serpentine-1 var(--speed-2) ease-in-out infinite;
-        }
-
-        /* Layer 3: Aurora breathe - vertical pulse with scale */
-        .latent-mesh {
-          z-index: 2;
-          background:
-            radial-gradient(ellipse 32% 28% at 35% 30%, hsla(250, 75%, 45%, 0.18) 0%, hsla(250, 75%, 45%, 0.05) 45%, transparent 75%),
-            radial-gradient(ellipse 24% 36% at 75% 70%, hsla(270, 80%, 40%, 0.16) 0%, hsla(270, 80%, 40%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 28% 20% at 15% 55%, hsla(235, 78%, 42%, 0.14) 0%, hsla(235, 78%, 42%, 0.03) 45%, transparent 75%),
-            radial-gradient(ellipse 20% 30% at 55% 15%, hsla(260, 72%, 38%, 0.12) 0%, hsla(260, 72%, 38%, 0.02) 50%, transparent 80%),
-            radial-gradient(ellipse 26% 22% at 90% 40%, hsla(280, 70%, 35%, 0.10) 0%, hsla(280, 70%, 35%, 0.02) 45%, transparent 75%);
-          filter: blur(45px);
-          animation: aurora-breathe var(--speed-3) ease-in-out infinite;
-        }
-
-        /* Layer 4: Nebula drift - diagonal wave */
-        .latent-nebula {
-          z-index: 0;
-          background:
-            radial-gradient(ellipse 45% 35% at 30% 45%, hsla(215, 70%, 25%, 0.15) 0%, hsla(215, 70%, 25%, 0.04) 50%, transparent 85%),
-            radial-gradient(ellipse 35% 45% at 70% 55%, hsla(185, 65%, 28%, 0.13) 0%, hsla(185, 65%, 28%, 0.03) 55%, transparent 90%),
-            radial-gradient(ellipse 40% 30% at 50% 20%, hsla(240, 60%, 30%, 0.11) 0%, hsla(240, 60%, 30%, 0.02) 50%, transparent 85%),
-            radial-gradient(ellipse 30% 40% at 20% 80%, hsla(160, 58%, 25%, 0.09) 0%, hsla(160, 58%, 25%, 0.02) 55%, transparent 90%);
-          filter: blur(60px);
-          animation: nebula-drift var(--speed-4) ease-in-out infinite;
-        }
-
-        /* Wave flow - dramatic horizontal undulating motion */
-        @keyframes wave-flow-1 {
-          0%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
-          15% { transform: translate3d(-20%, 12%, 0) scaleX(1.12) scaleY(0.90); }
-          35% { transform: translate3d(-35%, -5%, 0) scaleX(0.92) scaleY(1.08); }
-          50% { transform: translate3d(-18%, -18%, 0) scaleX(1.06) scaleY(0.96); }
-          70% { transform: translate3d(8%, -8%, 0) scaleX(0.94) scaleY(1.10); }
-          85% { transform: translate3d(15%, 10%, 0) scaleX(1.08) scaleY(0.94); }
-        }
-
-        /* Serpentine - dramatic S-curve path with strong skew */
-        @keyframes serpentine-1 {
-          0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg) skewY(0deg); }
-          12% { transform: translate3d(18%, -12%, 0) skewX(6deg) skewY(-4deg); }
-          28% { transform: translate3d(25%, 8%, 0) skewX(-4deg) skewY(7deg); }
-          45% { transform: translate3d(5%, 20%, 0) skewX(5deg) skewY(-5deg); }
-          62% { transform: translate3d(-18%, 10%, 0) skewX(-6deg) skewY(6deg); }
-          78% { transform: translate3d(-22%, -15%, 0) skewX(4deg) skewY(-4deg); }
-          90% { transform: translate3d(-8%, -20%, 0) skewX(-3deg) skewY(3deg); }
-        }
-
-        /* Aurora breathe - vertical pulse with scale */
-        @keyframes aurora-breathe {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-          25% { transform: translate3d(-8%, 15%, 0) scale(1.08); }
-          50% { transform: translate3d(10%, 5%, 0) scale(0.94); }
-          75% { transform: translate3d(5%, -12%, 0) scale(1.04); }
-        }
-
-        /* Nebula drift - diagonal wave motion */
-        @keyframes nebula-drift {
-          0%, 100% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
-          33% { transform: translate3d(-12%, 8%, 0) scale(1.06) rotate(2deg); }
-          66% { transform: translate3d(8%, -10%, 0) scale(0.95) rotate(-2deg); }
-        }
-
-        /* Luminous pulse - subtle brightness wave */
-        .latent-lumen {
-          position: absolute;
-          inset: -50%;
-          z-index: 4;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(190, 50%, 50%, 0.12) 0%,
-            hsla(190, 50%, 50%, 0.04) 30%,
-            transparent 60%
-          );
-          filter: blur(50px);
-          opacity: 0;
-          pointer-events: none;
-          transition: opacity 800ms ease-out, transform 1200ms ease-out;
-        }
-
-        .latent-pulse-active .latent-lumen {
-          opacity: 0.5;
-          transform: scale(1.4);
-        }
-
-        /* Mobile: reduce blur for performance */
-        @media (max-width: 640px) {
-          .latent-spectrum { filter: blur(25px); }
-          .latent-spectrum-2 { filter: blur(30px); }
-          .latent-mesh { filter: blur(35px); opacity: 0.7; }
-          .latent-nebula { filter: blur(45px); opacity: 0.6; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .latent-spectrum,
-          .latent-spectrum-2,
-          .latent-mesh,
-          .latent-nebula,
-          .latent-lumen {
-            animation: none !important;
-          }
-        }
-      `}</style>
     </div>
   );
 }
