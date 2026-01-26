@@ -177,9 +177,9 @@ export function SourcesPanel({
                 const typeSources = groupedSources[type];
                 return (
                   <div key={type}>
-                    <h4 className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-muted-foreground/50 font-medium mb-3">
+                    <h4 className="flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-subtle-foreground font-medium mb-3">
                       {typeLabels[type] || type}
-                      <span className="text-foreground/20">({typeSources.length})</span>
+                      <span className="text-subtle-foreground">({typeSources.length})</span>
                     </h4>
                     {/* Grid layout for rich cards */}
                     <div className={cn(
@@ -319,7 +319,7 @@ export function SourcesPanel({
         }}
       >
         {/* Backdrop */}
-        <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={handleClose} />
+        <div className="absolute inset-0 bg-overlay/60 backdrop-blur-sm" onClick={handleClose} />
         
         {/* Panel */}
         <div

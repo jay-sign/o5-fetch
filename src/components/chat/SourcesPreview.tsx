@@ -47,7 +47,7 @@ function SourceFavicon({
     <>
       {/* Always show a placeholder while loading or if the favicon can’t be loaded */}
       {!loaded && (
-        <Globe className={cn(className, "text-muted-foreground/40 absolute")} strokeWidth={1.5} />
+        <Globe className={cn(className, "text-subtle-foreground absolute")} strokeWidth={1.5} />
       )}
       <img 
         src={finalSrc}
@@ -94,7 +94,7 @@ export function SourcesPreview({
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-2 py-1.5 px-3 rounded-full",
-        "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
+        "bg-surface-1 hover:bg-surface-hover",
         "transition-all duration-200 group",
         "max-w-full overflow-hidden flex-shrink min-w-0"
       )}
@@ -136,7 +136,7 @@ export function SourcesPreview({
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors flex-shrink-0" 
+        className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors flex-shrink-0" 
         strokeWidth={2}
       />
     </button>

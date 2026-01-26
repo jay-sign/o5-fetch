@@ -269,8 +269,8 @@ export function FilePreview({
     return (
       <div className={cn(
         "rounded-xl overflow-hidden",
-        "bg-foreground/[0.04] border border-foreground/[0.08]",
-        "hover:border-foreground/[0.15] transition-all duration-200",
+        "bg-surface-1 border border-border",
+        "hover:border-muted-foreground transition-all duration-200",
         config.image
       )}>
         <img 
@@ -310,8 +310,8 @@ export function FilePreview({
       rel="noopener noreferrer"
       className={cn(
         "rounded-xl overflow-hidden group",
-        "bg-foreground/[0.04] border border-foreground/[0.08]",
-        "hover:border-foreground/[0.15] hover:bg-foreground/[0.06]",
+        "bg-surface-1 border border-border",
+        "hover:border-muted-foreground hover:bg-surface-2",
         "transition-all duration-200",
         "flex items-center gap-2.5",
         config.padding,
@@ -381,12 +381,12 @@ export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewP
   return (
     <div className={cn(
       "relative flex items-center gap-2 px-2.5 py-2 rounded-xl",
-      "bg-white/[0.04] border",
-      hasError ? "border-red-500/30" : "border-white/[0.08]",
+      "bg-surface-1 border",
+      hasError ? "border-destructive" : "border-border",
       "group"
     )}>
       {/* Icon with progress or status */}
-      <div className="relative w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center shrink-0">
+      <div className="relative w-8 h-8 rounded-lg bg-surface-2 flex items-center justify-center shrink-0">
         {isUploading ? (
           <div className="absolute inset-0 flex items-center justify-center">
             <svg className="w-7 h-7 transform -rotate-90">

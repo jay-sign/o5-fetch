@@ -108,20 +108,20 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
             className={cn(
               "inline-flex items-center gap-2 text-left",
               "py-1.5 px-3 rounded-full",
-              "bg-foreground/[0.04] hover:bg-foreground/[0.08]",
+              "bg-surface-1 hover:bg-surface-hover",
               "transition-all duration-200 group"
             )}
           >
             <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground transition-colors">
               {isExpanded ? 'Hide' : 'View'} {summaryLabel}
             </span>
-            <span className="text-[11px] text-muted-foreground/60 tabular-nums">
+            <span className="text-[11px] text-subtle-foreground tabular-nums">
               ({thoughtsWithContent.length})
             </span>
             {isExpanded ? (
-              <ChevronUp className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+              <ChevronUp className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
             ) : (
-              <ChevronDown className="w-3 h-3 text-muted-foreground/60 group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+              <ChevronDown className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
             )}
           </button>
         )}

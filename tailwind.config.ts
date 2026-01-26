@@ -52,6 +52,28 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Surface tokens for subtle backgrounds
+        surface: {
+          1: "hsl(var(--surface-1))",
+          2: "hsl(var(--surface-2))",
+          3: "hsl(var(--surface-3))",
+          hover: "hsl(var(--surface-hover))",
+        },
+        // Overlay colors (use with opacity)
+        overlay: {
+          DEFAULT: "hsl(var(--overlay))",
+          heavy: "hsl(var(--overlay-heavy))",
+          medium: "hsl(var(--overlay-medium))",
+        },
+        // Code styling
+        code: {
+          DEFAULT: "hsl(var(--code-background))",
+          foreground: "hsl(var(--code-foreground))",
+        },
+        // Subtle foreground
+        subtle: {
+          foreground: "hsl(var(--subtle-foreground))",
+        },
         phase: {
           init: "hsl(var(--phase-init))",
           plan: "hsl(var(--phase-plan))",

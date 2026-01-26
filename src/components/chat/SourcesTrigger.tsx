@@ -122,7 +122,7 @@ export function SourcesTrigger({
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-4 h-4 text-muted-foreground/30 group-hover:text-emerald-400/60 group-hover:translate-x-0.5 transition-all" 
+        className="w-4 h-4 text-subtle-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" 
         strokeWidth={1.5} 
       />
     </button>

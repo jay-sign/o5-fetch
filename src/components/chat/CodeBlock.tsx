@@ -62,8 +62,8 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
     return (
       <code className={cn(
         "px-1.5 py-0.5 rounded-md font-mono text-[13px]",
-        "bg-foreground/[0.08] text-foreground/85",
-        "border border-foreground/[0.06]"
+        "bg-code text-code-foreground",
+        "border border-border"
       )}>
         {code}
       </code>

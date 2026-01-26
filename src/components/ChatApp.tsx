@@ -356,7 +356,7 @@ export function ChatApp() {
         {/* Mobile overlay backdrop */}
         {isMobile && sidebarOpen && (
           <div 
-            className="fixed inset-0 bg-black/60 z-30 animate-in fade-in duration-200"
+            className="fixed inset-0 bg-overlay/60 z-30 animate-in fade-in duration-200"
             onClick={() => setSidebarOpen(false)}
           />
         )}

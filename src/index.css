@@ -55,6 +55,29 @@
 
     --radius: 0.625rem;
 
+    /* ============================================
+       SURFACE TOKENS - for subtle backgrounds
+       Use these instead of opacity modifiers
+       ============================================ */
+    
+    /* Subtle surfaces - for cards, hover states */
+    --surface-1: 0 0% 10%;      /* Very subtle elevation */
+    --surface-2: 0 0% 12%;      /* Light elevation */
+    --surface-3: 0 0% 14%;      /* Medium elevation */
+    --surface-hover: 0 0% 16%;  /* Hover state */
+    
+    /* Overlay - for modals, dialogs, lightboxes */
+    --overlay: 0 0% 0%;         /* Pure black for overlays */
+    --overlay-heavy: 0 0% 0%;   /* Heavy overlay (95% opacity) */
+    --overlay-medium: 0 0% 0%;  /* Medium overlay (60% opacity) */
+    
+    /* Subtle text - when muted-foreground is too dim */
+    --subtle-foreground: 220 9% 46%;
+    
+    /* Code/inline elements */
+    --code-background: 0 0% 14%;
+    --code-foreground: 0 0% 85%;
+
     /* Phase Colors */
     --phase-init: 0 0% 48%;
     --phase-plan: 215 60% 52%;
