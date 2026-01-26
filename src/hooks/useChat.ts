@@ -277,6 +277,8 @@ export function useChat() {
             errorMessage: 'Generation was stopped',
           });
         }
+        // Clear streaming artifact on abort
+        setStreamingArtifact(null);
       } else {
         toast.error('An error occurred', {
           description: error instanceof Error ? error.message : 'Please try again' 
@@ -290,6 +292,8 @@ export function useChat() {
             errorMessage: error instanceof Error ? error.message : 'Unknown error',
           });
         }
+        // Clear streaming artifact on error
+        setStreamingArtifact(null);
       }
     } finally {
       // ALWAYS ensure these are reset, regardless of success/failure
@@ -298,6 +302,9 @@ export function useChat() {
       // CRITICAL: Always force-clear processing state on any exit
       // This ensures we never get stuck in "processing" state even if onComplete wasn't called
       store.forceStopProcessing();
+      
+      // CRITICAL: Clear streaming artifact to stop animations in ArtifactViewer
+      setStreamingArtifact(null);
     }
   }, [store]);
 
@@ -634,7 +641,12 @@ export function useChat() {
     retry,
     editMessage,
     navigateBranch,
-    stop: store.stopGeneration,
+    stop: () => {
+      // Clear local streaming artifact state immediately
+      setStreamingArtifact(null);
+      // Then call store's stop function
+      store.stopGeneration();
+    },
     createConversation: store.createConversation,
     selectConversation: store.selectConversation,
     deleteConversation: store.deleteConversation,
