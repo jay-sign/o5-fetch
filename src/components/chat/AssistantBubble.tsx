@@ -219,40 +219,40 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                 <div className="space-y-2">
                   {artifacts.map((artifact) => {
                     const isArtifactComplete = !artifact.isStreaming;
-                    return (
-                      <button
-                        key={artifact.id}
-                        onClick={() => onOpenArtifact(artifact)}
-                      className={cn(
-                          "w-full max-w-[280px] text-left rounded-lg overflow-hidden",
-                          "bg-secondary/30 hover:bg-secondary/50",
-                          "transition-all duration-200 group"
-                        )}
-                      >
-                        <div className="flex items-center gap-3 px-3.5 py-3">
-                          <div className={cn(
-                            "w-9 h-9 rounded-lg flex items-center justify-center",
-                            "bg-emerald-500/10",
-                            "transition-colors duration-200"
-                          )}>
-                            <FileText className="w-4 h-4 text-emerald-400/70" strokeWidth={2.25} />
+                      return (
+                        <button
+                          key={artifact.id}
+                          onClick={() => onOpenArtifact(artifact)}
+                          className={cn(
+                            "w-full max-w-[280px] text-left rounded-xl overflow-hidden",
+                            "bg-surface-1 hover:bg-surface-hover",
+                            "transition-all duration-200 group"
+                          )}
+                        >
+                          <div className="flex items-center gap-3 px-3.5 py-3">
+                            <div className={cn(
+                              "w-9 h-9 rounded-lg flex items-center justify-center",
+                              "bg-accent/50",
+                              "transition-colors duration-200"
+                            )}>
+                              <FileText className="w-4 h-4 text-accent-foreground/70" strokeWidth={2.25} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-foreground truncate">
+                                {artifact.name}
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                {isArtifactComplete ? 'View report' : 'Generating...'}
+                              </p>
+                            </div>
+                            <div className="text-muted-foreground group-hover:text-secondary-foreground transition-colors duration-200">
+                              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                                <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                              </svg>
+                            </div>
                           </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-foreground truncate">
-                              {artifact.name}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {isArtifactComplete ? 'View report' : 'Generating...'}
-                            </p>
-                          </div>
-                          <div className="text-muted-foreground group-hover:text-secondary-foreground transition-colors duration-200">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                              <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                            </svg>
-                          </div>
-                        </div>
-                      </button>
-                    );
+                        </button>
+                      );
                   })}
                 </div>
               )}
