@@ -264,16 +264,6 @@ export function LatentSpaceThinking({
           pointer-events: none;
         }
 
-        /* Dark muting overlay - preserves colors but reduces intensity */
-        .latent-canvas::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          z-index: 6;
-          background: hsla(230, 20%, 4%, 0.35);
-          pointer-events: none;
-        }
-
         .latent-canvas::after {
           content: "";
           position: absolute;
