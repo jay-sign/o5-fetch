@@ -136,12 +136,12 @@
     /* Stage label - the main phase heading (e.g., "Researching", "Investigating") */
     --thinking-stage: 0 0% 88%;           /* Stage label - most prominent */
     
-    /* Current/Active thinking */
-    --thinking-topic: 0 0% 68%;           /* Current topic label - subordinate to stage */
-    --thinking-content: 0 0% 55%;         /* Current thought body */
-    --thinking-heading: 0 0% 60%;         /* Headings in current thoughts */
-    --thinking-strong: 0 0% 65%;          /* Bold/strong in current */
-    --thinking-em: 0 0% 50%;              /* Emphasized/italic in current */
+    /* Current/Active thinking - clear hierarchy gap between topic and content */
+    --thinking-topic: 0 0% 78%;           /* Current topic label - prominent heading */
+    --thinking-content: 0 0% 52%;         /* Current thought body - clearly subordinate */
+    --thinking-heading: 0 0% 58%;         /* Headings in current thoughts */
+    --thinking-strong: 0 0% 62%;          /* Bold/strong in current */
+    --thinking-em: 0 0% 48%;              /* Emphasized/italic in current */
     
     /* History/Previous thinking (clearly subordinate) */
     --thinking-history-topic: 0 0% 65%;   /* Previous topic labels */
