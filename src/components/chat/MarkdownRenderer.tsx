@@ -45,10 +45,10 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     // Variant-specific base styles - optimized for reading with good contrast
     // thought/compact variants use muted-foreground to contrast with brighter topic labels
     const variantStyles = {
-      default: "text-[15px] leading-[1.7] text-secondary-foreground tracking-[-0.01em]",
+      default: "text-[15px] leading-[1.7] text-accent-foreground tracking-[-0.01em]",
       thought: "text-sm leading-relaxed text-muted-foreground",
       compact: "text-sm leading-relaxed text-muted-foreground",
-      artifact: "text-base leading-[1.85] text-secondary-foreground tracking-[-0.01em]"
+      artifact: "text-base leading-[1.85] text-accent-foreground tracking-[-0.01em]"
     };
 
     const isArtifact = variant === 'artifact';
@@ -168,8 +168,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                     // Prevent inline code from breaking layout
                     "whitespace-nowrap",
                     isArtifact 
-                      ? "text-[14px] bg-code text-code-foreground border border-border"
-                      : "text-[13px] bg-code text-code-foreground border border-border"
+                      ? "text-[14px] bg-code text-code-foreground border border-border/50"
+                      : "text-[13px] bg-code text-code-foreground border border-border/50"
                   )}>
                     {codeString}
                   </code>
@@ -251,8 +251,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h3: ({ children }) => (
               <h3 className={cn(
                 "font-semibold tracking-[-0.015em]",
-              // Mid-tier heading: accent brightness (77%)
-              "text-accent-foreground",
+                "text-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[20px] leading-[1.35] mt-9 mb-4" 
@@ -265,8 +264,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h4: ({ children }) => (
               <h4 className={cn(
               "font-medium tracking-[-0.01em]",
-              // Mid-tier heading: accent brightness (77%)
-              "text-accent-foreground",
+                "text-foreground/90",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[17px] leading-[1.4] mt-8 mb-3" 
@@ -402,7 +400,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             td: ({ children }) => (
               <td className={cn(
-                "text-foreground/75",
+                "text-accent-foreground",
                 isArtifact ? "px-5 py-4" : "px-4 py-3"
               )}>
                 {children}
@@ -413,7 +411,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             strong: ({ children }) => (
               <strong className={cn(
                 "font-semibold",
-                isArtifact ? "text-foreground" : "text-foreground/95"
+                "text-foreground"
               )}>
                 {children}
               </strong>
@@ -421,7 +419,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             em: ({ children }) => (
               <em className={cn(
                 "italic",
-                isArtifact ? "text-foreground/70" : "text-foreground/75"
+                isArtifact ? "text-accent-foreground" : "text-accent-foreground/90"
               )}>
                 {children}
               </em>
