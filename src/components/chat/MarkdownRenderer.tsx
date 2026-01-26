@@ -59,22 +59,25 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     const isCompact = variant === 'compact';
     const isThoughtOrCompact = isThought || isCompact;
     
-    // Color values based on variant for clear hierarchy
-    // HIERARCHY: thought=55%, compact=45% (for "show more" - clearly subordinate to 72% topics)
+    // Color values using semantic thinking tokens from design system
+    // HIERARCHY: 
+    // - Default: body 70%, strong 92%, headings 85-95%
+    // - Thought (current): body 55%, strong 65%, headings 60%
+    // - Compact (history): body 45%, strong 48%, headings 52%
     const bodyColor = isCompact 
-      ? "text-[hsl(0,0%,45%)]" 
+      ? "text-thinking-history-content" 
       : isThought 
-        ? "text-[hsl(0,0%,55%)]" 
+        ? "text-thinking-content" 
         : "text-[hsl(0,0%,70%)]";
-    const headingH1H2 = isCompact ? "text-[hsl(0,0%,52%)]" : isThought ? "text-[hsl(0,0%,60%)]" : "text-[hsl(0,0%,95%)]";
-    const headingH3 = isCompact ? "text-[hsl(0,0%,50%)]" : isThought ? "text-[hsl(0,0%,58%)]" : "text-[hsl(0,0%,88%)]";
-    const headingH4 = isCompact ? "text-[hsl(0,0%,48%)]" : isThought ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,85%)]";
+    const headingH1H2 = isCompact ? "text-thinking-history-heading" : isThought ? "text-thinking-heading" : "text-[hsl(0,0%,95%)]";
+    const headingH3 = isCompact ? "text-thinking-history-heading" : isThought ? "text-thinking-heading" : "text-[hsl(0,0%,88%)]";
+    const headingH4 = isCompact ? "text-thinking-history-strong" : isThought ? "text-thinking-content" : "text-[hsl(0,0%,85%)]";
     const strongColor = isCompact 
-      ? "text-[hsl(0,0%,48%)]" 
+      ? "text-thinking-history-strong" 
       : isThought 
-        ? "text-[hsl(0,0%,65%)]" 
+        ? "text-thinking-strong" 
         : "text-[hsl(0,0%,92%)]";
-    const emColor = isCompact ? "text-[hsl(0,0%,42%)]" : isThought ? "text-[hsl(0,0%,50%)]" : "text-[hsl(0,0%,65%)]";
+    const emColor = isCompact ? "text-thinking-history-em" : isThought ? "text-thinking-em" : "text-[hsl(0,0%,65%)]";
     // Caption color
     const captionColor = isArtifact ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,50%)]";
 

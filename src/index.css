@@ -111,6 +111,33 @@
     --sidebar-accent-foreground: 0 0% 77%;
     --sidebar-border: 0 0% 20%;
     --sidebar-ring: 0 0% 45%;
+
+    /* ============================================
+       THINKING HIERARCHY TOKENS
+       Systematic visual hierarchy for thought displays
+       
+       STRUCTURE:
+       - Current (active) thinking: prominent, readable
+       - History (previous) thinking: clearly subordinate
+       
+       BRIGHTNESS SCALE (gaps ensure clear separation):
+       Current: topic 88% → content 55% (33% gap)
+       History: topic 72% → content 45% (27% gap)
+       ============================================ */
+    
+    /* Current/Active thinking */
+    --thinking-topic: 0 0% 88%;           /* Current topic label - prominent */
+    --thinking-content: 0 0% 55%;         /* Current thought body */
+    --thinking-heading: 0 0% 60%;         /* Headings in current thoughts */
+    --thinking-strong: 0 0% 65%;          /* Bold/strong in current */
+    --thinking-em: 0 0% 50%;              /* Emphasized/italic in current */
+    
+    /* History/Previous thinking (clearly subordinate) */
+    --thinking-history-topic: 0 0% 72%;   /* Previous topic labels */
+    --thinking-history-content: 0 0% 45%; /* Previous thought body */
+    --thinking-history-heading: 0 0% 52%; /* Headings in history */
+    --thinking-history-strong: 0 0% 48%;  /* Bold in history */
+    --thinking-history-em: 0 0% 42%;      /* Emphasized in history */
   }
 }
 

@@ -90,6 +90,19 @@ export default {
           critique: "hsl(var(--phase-critique))",
           synthesis: "hsl(var(--phase-synthesis))",
         },
+        // Thinking hierarchy tokens
+        thinking: {
+          topic: "hsl(var(--thinking-topic))",
+          content: "hsl(var(--thinking-content))",
+          heading: "hsl(var(--thinking-heading))",
+          strong: "hsl(var(--thinking-strong))",
+          em: "hsl(var(--thinking-em))",
+          "history-topic": "hsl(var(--thinking-history-topic))",
+          "history-content": "hsl(var(--thinking-history-content))",
+          "history-heading": "hsl(var(--thinking-history-heading))",
+          "history-strong": "hsl(var(--thinking-history-strong))",
+          "history-em": "hsl(var(--thinking-history-em))",
+        },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",
