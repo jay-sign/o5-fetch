@@ -122,10 +122,10 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   >
                     {/* Message text */}
                     <div className="px-3.5 py-2.5">
-                      <p className="text-foreground/95 text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
+                      <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap break-words overflow-wrap-anywhere">
                         {displayContent}
                         {isLongMessage && !isExpanded && (
-                          <span className="text-foreground/40">...</span>
+                          <span className="text-muted-foreground">...</span>
                         )}
                       </p>
                       
@@ -135,7 +135,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                           onClick={() => setIsExpanded(!isExpanded)}
                           className={cn(
                             "flex items-center gap-1 mt-2",
-                            "text-[13px] text-foreground/55 hover:text-foreground/75",
+                            "text-[13px] text-muted-foreground hover:text-secondary-foreground",
                             "transition-colors duration-200"
                           )}
                         >
@@ -183,7 +183,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       onClick={handleStartEdit}
                       className={cn(
                         "p-2 rounded-lg",
-                        "text-foreground/45 hover:text-foreground/70 hover:bg-accent/50",
+                        "text-muted-foreground hover:text-foreground hover:bg-accent/50",
                         "transition-all duration-200"
                       )}
                       title="Edit"
@@ -200,7 +200,7 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       "transition-all duration-200",
                       copied 
                         ? "text-emerald-400" 
-                        : "text-foreground/45 hover:text-foreground/70 hover:bg-accent/50"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
                     )}
                     title={copied ? "Copied" : "Copy"}
                   >

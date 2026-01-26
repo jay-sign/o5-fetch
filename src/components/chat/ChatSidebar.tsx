@@ -82,8 +82,8 @@ export function ChatSidebar({
       {/* Header */}
       <div className="h-14 px-3.5 border-b border-sidebar-border flex items-center justify-between">
         {!isCollapsed && (
-          <span className="font-serif text-base tracking-tight text-foreground/90">
-            o5 <span className="text-foreground/55">Fetch</span>
+          <span className="font-serif text-base tracking-tight text-foreground">
+            o5 <span className="text-muted-foreground">Fetch</span>
           </span>
         )}
         <div className={cn(
@@ -94,7 +94,7 @@ export function ChatSidebar({
             <button
               onClick={onOpenSearch}
               className={cn(
-                "p-2 rounded-lg text-foreground/50 hover:text-foreground/80 hover:bg-sidebar-accent transition-colors"
+                "p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors"
               )}
               title="Search (⌘K)"
             >
@@ -103,7 +103,7 @@ export function ChatSidebar({
           )}
           <button
             onClick={onToggleCollapse}
-            className="p-2 rounded-lg text-foreground/50 hover:text-foreground/80 hover:bg-sidebar-accent transition-colors"
+            className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors"
           >
             {isCollapsed ? (
               <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
@@ -122,7 +122,7 @@ export function ChatSidebar({
             "w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl",
             "bg-sidebar-accent hover:bg-accent",
             "border border-sidebar-border hover:border-border",
-            "text-foreground/85 hover:text-foreground",
+            "text-foreground hover:text-foreground",
             "transition-all duration-200",
             isCollapsed && "justify-center px-2.5"
           )}
@@ -137,7 +137,7 @@ export function ChatSidebar({
             className={cn(
               "w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl",
               "hover:bg-sidebar-accent",
-              "text-foreground/60 hover:text-foreground/85",
+              "text-muted-foreground hover:text-foreground",
               "transition-all duration-200"
             )}
           >

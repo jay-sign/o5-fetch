@@ -598,7 +598,7 @@ export function MessageInput({
         {/* Voice error hint or standard hint */}
         <p className={cn(
           "text-center text-[11px] mt-4 tracking-wide font-sans transition-colors duration-200",
-          voiceHint ? "text-destructive/85" : "text-foreground/35"
+          voiceHint ? "text-destructive" : "text-muted-foreground"
         )}>
           {voiceHint ? (
             <span className="flex items-center justify-center gap-1.5">
@@ -608,7 +608,7 @@ export function MessageInput({
           ) : queueCount > 0 ? (
             `${queueCount} message${queueCount > 1 ? 's' : ''} queued in other chats`
           ) : (
-            <><span className="text-foreground/45">Enter</span> to send · <span className="text-foreground/45">Shift + Enter</span> for new line</>
+            <><span className="text-secondary-foreground">Enter</span> to send · <span className="text-secondary-foreground">Shift + Enter</span> for new line</>
           )}
         </p>
       </form>

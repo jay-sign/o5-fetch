@@ -46,12 +46,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     const processedContent = useMemo(() => preprocessContent(content), [content]);
     
 
-    // Variant-specific base styles - optimized for reading
+    // Variant-specific base styles - optimized for reading with good contrast
     const variantStyles = {
-      default: "text-[15px] leading-[1.75] text-foreground/92 tracking-[-0.01em]",
-      thought: "text-[13px] leading-[1.6] text-foreground/55 tracking-normal",
-      compact: "text-[12px] leading-[1.5] text-foreground/50 tracking-normal",
-      artifact: "text-[16.5px] leading-[1.9] text-foreground/[0.90] tracking-[-0.012em] font-[410]"
+      default: "text-[15px] leading-[1.75] text-foreground tracking-[-0.01em]",
+      thought: "text-[13px] leading-[1.6] text-secondary-foreground tracking-normal",
+      compact: "text-[13px] leading-[1.55] text-muted-foreground tracking-normal",
+      artifact: "text-[16.5px] leading-[1.9] text-foreground tracking-[-0.012em] font-[410]"
     };
 
     const isArtifact = variant === 'artifact';

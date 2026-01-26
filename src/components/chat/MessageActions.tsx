@@ -43,7 +43,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
           "transition-all duration-200",
           copied 
             ? "bg-emerald-500/10 text-emerald-400" 
-            : "text-foreground/40 hover:text-foreground/65 hover:bg-accent/50"
+            : "text-muted-foreground hover:text-secondary-foreground hover:bg-accent/50"
         )}
       >
         {copied ? (
@@ -66,7 +66,7 @@ export function MessageActions({ content, onRetry, showRetry = false, className,
           className={cn(
             "flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg",
             "text-[12px] font-medium",
-            "text-foreground/40 hover:text-foreground/65 hover:bg-accent/50",
+            "text-muted-foreground hover:text-secondary-foreground hover:bg-accent/50",
             "transition-all duration-200"
           )}
         >

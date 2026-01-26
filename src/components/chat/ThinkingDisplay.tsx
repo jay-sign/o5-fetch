@@ -108,19 +108,19 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
             "flex items-center gap-2.5 w-full text-left",
             "py-2.5 px-3.5 rounded-xl",
             "bg-secondary/40 hover:bg-secondary/60",
-            "border border-border hover:border-white/18",
+            "border border-border hover:border-border/80",
             "transition-all duration-300 group"
           )}
         >
           {isExpanded ? (
-            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
+            <ChevronUp className="w-3.5 h-3.5 text-muted-foreground group-hover:text-secondary-foreground transition-colors" strokeWidth={1.5} />
           ) : (
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/50 group-hover:text-muted-foreground/70 transition-colors" strokeWidth={1.5} />
+            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground group-hover:text-secondary-foreground transition-colors" strokeWidth={1.5} />
           )}
-          <span className="text-[12px] text-muted-foreground/60 group-hover:text-muted-foreground/80 tracking-wide transition-colors">
+          <span className="text-[12px] text-muted-foreground group-hover:text-secondary-foreground tracking-wide transition-colors">
             {isExpanded ? 'Hide' : 'View'} {summaryLabel}
           </span>
-          <span className="text-[10px] text-muted-foreground/40 ml-auto tabular-nums">
+          <span className="text-[10px] text-muted-foreground ml-auto tabular-nums">
             {thoughtsWithContent.length} {thoughtsWithContent.length === 1 ? 'step' : 'steps'}
           </span>
         </button>
@@ -139,11 +139,11 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
               className="pl-4 border-l-2 border-border hover:border-emerald-500/30 transition-colors"
             >
               {step.topic && (
-                <span className="text-[10px] font-medium text-emerald-400/60 uppercase tracking-wider mb-2 block">
+                <span className="text-[10px] font-medium text-emerald-400 uppercase tracking-wider mb-2 block">
                   {step.topic}
                 </span>
               )}
-              <div className="text-foreground/55">
+              <div className="text-secondary-foreground">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"

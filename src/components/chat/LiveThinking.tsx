@@ -123,14 +123,14 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
     <div className="space-y-3">
       {/* Current stage label - always show the active stage */}
       <div className="flex items-center gap-2">
-        <span className="text-[13px] font-medium text-foreground/60 tracking-wide">
+        <span className="text-[13px] font-medium text-secondary-foreground tracking-wide">
           {currentLabel}...
         </span>
       </div>
       
       {/* Show placeholder until we have actual thought content */}
       {!hasAnyContent && (
-        <p className="text-[14px] text-foreground/35 italic">
+        <p className="text-[14px] text-muted-foreground italic">
           Processing your request...
         </p>
       )}
@@ -157,8 +157,8 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "flex items-center gap-1.5 text-[11px] text-muted-foreground/50",
-              "hover:text-muted-foreground/70 transition-colors"
+              "flex items-center gap-1.5 text-[11px] text-muted-foreground",
+              "hover:text-secondary-foreground transition-colors"
             )}
           >
             {isHistoryExpanded ? (
