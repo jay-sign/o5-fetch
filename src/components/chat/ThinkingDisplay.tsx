@@ -119,9 +119,9 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
               ({thoughtsWithContent.length})
             </span>
             {isExpanded ? (
-              <ChevronUp className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+              <ChevronUp className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2.25} />
             ) : (
-              <ChevronDown className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2} />
+              <ChevronDown className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors" strokeWidth={2.25} />
             )}
           </button>
         )}

@@ -81,7 +81,7 @@ export default function SharedArtifact() {
       <div className="min-h-screen bg-background flex items-center justify-center p-6">
         <div className="text-center max-w-md">
           <div className="w-16 h-16 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-6">
-            <AlertCircle className="w-8 h-8 text-muted-foreground" />
+            <AlertCircle className="w-8 h-8 text-muted-foreground" strokeWidth={2.25} />
           </div>
           <h1 className="text-2xl font-serif text-foreground mb-3">
             Research Not Found
@@ -129,12 +129,12 @@ export default function SharedArtifact() {
                 )}
                 title="Go to o5 Fetch"
               >
-                <ArrowLeft className="w-5 h-5" strokeWidth={1.5} />
+                <ArrowLeft className="w-5 h-5" strokeWidth={2.25} />
               </button>
               
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-foreground/40 flex-shrink-0" />
+                  <FileText className="w-4 h-4 text-foreground/40 flex-shrink-0" strokeWidth={2.25} />
                   <h1 className="text-sm font-medium text-foreground/90 truncate">
                     {artifact.title}
                   </h1>
@@ -156,9 +156,9 @@ export default function SharedArtifact() {
                 title="Copy link"
               >
                 {copied ? (
-                  <Check className="w-4 h-4 text-emerald-400" />
+                  <Check className="w-4 h-4 text-emerald-400" strokeWidth={2.25} />
                 ) : (
-                  <Copy className="w-4 h-4" />
+                  <Copy className="w-4 h-4" strokeWidth={2.25} />
                 )}
               </button>
               <button
@@ -169,7 +169,7 @@ export default function SharedArtifact() {
                 )}
                 title="Download as Markdown"
               >
-                <Download className="w-4 h-4" />
+                <Download className="w-4 h-4" strokeWidth={2.25} />
               </button>
             </div>
           </div>

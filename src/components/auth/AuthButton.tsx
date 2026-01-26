@@ -387,7 +387,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                       onClick={startEditingUsername}
                       className="p-1 rounded-lg hover:bg-accent transition-all"
                     >
-                      <Pencil className="w-2.5 h-2.5 text-muted-foreground hover:text-foreground" />
+                      <Pencil className="w-2.5 h-2.5 text-muted-foreground hover:text-foreground" strokeWidth={2.25} />
                     </button>
                   </div>
                 )}
@@ -403,14 +403,14 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
               onSelect={(e) => e.preventDefault()}
               className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-sm px-3 py-2.5"
             >
-              <Dices className="w-4 h-4" strokeWidth={1.5} />
+              <Dices className="w-4 h-4" strokeWidth={2.25} />
               Randomize avatar
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={resetToOAuthAvatar}
               className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-sm px-3 py-2.5"
             >
-              <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
+              <RotateCcw className="w-4 h-4" strokeWidth={2.25} />
               Reset to profile picture
             </DropdownMenuItem>
             
@@ -420,7 +420,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
               onClick={handleSignOut} 
               className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-sm px-3 py-2.5"
             >
-              <LogOut className="w-4 h-4" strokeWidth={1.5} />
+              <LogOut className="w-4 h-4" strokeWidth={2.25} />
               Sign out
             </DropdownMenuItem>
           </div>
@@ -444,7 +444,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
           {isSigningIn ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
-            <LogIn className="w-4 h-4" strokeWidth={1.5} />
+            <LogIn className="w-4 h-4" strokeWidth={2.25} />
           )}
           {!isCollapsed && (
             <span className="text-sm font-medium">

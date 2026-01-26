@@ -76,7 +76,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-border relative z-10 bg-card/90 backdrop-blur-sm">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 rounded-lg bg-foreground/5 flex items-center justify-center flex-shrink-0">
-              <FileText className="w-4 h-4 text-foreground/60" />
+              <FileText className="w-4 h-4 text-foreground/60" strokeWidth={2.25} />
             </div>
             <div className="min-w-0 flex-1">
               <h3 className="text-sm font-sans font-medium text-foreground/90 truncate">
@@ -97,9 +97,9 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               title="Copy to clipboard"
             >
               {copied ? (
-                <Check className="w-4 h-4 text-emerald-400" />
+                <Check className="w-4 h-4 text-emerald-400" strokeWidth={2.25} />
               ) : (
-                <Copy className="w-4 h-4" />
+                <Copy className="w-4 h-4" strokeWidth={2.25} />
               )}
             </button>
             <button
@@ -107,7 +107,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
               title="Download as Markdown"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4" strokeWidth={2.25} />
             </button>
             {/* Share button - only show if handler provided */}
             {onShare && (
@@ -118,9 +118,9 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
                 title="Share research"
               >
                 {isSharing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2.25} />
                 ) : (
-                  <Share2 className="w-4 h-4" />
+                  <Share2 className="w-4 h-4" strokeWidth={2.25} />
                 )}
               </button>
             )}
@@ -132,9 +132,9 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
                 title={isExpanded ? "Minimize" : "Expand"}
               >
                 {isExpanded ? (
-                  <Minimize2 className="w-4 h-4" />
+                  <Minimize2 className="w-4 h-4" strokeWidth={2.25} />
                 ) : (
-                  <Maximize2 className="w-4 h-4" />
+                  <Maximize2 className="w-4 h-4" strokeWidth={2.25} />
                 )}
               </button>
             )}
@@ -144,7 +144,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
               title="Close panel"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={2.25} />
             </button>
           </div>
         </div>

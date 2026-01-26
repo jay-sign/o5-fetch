@@ -47,7 +47,7 @@ function SourceFavicon({
     <>
       {/* Always show a placeholder while loading or if the favicon can’t be loaded */}
       {!loaded && (
-        <Globe className={cn(className, "text-subtle-foreground absolute")} strokeWidth={1.5} />
+        <Globe className={cn(className, "text-subtle-foreground absolute")} strokeWidth={2.25} />
       )}
       <img 
         src={finalSrc}
@@ -137,7 +137,7 @@ export function SourcesPreview({
       {/* Arrow */}
       <ChevronRight 
         className="w-3 h-3 text-subtle-foreground group-hover:text-muted-foreground transition-colors flex-shrink-0" 
-        strokeWidth={2}
+        strokeWidth={2.25}
       />
     </button>
   );

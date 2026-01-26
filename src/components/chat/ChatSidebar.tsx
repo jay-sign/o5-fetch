@@ -98,7 +98,7 @@ export function ChatSidebar({
               )}
               title="Search (⌘K)"
             >
-              <Search className="w-4 h-4" strokeWidth={1.5} />
+              <Search className="w-4 h-4" strokeWidth={2.25} />
             </button>
           )}
           <button
@@ -106,9 +106,9 @@ export function ChatSidebar({
             className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-sidebar-accent transition-colors"
           >
             {isCollapsed ? (
-              <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
+              <PanelLeft className="w-4 h-4" strokeWidth={2.25} />
             ) : (
-              <PanelLeftClose className="w-4 h-4" strokeWidth={1.5} />
+              <PanelLeftClose className="w-4 h-4" strokeWidth={2.25} />
             )}
           </button>
         </div>
@@ -127,7 +127,7 @@ export function ChatSidebar({
             isCollapsed && "justify-center px-2.5"
           )}
         >
-          <Plus className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+          <Plus className="w-4 h-4 flex-shrink-0" strokeWidth={2.25} />
           {!isCollapsed && <span className="text-sm font-medium">New Chat</span>}
         </button>
         
@@ -141,7 +141,7 @@ export function ChatSidebar({
               "transition-all duration-200"
             )}
           >
-            <FolderPlus className="w-4 h-4 flex-shrink-0" strokeWidth={1.5} />
+            <FolderPlus className="w-4 h-4 flex-shrink-0" strokeWidth={2.25} />
             <span className="text-sm font-medium">New Project</span>
           </button>
         )}
@@ -216,7 +216,7 @@ export function ChatSidebar({
         {!isCollapsed && unorganizedConversations.length > 0 && (
           <div>
             <div className="flex items-center gap-2 px-2 py-2 mb-1">
-              <Clock className="w-3 h-3 text-muted-foreground" strokeWidth={1.5} />
+              <Clock className="w-3 h-3 text-muted-foreground" strokeWidth={2.25} />
               <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                 History
               </span>

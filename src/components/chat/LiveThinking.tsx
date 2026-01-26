@@ -168,9 +168,9 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           >
             {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
             {isHistoryExpanded ? (
-              <ChevronUp className="w-3 h-3" strokeWidth={2} />
+              <ChevronUp className="w-3 h-3" strokeWidth={2.25} />
             ) : (
-              <ChevronDown className="w-3 h-3" strokeWidth={2} />
+              <ChevronDown className="w-3 h-3" strokeWidth={2.25} />
             )}
           </button>
           
