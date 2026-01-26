@@ -47,14 +47,13 @@ export function GroundingPanel({
           "flex items-center gap-2.5 w-full text-left",
           "py-2.5 px-3.5 rounded-xl",
           "bg-secondary/40 hover:bg-secondary/60",
-          "border border-border hover:border-border/80",
           "transition-all duration-300 group"
         )}
       >
         {/* Icon */}
         <div className={cn(
           "w-6 h-6 rounded-md flex items-center justify-center",
-          "bg-blue-500/10 border border-blue-500/15",
+          "bg-blue-500/10",
           isLive && "animate-pulse"
         )}>
           {hasQueries && !hasSources ? (
@@ -87,7 +86,7 @@ export function GroundingPanel({
       {isExpanded && (
         <div className={cn(
           "p-4 rounded-xl space-y-4",
-          "bg-secondary/30 border border-border",
+          "bg-secondary/30",
           "animate-in fade-in slide-in-from-top-2 duration-300"
         )}>
           {/* Search queries */}

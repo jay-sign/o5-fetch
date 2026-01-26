@@ -84,7 +84,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
         ref={ref}
         onClick={onClick}
         className={cn(
-          "flex items-center justify-center bg-foreground/[0.04] border border-white/[0.06] rounded-lg cursor-pointer",
+          "flex items-center justify-center bg-foreground/[0.04] rounded-lg cursor-pointer",
           className
         )}
       >
@@ -180,7 +180,7 @@ const FileChip = forwardRef<HTMLDivElement, {
       onClick={onClick}
       className={cn(
         "flex items-center gap-1.5 px-2 py-1 rounded-md cursor-pointer",
-        "bg-foreground/[0.04] border border-white/[0.06]",
+        "bg-foreground/[0.04]",
         "hover:bg-foreground/[0.06] transition-colors"
       )}
     >
@@ -358,7 +358,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
             {hiddenCount > 0 && (
               <button
                 onClick={() => onOpenGallery?.(visibleMedia.length + visibleFiles.length)}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 border border-border hover:bg-surface-hover transition-colors"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 hover:bg-surface-hover transition-colors"
               >
                 <MoreHorizontal className="w-4 h-4 text-muted-foreground" strokeWidth={2.25} />
                 <span className="text-sm text-secondary-foreground">+{hiddenCount} more</span>
@@ -370,7 +370,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
         {visibleFiles.length === 0 && hiddenCount > 0 && (
           <button
             onClick={() => onOpenGallery?.(visibleMedia.length)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 border border-border hover:bg-surface-hover transition-colors w-fit"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 hover:bg-surface-hover transition-colors w-fit"
           >
             <MoreHorizontal className="w-4 h-4 text-muted-foreground" strokeWidth={2.25} />
             <span className="text-sm text-secondary-foreground">+{hiddenCount} more</span>

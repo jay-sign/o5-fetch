@@ -299,11 +299,10 @@ export function MessageInput({
           className={cn(
             "relative rounded-[28px] overflow-hidden",
             "bg-card/95 backdrop-blur-xl",
-            "border",
             isDragOver 
-              ? "border-primary/50 bg-primary/[0.03]" 
-              : "border-border",
-            "focus-within:border-ring/40",
+              ? "ring-1 ring-primary/30 bg-primary/[0.03]" 
+              : "",
+            "focus-within:ring-1 focus-within:ring-ring/30",
             "transition-all duration-200"
           )}
         >
@@ -333,12 +332,8 @@ export function MessageInput({
                       key={attachment.id}
                       className={cn(
                         "relative group rounded-xl overflow-hidden w-16 h-16",
-                        "bg-white/[0.03] border",
-                        isFailed 
-                          ? "border-red-500/30" 
-                          : isComplete
-                            ? "border-white/[0.06]"
-                            : "border-blue-500/20",
+                        "bg-white/[0.03]",
+                        isFailed && "ring-1 ring-red-500/30",
                         "backdrop-blur-sm"
                       )}
                     >
@@ -445,9 +440,9 @@ export function MessageInput({
                 type="button"
                 className={cn(
                   "w-8 h-8 rounded-lg flex items-center justify-center",
-                  "bg-white/[0.05] border border-white/[0.08]",
+                  "bg-white/[0.05]",
                   "text-foreground/55 hover:text-foreground/85",
-                  "hover:bg-white/[0.10] hover:border-white/[0.12]",
+                  "hover:bg-white/[0.10]",
                   "transition-all duration-200",
                   "focus:outline-none focus:ring-1 focus:ring-white/10"
                   )}
@@ -461,7 +456,6 @@ export function MessageInput({
                 className={cn(
                   "w-56 p-2",
                   "bg-popover backdrop-blur-xl",
-                  "border border-border",
                   "shadow-2xl shadow-black/50",
                   "rounded-xl"
                 )}
@@ -491,7 +485,7 @@ export function MessageInput({
                     "transition-colors duration-150",
                     "focus:bg-white/[0.08]",
                     isDeepResearch 
-                      ? "bg-white/[0.10] text-foreground border border-white/[0.12]" 
+                      ? "bg-white/[0.10] text-foreground" 
                       : "text-foreground/85 hover:text-foreground hover:bg-white/[0.08]"
                   )}
                 >
@@ -530,7 +524,6 @@ export function MessageInput({
                 className={cn(
                   "group flex items-center gap-1.5 h-7 pl-2.5 pr-2 rounded-md",
                   "bg-white/[0.06] hover:bg-white/[0.10]",
-                  "border border-white/[0.08] hover:border-white/[0.12]",
                   "transition-all duration-200"
                 )}
               >
@@ -560,7 +553,7 @@ export function MessageInput({
 
             {/* Queue indicator */}
             {queueCount > 0 && (
-              <div className="flex items-center gap-1.5 mr-2 px-2 py-1 rounded-md bg-amber-500/10 border border-amber-500/20">
+              <div className="flex items-center gap-1.5 mr-2 px-2 py-1 rounded-md bg-amber-500/10">
                 <div className="w-1.5 h-1.5 rounded-full bg-amber-400/80 animate-pulse" />
                 <span className="text-[10px] text-amber-400/80 font-medium tracking-wide">
                   {queueCount} queued

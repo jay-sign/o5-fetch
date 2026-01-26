@@ -223,10 +223,9 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                       <button
                         key={artifact.id}
                         onClick={() => onOpenArtifact(artifact)}
-                        className={cn(
+                      className={cn(
                           "w-full max-w-[280px] text-left rounded-lg overflow-hidden",
                           "bg-secondary/30 hover:bg-secondary/50",
-                          "border border-border hover:border-border/60",
                           "transition-all duration-200 group"
                         )}
                       >

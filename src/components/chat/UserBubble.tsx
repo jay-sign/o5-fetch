@@ -116,7 +116,6 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                       className={cn(
                         "rounded-2xl",
                         "bg-surface-1",
-                        "border border-border",
                       "max-w-full"
                     )}
                   >
