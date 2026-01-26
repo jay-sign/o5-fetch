@@ -393,6 +393,31 @@ export function useChat() {
     }
   }, [store.isProcessing, store.generatingConversationId]);
 
+  // SAFETY WATCHDOG: If the store thinks we're processing but no messages are actually
+  // streaming, the generation is stale/orphaned. This can happen when the background
+  // async work keeps running (or never rejects) while the chat bubble is already marked
+  // as failed/stopped. Force-unlock the UI so user can send/retry immediately.
+  useEffect(() => {
+    // Skip if not processing
+    if (!store.isProcessing && !store.generatingConversationId) return;
+
+    const genId = store.generatingConversationId;
+    const genConversation = genId ? store.conversations.find(c => c.id === genId) : null;
+    
+    // Check if there's ANY streaming assistant message in the generating conversation
+    const hasStreamingAssistant = !!genConversation?.messages?.some(
+      m => m.role === 'assistant' && m.isStreaming
+    );
+
+    // If no streaming message exists but we think we're processing, force unlock
+    if (!hasStreamingAssistant) {
+      console.log('[useChat] Watchdog: No streaming message found but isProcessing=true. Force unlocking...');
+      isRunningRef.current = false;
+      processingQueueRef.current = false;
+      store.forceStopProcessing();
+    }
+  }, [store.isProcessing, store.generatingConversationId, store.conversations, store.forceStopProcessing]);
+
   // Get queue count for current conversation
   const getQueueCount = useCallback((conversationId?: string | null) => {
     const targetId = conversationId || store.activeConversationId;
@@ -420,9 +445,10 @@ export function useChat() {
     
     const { conversationId, assistantMessageId, abortSignal, messages, attachments } = result;
     
-    // Guaranteed cleanup helper
+    // Guaranteed cleanup helper - ensures ALL processing state is reset
     const cleanup = (failed: boolean = false, error?: string) => {
       isRunningRef.current = false;
+      processingQueueRef.current = false;
       setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
       
       if (failed) {
@@ -441,7 +467,8 @@ export function useChat() {
         });
       }
       
-      // Always reset processing state
+      // Always reset processing state - use forceStopProcessing to guarantee cleanup
+      store.forceStopProcessing();
       store.completeMessage(conversationId, assistantMessageId);
     };
     
@@ -535,9 +562,10 @@ export function useChat() {
     
     const { conversationId, assistantMessageId, abortSignal, messages, attachments } = result;
     
-    // Guaranteed cleanup helper
+    // Guaranteed cleanup helper - ensures ALL processing state is reset
     const cleanup = (failed: boolean = false, error?: string) => {
       isRunningRef.current = false;
+      processingQueueRef.current = false;
       setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
       
       if (failed) {
@@ -556,7 +584,8 @@ export function useChat() {
         });
       }
       
-      // Always reset processing state
+      // Always reset processing state - use forceStopProcessing to guarantee cleanup
+      store.forceStopProcessing();
       store.completeMessage(conversationId, assistantMessageId);
     };
     
@@ -646,7 +675,14 @@ export function useChat() {
     stop: () => {
       // Stop artifact animations immediately if the panel is open
       setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
-      // Then call store's stop function
+      
+      // CRITICAL: Also unlock local running flags immediately.
+      // The agent may keep running in the background (or take time to abort),
+      // but the user should be able to send/retry once they hit Stop.
+      isRunningRef.current = false;
+      processingQueueRef.current = false;
+      
+      // Then call store's stop function (which resets global state)
       store.stopGeneration();
     },
     createConversation: store.createConversation,
