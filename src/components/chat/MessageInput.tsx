@@ -381,7 +381,7 @@ export function MessageInput({
                           "hover:scale-110"
                         )}
                       >
-                        <X className="w-3 h-3" />
+                        <X className="w-3 h-3" strokeWidth={2.25} />
                       </button>
                     </div>
                   );
@@ -584,10 +584,10 @@ export function MessageInput({
               )}
               title={showStopButton ? "Stop generation" : isUploading ? "Uploading files..." : "Send message"}
             >
-              {showStopButton ? (
-                <Square className="w-3.5 h-3.5 fill-current" />
+            {showStopButton ? (
+                <Square className="w-3.5 h-3.5 fill-current" strokeWidth={2.25} />
               ) : isUploading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={2.25} />
               ) : (
                 <Send className="w-4 h-4" strokeWidth={2.25} />
               )}
@@ -601,8 +601,8 @@ export function MessageInput({
           voiceHint ? "text-destructive" : "text-muted-foreground"
         )}>
           {voiceHint ? (
-            <span className="flex items-center justify-center gap-1.5">
-              <Mic className="w-3 h-3" />
+          <span className="flex items-center justify-center gap-1.5">
+              <Mic className="w-3 h-3" strokeWidth={2.25} />
               {voiceHint}
             </span>
           ) : queueCount > 0 ? (
