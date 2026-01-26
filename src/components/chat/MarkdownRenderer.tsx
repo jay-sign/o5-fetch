@@ -200,15 +200,15 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 isArtifact 
                   ? cn(
                       "pl-6 py-4 my-8",
-                      "border-l-[3px] border-foreground/20",
-                      "bg-foreground/[0.025] rounded-r-xl",
+                      "border-l-[3px] border-border",
+                      "bg-surface-1 rounded-r-xl",
                       "text-foreground/70 italic",
                       "text-[16px] leading-[1.85]"
                     )
                   : cn(
                       "pl-5 py-2 my-5",
-                      "border-l-[3px] border-foreground/20",
-                      "bg-foreground/[0.02] rounded-r-lg",
+                      "border-l-[3px] border-border",
+                      "bg-surface-1 rounded-r-lg",
                       "text-foreground/70 italic"
                     )
               )}>

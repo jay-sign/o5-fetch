@@ -97,7 +97,7 @@ export function SourcesPanel({
           {!isMobile && !isOverlay && (
             <button
               onClick={onToggleExpand}
-              className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+              className="p-2.5 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
               title={isExpanded ? "Minimize" : "Expand"}
             >
               {isExpanded ? (
@@ -110,7 +110,7 @@ export function SourcesPanel({
           {/* Close button - ALWAYS visible on all devices */}
           <button
             onClick={handleClose}
-            className="p-2.5 rounded-lg hover:bg-white/[0.08] text-muted-foreground hover:text-foreground transition-colors"
+            className="p-2.5 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
             title="Close panel"
           >
             <X className="w-4 h-4" />
@@ -301,7 +301,7 @@ export function SourcesPanel({
         >
           {/* Mobile drag handle */}
           <div className="flex justify-center pt-3 pb-1">
-            <div className="w-10 h-1 rounded-full bg-white/20" />
+            <div className="w-10 h-1 rounded-full bg-muted-foreground/30" />
           </div>
           {panelContent}
         </SheetContent>

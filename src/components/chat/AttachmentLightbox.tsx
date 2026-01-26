@@ -254,30 +254,30 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               className="max-w-full max-h-[65vh] sm:max-h-[75vh] rounded-lg shadow-2xl"
             />
           ) : category === 'audio' && url ? (
-            <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
-              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 flex items-center justify-center">
-                <Music className="w-7 h-7 sm:w-10 sm:h-10 text-white/60" strokeWidth={2.25} />
+            <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-surface-1 backdrop-blur-xl rounded-2xl border border-border mx-4">
+              <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-accent/20 flex items-center justify-center">
+                <Music className="w-7 h-7 sm:w-10 sm:h-10 text-foreground/60" strokeWidth={2.25} />
               </div>
               <div className="text-center">
-                <p className="text-white/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">{current.name}</p>
-                <p className="text-white/40 text-xs sm:text-sm mt-1">{(current.size / 1024).toFixed(1)} KB</p>
+                <p className="text-foreground/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">{current.name}</p>
+                <p className="text-muted-foreground text-xs sm:text-sm mt-1">{(current.size / 1024).toFixed(1)} KB</p>
               </div>
               <audio src={url} controls autoPlay className="w-full max-w-[280px] sm:w-80" />
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
-              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-surface-1 backdrop-blur-xl rounded-2xl border border-border mx-4">
+              <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-accent/20 flex items-center justify-center">
                 {category === 'document' ? (
-                  <FileText className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" strokeWidth={2.25} />
+                  <FileText className="w-6 h-6 sm:w-9 sm:h-9 text-foreground/60" strokeWidth={2.25} />
                 ) : (
-                  <File className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" strokeWidth={2.25} />
+                  <File className="w-6 h-6 sm:w-9 sm:h-9 text-foreground/60" strokeWidth={2.25} />
                 )}
               </div>
               <div className="text-center">
-                <p className="text-white/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">
+                <p className="text-foreground/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">
                   {current.name}
                 </p>
-                <p className="text-white/40 text-xs sm:text-sm mt-1">
+                <p className="text-muted-foreground text-xs sm:text-sm mt-1">
                   {(current.size / 1024).toFixed(1)} KB
                 </p>
               </div>
@@ -286,9 +286,9 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                   onClick={handleDownload}
                   className={cn(
                     "flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl",
-                    "bg-white/10 hover:bg-white/15",
-                    "text-white/80 hover:text-white text-sm sm:text-base",
-                    "border border-white/10",
+                    "bg-surface-hover hover:bg-accent",
+                    "text-foreground/80 hover:text-foreground text-sm sm:text-base",
+                    "border border-border",
                     "transition-colors"
                   )}
                 >
@@ -304,7 +304,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
       {/* Bottom thumbnail strip */}
       {hasMultiple && (
         <div 
-          className="py-2 sm:py-4 px-3 sm:px-6 bg-gradient-to-t from-black/60 to-transparent"
+          className="py-2 sm:py-4 px-3 sm:px-6 bg-gradient-to-t from-overlay to-transparent"
           onClick={e => e.stopPropagation()}
         >
           <div className="flex justify-center gap-1.5 sm:gap-2 max-w-full overflow-x-auto py-1 scrollbar-hide">
@@ -321,8 +321,8 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                     "w-10 h-10 sm:w-14 sm:h-14 rounded-md sm:rounded-lg overflow-hidden shrink-0",
                     "border-2 transition-all duration-200",
                     isActive 
-                      ? "border-white ring-2 ring-white/30 scale-105" 
-                      : "border-white/20 opacity-50 hover:opacity-80 hover:border-white/40"
+                      ? "border-foreground ring-2 ring-foreground/30 scale-105" 
+                      : "border-muted-foreground/30 opacity-50 hover:opacity-80 hover:border-muted-foreground/50"
                   )}
                 >
                   {(thumbCategory === 'image' || thumbCategory === 'video') && thumbUrl ? (
@@ -333,13 +333,13 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                       draggable={false}
                     />
                   ) : (
-                    <div className="w-full h-full bg-white/10 flex items-center justify-center">
+                    <div className="w-full h-full bg-surface-1 flex items-center justify-center">
                       {thumbCategory === 'document' ? (
-                        <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" strokeWidth={2.25} />
+                        <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" strokeWidth={2.25} />
                       ) : thumbCategory === 'audio' ? (
-                        <Music className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" strokeWidth={2.25} />
+                        <Music className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" strokeWidth={2.25} />
                       ) : (
-                        <File className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" strokeWidth={2.25} />
+                        <File className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" strokeWidth={2.25} />
                       )}
                     </div>
                   )}
