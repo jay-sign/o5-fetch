@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&family=Inter:wght@300;400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400;1,8..60,500&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap');
 
 @layer base {
   :root {
@@ -12,29 +12,29 @@
        Text: Warm off-white for eye comfort */
     
     --background: 0 0% 8%;
-    /* Main text: Soft off-white (not pure white) for reduced eye strain */
-    --foreground: 40 6% 90%;
+    /* Main text: Brighter warm off-white for better readability */
+    --foreground: 40 5% 93%;
 
     /* Elevated surfaces - consistent 13% lightness */
     --card: 0 0% 13%;
-    --card-foreground: 40 6% 90%;
+    --card-foreground: 40 5% 93%;
 
     --popover: 0 0% 14%;
-    --popover-foreground: 40 6% 90%;
+    --popover-foreground: 40 5% 93%;
 
-    --primary: 40 6% 92%;
+    --primary: 40 5% 95%;
     --primary-foreground: 0 0% 8%;
 
     /* Interactive surfaces */
     --secondary: 0 0% 16%;
-    --secondary-foreground: 40 5% 82%;
+    --secondary-foreground: 40 4% 85%;
 
-    /* Muted text: Readable but subdued */
+    /* Muted text: More readable */
     --muted: 0 0% 18%;
-    --muted-foreground: 40 4% 62%;
+    --muted-foreground: 40 3% 68%;
 
     --accent: 0 0% 20%;
-    --accent-foreground: 40 6% 90%;
+    --accent-foreground: 40 5% 93%;
 
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
@@ -58,7 +58,7 @@
     /* Typography */
     --font-serif: 'Instrument Serif', Georgia, serif;
     --font-body: 'Source Serif 4', Georgia, serif;
-    --font-sans: 'Inter', system-ui, sans-serif;
+    --font-sans: 'DM Sans', system-ui, sans-serif;
 
     /* Gradients */
     --gradient-surface: linear-gradient(180deg, hsl(0 0% 10%) 0%, hsl(0 0% 8%) 100%);
@@ -72,11 +72,11 @@
 
     /* Sidebar */
     --sidebar-background: 0 0% 13%;
-    --sidebar-foreground: 40 6% 90%;
-    --sidebar-primary: 40 6% 92%;
+    --sidebar-foreground: 40 5% 93%;
+    --sidebar-primary: 40 5% 95%;
     --sidebar-primary-foreground: 0 0% 13%;
     --sidebar-accent: 0 0% 20%;
-    --sidebar-accent-foreground: 40 6% 90%;
+    --sidebar-accent-foreground: 40 5% 93%;
     --sidebar-border: 0 0% 24%;
     --sidebar-ring: 40 5% 50%;
   }
@@ -95,6 +95,9 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.6;
+    letter-spacing: -0.01em;
     position: fixed;
     width: 100%;
     top: 0;
