@@ -53,13 +53,13 @@ export function GroundingPanel({
         {/* Icon */}
         <div className={cn(
           "w-6 h-6 rounded-md flex items-center justify-center",
-          "bg-blue-500/10",
+          "bg-accent/50",
           isLive && "animate-pulse"
         )}>
           {hasQueries && !hasSources ? (
-            <Search className="w-3 h-3 text-blue-400" strokeWidth={1.5} />
+            <Search className="w-3 h-3 text-accent-foreground" strokeWidth={1.5} />
           ) : (
-            <Globe className="w-3 h-3 text-blue-400" strokeWidth={1.5} />
+            <Globe className="w-3 h-3 text-accent-foreground" strokeWidth={1.5} />
           )}
         </div>
 

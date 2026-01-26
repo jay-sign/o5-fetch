@@ -85,10 +85,10 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
           className={cn(
             "w-full resize-none px-4 py-3.5",
             "bg-transparent",
-            "text-foreground/95 text-[15px] leading-relaxed",
+            "text-foreground text-[15px] leading-relaxed",
             "whitespace-pre-wrap break-words",
             "focus:outline-none",
-            "placeholder:text-foreground/30",
+            "placeholder:text-muted-foreground",
             "min-h-[80px]",
             "overflow-hidden"
           )}
@@ -101,7 +101,7 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
             onClick={onCancel}
             className={cn(
               "px-4 py-1.5 rounded-full text-[13px] font-medium",
-              "text-foreground/50 hover:text-foreground/70",
+              "text-muted-foreground hover:text-secondary-foreground",
               "transition-colors duration-200"
             )}
           >
@@ -115,8 +115,8 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
               "px-4 py-1.5 rounded-full text-[13px] font-medium",
               "transition-all duration-200",
               canSave
-                ? "bg-foreground/90 text-background hover:bg-foreground"
-                : "bg-foreground/10 text-foreground/25"
+                ? "bg-foreground text-background hover:bg-foreground"
+                : "bg-surface-hover text-muted-foreground"
             )}
           >
             Save
