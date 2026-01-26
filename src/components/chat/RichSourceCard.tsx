@@ -256,7 +256,7 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
               {displaySiteName}
             </p>
           </div>
-          <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0" strokeWidth={1.5} />
+          <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0" strokeWidth={2.25} />
         </div>
 
         {/* Description */}

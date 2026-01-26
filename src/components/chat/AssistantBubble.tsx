@@ -109,7 +109,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
               )}>
                 <div className="px-4 py-3 flex items-start gap-3">
                   <div className="w-8 h-8 rounded-lg bg-red-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <AlertCircle className="w-4 h-4 text-red-400/70" strokeWidth={1.5} />
+                    <AlertCircle className="w-4 h-4 text-red-400/70" strokeWidth={2.25} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-[14px] font-medium text-foreground/85">
@@ -236,7 +236,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                             "bg-emerald-500/10",
                             "transition-colors duration-200"
                           )}>
-                            <FileText className="w-4 h-4 text-emerald-400/70" strokeWidth={1.5} />
+                            <FileText className="w-4 h-4 text-emerald-400/70" strokeWidth={2.25} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate">

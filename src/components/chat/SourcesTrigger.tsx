@@ -60,7 +60,7 @@ export function SourcesTrigger({
             {source.favicon ? (
               <img src={source.favicon} alt="" className="w-4 h-4 object-contain" />
             ) : (
-              <Globe className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
+              <Globe className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={2.25} />
             )}
           </div>
         ))}
@@ -123,7 +123,7 @@ export function SourcesTrigger({
       {/* Arrow */}
       <ChevronRight 
         className="w-4 h-4 text-subtle-foreground group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" 
-        strokeWidth={1.5} 
+        strokeWidth={2.25} 
       />
     </button>
   );

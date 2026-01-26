@@ -162,6 +162,12 @@
 }
 
 @layer components {
+  /* ============================================
+     TYPOGRAPHY SYSTEM
+     Standardized text styles for consistency
+     Base: 14px, font-weight 500 (Medium)
+     ============================================ */
+  
   .text-serif {
     font-family: var(--font-serif);
   }
@@ -169,6 +175,25 @@
   .text-sans {
     font-family: var(--font-sans);
   }
+
+  /* 
+   * TEXT SIZE HIERARCHY (use these for consistent sizing):
+   * 
+   * text-[10px] - Micro: badges, counters, +N indicators
+   * text-[11px] - Tiny: secondary metadata, domains, timestamps
+   * text-xs (12px) - Small: labels, hints, captions
+   * text-[13px] - Tertiary: status text, descriptions
+   * text-sm (14px) - Base: standard body text (app default)
+   * text-[15px] - Primary: chat messages, input text
+   * text-base (16px) - Large: emphasized body, artifact text
+   * text-lg+ - Headings: reserved for titles
+   *
+   * FONT WEIGHT HIERARCHY:
+   * font-medium (500) - Base weight for all text (app default)
+   * font-semibold (600) - Headings, important labels
+   * 
+   * Avoid font-normal (400), font-bold (700) for visual consistency
+   */
 }
 
 /* Research button plasma orb animations (outside layers - global keyframes) */

@@ -40,7 +40,7 @@ export const BranchNavigator = forwardRef<HTMLDivElement, BranchNavigatorProps>(
         )}
         aria-label="Previous version"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.25} />
         </button>
         
         <span className="text-muted-foreground min-w-[3ch] text-center font-medium">
@@ -58,7 +58,7 @@ export const BranchNavigator = forwardRef<HTMLDivElement, BranchNavigatorProps>(
           )}
           aria-label="Next version"
         >
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.25} />
         </button>
       </div>
     );
