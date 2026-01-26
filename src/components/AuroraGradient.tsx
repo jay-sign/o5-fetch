@@ -37,12 +37,14 @@ export const AuroraGradient = forwardRef<HTMLDivElement, AuroraGradientProps>(
         </div>
       )}
       
-      {/* Writing response - indigo/blue flowing ink */}
+      {/* Writing response - pink cosmic aurora */}
       {state === 'writing' && (
-        <div className="absolute inset-0">
-          <div className="write-flow write-flow-1" />
-          <div className="write-flow write-flow-2" />
-          <div className="write-shimmer" />
+        <div className="absolute inset-0 aurora-write-container">
+          <div className="aurora-write-layer aurora-write-1" />
+          <div className="aurora-write-layer aurora-write-2" />
+          <div className="aurora-write-layer aurora-write-3" />
+          <div className="aurora-write-layer aurora-write-4" />
+          <div className="aurora-write-lumen" />
         </div>
       )}
       
@@ -164,90 +166,7 @@ export const AuroraGradient = forwardRef<HTMLDivElement, AuroraGradientProps>(
           50% { opacity: 0.45; }
         }
 
-        /* ============================================
-           WRITING STATE - Focused flowing energy
-           ============================================ */
-        .write-flow {
-          position: absolute;
-          border-radius: 50%;
-          filter: blur(50px);
-          opacity: 0;
-          will-change: transform, opacity;
-        }
-
-        .write-flow-1 {
-          width: 140%;
-          height: 100%;
-          top: -20%;
-          left: -40%;
-          background: radial-gradient(
-            ellipse at 40% 50%,
-            rgba(99, 102, 241, 0.3) 0%,
-            rgba(79, 70, 229, 0.15) 40%,
-            rgba(67, 56, 202, 0.08) 70%,
-            transparent 90%
-          );
-          animation: write-drift-1 4s ease-in-out infinite;
-        }
-
-        .write-flow-2 {
-          width: 100%;
-          height: 120%;
-          bottom: -30%;
-          right: -25%;
-          background: radial-gradient(
-            ellipse at 60% 50%,
-            rgba(139, 92, 246, 0.25) 0%,
-            rgba(124, 58, 237, 0.12) 50%,
-            transparent 80%
-          );
-          animation: write-drift-2 5s ease-in-out infinite;
-        }
-
-        .write-shimmer {
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
-            90deg,
-            transparent 0%,
-            rgba(129, 140, 248, 0.08) 50%,
-            transparent 100%
-          );
-          animation: write-shimmer 2s ease-in-out infinite;
-        }
-
-        @keyframes write-drift-1 {
-          0%, 100% {
-            transform: translateX(0) scale(1);
-            opacity: 0.4;
-          }
-          50% {
-            transform: translateX(30%) scale(1.1);
-            opacity: 0.6;
-          }
-        }
-
-        @keyframes write-drift-2 {
-          0%, 100% {
-            transform: translateX(0) scale(1);
-            opacity: 0.3;
-          }
-          50% {
-            transform: translateX(-25%) scale(1.15);
-            opacity: 0.5;
-          }
-        }
-
-        @keyframes write-shimmer {
-          0%, 100% {
-            transform: translateX(-100%);
-            opacity: 0;
-          }
-          50% {
-            transform: translateX(100%);
-            opacity: 1;
-          }
-        }
+        /* Writing state styles moved to index.css */
 
         /* ============================================
            SYNTHESIZING STATE - Crystallizing focus
