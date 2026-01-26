@@ -41,12 +41,18 @@ interface LatentSpaceThinkingProps {
  * Latent Space Thinking Display
  * 
  * DESIGN PHILOSOPHY:
- * The thinking process exists within a continuous "latent space" of gradient colors.
- * The space itself flows through the design - a river of color that never stops.
- * We traverse the FULL color spectrum continuously.
+ * Multiple complex gradient SPACES that fuse together in real-time.
+ * Each space is a rich field of colors. We TRAVERSE through them,
+ * not rotate. The fusion of spaces creates emergent color combinations.
  * 
- * A "luminous pulse" periodically propagates through, accelerating the flow
- * momentarily before returning to its meditative normal speed.
+ * 4 Gradient Spaces:
+ * 1. Warm Space - Ember/solar journey (reds, oranges, golds)
+ * 2. Cool Space - Ocean/sky depth (blues, cyans, teals)  
+ * 3. Mystic Space - Ethereal realm (violets, magentas, pinks)
+ * 4. Earth Space - Living growth (greens, emeralds, limes)
+ * 
+ * These spaces are fused via blend modes, creating complex
+ * emergent gradients as we traverse through each independently.
  */
 export function LatentSpaceThinking({ 
   thinking, 
@@ -66,7 +72,7 @@ export function LatentSpaceThinking({
   useEffect(() => {
     if (thinking.length > lastThoughtCountRef.current) {
       setPulseActive(true);
-      const timer = setTimeout(() => setPulseActive(false), 1200);
+      const timer = setTimeout(() => setPulseActive(false), 1500);
       lastThoughtCountRef.current = thinking.length;
       return () => clearTimeout(timer);
     }
@@ -133,14 +139,20 @@ export function LatentSpaceThinking({
       "latent-space-container relative overflow-hidden rounded-2xl",
       pulseActive && "latent-pulse-active"
     )}>
-      {/* ========== LATENT SPACE GRADIENT BACKGROUND ========== */}
+      {/* ========== FUSED GRADIENT SPACES ========== */}
       <div className="latent-canvas" aria-hidden="true">
-        {/* Rotating full-spectrum gradient */}
-        <div className="latent-spectrum" />
-        {/* Secondary spectrum layer - counter rotation */}
-        <div className="latent-spectrum-2" />
-        {/* Flowing mesh overlay */}
-        <div className="latent-mesh" />
+        {/* Space 1: Warm - Ember/Solar */}
+        <div className="gradient-space space-warm" />
+        
+        {/* Space 2: Cool - Ocean/Sky */}
+        <div className="gradient-space space-cool" />
+        
+        {/* Space 3: Mystic - Ethereal */}
+        <div className="gradient-space space-mystic" />
+        
+        {/* Space 4: Earth - Growth */}
+        <div className="gradient-space space-earth" />
+        
         {/* Luminous pulse wave */}
         <div className="latent-lumen" />
       </div>
@@ -232,19 +244,22 @@ export function LatentSpaceThinking({
         )}
       </div>
 
-      {/* ========== LATENT SPACE STYLES ========== */}
+      {/* ========== LATENT SPACE FUSION STYLES ========== */}
       <style>{`
         /* ============================================
-           LATENT SPACE - FULL SPECTRUM FLOW
+           LATENT SPACE FUSION SYSTEM
            
-           Philosophy: Travel through the ENTIRE color space
-           continuously. The gradient never stops moving.
+           4 gradient spaces, each traversing independently.
+           They FUSE together via blend modes to create
+           emergent, complex color combinations.
+           
+           No rotation - pure TRAVERSAL through each space.
            ============================================ */
         
         .latent-space-container {
-          --flow-speed: 12s;
-          --flow-speed-fast: 4s;
-          background: hsl(0 0% 8%);
+          --traverse-normal: 20s;
+          --traverse-fast: 6s;
+          background: hsl(0 0% 6%);
         }
 
         .latent-canvas {
@@ -252,170 +267,190 @@ export function LatentSpaceThinking({
           inset: 0;
           overflow: hidden;
           pointer-events: none;
+          background: hsl(0 0% 6%);
         }
 
-        /* ============================================
-           PRIMARY SPECTRUM - Full hue rotation
-           Conic gradient that rotates continuously
-           ============================================ */
-        .latent-spectrum {
+        /* Base gradient space - massive for smooth traversal */
+        .gradient-space {
           position: absolute;
-          width: 200%;
-          height: 200%;
-          top: -50%;
-          left: -50%;
-          background: conic-gradient(
-            from 0deg at 50% 50%,
-            hsla(0, 70%, 50%, 0.25),
-            hsla(30, 70%, 50%, 0.22),
-            hsla(60, 65%, 50%, 0.20),
-            hsla(90, 60%, 45%, 0.22),
-            hsla(120, 55%, 40%, 0.25),
-            hsla(150, 60%, 42%, 0.22),
-            hsla(180, 65%, 45%, 0.20),
-            hsla(210, 70%, 50%, 0.25),
-            hsla(240, 65%, 55%, 0.28),
-            hsla(270, 60%, 50%, 0.25),
-            hsla(300, 55%, 50%, 0.22),
-            hsla(330, 60%, 50%, 0.24),
-            hsla(360, 70%, 50%, 0.25)
-          );
-          filter: blur(60px);
-          animation: spectrum-rotate var(--flow-speed) linear infinite;
-          will-change: transform;
-        }
-
-        .latent-pulse-active .latent-spectrum {
-          animation-duration: var(--flow-speed-fast);
-        }
-
-        @keyframes spectrum-rotate {
-          from {
-            transform: rotate(0deg);
-          }
-          to {
-            transform: rotate(360deg);
-          }
-        }
-
-        /* ============================================
-           SECONDARY SPECTRUM - Counter rotation
-           Creates depth and complexity
-           ============================================ */
-        .latent-spectrum-2 {
-          position: absolute;
-          width: 180%;
-          height: 180%;
-          top: -40%;
-          left: -40%;
-          background: conic-gradient(
-            from 180deg at 50% 50%,
-            hsla(180, 80%, 50%, 0.18),
-            hsla(210, 75%, 55%, 0.20),
-            hsla(240, 70%, 60%, 0.22),
-            hsla(270, 65%, 55%, 0.20),
-            hsla(300, 70%, 50%, 0.18),
-            hsla(330, 75%, 50%, 0.16),
-            hsla(0, 80%, 50%, 0.18),
-            hsla(30, 75%, 50%, 0.20),
-            hsla(60, 70%, 50%, 0.18),
-            hsla(90, 65%, 45%, 0.16),
-            hsla(120, 60%, 40%, 0.18),
-            hsla(150, 65%, 45%, 0.20),
-            hsla(180, 80%, 50%, 0.18)
-          );
+          width: 400%;
+          height: 400%;
           filter: blur(80px);
-          animation: spectrum-counter-rotate calc(var(--flow-speed) * 1.5) linear infinite;
+          opacity: 0.85;
+          mix-blend-mode: screen;
           will-change: transform;
         }
 
-        .latent-pulse-active .latent-spectrum-2 {
-          animation-duration: calc(var(--flow-speed-fast) * 1.5);
-        }
-
-        @keyframes spectrum-counter-rotate {
-          from {
-            transform: rotate(360deg) scale(1);
-          }
-          to {
-            transform: rotate(0deg) scale(1);
-          }
-        }
-
         /* ============================================
-           FLOWING MESH - Adds organic movement
-           Radial gradients that drift and morph
+           SPACE 1: WARM - Ember/Solar Journey
+           Reds, Oranges, Golds, Ambers
+           Traverses: Right to Left, slight upward
            ============================================ */
-        .latent-mesh {
-          position: absolute;
-          inset: -30%;
+        .space-warm {
+          top: -150%;
+          left: -150%;
           background: 
-            radial-gradient(ellipse 60% 40% at 20% 30%, hsla(280, 70%, 60%, 0.3) 0%, transparent 60%),
-            radial-gradient(ellipse 50% 60% at 80% 20%, hsla(200, 80%, 55%, 0.25) 0%, transparent 55%),
-            radial-gradient(ellipse 70% 50% at 70% 80%, hsla(340, 65%, 55%, 0.28) 0%, transparent 50%),
-            radial-gradient(ellipse 40% 70% at 10% 70%, hsla(140, 60%, 45%, 0.25) 0%, transparent 55%),
-            radial-gradient(ellipse 55% 45% at 50% 50%, hsla(45, 75%, 55%, 0.22) 0%, transparent 50%);
-          filter: blur(50px);
-          animation: mesh-drift var(--flow-speed) ease-in-out infinite;
-          will-change: transform;
+            radial-gradient(ellipse 35% 40% at 15% 20%, hsla(0, 85%, 55%, 0.7) 0%, transparent 70%),
+            radial-gradient(ellipse 40% 35% at 45% 35%, hsla(20, 90%, 50%, 0.6) 0%, transparent 65%),
+            radial-gradient(ellipse 30% 45% at 75% 25%, hsla(35, 95%, 55%, 0.65) 0%, transparent 60%),
+            radial-gradient(ellipse 45% 30% at 25% 65%, hsla(45, 85%, 50%, 0.55) 0%, transparent 70%),
+            radial-gradient(ellipse 35% 50% at 85% 70%, hsla(15, 80%, 45%, 0.6) 0%, transparent 65%),
+            radial-gradient(ellipse 50% 35% at 55% 80%, hsla(5, 90%, 50%, 0.5) 0%, transparent 60%),
+            radial-gradient(ellipse 40% 40% at 35% 45%, hsla(25, 85%, 55%, 0.45) 0%, transparent 70%);
+          animation: traverse-warm var(--traverse-normal) ease-in-out infinite alternate;
         }
 
-        .latent-pulse-active .latent-mesh {
-          animation-duration: var(--flow-speed-fast);
+        .latent-pulse-active .space-warm {
+          animation-duration: var(--traverse-fast);
         }
 
-        @keyframes mesh-drift {
-          0%, 100% {
-            transform: translate(0, 0) scale(1);
+        @keyframes traverse-warm {
+          0% {
+            transform: translate(0%, 0%) scale(1);
           }
-          25% {
-            transform: translate(8%, 5%) scale(1.05);
-          }
-          50% {
-            transform: translate(-5%, 10%) scale(0.98);
-          }
-          75% {
-            transform: translate(-8%, -3%) scale(1.02);
+          100% {
+            transform: translate(60%, -30%) scale(1.1);
           }
         }
 
         /* ============================================
-           LUMINOUS PULSE - The accelerating wave
-           Propagates outward when triggered
+           SPACE 2: COOL - Ocean/Sky Depth
+           Blues, Cyans, Teals, Azure
+           Traverses: Left to Right, downward flow
+           ============================================ */
+        .space-cool {
+          top: -150%;
+          left: -150%;
+          background: 
+            radial-gradient(ellipse 40% 35% at 20% 30%, hsla(200, 90%, 50%, 0.65) 0%, transparent 65%),
+            radial-gradient(ellipse 35% 45% at 60% 20%, hsla(185, 85%, 45%, 0.6) 0%, transparent 70%),
+            radial-gradient(ellipse 45% 40% at 40% 55%, hsla(210, 80%, 55%, 0.55) 0%, transparent 60%),
+            radial-gradient(ellipse 30% 50% at 80% 45%, hsla(195, 90%, 50%, 0.6) 0%, transparent 65%),
+            radial-gradient(ellipse 50% 35% at 25% 75%, hsla(175, 85%, 40%, 0.5) 0%, transparent 70%),
+            radial-gradient(ellipse 40% 45% at 70% 80%, hsla(220, 75%, 60%, 0.55) 0%, transparent 60%),
+            radial-gradient(ellipse 35% 40% at 50% 40%, hsla(190, 80%, 48%, 0.45) 0%, transparent 65%);
+          animation: traverse-cool var(--traverse-normal) ease-in-out infinite alternate;
+          animation-delay: -5s;
+        }
+
+        .latent-pulse-active .space-cool {
+          animation-duration: var(--traverse-fast);
+        }
+
+        @keyframes traverse-cool {
+          0% {
+            transform: translate(50%, -20%) scale(1.05);
+          }
+          100% {
+            transform: translate(-20%, 40%) scale(0.95);
+          }
+        }
+
+        /* ============================================
+           SPACE 3: MYSTIC - Ethereal Realm
+           Violets, Magentas, Pinks, Purples
+           Traverses: Diagonal, top-right to bottom-left
+           ============================================ */
+        .space-mystic {
+          top: -150%;
+          left: -150%;
+          background: 
+            radial-gradient(ellipse 35% 45% at 25% 25%, hsla(280, 80%, 55%, 0.6) 0%, transparent 65%),
+            radial-gradient(ellipse 45% 35% at 70% 35%, hsla(300, 85%, 50%, 0.55) 0%, transparent 70%),
+            radial-gradient(ellipse 40% 40% at 45% 60%, hsla(320, 75%, 55%, 0.5) 0%, transparent 60%),
+            radial-gradient(ellipse 50% 30% at 15% 70%, hsla(260, 90%, 60%, 0.55) 0%, transparent 65%),
+            radial-gradient(ellipse 30% 50% at 85% 65%, hsla(290, 80%, 48%, 0.6) 0%, transparent 70%),
+            radial-gradient(ellipse 45% 40% at 55% 25%, hsla(310, 70%, 52%, 0.45) 0%, transparent 60%),
+            radial-gradient(ellipse 35% 35% at 35% 85%, hsla(270, 85%, 55%, 0.5) 0%, transparent 65%);
+          animation: traverse-mystic var(--traverse-normal) ease-in-out infinite alternate;
+          animation-delay: -10s;
+        }
+
+        .latent-pulse-active .space-mystic {
+          animation-duration: var(--traverse-fast);
+        }
+
+        @keyframes traverse-mystic {
+          0% {
+            transform: translate(40%, -40%) scale(1);
+          }
+          100% {
+            transform: translate(-30%, 50%) scale(1.08);
+          }
+        }
+
+        /* ============================================
+           SPACE 4: EARTH - Living Growth
+           Greens, Emeralds, Limes, Teals
+           Traverses: Bottom to Top, slight right drift
+           ============================================ */
+        .space-earth {
+          top: -150%;
+          left: -150%;
+          background: 
+            radial-gradient(ellipse 40% 40% at 30% 35%, hsla(140, 70%, 40%, 0.55) 0%, transparent 65%),
+            radial-gradient(ellipse 35% 50% at 65% 25%, hsla(120, 75%, 35%, 0.5) 0%, transparent 70%),
+            radial-gradient(ellipse 45% 35% at 50% 65%, hsla(160, 80%, 42%, 0.55) 0%, transparent 60%),
+            radial-gradient(ellipse 30% 45% at 20% 75%, hsla(100, 70%, 45%, 0.5) 0%, transparent 65%),
+            radial-gradient(ellipse 50% 40% at 80% 55%, hsla(150, 75%, 38%, 0.55) 0%, transparent 70%),
+            radial-gradient(ellipse 40% 35% at 40% 20%, hsla(130, 65%, 42%, 0.45) 0%, transparent 60%),
+            radial-gradient(ellipse 35% 45% at 75% 85%, hsla(170, 80%, 40%, 0.5) 0%, transparent 65%);
+          animation: traverse-earth var(--traverse-normal) ease-in-out infinite alternate;
+          animation-delay: -15s;
+        }
+
+        .latent-pulse-active .space-earth {
+          animation-duration: var(--traverse-fast);
+        }
+
+        @keyframes traverse-earth {
+          0% {
+            transform: translate(-10%, 55%) scale(0.98);
+          }
+          100% {
+            transform: translate(35%, -35%) scale(1.05);
+          }
+        }
+
+        /* ============================================
+           LUMINOUS PULSE - Accelerating Wave
+           When triggered, all spaces speed up and
+           a white wave propagates through
            ============================================ */
         .latent-lumen {
           position: absolute;
           top: 50%;
           left: 50%;
-          width: 100%;
-          height: 100%;
-          transform: translate(-50%, -50%) scale(0.3);
+          width: 150%;
+          height: 150%;
+          transform: translate(-50%, -50%) scale(0.2);
           background: radial-gradient(
             circle at center,
-            hsla(0, 0%, 100%, 0.4) 0%,
-            hsla(0, 0%, 100%, 0.2) 30%,
-            hsla(0, 0%, 100%, 0.05) 60%,
-            transparent 80%
+            hsla(0, 0%, 100%, 0.5) 0%,
+            hsla(0, 0%, 100%, 0.25) 25%,
+            hsla(0, 0%, 100%, 0.08) 50%,
+            transparent 70%
           );
-          filter: blur(30px);
+          filter: blur(40px);
           opacity: 0;
+          mix-blend-mode: overlay;
           pointer-events: none;
         }
 
         .latent-pulse-active .latent-lumen {
-          animation: lumen-propagate 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+          animation: lumen-propagate 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
         @keyframes lumen-propagate {
           0% {
-            transform: translate(-50%, -50%) scale(0.3);
+            transform: translate(-50%, -50%) scale(0.2);
             opacity: 0;
           }
-          20% {
+          15% {
             opacity: 1;
           }
           100% {
-            transform: translate(-50%, -50%) scale(2.5);
+            transform: translate(-50%, -50%) scale(3);
             opacity: 0;
           }
         }
