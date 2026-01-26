@@ -40,14 +40,18 @@ interface LiveThinkingProps {
 /**
  * Live thinking display during active agent processing.
  * 
- * Premium aurora design with flowing gradient waves.
- * The aurora effect syncs with luminance pulses for an organic feel.
+ * Design:
+ * - Top: Current thought topic from model (fallback to mode label if none)
+ * - Body: Current thought content (markdown rendered)
+ * - Expandable: Previous thoughts in chronological order
+ * - Sources preview: Compact inline display below "show more"
+ * - Merges grounding chunks with legacy sources for unified display
  * 
- * COLOR HIERARCHY (via semantic tokens):
- * - Current topic: text-thinking-topic (88%)
- * - Current content: text-thinking-content (55%)
- * - History topic: text-thinking-history-topic (72%)
- * - History content: text-thinking-history-content (45%)
+ * COLOR HIERARCHY:
+ * - Current topic: 88% brightness (prominent)
+ * - Current content: 55% brightness (via MarkdownRenderer thought variant)
+ * - Previous topics: 65% brightness (dimmed)
+ * - Previous content: 50% brightness (clearly subordinate)
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -62,12 +66,12 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   // The latest thought (may be empty stage label)
   const latestThought = hasThoughts ? thinking[thinking.length - 1] : null;
   
-  // The most recent thought WITH content
+  // The most recent thought WITH content (this is what we display)
   const latestContentThought = thoughtsWithContent.length > 0 
     ? thoughtsWithContent[thoughtsWithContent.length - 1] 
     : null;
   
-  // For history, show all thoughts with content except the current one
+  // For history, show all thoughts with content except the one we're currently displaying
   const previousThoughtsWithContent = latestContentThought
     ? thoughtsWithContent.slice(0, -1)
     : [];
@@ -86,6 +90,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       timestamp: Date.now(),
     }));
     
+    // Dedupe: grounding takes priority
     const seenUrls = new Set<string>();
     const allSources: Source[] = [];
     
@@ -107,109 +112,103 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   
   const hasSources = mergedSources.length > 0 || images.length > 0;
 
-  // Labels
+  // Show the latest topic (from stage label or from content thought)
   const modeLabel = mode === 'research' ? 'Researching' : 'Thinking';
   const currentLabel = latestThought?.topic || latestContentThought?.topic || modeLabel;
   
+  // Display topic from the content thought if different from stage label
   const contentTopic = latestContentThought?.topic;
   const showContentTopic = contentTopic && contentTopic !== currentLabel;
   
+  // Check if we have content to show
   const hasContent = latestContentThought?.content && latestContentThought.content.trim().length > 0;
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="aurora-thinking bg-surface-1/80 backdrop-blur-sm p-4 sm:p-5">
-      {/* Aurora ambient orbs */}
-      <div className="aurora-orb aurora-orb-1" />
-      <div className="aurora-orb aurora-orb-2" />
-      <div className="aurora-orb aurora-orb-3" />
+    <div className="space-y-2 sm:space-y-3 min-w-0">
+      {/* Current stage label - uses semantic token */}
+      <div className="flex items-center">
+        <span className="text-[12px] sm:text-[13px] font-medium text-thinking-topic truncate">
+          {currentLabel}
+        </span>
+      </div>
       
-      {/* Content container - positioned above aurora effects */}
-      <div className="relative z-10 space-y-3 sm:space-y-4 min-w-0">
-        {/* Current stage label */}
-        <div className="flex items-center">
-          <span className="text-[13px] sm:text-[14px] font-semibold text-thinking-topic">
-            {currentLabel}
-          </span>
-        </div>
-        
-        {/* Placeholder when no content yet */}
-        {!hasAnyContent && (
-          <p className="text-[12px] sm:text-[13px] text-muted-foreground">
-            Processing...
-          </p>
-        )}
+      {/* Placeholder */}
+      {!hasAnyContent && (
+        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-5 sm:pl-6">
+          Processing...
+        </p>
+      )}
 
-        {/* Current thought content */}
-        {hasContent && (
-          <div className="space-y-2 animate-in fade-in duration-200 min-w-0">
-            {showContentTopic && (
-              <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-topic break-words">
-                {contentTopic}
-              </p>
-            )}
-            <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
-              <MarkdownRenderer 
-                content={latestContentThought!.content} 
-                variant="thought"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Previous thoughts toggle */}
-        {hasPreviousThoughts && (
-          <div className="pt-1">
-            <button
-              onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
-              className={cn(
-                "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px]",
-                "text-thinking-sources hover:text-thinking-sources-hover transition-colors"
-              )}
-            >
-              {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
-              {isHistoryExpanded ? (
-                <ChevronUp className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
-              ) : (
-                <ChevronDown className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
-              )}
-            </button>
-            
-            {/* Expanded previous thoughts */}
-            {isHistoryExpanded && (
-              <div className="mt-3 space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-150">
-                {previousThoughtsWithContent.map((step, i) => (
-                  <div key={i} className="space-y-1 min-w-0">
-                    {step.topic && (
-                      <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-history-topic break-words">
-                        {step.topic}
-                      </p>
-                    )}
-                    <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere">
-                      <MarkdownRenderer
-                        content={step.content} 
-                        variant="compact"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Sources section */}
-        {hasSources && (
-          <div className="pt-1">
-            <SourcesPreview
-              sources={mergedSources}
-              images={images}
-              onClick={() => onOpenSources?.(mergedSources, images, true)}
-              isLive
+      {/* Current thought content */}
+      {hasContent && (
+        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
+          {showContentTopic && (
+            <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-topic break-words">
+              {contentTopic}
+            </p>
+          )}
+          <div className="text-[12px] sm:text-[13px] leading-relaxed overflow-wrap-anywhere">
+            <MarkdownRenderer 
+              content={latestContentThought!.content} 
+              variant="thought"
             />
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
+      {/* Previous thoughts toggle */}
+      {hasPreviousThoughts && (
+        <div className="pl-5 sm:pl-6">
+          <button
+            onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
+            className={cn(
+              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground",
+              "hover:text-secondary-foreground transition-colors"
+            )}
+          >
+            {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
+            {isHistoryExpanded ? (
+              <ChevronUp className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
+            ) : (
+              <ChevronDown className="w-3 h-3 flex-shrink-0" strokeWidth={2.25} />
+            )}
+          </button>
+          
+          {/* Expanded previous thoughts */}
+          {isHistoryExpanded && (
+            <div className="mt-2 sm:mt-3 space-y-2.5 sm:space-y-3 max-h-48 sm:max-h-64 overflow-y-auto animate-in fade-in duration-150">
+              {previousThoughtsWithContent.map((step, i) => (
+                <div key={i} className="space-y-0.5 min-w-0">
+                  {step.topic && (
+                    <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-history-topic break-words">
+                      {step.topic}
+                    </p>
+                  )}
+                  <div className="text-[11px] sm:text-[12px] leading-relaxed overflow-wrap-anywhere">
+                    <MarkdownRenderer
+                      content={step.content} 
+                      variant="compact"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sources section */}
+      {hasSources && (
+        <div className="pl-5 sm:pl-6">
+          <SourcesPreview
+            sources={mergedSources}
+            images={images}
+            onClick={() => onOpenSources?.(mergedSources, images, true)}
+            isLive
+          />
+        </div>
+      )}
     </div>
   );
 }
