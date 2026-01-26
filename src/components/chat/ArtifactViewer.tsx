@@ -71,8 +71,9 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
     if (!isOpen || !artifact) return null;
 
     // Content component shared between mobile and desktop
+    // Wrapped in relative container to establish stacking context for aurora
     const content = (
-      <>
+      <div className="relative flex flex-col flex-1 min-h-0">
         {/* Pink aurora effect when writing (disabled for stopped/failed state) */}
         {showAurora && (
           <AuroraGradient 
@@ -190,7 +191,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
             </article>
           </div>
         </div>
-      </>
+      </div>
     );
 
     // Mobile: Use Sheet component with custom styling
