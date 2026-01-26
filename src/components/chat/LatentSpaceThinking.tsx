@@ -246,8 +246,11 @@ export function LatentSpaceThinking({
            ============================================ */
 
         .latent-space-container {
-          --speed: 12s;
-          --speed-fast: 4s;
+          /* Use slightly different, non-matching cycle lengths per layer so the
+             combined motion feels effectively non-repeating. */
+          --speed-1: 11.7s;
+          --speed-2: 15.9s;
+          --speed-3: 21.3s;
           background: hsl(230 25% 6%);
           isolation: isolate;
           contain: layout style paint;
@@ -260,70 +263,90 @@ export function LatentSpaceThinking({
           pointer-events: none;
         }
 
+        /* Dark vignette to keep the composition deep while allowing color to pop */
+        .latent-canvas::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          z-index: 1;
+          background:
+            radial-gradient(120% 120% at 50% 45%, transparent 0%, hsla(230, 25%, 6%, 0.65) 55%, hsla(230, 25%, 6%, 0.92) 100%);
+        }
+
         /* Shared layer styles - GPU accelerated */
         .latent-spectrum,
         .latent-spectrum-2,
         .latent-mesh {
           position: absolute;
-          inset: -100%;
-          width: 300%;
-          height: 300%;
+          /* Reduce overscan area to cut GPU cost while still avoiding edges */
+          inset: -70%;
+          width: 240%;
+          height: 240%;
           will-change: transform;
           backface-visibility: hidden;
+          transform: translateZ(0);
         }
 
-        /* Layer 1: Cyan + Violet aurora - HIGH VISIBILITY */
+        /* Layer 1: Deep ocean blues + teal aurora (multiple colors visible at once) */
         .latent-spectrum {
-          background: 
-            radial-gradient(ellipse 50% 40% at 20% 30%, hsla(185, 80%, 45%, 0.35) 0%, transparent 70%),
-            radial-gradient(ellipse 45% 50% at 75% 60%, hsla(270, 70%, 50%, 0.32) 0%, transparent 65%),
-            radial-gradient(ellipse 55% 35% at 50% 80%, hsla(200, 75%, 40%, 0.28) 0%, transparent 60%);
-          filter: blur(30px);
-          animation: drift-1 var(--speed) linear infinite;
+          z-index: 0;
+          background:
+            radial-gradient(ellipse 56% 46% at 18% 30%, hsla(205, 85%, 44%, 0.30) 0%, transparent 66%),
+            radial-gradient(ellipse 44% 52% at 74% 58%, hsla(180, 85%, 42%, 0.28) 0%, transparent 64%),
+            radial-gradient(ellipse 52% 42% at 52% 78%, hsla(220, 85%, 46%, 0.26) 0%, transparent 62%),
+            radial-gradient(ellipse 42% 48% at 44% 22%, hsla(155, 80%, 40%, 0.22) 0%, transparent 60%);
+          filter: blur(26px);
+          animation: drift-1 var(--speed-1) linear infinite;
         }
 
-        /* Layer 2: Emerald + Magenta - OVERLAPPING */
+        /* Layer 2: Emerald + indigo + cyan (cosmic aurora palette, still dark) */
         .latent-spectrum-2 {
-          background: 
-            radial-gradient(ellipse 40% 55% at 65% 25%, hsla(155, 70%, 40%, 0.32) 0%, transparent 65%),
-            radial-gradient(ellipse 50% 40% at 25% 70%, hsla(320, 65%, 50%, 0.30) 0%, transparent 60%),
-            radial-gradient(ellipse 35% 45% at 80% 50%, hsla(175, 75%, 45%, 0.25) 0%, transparent 55%);
-          filter: blur(35px);
-          animation: drift-2 var(--speed) linear infinite;
-          animation-delay: -4s;
+          z-index: 0;
+          background:
+            radial-gradient(ellipse 44% 58% at 66% 24%, hsla(150, 78%, 40%, 0.26) 0%, transparent 64%),
+            radial-gradient(ellipse 52% 42% at 26% 72%, hsla(195, 90%, 48%, 0.22) 0%, transparent 62%),
+            radial-gradient(ellipse 42% 50% at 82% 52%, hsla(238, 80%, 52%, 0.20) 0%, transparent 60%),
+            radial-gradient(ellipse 48% 38% at 36% 46%, hsla(170, 85%, 44%, 0.18) 0%, transparent 58%);
+          filter: blur(30px);
+          animation: drift-2 var(--speed-2) linear infinite;
+          animation-delay: -6.2s;
         }
 
-        /* Layer 3: Deep Blue + Rose blooms */
+        /* Layer 3: Deep cobalt + violet accents (kept subtle to avoid brightness) */
         .latent-mesh {
-          background: 
-            radial-gradient(ellipse 45% 40% at 40% 40%, hsla(220, 80%, 45%, 0.30) 0%, transparent 60%),
-            radial-gradient(ellipse 40% 50% at 70% 75%, hsla(340, 60%, 50%, 0.28) 0%, transparent 55%),
-            radial-gradient(ellipse 50% 35% at 15% 55%, hsla(250, 70%, 45%, 0.25) 0%, transparent 60%);
-          filter: blur(40px);
-          animation: drift-3 var(--speed) linear infinite;
-          animation-delay: -8s;
+          z-index: 0;
+          background:
+            radial-gradient(ellipse 48% 42% at 42% 42%, hsla(225, 90%, 45%, 0.22) 0%, transparent 60%),
+            radial-gradient(ellipse 44% 54% at 70% 78%, hsla(255, 85%, 52%, 0.18) 0%, transparent 58%),
+            radial-gradient(ellipse 52% 38% at 18% 56%, hsla(200, 85%, 42%, 0.16) 0%, transparent 60%),
+            radial-gradient(ellipse 38% 46% at 84% 34%, hsla(165, 80%, 40%, 0.14) 0%, transparent 58%);
+          filter: blur(34px);
+          animation: drift-3 var(--speed-3) linear infinite;
+          animation-delay: -9.7s;
         }
 
         /* Smooth infinite loops using transform (GPU accelerated) */
         @keyframes drift-1 {
-          0% { transform: translate(0%, 0%) rotate(0deg); }
-          100% { transform: translate(-33.33%, -33.33%) rotate(360deg); }
+          0% { transform: translate3d(0%, 0%, 0) rotate(0deg); }
+          100% { transform: translate3d(-56%, -40%, 0) rotate(540deg); }
         }
 
         @keyframes drift-2 {
-          0% { transform: translate(0%, 0%) rotate(0deg); }
-          100% { transform: translate(33.33%, -33.33%) rotate(-360deg); }
+          0% { transform: translate3d(0%, 0%, 0) rotate(0deg); }
+          100% { transform: translate3d(44%, -62%, 0) rotate(-720deg); }
         }
 
         @keyframes drift-3 {
-          0% { transform: translate(0%, 0%) rotate(0deg); }
-          100% { transform: translate(-33.33%, 33.33%) rotate(360deg); }
+          0% { transform: translate3d(0%, 0%, 0) rotate(0deg); }
+          100% { transform: translate3d(-52%, 58%, 0) rotate(600deg); }
         }
 
         /* Luminous pulse - subtle brightness wave */
         .latent-lumen {
           position: absolute;
           inset: -50%;
+          z-index: 2;
           background: radial-gradient(
             circle at 50% 50%,
             hsla(190, 60%, 60%, 0.15) 0%,
@@ -344,11 +367,15 @@ export function LatentSpaceThinking({
           100% { opacity: 0; transform: scale(1.5); }
         }
 
-        /* Speed up on pulse */
-        .latent-pulse-active .latent-spectrum,
-        .latent-pulse-active .latent-spectrum-2,
-        .latent-pulse-active .latent-mesh {
-          animation-duration: var(--speed-fast);
+        /* IMPORTANT: Do NOT change animation-duration on pulse.
+           That can restart animations and create visible "cuts".
+           Pulse is purely a bloom overlay (latent-lumen). */
+
+        /* Mobile tuning: reduce blur further to avoid lag */
+        @media (max-width: 640px) {
+          .latent-spectrum { filter: blur(22px); }
+          .latent-spectrum-2 { filter: blur(24px); }
+          .latent-mesh { filter: blur(26px); }
         }
 
         @media (prefers-reduced-motion: reduce) {
