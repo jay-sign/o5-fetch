@@ -480,9 +480,25 @@ export function useChat() {
         onError: (error) => {
           console.error('Retry error:', error);
           setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+          
+          // Determine failure stage
+          const conversation = store.conversations.find(c => c.id === conversationId);
+          const message = conversation?.messages.find(m => m.id === assistantMessageId);
+          let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
+          if (message) {
+            if (message.artifacts && message.artifacts.length > 0) failedAt = 'synthesizing';
+            else if (message.content && message.content.length > 0) failedAt = 'writing';
+            else if (message.sources && message.sources.length > 0) failedAt = 'searching';
+          }
+          
           store.updateAssistantMessage(conversationId, assistantMessageId, {
-            isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error,
+            isStreaming: false, isComplete: true, isFailed: true, failedAt, errorMessage: error,
           });
+          
+          // CRITICAL: Reset generation state on error
+          isRunningRef.current = false;
+          store.completeMessage(conversationId, assistantMessageId);
+          
           toast.error('Retry failed', { description: error });
         },
       }
@@ -539,7 +555,25 @@ export function useChat() {
         onComplete: () => { if (!abortSignal.aborted) { store.completeMessage(conversationId, assistantMessageId); isRunningRef.current = false; } },
         onError: (error) => {
           setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
-          store.updateAssistantMessage(conversationId, assistantMessageId, { isStreaming: false, isComplete: true, isFailed: true, failedAt: 'thinking', errorMessage: error });
+          
+          // Determine failure stage
+          const conversation = store.conversations.find(c => c.id === conversationId);
+          const message = conversation?.messages.find(m => m.id === assistantMessageId);
+          let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
+          if (message) {
+            if (message.artifacts && message.artifacts.length > 0) failedAt = 'synthesizing';
+            else if (message.content && message.content.length > 0) failedAt = 'writing';
+            else if (message.sources && message.sources.length > 0) failedAt = 'searching';
+          }
+          
+          store.updateAssistantMessage(conversationId, assistantMessageId, {
+            isStreaming: false, isComplete: true, isFailed: true, failedAt, errorMessage: error,
+          });
+          
+          // CRITICAL: Reset generation state on error
+          isRunningRef.current = false;
+          store.completeMessage(conversationId, assistantMessageId);
+          
           toast.error('Edit failed', { description: error });
         },
       }
