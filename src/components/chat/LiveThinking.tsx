@@ -181,7 +181,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
               {previousThoughtsWithContent.map((step, i) => (
                 <div key={i} className="space-y-0.5 min-w-0">
                   {step.topic && (
-                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,65%)] break-words">
+                    <p className="text-[10px] sm:text-[11px] font-medium text-[hsl(0,0%,72%)] break-words">
                       {step.topic}
                     </p>
                   )}
