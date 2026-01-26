@@ -267,11 +267,11 @@ export function LatentSpaceThinking({
         .latent-canvas::after {
           content: "";
           position: absolute;
-          inset: -20%;
+          inset: -30%;
           pointer-events: none;
           z-index: 5;
           background:
-            radial-gradient(ellipse 80% 70% at 50% 50%, transparent 0%, transparent 30%, hsla(230, 20%, 4%, 0.4) 50%, hsla(230, 20%, 4%, 0.85) 70%, hsl(230, 20%, 4%) 100%);
+            radial-gradient(ellipse 95% 90% at 50% 50%, transparent 0%, transparent 50%, hsla(230, 20%, 4%, 0.15) 70%, hsla(230, 20%, 4%, 0.4) 85%, hsl(230, 20%, 4%) 100%);
         }
 
         .latent-spectrum,
@@ -339,21 +339,25 @@ export function LatentSpaceThinking({
           animation: nebula-drift var(--speed-4) ease-in-out infinite;
         }
 
-        /* Wave flow - horizontal undulating motion */
+        /* Wave flow - dramatic horizontal undulating motion */
         @keyframes wave-flow-1 {
           0%, 100% { transform: translate3d(0, 0, 0) scaleX(1) scaleY(1); }
-          25% { transform: translate3d(-15%, 8%, 0) scaleX(1.05) scaleY(0.95); }
-          50% { transform: translate3d(-25%, 0, 0) scaleX(1) scaleY(1.02); }
-          75% { transform: translate3d(-12%, -10%, 0) scaleX(0.96) scaleY(1.04); }
+          15% { transform: translate3d(-20%, 12%, 0) scaleX(1.12) scaleY(0.90); }
+          35% { transform: translate3d(-35%, -5%, 0) scaleX(0.92) scaleY(1.08); }
+          50% { transform: translate3d(-18%, -18%, 0) scaleX(1.06) scaleY(0.96); }
+          70% { transform: translate3d(8%, -8%, 0) scaleX(0.94) scaleY(1.10); }
+          85% { transform: translate3d(15%, 10%, 0) scaleX(1.08) scaleY(0.94); }
         }
 
-        /* Serpentine - S-curve path with skew */
+        /* Serpentine - dramatic S-curve path with strong skew */
         @keyframes serpentine-1 {
           0%, 100% { transform: translate3d(0, 0, 0) skewX(0deg) skewY(0deg); }
-          20% { transform: translate3d(12%, -8%, 0) skewX(3deg) skewY(-2deg); }
-          40% { transform: translate3d(8%, 12%, 0) skewX(-2deg) skewY(4deg); }
-          60% { transform: translate3d(-10%, 6%, 0) skewX(4deg) skewY(-3deg); }
-          80% { transform: translate3d(-5%, -12%, 0) skewX(-3deg) skewY(2deg); }
+          12% { transform: translate3d(18%, -12%, 0) skewX(6deg) skewY(-4deg); }
+          28% { transform: translate3d(25%, 8%, 0) skewX(-4deg) skewY(7deg); }
+          45% { transform: translate3d(5%, 20%, 0) skewX(5deg) skewY(-5deg); }
+          62% { transform: translate3d(-18%, 10%, 0) skewX(-6deg) skewY(6deg); }
+          78% { transform: translate3d(-22%, -15%, 0) skewX(4deg) skewY(-4deg); }
+          90% { transform: translate3d(-8%, -20%, 0) skewX(-3deg) skewY(3deg); }
         }
 
         /* Aurora breathe - vertical pulse with scale */
