@@ -294,19 +294,10 @@ export function useChat() {
     } finally {
       // ALWAYS ensure these are reset, regardless of success/failure
       isRunningRef.current = false;
-      // IMPORTANT: Do NOT clear streamingArtifact here.
-      // It is cleared at the start of the next run (processMessage) to avoid racing the UI.
       
-      // Ensure processing state is cleared if not already done by onComplete
-      // This handles edge cases where onComplete wasn't called
-      if (convoId && assistantMessageId) {
-        const conversation = store.conversations.find(c => c.id === convoId);
-        const message = conversation?.messages.find(m => m.id === assistantMessageId);
-        if (message && !message.isComplete) {
-          // Message wasn't completed properly - force completion
-          store.completeMessage(convoId, assistantMessageId);
-        }
-      }
+      // CRITICAL: Always force-clear processing state on any exit
+      // This ensures we never get stuck in "processing" state even if onComplete wasn't called
+      store.forceStopProcessing();
     }
   }, [store]);
 
