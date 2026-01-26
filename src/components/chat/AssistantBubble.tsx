@@ -43,6 +43,13 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
   const hasArtifacts = artifacts.length > 0;
   const hasContent = content && content.length > 0;
   const isActive = !isComplete;
+  // "Failed" can mean either: (a) hard failure (no usable output), or (b) interrupted with partial output.
+  // We render (b) with the normal completed UI + a small notice, to avoid the big red error shell
+  // when the user can still read the response.
+  const hasMeaningfulThinking = (thinking || []).some(t => t.content && t.content.trim().length > 0);
+  const hasPartialOutput = hasContent || hasArtifacts || hasMeaningfulThinking;
+  const isSoftFailedComplete = !!isComplete && !!isFailed && hasPartialOutput;
+  const isHardFailedComplete = !!isComplete && !!isFailed && !hasPartialOutput;
   const hasBranches = siblingIds && siblingIds.length > 1;
   const totalBranches = siblingIds?.length || 1;
   const currentIndex = siblingIndex ?? 0;
@@ -94,8 +101,8 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
           </div>
         )}
 
-        {/* ========== FAILED STATE ========== */}
-        {isComplete && isFailed && (
+        {/* ========== FAILED STATE (hard failure: no usable output) ========== */}
+        {isHardFailedComplete && (
           <div className="p-3 sm:p-5">
             <div className={cn(
               "rounded-xl overflow-hidden",
@@ -171,8 +178,31 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
         )}
 
         {/* ========== COMPLETE STATE ========== */}
-        {isComplete && !isFailed && (
+        {(isComplete && !isFailed) || isSoftFailedComplete ? (
           <div className="p-4 sm:p-5 md:p-6 space-y-4 sm:space-y-5">
+            {/* Soft-fail notice (small + non-destructive) */}
+            {isSoftFailedComplete && (
+              <div className={cn(
+                "rounded-xl border border-border/40",
+                "bg-surface-1",
+                "px-3 py-2 sm:px-4 sm:py-2.5",
+                "flex items-start gap-2"
+              )}>
+                <AlertCircle className="w-4 h-4 mt-0.5 text-muted-foreground" strokeWidth={2.25} />
+                <div className="min-w-0">
+                  <p className="text-[12px] sm:text-[13px] font-medium text-foreground/90">
+                    Generation interrupted
+                  </p>
+                  <p
+                    className="text-[11px] sm:text-[12px] text-muted-foreground truncate"
+                    title={message.errorMessage || undefined}
+                  >
+                    Showing partial output{failedAt ? ` • interrupted while ${STAGE_LABELS[failedAt]?.toLowerCase() || failedAt}` : ''}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Expandable thinking with integrated sources preview */}
             {thinking.length > 0 && (
               <ThinkingDisplay 
@@ -256,7 +286,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
               </div>
             )}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
