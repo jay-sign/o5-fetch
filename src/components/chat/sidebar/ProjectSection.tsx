@@ -168,7 +168,7 @@ export function ProjectSection({
                 "w-3 h-3 text-muted-foreground transition-transform flex-shrink-0",
                 isOpen && "rotate-90"
               )} 
-              strokeWidth={1.5} 
+              strokeWidth={2.25} 
             />
             
             {/* Project Icon */}
@@ -179,9 +179,9 @@ export function ProjectSection({
               )}
               style={colorStyles.style ? { backgroundColor: colorStyles.style.backgroundColor } : undefined}
             >
-              <IconComponent 
+            <IconComponent 
                 className={cn("w-3.5 h-3.5", colorStyles.text)} 
-                strokeWidth={1.5}
+                strokeWidth={2.25}
                 style={colorStyles.style ? { color: colorStyles.style.color } : undefined}
               />
             </div>
@@ -233,11 +233,11 @@ export function ProjectSection({
                 className="w-44 bg-popover border-sidebar-border"
               >
                 <DropdownMenuItem onClick={() => setIsSettingsOpen(true)} className="text-foreground">
-                  <Settings2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  <Settings2 className="w-3.5 h-3.5 mr-2" strokeWidth={2.25} />
                   Customize
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleStartEdit} className="text-foreground">
-                  <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={2.25} />
                   Rename
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-sidebar-border" />
@@ -245,7 +245,7 @@ export function ProjectSection({
                   onClick={onDeleteProject} 
                   className="text-destructive/70 focus:text-destructive focus:bg-destructive/10"
                 >
-                  <Trash2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  <Trash2 className="w-3.5 h-3.5 mr-2" strokeWidth={2.25} />
                   Delete project
                 </DropdownMenuItem>
               </DropdownMenuContent>

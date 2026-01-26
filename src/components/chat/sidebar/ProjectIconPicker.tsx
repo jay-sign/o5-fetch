@@ -101,7 +101,7 @@ export function ProjectIconPicker({
                       : "hover:bg-white/[0.06] text-foreground/40 hover:text-foreground/60"
                   )}
                 >
-                  <Icon className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <Icon className="w-3.5 h-3.5" strokeWidth={2.25} />
                 </button>
               ))}
             </div>
