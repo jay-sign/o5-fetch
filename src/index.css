@@ -10,48 +10,48 @@
        Base: #141414 (8% lightness)
        Elevated surfaces: ~13% lightness (#1e1f20)
        
-       TEXT HIERARCHY (optimized for readability):
-       Level 1 (Primary): #e3e3e3 → HSL 0 0% 89% - headings, important text
-       Level 2 (Body): #d4d4d4 → HSL 0 0% 83% - main body text
-       Level 3 (Secondary): #c4c7c5 → HSL 100 2% 78% - secondary info
-       Level 4 (Muted): #9ca3af → HSL 218 11% 65% - hints, placeholders
-       Level 5 (Subtle): #6b7280 → HSL 220 9% 46% - disabled, very subtle
+       TEXT HIERARCHY (refined for soft elegance):
+       Level 1 (Primary): #d4d4d4 → HSL 0 0% 83% - headings, important text
+       Level 2 (Body): #c4c4c4 → HSL 0 0% 77% - main body text  
+       Level 3 (Secondary): #a8a8a8 → HSL 0 0% 66% - secondary info
+       Level 4 (Muted): #808080 → HSL 0 0% 50% - hints, placeholders
+       Level 5 (Subtle): #5c5c5c → HSL 0 0% 36% - disabled, very subtle
     */
     
     --background: 0 0% 8%;
     
-    /* Primary text: #e3e3e3 - brightest, for headings and emphasis */
-    --foreground: 0 0% 89%;
+    /* Primary text: #d4d4d4 - softened for comfortable reading */
+    --foreground: 0 0% 83%;
 
     /* Elevated surfaces - consistent 13% lightness */
     --card: 0 0% 13%;
-    --card-foreground: 0 0% 89%;
+    --card-foreground: 0 0% 83%;
 
     --popover: 0 0% 14%;
-    --popover-foreground: 0 0% 89%;
+    --popover-foreground: 0 0% 83%;
 
-    /* Primary actions - bright for contrast */
-    --primary: 0 0% 92%;
+    /* Primary actions - slightly softer but still prominent */
+    --primary: 0 0% 88%;
     --primary-foreground: 0 0% 8%;
 
     /* Secondary surfaces and text */
     --secondary: 0 0% 16%;
-    --secondary-foreground: 100 2% 78%;
+    --secondary-foreground: 0 0% 66%;
 
     /* Muted text: for hints, timestamps, placeholders */
     --muted: 0 0% 18%;
-    --muted-foreground: 218 11% 65%;
+    --muted-foreground: 0 0% 50%;
 
     --accent: 0 0% 20%;
-    --accent-foreground: 0 0% 89%;
+    --accent-foreground: 0 0% 77%;
 
     --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 98%;
+    --destructive-foreground: 0 0% 95%;
 
-    /* Borders and inputs */
-    --border: 0 0% 22%;
+    /* Borders and inputs - slightly softer */
+    --border: 0 0% 20%;
     --input: 0 0% 13%;
-    --ring: 0 0% 50%;
+    --ring: 0 0% 45%;
 
     --radius: 0.625rem;
 
@@ -71,21 +71,21 @@
     --overlay-heavy: 0 0% 0%;   /* Heavy overlay (95% opacity) */
     --overlay-medium: 0 0% 0%;  /* Medium overlay (60% opacity) */
     
-    /* Subtle text - when muted-foreground is too dim */
-    --subtle-foreground: 220 9% 46%;
+    /* Subtle text - refined hierarchy step */
+    --subtle-foreground: 0 0% 36%;
     
     /* Code/inline elements */
     --code-background: 0 0% 14%;
-    --code-foreground: 0 0% 85%;
+    --code-foreground: 0 0% 75%;
 
-    /* Phase Colors */
-    --phase-init: 0 0% 48%;
-    --phase-plan: 215 60% 52%;
-    --phase-search: 160 42% 45%;
-    --phase-searching: 160 42% 45%;
-    --phase-critique: 38 60% 52%;
-    --phase-synthesis: 200 65% 55%;
-    --phase-thinking: 265 45% 58%;
+    /* Phase Colors - slightly muted for harmony */
+    --phase-init: 0 0% 45%;
+    --phase-plan: 215 50% 50%;
+    --phase-search: 160 35% 42%;
+    --phase-searching: 160 35% 42%;
+    --phase-critique: 38 50% 50%;
+    --phase-synthesis: 200 55% 52%;
+    --phase-thinking: 265 40% 55%;
 
     /* Typography - Inter for clean, readable UI */
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -97,20 +97,20 @@
     --gradient-card: linear-gradient(145deg, hsl(0 0% 14%) 0%, hsl(0 0% 12%) 100%);
     --gradient-artifact: linear-gradient(180deg, hsl(0 0% 14%) 0%, hsl(0 0% 11%) 100%);
 
-    /* Shadows */
-    --shadow-soft: 0 4px 20px -4px hsla(0, 0%, 0%, 0.5);
-    --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.6);
+    /* Shadows - softer */
+    --shadow-soft: 0 4px 20px -4px hsla(0, 0%, 0%, 0.45);
+    --shadow-card: 0 8px 40px -12px hsla(0, 0%, 0%, 0.55);
     --shadow-glow: 0 0 50px -15px;
 
     /* Sidebar */
     --sidebar-background: 0 0% 13%;
-    --sidebar-foreground: 0 0% 89%;
-    --sidebar-primary: 0 0% 92%;
+    --sidebar-foreground: 0 0% 83%;
+    --sidebar-primary: 0 0% 88%;
     --sidebar-primary-foreground: 0 0% 13%;
     --sidebar-accent: 0 0% 20%;
-    --sidebar-accent-foreground: 0 0% 89%;
-    --sidebar-border: 0 0% 22%;
-    --sidebar-ring: 0 0% 50%;
+    --sidebar-accent-foreground: 0 0% 77%;
+    --sidebar-border: 0 0% 20%;
+    --sidebar-ring: 0 0% 45%;
   }
 }
 
