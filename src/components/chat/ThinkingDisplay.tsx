@@ -44,6 +44,10 @@ interface ThinkingDisplayProps {
  * Shows the model's actual reasoning topics and content with proper markdown rendering.
  * Sources preview is displayed inline after the toggle button.
  * Merges grounding chunks with legacy sources for unified display.
+ * 
+ * COLOR HIERARCHY:
+ * - Topic labels: 88% brightness (prominent)
+ * - Content text: 55% brightness (clearly subordinate via MarkdownRenderer thought variant)
  */
 export function ThinkingDisplay({ thinking, sources, images = [], mode, grounding, onOpenSources, variant = 'default' }: ThinkingDisplayProps) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -163,12 +167,12 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
         <div className={cn(
           "space-y-3 sm:space-y-4 pl-3 sm:pl-4 border-l-2",
           "animate-in fade-in slide-in-from-top-1 duration-200",
-          isError ? "border-destructive/20" : "border-border/20"
+          isError ? "border-destructive/20" : "border-border/30"
         )}>
           {thoughtsWithContent.map((step, i) => (
-            <div key={i} className="space-y-1.5 min-w-0">
+            <div key={i} className="space-y-1 min-w-0">
               {step.topic && (
-                <p className="text-[11px] sm:text-[12px] font-semibold text-foreground break-words">
+                <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
                   {step.topic}
                 </p>
               )}

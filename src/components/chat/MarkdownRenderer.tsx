@@ -36,23 +36,34 @@ function extractLanguage(className?: string): string | undefined {
 /**
  * Premium Markdown Renderer
  * Optimized for research artifacts with document-quality typography
+ * 
+ * COLOR HIERARCHY:
+ * - Default/Artifact variant: Body at 70%, headings at 85-95%
+ * - Thought/Compact variant: Body at 55%, topics at 88% (handled externally)
  */
 export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps>(
   function MarkdownRenderer({ content, className, variant = 'default', showLinkPreviews = true }, ref) {
     // Process content - must be before any early returns to follow Rules of Hooks
     const processedContent = useMemo(() => content ? preprocessContent(content) : '', [content]);
     
-    // Variant-specific base styles - optimized for reading with good contrast
-    // thought/compact variants use muted-foreground to contrast with brighter topic labels
+    // Variant-specific base styles
     const variantStyles = {
       default: "text-[15px] leading-[1.7] tracking-[-0.01em]",
-      thought: "text-sm leading-relaxed text-muted-foreground",
-      compact: "text-sm leading-relaxed text-muted-foreground",
+      thought: "text-sm leading-relaxed",
+      compact: "text-sm leading-relaxed",
       artifact: "text-base leading-[1.85] tracking-[-0.01em]"
     };
 
     const isArtifact = variant === 'artifact';
     const isThought = variant === 'thought' || variant === 'compact';
+    
+    // Color values based on variant for clear hierarchy
+    const bodyColor = isThought ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,70%)]";
+    const headingH1H2 = isThought ? "text-[hsl(0,0%,75%)]" : "text-[hsl(0,0%,95%)]";
+    const headingH3 = isThought ? "text-[hsl(0,0%,70%)]" : "text-[hsl(0,0%,88%)]";
+    const headingH4 = isThought ? "text-[hsl(0,0%,65%)]" : "text-[hsl(0,0%,85%)]";
+    const strongColor = isThought ? "text-[hsl(0,0%,72%)]" : "text-[hsl(0,0%,92%)]";
+    const emColor = isThought ? "text-[hsl(0,0%,50%)]" : "text-[hsl(0,0%,65%)]";
 
     // Early return AFTER hooks
     if (!content) {
@@ -79,11 +90,11 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             // ============ PARAGRAPHS ============
             p: ({ children }) => (
               <p className={cn(
-                "mb-5 last:mb-0 text-[hsl(0,0%,70%)]",
+                "last:mb-0",
+                bodyColor,
                 // Prevent long words/URLs from breaking layout
                 "overflow-wrap-anywhere",
-                isArtifact && "mb-6",
-                isThought && "mb-3"
+                isArtifact ? "mb-6" : isThought ? "mb-2" : "mb-5"
               )}>
                 {children}
               </p>
@@ -95,7 +106,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 "mb-5 last:mb-0 pl-0 list-none",
                 // Ensure nested content is contained
                 "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1",
-                isArtifact ? "space-y-3 mb-7" : "space-y-2.5"
+                isArtifact ? "space-y-3 mb-7" : isThought ? "space-y-1.5" : "space-y-2.5"
               )}>
                 {children}
               </ul>
@@ -107,7 +118,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   "mb-5 last:mb-0 pl-0 list-none",
                   // Ensure nested content is contained
                   "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1",
-                  isArtifact ? "space-y-3 mb-7" : "space-y-2.5"
+                  isArtifact ? "space-y-3 mb-7" : isThought ? "space-y-1.5" : "space-y-2.5"
                 )}>
                   {React.Children.map(children, (child) => {
                     if (React.isValidElement(child)) {
@@ -128,7 +139,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <li className={cn(
                   "relative flex gap-3",
-                  "text-[hsl(0,0%,70%)] leading-[1.7]",
+                  bodyColor,
+                  "leading-[1.7]",
                   // Prevent nested content from overflowing
                   "overflow-hidden"
                 )}>
@@ -186,7 +198,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   "code-block-wrapper",
                   // Ensure code blocks don't overflow container
                   "max-w-full overflow-hidden",
-                  isArtifact ? "my-7" : "my-5 first:mt-0 last:mb-0"
+                  isArtifact ? "my-7" : isThought ? "my-3" : "my-5 first:mt-0 last:mb-0"
                 )}>
                   {children}
                 </div>
@@ -219,16 +231,15 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             
             // ============ HEADINGS ============
-            // Hierarchy: Bright headings with clear visual distinction from body text
             h1: ({ children }) => (
               <h1 className={cn(
                 "font-semibold tracking-[-0.025em]",
-                "text-[hsl(0,0%,95%)]",
+                headingH1H2,
                 "first:mt-0",
                 isArtifact 
                   ? "text-[32px] leading-[1.25] mt-12 mb-6" 
                   : "text-[22px] mt-8 mb-4",
-                isThought && "text-base font-semibold"
+                isThought && "text-base font-semibold mt-3 mb-1.5"
               )}>
                 {children}
               </h1>
@@ -236,12 +247,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h2: ({ children }) => (
               <h2 className={cn(
                 "font-semibold tracking-[-0.02em]",
-                "text-[hsl(0,0%,95%)]",
+                headingH1H2,
                 "first:mt-0",
                 isArtifact 
                   ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/10" 
                   : "text-[18px] mt-7 mb-3",
-                isThought && "text-sm font-semibold"
+                isThought && "text-sm font-semibold mt-2.5 mb-1"
               )}>
                 {children}
               </h2>
@@ -249,12 +260,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h3: ({ children }) => (
               <h3 className={cn(
                 "font-semibold tracking-[-0.015em]",
-                "text-[hsl(0,0%,88%)]",
+                headingH3,
                 "first:mt-0",
                 isArtifact 
                   ? "text-[20px] leading-[1.35] mt-9 mb-4" 
                   : "text-[16px] mt-6 mb-3",
-                isThought && "text-sm font-semibold"
+                isThought && "text-sm font-semibold mt-2 mb-1"
               )}>
                 {children}
               </h3>
@@ -262,12 +273,12 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h4: ({ children }) => (
               <h4 className={cn(
               "font-medium tracking-[-0.01em]",
-                "text-[hsl(0,0%,85%)]",
+                headingH4,
                 "first:mt-0",
                 isArtifact 
                   ? "text-[17px] leading-[1.4] mt-8 mb-3" 
                   : "text-[15px] mt-5 mb-2.5",
-                isThought && "text-xs font-semibold"
+                isThought && "text-xs font-semibold mt-1.5 mb-0.5"
               )}>
                 {children}
               </h4>
@@ -275,7 +286,6 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h5: ({ children }) => (
               <h5 className={cn(
               "font-medium text-[11px] uppercase tracking-wider",
-              // Label tier: muted (50%)
               "text-muted-foreground",
                 "first:mt-0",
                 isArtifact 
@@ -288,7 +298,6 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h6: ({ children }) => (
               <h6 className={cn(
               "font-medium uppercase tracking-wider",
-              // Label tier: muted (50%)
               "text-muted-foreground",
                 "first:mt-0",
                 isArtifact 
@@ -398,7 +407,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             td: ({ children }) => (
               <td className={cn(
-                "text-[hsl(0,0%,72%)]",
+                bodyColor,
                 isArtifact ? "px-5 py-4" : "px-4 py-3"
               )}>
                 {children}
@@ -409,7 +418,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             strong: ({ children }) => (
               <strong className={cn(
                 "font-semibold",
-                "text-[hsl(0,0%,92%)]"
+                strongColor
               )}>
                 {children}
               </strong>
@@ -417,7 +426,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             em: ({ children }) => (
               <em className={cn(
                 "italic",
-                "text-[hsl(0,0%,65%)]"
+                emColor
               )}>
                 {children}
               </em>
