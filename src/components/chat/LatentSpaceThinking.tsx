@@ -4,7 +4,6 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
-import './latent-space-thinking.css';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -134,24 +133,14 @@ export function LatentSpaceThinking({
       "latent-space-container relative overflow-hidden rounded-2xl",
       pulseActive && "latent-pulse-active"
     )}>
-      {/* ========== DEEP COSMIC AURORA BACKGROUND ========== */}
+      {/* ========== LATENT SPACE GRADIENT BACKGROUND ========== */}
       <div className="latent-canvas" aria-hidden="true">
-        {/* Teal/Cyan aurora layers */}
-        <div className="aurora-layer aurora-1" />
-        <div className="aurora-layer aurora-2" />
-        {/* Deep green aurora layers */}
-        <div className="aurora-layer aurora-3" />
-        <div className="aurora-layer aurora-4" />
-        {/* Violet/Purple cosmic layers */}
-        <div className="aurora-layer aurora-5" />
-        <div className="aurora-layer aurora-6" />
-        {/* Deep blue core */}
-        <div className="aurora-layer aurora-7" />
-        {/* Flowing ribbons */}
-        <div className="aurora-ribbon" />
-        <div className="aurora-ribbon-2" />
-        {/* Pulsing core */}
-        <div className="pulse-core" />
+        {/* Rotating full-spectrum gradient */}
+        <div className="latent-spectrum" />
+        {/* Secondary spectrum layer - counter rotation */}
+        <div className="latent-spectrum-2" />
+        {/* Flowing mesh overlay */}
+        <div className="latent-mesh" />
         {/* Luminous pulse wave */}
         <div className="latent-lumen" />
       </div>
@@ -242,6 +231,135 @@ export function LatentSpaceThinking({
           </div>
         )}
       </div>
+
+      {/* ========== LATENT SPACE STYLES ========== */}
+      <style>{`
+        /* ============================================
+           LATENT SPACE - OPTIMIZED AURORA FLOW
+           
+           Fixes:
+           - Multiple colors visible simultaneously (higher opacity)
+           - Faster movement (shorter durations)
+           - GPU-optimized (transform instead of background-position)
+           - Reduced blur for performance
+           - Seamless looping with no jumps
+           ============================================ */
+
+        .latent-space-container {
+          --speed: 12s;
+          --speed-fast: 4s;
+          background: hsl(230 25% 6%);
+          isolation: isolate;
+          contain: layout style paint;
+        }
+
+        .latent-canvas {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          pointer-events: none;
+        }
+
+        /* Shared layer styles - GPU accelerated */
+        .latent-spectrum,
+        .latent-spectrum-2,
+        .latent-mesh {
+          position: absolute;
+          inset: -100%;
+          width: 300%;
+          height: 300%;
+          will-change: transform;
+          backface-visibility: hidden;
+        }
+
+        /* Layer 1: Cyan + Violet aurora - HIGH VISIBILITY */
+        .latent-spectrum {
+          background: 
+            radial-gradient(ellipse 50% 40% at 20% 30%, hsla(185, 80%, 45%, 0.35) 0%, transparent 70%),
+            radial-gradient(ellipse 45% 50% at 75% 60%, hsla(270, 70%, 50%, 0.32) 0%, transparent 65%),
+            radial-gradient(ellipse 55% 35% at 50% 80%, hsla(200, 75%, 40%, 0.28) 0%, transparent 60%);
+          filter: blur(30px);
+          animation: drift-1 var(--speed) linear infinite;
+        }
+
+        /* Layer 2: Emerald + Magenta - OVERLAPPING */
+        .latent-spectrum-2 {
+          background: 
+            radial-gradient(ellipse 40% 55% at 65% 25%, hsla(155, 70%, 40%, 0.32) 0%, transparent 65%),
+            radial-gradient(ellipse 50% 40% at 25% 70%, hsla(320, 65%, 50%, 0.30) 0%, transparent 60%),
+            radial-gradient(ellipse 35% 45% at 80% 50%, hsla(175, 75%, 45%, 0.25) 0%, transparent 55%);
+          filter: blur(35px);
+          animation: drift-2 var(--speed) linear infinite;
+          animation-delay: -4s;
+        }
+
+        /* Layer 3: Deep Blue + Rose blooms */
+        .latent-mesh {
+          background: 
+            radial-gradient(ellipse 45% 40% at 40% 40%, hsla(220, 80%, 45%, 0.30) 0%, transparent 60%),
+            radial-gradient(ellipse 40% 50% at 70% 75%, hsla(340, 60%, 50%, 0.28) 0%, transparent 55%),
+            radial-gradient(ellipse 50% 35% at 15% 55%, hsla(250, 70%, 45%, 0.25) 0%, transparent 60%);
+          filter: blur(40px);
+          animation: drift-3 var(--speed) linear infinite;
+          animation-delay: -8s;
+        }
+
+        /* Smooth infinite loops using transform (GPU accelerated) */
+        @keyframes drift-1 {
+          0% { transform: translate(0%, 0%) rotate(0deg); }
+          100% { transform: translate(-33.33%, -33.33%) rotate(360deg); }
+        }
+
+        @keyframes drift-2 {
+          0% { transform: translate(0%, 0%) rotate(0deg); }
+          100% { transform: translate(33.33%, -33.33%) rotate(-360deg); }
+        }
+
+        @keyframes drift-3 {
+          0% { transform: translate(0%, 0%) rotate(0deg); }
+          100% { transform: translate(-33.33%, 33.33%) rotate(360deg); }
+        }
+
+        /* Luminous pulse - subtle brightness wave */
+        .latent-lumen {
+          position: absolute;
+          inset: -50%;
+          background: radial-gradient(
+            circle at 50% 50%,
+            hsla(190, 60%, 60%, 0.15) 0%,
+            transparent 60%
+          );
+          filter: blur(40px);
+          opacity: 0;
+          pointer-events: none;
+        }
+
+        .latent-pulse-active .latent-lumen {
+          animation: pulse-glow 1s ease-out forwards;
+        }
+
+        @keyframes pulse-glow {
+          0% { opacity: 0; transform: scale(0.8); }
+          30% { opacity: 1; }
+          100% { opacity: 0; transform: scale(1.5); }
+        }
+
+        /* Speed up on pulse */
+        .latent-pulse-active .latent-spectrum,
+        .latent-pulse-active .latent-spectrum-2,
+        .latent-pulse-active .latent-mesh {
+          animation-duration: var(--speed-fast);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .latent-spectrum,
+          .latent-spectrum-2,
+          .latent-mesh,
+          .latent-lumen {
+            animation: none !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
