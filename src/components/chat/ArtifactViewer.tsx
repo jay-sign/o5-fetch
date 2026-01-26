@@ -23,14 +23,19 @@ interface ArtifactViewerProps {
   onShare?: () => void;
   /** Loading state for share action */
   isSharing?: boolean;
+  /** Small status line shown under the artifact title (e.g., "Stopped", "Rate limited") */
+  statusText?: string;
+  /** Controls styling + whether background aurora should animate */
+  statusVariant?: 'error' | 'muted';
 }
 
 export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
-  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false, isOverlay = false, onShare, isSharing = false }, ref) => {
+  ({ artifact, isOpen, onClose, isExpanded, onToggleExpand, isMobile = false, isOverlay = false, onShare, isSharing = false, statusText, statusVariant }, ref) => {
     const contentRef = useRef<HTMLDivElement>(null);
     const [copied, setCopied] = useState(false);
 
     const isStreaming = artifact?.isStreaming;
+    const showAurora = !!isStreaming && statusVariant !== 'error';
     
     useEffect(() => {
       if (contentRef.current && isStreaming) {
@@ -68,11 +73,13 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
     // Content component shared between mobile and desktop
     const content = (
       <>
-        {/* Pink aurora effect when writing */}
-        <AuroraGradient 
-          state={isStreaming ? 'writing' : 'idle'} 
-          className="rounded-none" 
-        />
+        {/* Pink aurora effect when writing (disabled for stopped/failed state) */}
+        {showAurora && (
+          <AuroraGradient 
+            state={'writing'} 
+            className="rounded-none" 
+          />
+        )}
         
         {/* Header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-4 border-b border-border relative z-10 bg-card/90 backdrop-blur-sm">
@@ -87,6 +94,17 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               {isStreaming && (
                 <span className="text-xs text-muted-foreground">
                   Generating...
+                </span>
+              )}
+              {!isStreaming && statusText && (
+                <span
+                  className={cn(
+                    "text-xs truncate block",
+                    statusVariant === 'error' ? 'text-destructive' : 'text-muted-foreground'
+                  )}
+                  title={statusText}
+                >
+                  {statusText}
                 </span>
               )}
             </div>
