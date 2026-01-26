@@ -172,7 +172,7 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           {thoughtsWithContent.map((step, i) => (
             <div key={i} className="space-y-1 min-w-0">
               {step.topic && (
-                <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
+                <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-topic break-words">
                   {step.topic}
                 </p>
               )}

@@ -126,9 +126,9 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
   return (
     <div className="space-y-2 sm:space-y-3 min-w-0">
-      {/* Current stage label */}
+      {/* Current stage label - uses semantic token */}
       <div className="flex items-center">
-        <span className="text-[12px] sm:text-[13px] font-medium text-[hsl(0,0%,88%)] truncate">
+        <span className="text-[12px] sm:text-[13px] font-medium text-thinking-topic truncate">
           {currentLabel}
         </span>
       </div>
@@ -144,7 +144,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       {hasContent && (
         <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
           {showContentTopic && (
-            <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
+            <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-topic break-words">
               {contentTopic}
             </p>
           )}
@@ -181,7 +181,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
               {previousThoughtsWithContent.map((step, i) => (
                 <div key={i} className="space-y-0.5 min-w-0">
                   {step.topic && (
-                    <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,72%)] break-words">
+                    <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-history-topic break-words">
                       {step.topic}
                     </p>
                   )}
