@@ -161,7 +161,7 @@ export function ProjectSection({
   return (
     <>
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-sidebar-accent/60 transition-colors duration-150">
+        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-sidebar-accent/60 transition-colors">
           <CollapsibleTrigger className="flex items-center gap-2 flex-1 min-w-0">
             <ChevronRight 
               className={cn(
@@ -222,7 +222,7 @@ export function ProjectSection({
                 <button
                   className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100
                            text-secondary-foreground hover:text-foreground
-                           hover:bg-accent transition-opacity duration-150"
+                           hover:bg-accent transition-all duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   <MoreHorizontal className="w-4 h-4" strokeWidth={2.25} />
