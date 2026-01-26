@@ -86,14 +86,7 @@ export function ConversationItem({
   const getStatusIndicator = () => {
     if (isGenerating) {
       return (
-        <span className="flex items-center gap-1.5">
-          <Loader2 className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
-          {!isCollapsed && (
-            <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
-              generating
-            </span>
-          )}
-        </span>
+        <Loader2 className="w-3 h-3 animate-spin text-primary/70" />
       );
     }
     
