@@ -106,7 +106,7 @@ export function ConversationItem({
           isActive 
             ? "bg-sidebar-accent ring-1 ring-border" 
             : "hover:bg-sidebar-accent/60",
-          isGenerating && "bg-muted/40"
+          isGenerating && !isActive && "bg-[hsl(210_10%_22%)]"
         )}
         title={displayTitle}
       >
@@ -126,7 +126,7 @@ export function ConversationItem({
       className={cn(
         "group relative rounded-lg",
         isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
-        isGenerating && !isActive && "bg-muted/40",
+        isGenerating && !isActive && "bg-[hsl(210_10%_22%)]",
         isQueued && "ring-1 ring-muted/30"
       )}
       style={{ contain: 'layout style' }}
