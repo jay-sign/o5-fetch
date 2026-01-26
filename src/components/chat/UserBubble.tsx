@@ -58,7 +58,8 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
   const handleEditSave = (newContent: string) => {
     setIsEditing(false);
     setEditDimensions(null);
-    if (newContent !== content && onEdit) {
+    // Allow resending same content (acts as retry)
+    if (onEdit) {
       onEdit(newContent);
     }
   };
