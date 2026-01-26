@@ -1,6 +1,6 @@
 import { Globe, Image, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, forwardRef } from 'react';
 import type { Source, ImageSource } from '@/types/conversation';
 import { useSourceMetadata } from '@/hooks/useSourceMetadata';
 
@@ -9,6 +9,7 @@ interface SourcesPreviewProps {
   images: ImageSource[];
   onClick: () => void;
   isLive?: boolean;
+  className?: string;
 }
 
 // Reliable favicon component with fallback
@@ -71,12 +72,14 @@ function SourceFavicon({
  * Shows site icons and image thumbnails in a dedicated section.
  * Fetches metadata to ensure icons always load.
  */
-export function SourcesPreview({
-  sources,
-  images,
-  onClick,
-  isLive = false,
-}: SourcesPreviewProps) {
+export const SourcesPreview = forwardRef<HTMLButtonElement, SourcesPreviewProps>(
+  function SourcesPreview({
+    sources,
+    images,
+    onClick,
+    isLive = false,
+    className,
+  }, ref) {
   // Enrich sources with metadata (favicons, titles)
   const enrichedSources = useSourceMetadata(sources);
   
@@ -91,12 +94,14 @@ export function SourcesPreview({
   const hiddenImageCount = Math.max(0, images.length - maxImages);
   return (
     <button
+      ref={ref}
       onClick={onClick}
       className={cn(
         "inline-flex items-center gap-2 py-1.5 px-3 rounded-full",
         "bg-surface-1 hover:bg-surface-hover",
-        "transition-all duration-200 group",
-        "max-w-full overflow-hidden flex-shrink min-w-0"
+        "transition-colors duration-150 group",
+        "max-w-full overflow-hidden flex-shrink min-w-0",
+        className
       )}
     >
       {/* Stacked favicons */}
@@ -141,4 +146,6 @@ export function SourcesPreview({
       />
     </button>
   );
-}
+});
+
+SourcesPreview.displayName = 'SourcesPreview';
