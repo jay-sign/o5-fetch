@@ -25,7 +25,7 @@ export const BranchNavigator = forwardRef<HTMLDivElement, BranchNavigatorProps>(
       <div 
         ref={ref}
         className={cn(
-          "flex items-center gap-1 text-[12px]",
+          "flex items-center gap-0.5 sm:gap-1 text-[11px] sm:text-[12px] flex-shrink-0",
           className
         )}
       >
@@ -33,17 +33,17 @@ export const BranchNavigator = forwardRef<HTMLDivElement, BranchNavigatorProps>(
           onClick={() => canGoPrev && onNavigate(currentIndex - 1)}
           disabled={!canGoPrev}
           className={cn(
-            "p-1 rounded transition-colors",
-          canGoPrev 
-            ? "text-muted-foreground hover:text-foreground hover:bg-accent" 
-            : "text-muted-foreground/40"
-        )}
-        aria-label="Previous version"
+            "p-0.5 sm:p-1 rounded transition-colors touch-manipulation",
+            canGoPrev 
+              ? "text-muted-foreground hover:text-foreground hover:bg-accent active:bg-accent" 
+              : "text-muted-foreground/40"
+          )}
+          aria-label="Previous version"
         >
-          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.25} />
+          <ChevronLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={2.25} />
         </button>
         
-        <span className="text-muted-foreground min-w-[3ch] text-center font-medium">
+        <span className="text-muted-foreground min-w-[3ch] text-center font-medium tabular-nums">
           {currentIndex + 1}/{totalBranches}
         </span>
         
@@ -51,14 +51,14 @@ export const BranchNavigator = forwardRef<HTMLDivElement, BranchNavigatorProps>(
           onClick={() => canGoNext && onNavigate(currentIndex + 1)}
           disabled={!canGoNext}
           className={cn(
-            "p-1 rounded transition-colors",
-          canGoNext 
-            ? "text-muted-foreground hover:text-foreground hover:bg-accent" 
-            : "text-muted-foreground/40"
+            "p-0.5 sm:p-1 rounded transition-colors touch-manipulation",
+            canGoNext 
+              ? "text-muted-foreground hover:text-foreground hover:bg-accent active:bg-accent" 
+              : "text-muted-foreground/40"
           )}
           aria-label="Next version"
         >
-          <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.25} />
+          <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={2.25} />
         </button>
       </div>
     );
