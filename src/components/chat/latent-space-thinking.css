@@ -1,0 +1,173 @@
+/* ============================================
+   Latent Space Thinking (CSS)
+   Goal: truly continuous, loop-seamless aurora flow
+   Notes:
+   - Uses repeating backgrounds + exact tile offsets for seamless loops
+   - No pulse-driven speed changes (prevents perceived “cuts”)
+   - Keeps brightness controlled via a dark base + subtle canvas breathe
+   ============================================ */
+
+.latent-space-container {
+  background: hsl(var(--card));
+  isolation: isolate;
+  contain: layout style paint;
+}
+
+.latent-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* Dark, vibrant, but not bright */
+  filter: brightness(0.62) saturate(1.14);
+  animation: latent-breathe 12s ease-in-out infinite;
+}
+
+@keyframes latent-breathe {
+  0%, 100% {
+    filter: brightness(0.60) saturate(1.12);
+  }
+  50% {
+    filter: brightness(0.66) saturate(1.18);
+  }
+}
+
+.latent-spectrum,
+.latent-spectrum-2,
+.latent-mesh {
+  position: absolute;
+  inset: -45%;
+  mix-blend-mode: screen;
+  will-change: background-position;
+  filter: blur(52px);
+  opacity: 0.9;
+}
+
+/* Layer 1: full-spectrum aurora bands (multiple colors visible at once) */
+.latent-spectrum {
+  background-image:
+    repeating-linear-gradient(
+      120deg,
+      hsla(205, 88%, 42%, 0.18) 0%,
+      hsla(190, 86%, 42%, 0.16) 10%,
+      hsla(168, 78%, 36%, 0.15) 20%,
+      hsla(150, 74%, 34%, 0.14) 30%,
+      hsla(235, 82%, 40%, 0.16) 40%,
+      hsla(265, 76%, 44%, 0.16) 50%,
+      hsla(305, 70%, 44%, 0.14) 60%,
+      hsla(220, 86%, 40%, 0.18) 70%
+    ),
+    radial-gradient(circle at 28% 42%, hsla(185, 90%, 46%, 0.16) 0%, transparent 58%),
+    radial-gradient(circle at 74% 58%, hsla(275, 84%, 44%, 0.14) 0%, transparent 62%);
+  background-size: 720px 720px, 960px 960px, 960px 960px;
+  background-repeat: repeat;
+  animation: aurora-drift-1 16s linear infinite;
+}
+
+/* Layer 2: emerald/cyan ribbons + magenta accents */
+.latent-spectrum-2 {
+  opacity: 0.82;
+  filter: blur(58px);
+  background-image:
+    repeating-linear-gradient(
+      65deg,
+      hsla(160, 78%, 34%, 0.16) 0%,
+      hsla(150, 74%, 32%, 0.14) 12%,
+      hsla(192, 90%, 42%, 0.16) 24%,
+      hsla(208, 86%, 42%, 0.14) 36%,
+      hsla(240, 82%, 40%, 0.16) 48%,
+      hsla(285, 72%, 44%, 0.14) 60%,
+      hsla(330, 70%, 46%, 0.12) 72%
+    ),
+    radial-gradient(circle at 56% 34%, hsla(200, 92%, 46%, 0.14) 0%, transparent 58%),
+    radial-gradient(circle at 36% 72%, hsla(150, 78%, 38%, 0.12) 0%, transparent 62%);
+  background-size: 840px 840px, 980px 980px, 980px 980px;
+  background-repeat: repeat;
+  animation: aurora-drift-2 22s linear infinite;
+}
+
+/* Layer 3: nebula blooms */
+.latent-mesh {
+  opacity: 0.7;
+  filter: blur(66px);
+  background-image:
+    radial-gradient(circle at 24% 34%, hsla(300, 78%, 46%, 0.14) 0%, transparent 58%),
+    radial-gradient(circle at 72% 28%, hsla(330, 74%, 46%, 0.12) 0%, transparent 62%),
+    radial-gradient(circle at 48% 76%, hsla(255, 82%, 44%, 0.12) 0%, transparent 66%),
+    radial-gradient(circle at 82% 66%, hsla(210, 90%, 44%, 0.12) 0%, transparent 62%);
+  background-size: 920px 920px, 880px 880px, 960px 960px, 900px 900px;
+  background-repeat: repeat;
+  animation: aurora-drift-3 30s linear infinite;
+}
+
+/* Loop-safe drift: end positions are exact 1-tile offsets */
+@keyframes aurora-drift-1 {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 720px -720px, 960px 960px, -960px 960px;
+  }
+}
+
+@keyframes aurora-drift-2 {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: -840px 840px, 980px -980px, -980px -980px;
+  }
+}
+
+@keyframes aurora-drift-3 {
+  from {
+    background-position: 0 0, 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 920px 920px, -880px 880px, 960px -960px, -900px -900px;
+  }
+}
+
+/* Pulse overlay only (no speed changes => no perceived cuts) */
+.latent-lumen {
+  position: absolute;
+  inset: -25%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    hsla(195, 70%, 70%, 0.14) 0%,
+    hsla(220, 60%, 60%, 0.10) 35%,
+    transparent 72%
+  );
+  filter: blur(54px);
+  opacity: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.latent-pulse-active .latent-lumen {
+  animation: lumen-wave 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes lumen-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .latent-canvas,
+  .latent-spectrum,
+  .latent-spectrum-2,
+  .latent-mesh,
+  .latent-lumen {
+    animation: none !important;
+  }
+}
