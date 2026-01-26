@@ -262,18 +262,44 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
     return renderCard();
   }
 
-  // Loading state for non-YouTube links
+  // Loading state for non-YouTube links - MUST match final card dimensions
   if (isLoading) {
+    if (variant === 'single') {
+      // Single loading: matches full card with image placeholder
+      return (
+        <div className={cn(
+          "rounded-xl overflow-hidden border border-border/50",
+          "bg-background/50",
+          matchBubbleWidth ? "w-full" : "w-full max-w-[320px]"
+        )}>
+          {/* Image placeholder with same aspect ratio as final card */}
+          <div className="relative aspect-[1.91/1] bg-muted/20 flex items-center justify-center">
+            <Loader2 className="w-5 h-5 text-muted-foreground/40 animate-spin" />
+          </div>
+          {/* Content placeholder matching final layout */}
+          <div className="px-3.5 py-3">
+            <div className="h-4 w-3/4 rounded bg-muted/30 animate-pulse mb-2" />
+            <div className="h-3 w-1/2 rounded bg-muted/20 animate-pulse mb-2" />
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 rounded bg-muted/30 animate-pulse shrink-0" />
+              <span className="text-[11px] text-muted-foreground">{domain}</span>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    // Compact loading: matches compact row card height
     return (
       <div className={cn(
-        "rounded-xl border border-border/40 bg-muted/10",
-        "flex items-center gap-3 px-4 py-3",
-        variant === 'single' 
-          ? (matchBubbleWidth ? "w-full" : "w-full max-w-[320px]")
-          : "w-full"
+        "rounded-lg border border-border/40 bg-muted/10",
+        "flex items-center gap-2.5 px-3 py-2 h-[52px]",
+        "w-full"
       )}>
-        <Loader2 className="w-4 h-4 text-muted-foreground animate-spin shrink-0" />
-        <span className="text-[12px] text-muted-foreground truncate">{domain}</span>
+        <div className="w-10 h-10 rounded-md bg-muted/30 animate-pulse shrink-0" />
+        <div className="flex-1 min-w-0">
+          <div className="h-3.5 w-3/4 rounded bg-muted/30 animate-pulse mb-1" />
+          <div className="h-2.5 w-1/2 rounded bg-muted/20 animate-pulse" />
+        </div>
       </div>
     );
   }
@@ -448,15 +474,38 @@ const InBubbleLinkCard = forwardRef<HTMLDivElement, InBubbleLinkCardProps>(
   const siteName = metadata?.siteName || (isYouTube ? 'YouTube' : domain);
   const cardFavicon = isYouTube ? getFaviconUrl('youtube.com') : faviconSrc;
 
-  // Loading state
+  // Loading state - MUST match final card dimensions to prevent layout shift
   if (isLoading && !youtubeId) {
+    if (compact) {
+      // Compact loading: matches compact card height (~40px)
+      return (
+        <div ref={ref} className={cn(
+          "rounded-xl bg-surface-1",
+          "flex items-center gap-2.5 px-3 py-2 h-10"
+        )}>
+          <div className="w-5 h-5 rounded-md bg-foreground/5 animate-pulse shrink-0" />
+          <span className="text-[12px] text-muted-foreground truncate">{domain}</span>
+        </div>
+      );
+    }
+    // Full loading: matches full card with image placeholder
     return (
-      <div className={cn(
-        "rounded-xl bg-surface-1",
-        "flex items-center gap-2.5 px-3 py-2.5"
+      <div ref={ref} className={cn(
+        "rounded-xl overflow-hidden w-full min-w-0",
+        "bg-foreground/[0.04]"
       )}>
-        <Loader2 className="w-3.5 h-3.5 text-muted-foreground animate-spin shrink-0" />
-        <span className="text-[12px] text-muted-foreground truncate">{domain}</span>
+        {/* Image placeholder with same aspect ratio */}
+        <div className="relative aspect-[1.91/1] bg-foreground/[0.03] flex items-center justify-center">
+          <Loader2 className="w-5 h-5 text-muted-foreground/40 animate-spin" />
+        </div>
+        {/* Content placeholder matching final layout */}
+        <div className="px-3 py-2.5">
+          <div className="h-4 w-3/4 rounded bg-foreground/5 animate-pulse mb-1.5" />
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded bg-foreground/5 animate-pulse shrink-0" />
+            <span className="text-[10px] text-foreground/30">{domain}</span>
+          </div>
+        </div>
       </div>
     );
   }
