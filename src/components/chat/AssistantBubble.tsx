@@ -67,17 +67,19 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
     <div className="flex justify-start animate-ink-in">
       <div className={cn(
         "relative w-full rounded-2xl overflow-hidden",
-        "transition-all duration-500 ease-out",
-        isActive && "bg-card/20"
+        "transition-all duration-500 ease-out"
       )}>
-        {/* Aurora gradient during active states */}
-        <AuroraGradient state={gradientState} className="rounded-2xl" />
+        {/* Aurora gradient only for streaming content (not for LiveThinking which has its own) */}
+        {isActive && hasContent && (
+          <AuroraGradient state={gradientState} className="rounded-2xl" />
+        )}
 
         <div className={cn(
           "relative z-10",
-          isActive ? "p-5 sm:p-6" : "p-0"
+          isActive && hasContent && "p-5 sm:p-6"
         )}>
           {/* ========== ACTIVE STATE: Thinking/Researching ========== */}
+          {/* LiveThinking now has its own integrated aurora */}
           {isActive && !hasContent && (
             <LiveThinking 
               thinking={thinking} 
