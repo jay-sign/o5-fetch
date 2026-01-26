@@ -92,7 +92,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
           {/* ========== ACTIVE STATE: Streaming content ========== */}
           {isActive && hasContent && (
             <div className="space-y-3">
-              <span className="text-[13px] font-medium text-foreground/50 tracking-wide">
+              <span className="text-[13px] font-medium text-muted-foreground tracking-wide">
                 Responding...
               </span>
               <MarkdownRenderer content={content} variant="default" />
@@ -112,10 +112,10 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                     <AlertCircle className="w-4 h-4 text-red-400/70" strokeWidth={1.5} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[14px] font-medium text-foreground/70">
+                    <p className="text-[14px] font-medium text-foreground/85">
                       Generation interrupted
                     </p>
-                    <p className="text-[13px] text-foreground/40 mt-0.5">
+                    <p className="text-[13px] text-muted-foreground mt-0.5">
                       Stopped while {STAGE_LABELS[failedAt || 'thinking']?.toLowerCase() || 'processing'}
                     </p>
                   </div>
@@ -124,7 +124,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                 {/* Show partial content if any */}
                 {(hasContent || thinking.length > 0) && (
                   <div className="border-t border-red-500/10 px-4 py-3">
-                    <p className="text-[12px] text-foreground/30 uppercase tracking-wider mb-2">Partial output</p>
+                    <p className="text-[12px] text-muted-foreground uppercase tracking-wider mb-2">Partial output</p>
                     {thinking.length > 0 && (
                       <ThinkingDisplay 
                         thinking={thinking} 
@@ -209,7 +209,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
 
               {/* Research summary */}
               {mode === 'research' && hasArtifacts && !hasContent && (
-                <p className="text-foreground/60 text-[15px] leading-relaxed">
+                <p className="text-secondary-foreground text-[15px] leading-relaxed">
                   Research complete. {artifacts.length === 1 ? 'A detailed analysis is ready' : `${artifacts.length} artifacts are ready`} for you.
                 </p>
               )}
@@ -239,14 +239,14 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                             <FileText className="w-4 h-4 text-emerald-400/70" strokeWidth={1.5} />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-[13px] font-medium text-foreground/80 truncate">
+                            <p className="text-[13px] font-medium text-foreground truncate">
                               {artifact.name}
                             </p>
-                            <p className="text-[11px] text-muted-foreground/50">
+                            <p className="text-[11px] text-muted-foreground">
                               {isArtifactComplete ? 'View report' : 'Generating...'}
                             </p>
                           </div>
-                          <div className="text-muted-foreground/25 group-hover:text-foreground/40 transition-colors duration-200">
+                          <div className="text-muted-foreground group-hover:text-secondary-foreground transition-colors duration-200">
                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" />
                             </svg>

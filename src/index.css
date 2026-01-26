@@ -6,43 +6,52 @@
 
 @layer base {
   :root {
-    /* o5 Fetch - Soft Dark Design System
+    /* o5 Fetch - Refined Dark Design System
        Base: #141414 (8% lightness)
        Elevated surfaces: ~13% lightness (#1e1f20)
-       Text: Warm off-white for eye comfort */
+       
+       TEXT HIERARCHY (optimized for readability):
+       Level 1 (Primary): #e3e3e3 → HSL 0 0% 89% - headings, important text
+       Level 2 (Body): #d4d4d4 → HSL 0 0% 83% - main body text
+       Level 3 (Secondary): #c4c7c5 → HSL 100 2% 78% - secondary info
+       Level 4 (Muted): #9ca3af → HSL 218 11% 65% - hints, placeholders
+       Level 5 (Subtle): #6b7280 → HSL 220 9% 46% - disabled, very subtle
+    */
     
     --background: 0 0% 8%;
-    /* Main text: Brighter warm off-white for better readability */
-    --foreground: 40 5% 93%;
+    
+    /* Primary text: #e3e3e3 - brightest, for headings and emphasis */
+    --foreground: 0 0% 89%;
 
     /* Elevated surfaces - consistent 13% lightness */
     --card: 0 0% 13%;
-    --card-foreground: 40 5% 93%;
+    --card-foreground: 0 0% 89%;
 
     --popover: 0 0% 14%;
-    --popover-foreground: 40 5% 93%;
+    --popover-foreground: 0 0% 89%;
 
-    --primary: 40 5% 95%;
+    /* Primary actions - bright for contrast */
+    --primary: 0 0% 92%;
     --primary-foreground: 0 0% 8%;
 
-    /* Interactive surfaces */
+    /* Secondary surfaces and text */
     --secondary: 0 0% 16%;
-    --secondary-foreground: 40 4% 85%;
+    --secondary-foreground: 100 2% 78%;
 
-    /* Muted text: More readable */
+    /* Muted text: for hints, timestamps, placeholders */
     --muted: 0 0% 18%;
-    --muted-foreground: 40 3% 68%;
+    --muted-foreground: 218 11% 65%;
 
     --accent: 0 0% 20%;
-    --accent-foreground: 40 5% 93%;
+    --accent-foreground: 0 0% 89%;
 
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
 
     /* Borders and inputs */
-    --border: 0 0% 24%;
+    --border: 0 0% 22%;
     --input: 0 0% 13%;
-    --ring: 40 5% 50%;
+    --ring: 0 0% 50%;
 
     --radius: 0.625rem;
 
@@ -72,13 +81,13 @@
 
     /* Sidebar */
     --sidebar-background: 0 0% 13%;
-    --sidebar-foreground: 40 5% 93%;
-    --sidebar-primary: 40 5% 95%;
+    --sidebar-foreground: 0 0% 89%;
+    --sidebar-primary: 0 0% 92%;
     --sidebar-primary-foreground: 0 0% 13%;
     --sidebar-accent: 0 0% 20%;
-    --sidebar-accent-foreground: 40 5% 93%;
-    --sidebar-border: 0 0% 24%;
-    --sidebar-ring: 40 5% 50%;
+    --sidebar-accent-foreground: 0 0% 89%;
+    --sidebar-border: 0 0% 22%;
+    --sidebar-ring: 0 0% 50%;
   }
 }
 
