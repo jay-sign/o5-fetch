@@ -11,55 +11,50 @@ interface CodeBlockProps {
 }
 
 /**
- * Dracula Theme - One of the most popular dark themes
- * Known for its vibrant purple/pink/cyan palette
- * https://draculatheme.com/
+ * Custom One Dark Pro inspired theme - the most popular VS Code theme
+ * Carefully tuned colors for maximum readability and aesthetics
  */
-const draculaTheme: PrismTheme = {
+const oneDarkProTheme: PrismTheme = {
   plain: {
-    color: '#f8f8f2',
-    backgroundColor: '#282a36',
+    color: '#abb2bf',
+    backgroundColor: '#282c34',
   },
   styles: [
     {
       types: ['comment', 'prolog', 'doctype', 'cdata'],
-      style: { color: '#6272a4', fontStyle: 'italic' },
+      style: { color: '#5c6370', fontStyle: 'italic' },
     },
     {
       types: ['punctuation'],
-      style: { color: '#f8f8f2' },
+      style: { color: '#abb2bf' },
     },
     {
       types: ['property', 'tag', 'constant', 'symbol', 'deleted'],
-      style: { color: '#ff79c6' },
+      style: { color: '#e06c75' },
     },
     {
       types: ['boolean', 'number'],
-      style: { color: '#bd93f9' },
+      style: { color: '#d19a66' },
     },
     {
       types: ['selector', 'attr-name', 'string', 'char', 'builtin', 'inserted'],
-      style: { color: '#f1fa8c' },
+      style: { color: '#98c379' },
     },
     {
-      types: ['operator', 'entity', 'url'],
-      style: { color: '#ff79c6' },
-    },
-    {
-      types: ['variable'],
-      style: { color: '#f8f8f2' },
+      types: ['operator', 'entity', 'url', 'variable'],
+      style: { color: '#56b6c2' },
     },
     {
       types: ['atrule', 'attr-value', 'function', 'class-name'],
-      style: { color: '#50fa7b' },
+      style: { color: '#61afef' },
     },
     {
       types: ['keyword'],
-      style: { color: '#ff79c6' },
+      style: { color: '#c678dd' },
     },
     {
       types: ['regex', 'important'],
-      style: { color: '#ffb86c' },
+      style: { color: '#e5c07b' },
     },
     {
       types: ['important', 'bold'],
@@ -80,41 +75,41 @@ const draculaTheme: PrismTheme = {
   ],
 };
 
-// Language display names and accent colors matching Dracula palette
+// Language display names and accent colors for headers
 const LANGUAGE_META: Record<string, { label: string; color: string }> = {
-  javascript: { label: 'JavaScript', color: 'text-[#f1fa8c]' },
-  js: { label: 'JavaScript', color: 'text-[#f1fa8c]' },
-  typescript: { label: 'TypeScript', color: 'text-[#8be9fd]' },
-  ts: { label: 'TypeScript', color: 'text-[#8be9fd]' },
-  tsx: { label: 'TSX', color: 'text-[#8be9fd]' },
-  jsx: { label: 'JSX', color: 'text-[#f1fa8c]' },
-  python: { label: 'Python', color: 'text-[#8be9fd]' },
-  py: { label: 'Python', color: 'text-[#8be9fd]' },
-  html: { label: 'HTML', color: 'text-[#ff79c6]' },
-  css: { label: 'CSS', color: 'text-[#bd93f9]' },
-  scss: { label: 'SCSS', color: 'text-[#ff79c6]' },
-  json: { label: 'JSON', color: 'text-[#f1fa8c]' },
-  bash: { label: 'Bash', color: 'text-[#50fa7b]' },
-  sh: { label: 'Shell', color: 'text-[#50fa7b]' },
-  shell: { label: 'Shell', color: 'text-[#50fa7b]' },
-  sql: { label: 'SQL', color: 'text-[#8be9fd]' },
-  markdown: { label: 'Markdown', color: 'text-[#f8f8f2]' },
-  md: { label: 'Markdown', color: 'text-[#f8f8f2]' },
-  yaml: { label: 'YAML', color: 'text-[#ff79c6]' },
-  yml: { label: 'YAML', color: 'text-[#ff79c6]' },
-  rust: { label: 'Rust', color: 'text-[#ffb86c]' },
-  go: { label: 'Go', color: 'text-[#8be9fd]' },
-  java: { label: 'Java', color: 'text-[#ffb86c]' },
-  c: { label: 'C', color: 'text-[#8be9fd]' },
-  cpp: { label: 'C++', color: 'text-[#8be9fd]' },
-  csharp: { label: 'C#', color: 'text-[#bd93f9]' },
-  cs: { label: 'C#', color: 'text-[#bd93f9]' },
-  php: { label: 'PHP', color: 'text-[#bd93f9]' },
-  ruby: { label: 'Ruby', color: 'text-[#ff79c6]' },
-  swift: { label: 'Swift', color: 'text-[#ffb86c]' },
-  kotlin: { label: 'Kotlin', color: 'text-[#bd93f9]' },
-  plaintext: { label: 'Text', color: 'text-[#6272a4]' },
-  text: { label: 'Text', color: 'text-[#6272a4]' },
+  javascript: { label: 'JavaScript', color: 'text-[#e5c07b]' },
+  js: { label: 'JavaScript', color: 'text-[#e5c07b]' },
+  typescript: { label: 'TypeScript', color: 'text-[#61afef]' },
+  ts: { label: 'TypeScript', color: 'text-[#61afef]' },
+  tsx: { label: 'TSX', color: 'text-[#61afef]' },
+  jsx: { label: 'JSX', color: 'text-[#e5c07b]' },
+  python: { label: 'Python', color: 'text-[#61afef]' },
+  py: { label: 'Python', color: 'text-[#61afef]' },
+  html: { label: 'HTML', color: 'text-[#e06c75]' },
+  css: { label: 'CSS', color: 'text-[#61afef]' },
+  scss: { label: 'SCSS', color: 'text-[#c678dd]' },
+  json: { label: 'JSON', color: 'text-[#e5c07b]' },
+  bash: { label: 'Bash', color: 'text-[#98c379]' },
+  sh: { label: 'Shell', color: 'text-[#98c379]' },
+  shell: { label: 'Shell', color: 'text-[#98c379]' },
+  sql: { label: 'SQL', color: 'text-[#56b6c2]' },
+  markdown: { label: 'Markdown', color: 'text-[#abb2bf]' },
+  md: { label: 'Markdown', color: 'text-[#abb2bf]' },
+  yaml: { label: 'YAML', color: 'text-[#c678dd]' },
+  yml: { label: 'YAML', color: 'text-[#c678dd]' },
+  rust: { label: 'Rust', color: 'text-[#d19a66]' },
+  go: { label: 'Go', color: 'text-[#56b6c2]' },
+  java: { label: 'Java', color: 'text-[#d19a66]' },
+  c: { label: 'C', color: 'text-[#61afef]' },
+  cpp: { label: 'C++', color: 'text-[#61afef]' },
+  csharp: { label: 'C#', color: 'text-[#c678dd]' },
+  cs: { label: 'C#', color: 'text-[#c678dd]' },
+  php: { label: 'PHP', color: 'text-[#c678dd]' },
+  ruby: { label: 'Ruby', color: 'text-[#e06c75]' },
+  swift: { label: 'Swift', color: 'text-[#d19a66]' },
+  kotlin: { label: 'Kotlin', color: 'text-[#c678dd]' },
+  plaintext: { label: 'Text', color: 'text-[#5c6370]' },
+  text: { label: 'Text', color: 'text-[#5c6370]' },
 };
 
 // Map common aliases to prism-supported language names
@@ -206,9 +201,9 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
         </button>
       </div>
       
-      {/* Code content with Dracula syntax highlighting */}
+      {/* Code content with One Dark Pro syntax highlighting */}
       <div className="overflow-x-auto">
-        <Highlight theme={draculaTheme} code={code.trim()} language={prismLang}>
+        <Highlight theme={oneDarkProTheme} code={code.trim()} language={prismLang}>
           {({ className, style, tokens, getLineProps, getTokenProps }) => (
             <pre
               className={cn(
