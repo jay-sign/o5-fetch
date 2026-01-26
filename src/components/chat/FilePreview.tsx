@@ -269,8 +269,8 @@ export function FilePreview({
     return (
       <div className={cn(
         "rounded-xl overflow-hidden",
-        "bg-surface-1 border border-border",
-        "hover:border-muted-foreground transition-all duration-200",
+        "bg-surface-1",
+        "hover:bg-surface-2 transition-all duration-200",
         config.image
       )}>
         <img 
@@ -289,7 +289,7 @@ export function FilePreview({
     return (
       <div className={cn(
         "rounded-xl overflow-hidden",
-        "bg-foreground/[0.04] border border-foreground/[0.08]",
+        "bg-foreground/[0.04]",
         "flex flex-col items-center justify-center gap-1.5",
         config.image
       )}>
@@ -310,8 +310,8 @@ export function FilePreview({
       rel="noopener noreferrer"
       className={cn(
         "rounded-xl overflow-hidden group",
-        "bg-surface-1 border border-border",
-        "hover:border-muted-foreground hover:bg-surface-2",
+        "bg-surface-1",
+        "hover:bg-surface-2",
         "transition-all duration-200",
         "flex items-center gap-2.5",
         config.padding,

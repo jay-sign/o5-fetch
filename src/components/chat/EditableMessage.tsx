@@ -76,8 +76,7 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
       <div className={cn(
         "w-full rounded-2xl overflow-hidden",
         "bg-foreground/[0.04]",
-        "border border-primary/20",
-        "focus-within:border-primary/40",
+        "focus-within:ring-1 focus-within:ring-primary/30",
         "transition-colors duration-200"
       )}>
         <textarea

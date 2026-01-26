@@ -113,7 +113,7 @@ export function SourcesPreview({
                 key={source.id}
                 className={cn(
                   "w-4 h-4 rounded-full flex items-center justify-center relative flex-shrink-0",
-                  "bg-background border border-border/50",
+                  "bg-background",
                   isLive && "animate-in fade-in slide-in-from-left-1 duration-150"
                 )}
                 style={{

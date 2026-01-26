@@ -138,7 +138,7 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
       {/* Expanded thinking steps */}
       {isExpanded && hasThoughts && (
         <div className={cn(
-          "space-y-4 pl-4 border-l border-border/40",
+          "space-y-4 pl-4 border-l-2 border-border/20",
           "animate-in fade-in slide-in-from-top-1 duration-200"
         )}>
           {thoughtsWithContent.map((step, i) => (
