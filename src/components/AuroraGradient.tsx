@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 
 type GradientState = 'idle' | 'thinking' | 'synthesizing' | 'writing';
@@ -9,8 +9,15 @@ interface AuroraGradientProps {
 }
 
 /**
- * Deep plasma effect - organic, flowing gradients that breathe and morph.
- * No borders, just pure atmospheric energy.
+ * Aurora Gradient Background Effect
+ * 
+ * Renders organic, flowing gradient animations for different AI states:
+ * - thinking: Subtle neutral plasma clouds (for general processing)
+ * - writing: Pink cosmic aurora (for artifact/research generation)
+ * - synthesizing: Crystallizing energy (for final synthesis)
+ * 
+ * Pink writing aurora styles are defined in index.css under
+ * "ARTIFACT WRITING AURORA" section.
  */
 export const AuroraGradient = forwardRef<HTMLDivElement, AuroraGradientProps>(
   function AuroraGradient({ state, className }, ref) {
@@ -27,236 +34,35 @@ export const AuroraGradient = forwardRef<HTMLDivElement, AuroraGradientProps>(
         )}
         aria-hidden="true"
       >
-      {/* Deep thinking - teal/emerald plasma clouds */}
-      {state === 'thinking' && (
-        <div className="absolute inset-0">
-          <div className="think-cloud think-cloud-1" />
-          <div className="think-cloud think-cloud-2" />
-          <div className="think-cloud think-cloud-3" />
-          <div className="think-glow" />
-        </div>
-      )}
-      
-      {/* Writing response - pink cosmic aurora */}
-      {state === 'writing' && (
-        <div className="absolute inset-0 aurora-write-container">
-          <div className="aurora-write-layer aurora-write-1" />
-          <div className="aurora-write-layer aurora-write-2" />
-          <div className="aurora-write-layer aurora-write-3" />
-          <div className="aurora-write-layer aurora-write-4" />
-          <div className="aurora-write-lumen" />
-        </div>
-      )}
-      
-      {/* Synthesizing - crystallizing energy */}
-      {state === 'synthesizing' && (
-        <div className="absolute inset-0">
-          <div className="synth-wave synth-wave-1" />
-          <div className="synth-wave synth-wave-2" />
-          <div className="synth-core" />
-        </div>
-      )}
-
-      <style>{`
-        /* ============================================
-           THINKING STATE - Subtle neutral plasma
-           ============================================ */
-        .think-cloud {
-          position: absolute;
-          border-radius: 50%;
-          filter: blur(60px);
-          opacity: 0;
-          will-change: transform, opacity;
-        }
-
-        .think-cloud-1 {
-          width: 120%;
-          height: 150%;
-          top: -40%;
-          left: -30%;
-          background: radial-gradient(
-            ellipse at 30% 40%,
-            rgba(156, 163, 175, 0.2) 0%,
-            rgba(107, 114, 128, 0.12) 30%,
-            rgba(75, 85, 99, 0.06) 60%,
-            transparent 80%
-          );
-          animation: think-breathe-1 6s ease-in-out infinite;
-        }
-
-        .think-cloud-2 {
-          width: 100%;
-          height: 120%;
-          bottom: -30%;
-          right: -20%;
-          background: radial-gradient(
-            ellipse at 70% 60%,
-            rgba(148, 163, 184, 0.18) 0%,
-            rgba(100, 116, 139, 0.1) 40%,
-            rgba(71, 85, 105, 0.05) 70%,
-            transparent 90%
-          );
-          animation: think-breathe-2 8s ease-in-out infinite;
-        }
-
-        .think-cloud-3 {
-          width: 80%;
-          height: 100%;
-          top: 10%;
-          left: 30%;
-          background: radial-gradient(
-            circle at center,
-            rgba(168, 162, 158, 0.15) 0%,
-            rgba(120, 113, 108, 0.08) 50%,
-            transparent 80%
-          );
-          animation: think-breathe-3 5s ease-in-out infinite;
-        }
-
-        .think-glow {
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(
-            ellipse at 50% 50%,
-            rgba(156, 163, 175, 0.06) 0%,
-            transparent 70%
-          );
-          animation: think-pulse 4s ease-in-out infinite;
-        }
-
-        @keyframes think-breathe-1 {
-          0%, 100% {
-            transform: translate(0, 0) scale(1) rotate(0deg);
-            opacity: 0.35;
-          }
-          33% {
-            transform: translate(15%, 10%) scale(1.15) rotate(5deg);
-            opacity: 0.5;
-          }
-          66% {
-            transform: translate(5%, 20%) scale(1.05) rotate(-3deg);
-            opacity: 0.4;
-          }
-        }
-
-        @keyframes think-breathe-2 {
-          0%, 100% {
-            transform: translate(0, 0) scale(1) rotate(0deg);
-            opacity: 0.3;
-          }
-          50% {
-            transform: translate(-20%, -15%) scale(1.2) rotate(-8deg);
-            opacity: 0.45;
-          }
-        }
-
-        @keyframes think-breathe-3 {
-          0%, 100% {
-            transform: translate(0, 0) scale(0.9);
-            opacity: 0.2;
-          }
-          50% {
-            transform: translate(-10%, 5%) scale(1.1);
-            opacity: 0.35;
-          }
-        }
-
-        @keyframes think-pulse {
-          0%, 100% { opacity: 0.25; }
-          50% { opacity: 0.45; }
-        }
-
-        /* Writing state styles moved to index.css */
-
-        /* ============================================
-           SYNTHESIZING STATE - Crystallizing focus
-           ============================================ */
-        .synth-wave {
-          position: absolute;
-          border-radius: 50%;
-          filter: blur(45px);
-          opacity: 0;
-          will-change: transform, opacity;
-        }
-
-        .synth-wave-1 {
-          width: 150%;
-          height: 150%;
-          top: -25%;
-          left: -25%;
-          background: radial-gradient(
-            ellipse at center,
-            rgba(148, 163, 184, 0.25) 0%,
-            rgba(100, 116, 139, 0.12) 40%,
-            transparent 70%
-          );
-          animation: synth-expand 3s ease-in-out infinite;
-        }
-
-        .synth-wave-2 {
-          width: 80%;
-          height: 80%;
-          top: 10%;
-          left: 10%;
-          background: radial-gradient(
-            circle at center,
-            rgba(168, 162, 158, 0.2) 0%,
-            rgba(120, 113, 108, 0.08) 60%,
-            transparent 80%
-          );
-          animation: synth-contract 2.5s ease-in-out infinite;
-        }
-
-        .synth-core {
-          position: absolute;
-          width: 50%;
-          height: 50%;
-          top: 25%;
-          left: 25%;
-          border-radius: 50%;
-          filter: blur(30px);
-          background: radial-gradient(
-            circle at center,
-            rgba(156, 163, 175, 0.3) 0%,
-            rgba(107, 114, 128, 0.12) 50%,
-            transparent 70%
-          );
-          animation: synth-core-pulse 2s ease-in-out infinite;
-        }
-
-        @keyframes synth-expand {
-          0%, 100% {
-            transform: scale(0.9);
-            opacity: 0.3;
-          }
-          50% {
-            transform: scale(1.1);
-            opacity: 0.45;
-          }
-        }
-
-        @keyframes synth-contract {
-          0%, 100% {
-            transform: scale(1.1);
-            opacity: 0.25;
-          }
-          50% {
-            transform: scale(0.85);
-            opacity: 0.4;
-          }
-        }
-
-        @keyframes synth-core-pulse {
-          0%, 100% {
-            transform: scale(1);
-            opacity: 0.35;
-          }
-          50% {
-            transform: scale(1.3);
-            opacity: 0.55;
-          }
-        }
-      `}</style>
+        {/* Thinking state - subtle neutral plasma */}
+        {state === 'thinking' && (
+          <div className="absolute inset-0">
+            <div className="aurora-think-cloud aurora-think-1" />
+            <div className="aurora-think-cloud aurora-think-2" />
+            <div className="aurora-think-cloud aurora-think-3" />
+            <div className="aurora-think-glow" />
+          </div>
+        )}
+        
+        {/* Writing state - pink cosmic aurora (styles in index.css) */}
+        {state === 'writing' && (
+          <div className="absolute inset-0 aurora-write-container">
+            <div className="aurora-write-layer aurora-write-1" />
+            <div className="aurora-write-layer aurora-write-2" />
+            <div className="aurora-write-layer aurora-write-3" />
+            <div className="aurora-write-layer aurora-write-4" />
+            <div className="aurora-write-lumen" />
+          </div>
+        )}
+        
+        {/* Synthesizing state - crystallizing energy */}
+        {state === 'synthesizing' && (
+          <div className="absolute inset-0">
+            <div className="aurora-synth-wave aurora-synth-1" />
+            <div className="aurora-synth-wave aurora-synth-2" />
+            <div className="aurora-synth-core" />
+          </div>
+        )}
       </div>
     );
   }
