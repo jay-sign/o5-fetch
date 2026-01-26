@@ -49,8 +49,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     // Variant-specific base styles - optimized for reading with good contrast
     const variantStyles = {
       default: "text-[15px] leading-[1.7] text-secondary-foreground tracking-[-0.01em]",
-      thought: "text-sm leading-relaxed text-accent-foreground/80",
-      compact: "text-sm leading-relaxed text-accent-foreground/70",
+      thought: "text-sm leading-relaxed text-secondary-foreground/90",
+      compact: "text-sm leading-relaxed text-secondary-foreground/85",
       artifact: "text-base leading-[1.85] text-secondary-foreground tracking-[-0.01em]"
     };
 
@@ -221,8 +221,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h1: ({ children }) => (
               <h1 className={cn(
                 "font-semibold tracking-[-0.025em]",
-                // Primary heading: maximum brightness for clear hierarchy
-                "text-foreground font-semibold",
+              // Top-tier heading: maximum brightness (83%)
+              "text-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[32px] leading-[1.25] mt-12 mb-6" 
@@ -235,8 +235,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h2: ({ children }) => (
               <h2 className={cn(
                 "font-semibold tracking-[-0.02em]",
-                // Section heading: bright with subtle bottom border
-                "text-foreground/95 font-semibold",
+              // Top-tier heading: maximum brightness (83%)
+              "text-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/10" 
@@ -249,8 +249,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h3: ({ children }) => (
               <h3 className={cn(
                 "font-semibold tracking-[-0.015em]",
-                // Subsection: clear distinction from body
-                "text-foreground/85 font-semibold",
+              // Mid-tier heading: accent brightness (77%)
+              "text-accent-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[20px] leading-[1.35] mt-9 mb-4" 
@@ -262,9 +262,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h4: ({ children }) => (
               <h4 className={cn(
-                "font-semibold tracking-[-0.01em]",
-                // Minor heading: still brighter than body text
-                "text-foreground/75",
+              "font-medium tracking-[-0.01em]",
+              // Mid-tier heading: accent brightness (77%)
+              "text-accent-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[17px] leading-[1.4] mt-8 mb-3" 
@@ -276,9 +276,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h5: ({ children }) => (
               <h5 className={cn(
-                "font-semibold text-[11px] uppercase tracking-wider",
-                // Label-style: subtle but distinct
-                "text-foreground/65",
+              "font-medium text-[11px] uppercase tracking-wider",
+              // Label tier: muted (50%)
+              "text-muted-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "mt-6 mb-3" 
@@ -289,9 +289,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             h6: ({ children }) => (
               <h6 className={cn(
-                "font-semibold uppercase tracking-wider",
-                // Smallest heading: muted for subtle categorization
-                "text-foreground/50",
+              "font-medium uppercase tracking-wider",
+              // Label tier: muted (50%)
+              "text-muted-foreground",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[12px] mt-6 mb-3" 
