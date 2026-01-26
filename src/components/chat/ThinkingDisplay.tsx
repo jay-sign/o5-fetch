@@ -159,6 +159,7 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
             sources={mergedSources}
             images={images}
             onClick={() => onOpenSources?.(mergedSources, images, false)}
+            variant={variant}
           />
         )}
       </div>
