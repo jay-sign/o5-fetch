@@ -127,8 +127,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   return (
     <div className="space-y-2 sm:space-y-3 min-w-0">
       {/* Current stage label */}
-      <div className="flex items-center gap-2 sm:gap-2.5">
-        <div className="w-1.5 h-1.5 rounded-full bg-foreground/60 flex-shrink-0" />
+      <div className="flex items-center">
         <span className="text-[12px] sm:text-[13px] font-medium text-secondary-foreground truncate">
           {currentLabel}
         </span>
