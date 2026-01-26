@@ -56,15 +56,15 @@
     --radius: 0.625rem;
 
     /* ============================================
-       SURFACE TOKENS - for subtle backgrounds
-       Use these instead of opacity modifiers
+       SURFACE TOKENS - for elevated backgrounds
+       Unified hierarchy: all elevated surfaces use 13% base
        ============================================ */
     
-    /* Subtle surfaces - for cards, hover states */
-    --surface-1: 0 0% 10%;      /* Very subtle elevation */
-    --surface-2: 0 0% 12%;      /* Light elevation */
-    --surface-3: 0 0% 14%;      /* Medium elevation */
-    --surface-hover: 0 0% 16%;  /* Hover state */
+    /* Elevated surfaces - unified at card level (13% lightness) */
+    --surface-1: 0 0% 13%;      /* Primary elevation (same as card) */
+    --surface-2: 0 0% 15%;      /* Secondary elevation */
+    --surface-3: 0 0% 17%;      /* Tertiary elevation */
+    --surface-hover: 0 0% 18%;  /* Hover state */
     
     /* Overlay - for modals, dialogs, lightboxes */
     --overlay: 0 0% 0%;         /* Pure black for overlays */
