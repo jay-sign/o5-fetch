@@ -75,8 +75,8 @@
     --subtle-foreground: 0 0% 36%;
     
     /* Code/inline elements */
-    --code-background: 0 0% 14%;
-    --code-foreground: 0 0% 75%;
+    --code: 0 0% 14%;
+    --code-foreground: 0 0% 80%;
 
     /* Phase Colors - slightly muted for harmony */
     --phase-init: 0 0% 45%;
