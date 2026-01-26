@@ -246,11 +246,10 @@ export function LatentSpaceThinking({
            ============================================ */
 
         .latent-space-container {
-          /* Use slightly different, non-matching cycle lengths per layer so the
-             combined motion feels effectively non-repeating. */
-          --speed-1: 11.7s;
-          --speed-2: 15.9s;
-          --speed-3: 21.3s;
+          /* Different cycle lengths per layer => effectively non-repeating */
+          --speed-1: 8.8s;
+          --speed-2: 12.6s;
+          --speed-3: 17.4s;
           background: hsl(230 25% 6%);
           isolation: isolate;
           contain: layout style paint;
@@ -279,10 +278,10 @@ export function LatentSpaceThinking({
         .latent-spectrum-2,
         .latent-mesh {
           position: absolute;
-          /* Reduce overscan area to cut GPU cost while still avoiding edges */
-          inset: -70%;
-          width: 240%;
-          height: 240%;
+          /* Smaller overscan = less GPU work, still no edges */
+          inset: -55%;
+          width: 210%;
+          height: 210%;
           will-change: transform;
           backface-visibility: hidden;
           transform: translateZ(0);
@@ -292,11 +291,13 @@ export function LatentSpaceThinking({
         .latent-spectrum {
           z-index: 0;
           background:
-            radial-gradient(ellipse 56% 46% at 18% 30%, hsla(205, 85%, 44%, 0.30) 0%, transparent 66%),
-            radial-gradient(ellipse 44% 52% at 74% 58%, hsla(180, 85%, 42%, 0.28) 0%, transparent 64%),
-            radial-gradient(ellipse 52% 42% at 52% 78%, hsla(220, 85%, 46%, 0.26) 0%, transparent 62%),
-            radial-gradient(ellipse 42% 48% at 44% 22%, hsla(155, 80%, 40%, 0.22) 0%, transparent 60%);
-          filter: blur(26px);
+            radial-gradient(ellipse 58% 46% at 16% 26%, hsla(210, 90%, 46%, 0.30) 0%, transparent 66%),
+            radial-gradient(ellipse 46% 54% at 76% 58%, hsla(182, 92%, 46%, 0.28) 0%, transparent 64%),
+            radial-gradient(ellipse 54% 42% at 52% 80%, hsla(155, 88%, 42%, 0.26) 0%, transparent 62%),
+            radial-gradient(ellipse 44% 50% at 46% 18%, hsla(225, 92%, 52%, 0.24) 0%, transparent 62%),
+            radial-gradient(ellipse 42% 48% at 18% 66%, hsla(195, 92%, 48%, 0.22) 0%, transparent 60%),
+            radial-gradient(ellipse 40% 46% at 84% 38%, hsla(255, 88%, 56%, 0.18) 0%, transparent 58%);
+          filter: blur(22px);
           animation: drift-1 var(--speed-1) linear infinite;
         }
 
@@ -304,11 +305,12 @@ export function LatentSpaceThinking({
         .latent-spectrum-2 {
           z-index: 0;
           background:
-            radial-gradient(ellipse 44% 58% at 66% 24%, hsla(150, 78%, 40%, 0.26) 0%, transparent 64%),
-            radial-gradient(ellipse 52% 42% at 26% 72%, hsla(195, 90%, 48%, 0.22) 0%, transparent 62%),
-            radial-gradient(ellipse 42% 50% at 82% 52%, hsla(238, 80%, 52%, 0.20) 0%, transparent 60%),
-            radial-gradient(ellipse 48% 38% at 36% 46%, hsla(170, 85%, 44%, 0.18) 0%, transparent 58%);
-          filter: blur(30px);
+            radial-gradient(ellipse 46% 60% at 70% 22%, hsla(165, 88%, 44%, 0.22) 0%, transparent 64%),
+            radial-gradient(ellipse 54% 44% at 22% 72%, hsla(185, 92%, 48%, 0.20) 0%, transparent 62%),
+            radial-gradient(ellipse 44% 52% at 84% 54%, hsla(235, 88%, 54%, 0.18) 0%, transparent 60%),
+            radial-gradient(ellipse 50% 40% at 34% 44%, hsla(150, 82%, 40%, 0.16) 0%, transparent 58%),
+            radial-gradient(ellipse 42% 46% at 58% 78%, hsla(212, 92%, 48%, 0.16) 0%, transparent 60%);
+          filter: blur(24px);
           animation: drift-2 var(--speed-2) linear infinite;
           animation-delay: -6.2s;
         }
@@ -317,29 +319,39 @@ export function LatentSpaceThinking({
         .latent-mesh {
           z-index: 0;
           background:
-            radial-gradient(ellipse 48% 42% at 42% 42%, hsla(225, 90%, 45%, 0.22) 0%, transparent 60%),
-            radial-gradient(ellipse 44% 54% at 70% 78%, hsla(255, 85%, 52%, 0.18) 0%, transparent 58%),
-            radial-gradient(ellipse 52% 38% at 18% 56%, hsla(200, 85%, 42%, 0.16) 0%, transparent 60%),
-            radial-gradient(ellipse 38% 46% at 84% 34%, hsla(165, 80%, 40%, 0.14) 0%, transparent 58%);
-          filter: blur(34px);
+            radial-gradient(ellipse 52% 44% at 40% 40%, hsla(220, 92%, 46%, 0.16) 0%, transparent 60%),
+            radial-gradient(ellipse 46% 56% at 72% 78%, hsla(160, 85%, 40%, 0.13) 0%, transparent 58%),
+            radial-gradient(ellipse 54% 40% at 16% 56%, hsla(200, 90%, 44%, 0.12) 0%, transparent 60%),
+            radial-gradient(ellipse 40% 48% at 84% 32%, hsla(250, 88%, 54%, 0.10) 0%, transparent 58%);
+          filter: blur(28px);
           animation: drift-3 var(--speed-3) linear infinite;
           animation-delay: -9.7s;
         }
 
         /* Smooth infinite loops using transform (GPU accelerated) */
+        /* Closed-loop motion: 0% and 100% are the same transform => no visible cut */
         @keyframes drift-1 {
           0% { transform: translate3d(0%, 0%, 0) rotate(0deg); }
-          100% { transform: translate3d(-56%, -40%, 0) rotate(540deg); }
+          25% { transform: translate3d(-26%, -18%, 0) rotate(90deg); }
+          50% { transform: translate3d(-56%, -40%, 0) rotate(180deg); }
+          75% { transform: translate3d(-18%, -54%, 0) rotate(270deg); }
+          100% { transform: translate3d(0%, 0%, 0) rotate(360deg); }
         }
 
         @keyframes drift-2 {
           0% { transform: translate3d(0%, 0%, 0) rotate(0deg); }
-          100% { transform: translate3d(44%, -62%, 0) rotate(-720deg); }
+          25% { transform: translate3d(18%, -28%, 0) rotate(-90deg); }
+          50% { transform: translate3d(44%, -62%, 0) rotate(-180deg); }
+          75% { transform: translate3d(56%, -22%, 0) rotate(-270deg); }
+          100% { transform: translate3d(0%, 0%, 0) rotate(-360deg); }
         }
 
         @keyframes drift-3 {
           0% { transform: translate3d(0%, 0%, 0) rotate(0deg); }
-          100% { transform: translate3d(-52%, 58%, 0) rotate(600deg); }
+          25% { transform: translate3d(-26%, 18%, 0) rotate(90deg); }
+          50% { transform: translate3d(-52%, 58%, 0) rotate(180deg); }
+          75% { transform: translate3d(-8%, 30%, 0) rotate(270deg); }
+          100% { transform: translate3d(0%, 0%, 0) rotate(360deg); }
         }
 
         /* Luminous pulse - subtle brightness wave */
@@ -357,14 +369,15 @@ export function LatentSpaceThinking({
           pointer-events: none;
         }
 
-        .latent-pulse-active .latent-lumen {
-          animation: pulse-glow 1s ease-out forwards;
+        .latent-lumen {
+          transition:
+            opacity 700ms ease,
+            transform 1000ms ease;
         }
 
-        @keyframes pulse-glow {
-          0% { opacity: 0; transform: scale(0.8); }
-          30% { opacity: 1; }
-          100% { opacity: 0; transform: scale(1.5); }
+        .latent-pulse-active .latent-lumen {
+          opacity: 0.38;
+          transform: scale(1.35);
         }
 
         /* IMPORTANT: Do NOT change animation-duration on pulse.
@@ -373,9 +386,9 @@ export function LatentSpaceThinking({
 
         /* Mobile tuning: reduce blur further to avoid lag */
         @media (max-width: 640px) {
-          .latent-spectrum { filter: blur(22px); }
-          .latent-spectrum-2 { filter: blur(24px); }
-          .latent-mesh { filter: blur(26px); }
+          .latent-spectrum { filter: blur(18px); }
+          .latent-spectrum-2 { filter: blur(20px); }
+          .latent-mesh { filter: blur(22px); opacity: 0.55; }
         }
 
         @media (prefers-reduced-motion: reduce) {
