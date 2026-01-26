@@ -102,6 +102,9 @@ export default {
           "history-heading": "hsl(var(--thinking-history-heading))",
           "history-strong": "hsl(var(--thinking-history-strong))",
           "history-em": "hsl(var(--thinking-history-em))",
+          sources: "hsl(var(--thinking-sources))",
+          "sources-hover": "hsl(var(--thinking-sources-hover))",
+          "sources-icon": "hsl(var(--thinking-sources-icon))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
