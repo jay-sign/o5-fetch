@@ -135,14 +135,14 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       
       {/* Placeholder */}
       {!hasAnyContent && (
-        <p className="text-[12px] sm:text-[13px] text-muted-foreground pl-5 sm:pl-6">
-          Processing...
+        <p className="text-[12px] sm:text-[13px] text-muted-foreground">
+          Processing your request...
         </p>
       )}
 
       {/* Current thought content */}
       {hasContent && (
-        <div className="pl-5 sm:pl-6 space-y-1 animate-in fade-in duration-200 min-w-0">
+        <div className="space-y-1 animate-in fade-in duration-200 min-w-0">
           {showContentTopic && (
             <p className="text-[11px] sm:text-[12px] font-semibold text-thinking-topic break-words">
               {contentTopic}
@@ -159,7 +159,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Previous thoughts toggle */}
       {hasPreviousThoughts && (
-        <div className="pl-5 sm:pl-6">
+        <div>
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
@@ -200,7 +200,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Sources section */}
       {hasSources && (
-        <div className="pl-5 sm:pl-6">
+        <div>
           <SourcesPreview
             sources={mergedSources}
             images={images}
