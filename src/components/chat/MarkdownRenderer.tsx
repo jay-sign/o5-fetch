@@ -39,13 +39,9 @@ function extractLanguage(className?: string): string | undefined {
  */
 export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps>(
   function MarkdownRenderer({ content, className, variant = 'default', showLinkPreviews = true }, ref) {
-    if (!content) {
-      return null;
-    }
-
-    const processedContent = useMemo(() => preprocessContent(content), [content]);
+    // Process content - must be before any early returns to follow Rules of Hooks
+    const processedContent = useMemo(() => content ? preprocessContent(content) : '', [content]);
     
-
     // Variant-specific base styles - optimized for reading with good contrast
     const variantStyles = {
       default: "text-[15px] leading-[1.7] text-secondary-foreground tracking-[-0.01em]",
@@ -56,6 +52,11 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
 
     const isArtifact = variant === 'artifact';
     const isThought = variant === 'thought' || variant === 'compact';
+
+    // Early return AFTER hooks
+    if (!content) {
+      return null;
+    }
 
     return (
       <div 
