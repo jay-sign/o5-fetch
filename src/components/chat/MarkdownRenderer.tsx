@@ -55,15 +55,31 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     };
 
     const isArtifact = variant === 'artifact';
-    const isThought = variant === 'thought' || variant === 'compact';
+    const isThought = variant === 'thought';
+    const isCompact = variant === 'compact';
+    const isThoughtOrCompact = isThought || isCompact;
     
     // Color values based on variant for clear hierarchy
-    const bodyColor = isThought ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,70%)]";
-    const headingH1H2 = isThought ? "text-[hsl(0,0%,75%)]" : "text-[hsl(0,0%,95%)]";
-    const headingH3 = isThought ? "text-[hsl(0,0%,70%)]" : "text-[hsl(0,0%,88%)]";
-    const headingH4 = isThought ? "text-[hsl(0,0%,65%)]" : "text-[hsl(0,0%,85%)]";
-    const strongColor = isThought ? "text-[hsl(0,0%,72%)]" : "text-[hsl(0,0%,92%)]";
-    const emColor = isThought ? "text-[hsl(0,0%,50%)]" : "text-[hsl(0,0%,65%)]";
+    // thought = current active thinking (55% body)
+    // compact = historical/previous thoughts (50% body - clearly subordinate)
+    const bodyColor = isCompact 
+      ? "text-[hsl(0,0%,50%)]" 
+      : isThought 
+        ? "text-[hsl(0,0%,55%)]" 
+        : "text-[hsl(0,0%,70%)]";
+    const headingH1H2 = isThoughtOrCompact ? "text-[hsl(0,0%,75%)]" : "text-[hsl(0,0%,95%)]";
+    const headingH3 = isThoughtOrCompact ? "text-[hsl(0,0%,70%)]" : "text-[hsl(0,0%,88%)]";
+    const headingH4 = isThoughtOrCompact ? "text-[hsl(0,0%,65%)]" : "text-[hsl(0,0%,85%)]";
+    const strongColor = isCompact 
+      ? "text-[hsl(0,0%,62%)]" 
+      : isThought 
+        ? "text-[hsl(0,0%,72%)]" 
+        : "text-[hsl(0,0%,92%)]";
+    const emColor = isCompact 
+      ? "text-[hsl(0,0%,45%)]" 
+      : isThought 
+        ? "text-[hsl(0,0%,50%)]" 
+        : "text-[hsl(0,0%,65%)]";
     // Caption color - more readable than before
     const captionColor = isArtifact ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,50%)]";
 
@@ -96,7 +112,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 bodyColor,
                 // Prevent long words/URLs from breaking layout
                 "overflow-wrap-anywhere",
-                isArtifact ? "mb-6" : isThought ? "mb-2" : "mb-5"
+                isArtifact ? "mb-6" : isThoughtOrCompact ? "mb-2" : "mb-5"
               )}>
                 {children}
               </p>
@@ -108,7 +124,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 "mb-5 last:mb-0 pl-0 list-none",
                 // Ensure nested content is contained
                 "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1",
-                isArtifact ? "space-y-3 mb-7" : isThought ? "space-y-1.5" : "space-y-2.5"
+                isArtifact ? "space-y-3 mb-7" : isThoughtOrCompact ? "space-y-1.5" : "space-y-2.5"
               )}>
                 {children}
               </ul>
@@ -118,9 +134,9 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
               return (
                 <ol className={cn(
                   "mb-5 last:mb-0 pl-0 list-none",
-                  // Ensure nested content is contained
-                  "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1",
-                  isArtifact ? "space-y-3 mb-7" : isThought ? "space-y-1.5" : "space-y-2.5"
+                // Ensure nested content is contained
+                "[&_.code-block-wrapper]:mt-3 [&_.code-block-wrapper]:mb-1",
+                isArtifact ? "space-y-3 mb-7" : isThoughtOrCompact ? "space-y-1.5" : "space-y-2.5"
                 )}>
                   {React.Children.map(children, (child) => {
                     if (React.isValidElement(child)) {
@@ -200,7 +216,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   "code-block-wrapper",
                   // Ensure code blocks don't overflow container
                   "max-w-full overflow-hidden",
-                  isArtifact ? "my-7" : isThought ? "my-3" : "my-5 first:mt-0 last:mb-0"
+                  isArtifact ? "my-7" : isThoughtOrCompact ? "my-3" : "my-5 first:mt-0 last:mb-0"
                 )}>
                   {children}
                 </div>
@@ -241,7 +257,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 isArtifact 
                   ? "text-[32px] leading-[1.25] mt-12 mb-6" 
                   : "text-[22px] mt-8 mb-4",
-                isThought && "text-base font-semibold mt-3 mb-1.5"
+                isThoughtOrCompact && "text-base font-semibold mt-3 mb-1.5"
               )}>
                 {children}
               </h1>
@@ -254,7 +270,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 isArtifact 
                   ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/10" 
                   : "text-[18px] mt-7 mb-3",
-                isThought && "text-sm font-semibold mt-2.5 mb-1"
+                isThoughtOrCompact && "text-sm font-semibold mt-2.5 mb-1"
               )}>
                 {children}
               </h2>
@@ -267,7 +283,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 isArtifact 
                   ? "text-[20px] leading-[1.35] mt-9 mb-4" 
                   : "text-[16px] mt-6 mb-3",
-                isThought && "text-sm font-semibold mt-2 mb-1"
+                isThoughtOrCompact && "text-sm font-semibold mt-2 mb-1"
               )}>
                 {children}
               </h3>
@@ -280,7 +296,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 isArtifact 
                   ? "text-[17px] leading-[1.4] mt-8 mb-3" 
                   : "text-[15px] mt-5 mb-2.5",
-                isThought && "text-xs font-semibold mt-1.5 mb-0.5"
+                isThoughtOrCompact && "text-xs font-semibold mt-1.5 mb-0.5"
               )}>
                 {children}
               </h4>
