@@ -1,10 +1,14 @@
 /* ============================================
-   Latent Space Thinking - Dark Cosmic Aurora
-   Goal: Dark, vibrant, with visible flowing movement
+   Latent Space Thinking (CSS)
+   Goal: truly continuous, loop-seamless aurora flow
+   Notes:
+   - Uses repeating backgrounds + exact tile offsets for seamless loops
+   - No pulse-driven speed changes (prevents perceived “cuts”)
+   - Keeps brightness controlled via a dark base + subtle canvas breathe
    ============================================ */
 
 .latent-space-container {
-  background: hsl(220 20% 6%);
+  background: hsl(var(--card));
   isolation: isolate;
   contain: layout style paint;
 }
@@ -14,279 +18,155 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  /* Very dark base with high saturation */
-  filter: brightness(0.5) saturate(1.6);
+  /* Dark, vibrant, but not bright */
+  filter: brightness(0.62) saturate(1.14);
+  animation: latent-breathe 12s ease-in-out infinite;
 }
 
-/* ============================================
-   FLOWING COSMIC ORBS - Actual movement!
-   ============================================ */
-.latent-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(60px);
-  mix-blend-mode: screen;
-  will-change: transform;
-  backface-visibility: hidden;
-}
-
-/* Orb 1: Cyan/Teal - flows diagonally */
-.latent-orb-1 {
-  width: 45%;
-  height: 60%;
-  top: -10%;
-  left: -10%;
-  background: radial-gradient(
-    circle at center,
-    hsla(185, 90%, 50%, 0.5) 0%,
-    hsla(195, 85%, 45%, 0.3) 40%,
-    transparent 70%
-  );
-  animation: orb-flow-1 8s ease-in-out infinite;
-}
-
-/* Orb 2: Violet/Purple - opposite diagonal */
-.latent-orb-2 {
-  width: 50%;
-  height: 65%;
-  bottom: -15%;
-  right: -10%;
-  background: radial-gradient(
-    circle at center,
-    hsla(270, 85%, 55%, 0.5) 0%,
-    hsla(280, 80%, 45%, 0.3) 40%,
-    transparent 70%
-  );
-  animation: orb-flow-2 10s ease-in-out infinite;
-}
-
-/* Orb 3: Emerald/Green - horizontal sweep */
-.latent-orb-3 {
-  width: 40%;
-  height: 50%;
-  top: 30%;
-  left: 20%;
-  background: radial-gradient(
-    circle at center,
-    hsla(160, 80%, 45%, 0.45) 0%,
-    hsla(150, 75%, 40%, 0.25) 40%,
-    transparent 70%
-  );
-  animation: orb-flow-3 12s ease-in-out infinite;
-}
-
-/* Orb 4: Magenta/Pink accent - pulsing center */
-.latent-orb-4 {
-  width: 35%;
-  height: 45%;
-  top: 20%;
-  right: 15%;
-  background: radial-gradient(
-    circle at center,
-    hsla(310, 80%, 50%, 0.4) 0%,
-    hsla(320, 75%, 45%, 0.2) 40%,
-    transparent 70%
-  );
-  animation: orb-flow-4 7s ease-in-out infinite;
-}
-
-/* ============================================
-   ORB MOVEMENT KEYFRAMES - Visible flowing motion
-   ============================================ */
-@keyframes orb-flow-1 {
+@keyframes latent-breathe {
   0%, 100% {
-    transform: translate(0%, 0%) scale(1);
-    opacity: 0.8;
-  }
-  25% {
-    transform: translate(60%, 30%) scale(1.3);
-    opacity: 1;
+    filter: brightness(0.60) saturate(1.12);
   }
   50% {
-    transform: translate(80%, 70%) scale(1.1);
-    opacity: 0.7;
-  }
-  75% {
-    transform: translate(30%, 50%) scale(1.4);
-    opacity: 0.9;
+    filter: brightness(0.66) saturate(1.18);
   }
 }
 
-@keyframes orb-flow-2 {
-  0%, 100% {
-    transform: translate(0%, 0%) scale(1);
-    opacity: 0.8;
-  }
-  30% {
-    transform: translate(-50%, -40%) scale(1.2);
-    opacity: 1;
-  }
-  60% {
-    transform: translate(-70%, -20%) scale(1.4);
-    opacity: 0.7;
-  }
-  80% {
-    transform: translate(-30%, -60%) scale(1.1);
-    opacity: 0.9;
-  }
-}
-
-@keyframes orb-flow-3 {
-  0%, 100% {
-    transform: translate(0%, 0%) scale(1) rotate(0deg);
-    opacity: 0.7;
-  }
-  33% {
-    transform: translate(40%, -20%) scale(1.3) rotate(10deg);
-    opacity: 0.9;
-  }
-  66% {
-    transform: translate(-30%, 25%) scale(1.1) rotate(-5deg);
-    opacity: 0.8;
-  }
-}
-
-@keyframes orb-flow-4 {
-  0%, 100% {
-    transform: translate(0%, 0%) scale(1);
-    opacity: 0.6;
-  }
-  50% {
-    transform: translate(-40%, 30%) scale(1.5);
-    opacity: 1;
-  }
-}
-
-/* ============================================
-   COSMIC AURORA WAVES - Flowing bands
-   ============================================ */
-.latent-wave {
+.latent-spectrum,
+.latent-spectrum-2,
+.latent-mesh {
   position: absolute;
-  inset: -50%;
-  background: linear-gradient(
-    45deg,
-    transparent 0%,
-    hsla(200, 90%, 50%, 0.15) 20%,
-    hsla(260, 85%, 50%, 0.2) 40%,
-    hsla(320, 80%, 50%, 0.15) 60%,
-    hsla(180, 85%, 45%, 0.2) 80%,
-    transparent 100%
-  );
-  background-size: 200% 200%;
-  filter: blur(40px);
+  inset: -45%;
   mix-blend-mode: screen;
-  animation: wave-flow 6s ease-in-out infinite;
+  will-change: background-position;
+  filter: blur(52px);
+  opacity: 0.9;
 }
 
-.latent-wave-2 {
-  animation-delay: -3s;
-  animation-duration: 8s;
+/* Layer 1: full-spectrum aurora bands (multiple colors visible at once) */
+.latent-spectrum {
+  background-image:
+    repeating-linear-gradient(
+      120deg,
+      hsla(205, 88%, 42%, 0.18) 0%,
+      hsla(190, 86%, 42%, 0.16) 10%,
+      hsla(168, 78%, 36%, 0.15) 20%,
+      hsla(150, 74%, 34%, 0.14) 30%,
+      hsla(235, 82%, 40%, 0.16) 40%,
+      hsla(265, 76%, 44%, 0.16) 50%,
+      hsla(305, 70%, 44%, 0.14) 60%,
+      hsla(220, 86%, 40%, 0.18) 70%
+    ),
+    radial-gradient(circle at 28% 42%, hsla(185, 90%, 46%, 0.16) 0%, transparent 58%),
+    radial-gradient(circle at 74% 58%, hsla(275, 84%, 44%, 0.14) 0%, transparent 62%);
+  background-size: 720px 720px, 960px 960px, 960px 960px;
+  background-repeat: repeat;
+  animation: aurora-drift-1 16s linear infinite;
+}
+
+/* Layer 2: emerald/cyan ribbons + magenta accents */
+.latent-spectrum-2 {
+  opacity: 0.82;
+  filter: blur(58px);
+  background-image:
+    repeating-linear-gradient(
+      65deg,
+      hsla(160, 78%, 34%, 0.16) 0%,
+      hsla(150, 74%, 32%, 0.14) 12%,
+      hsla(192, 90%, 42%, 0.16) 24%,
+      hsla(208, 86%, 42%, 0.14) 36%,
+      hsla(240, 82%, 40%, 0.16) 48%,
+      hsla(285, 72%, 44%, 0.14) 60%,
+      hsla(330, 70%, 46%, 0.12) 72%
+    ),
+    radial-gradient(circle at 56% 34%, hsla(200, 92%, 46%, 0.14) 0%, transparent 58%),
+    radial-gradient(circle at 36% 72%, hsla(150, 78%, 38%, 0.12) 0%, transparent 62%);
+  background-size: 840px 840px, 980px 980px, 980px 980px;
+  background-repeat: repeat;
+  animation: aurora-drift-2 22s linear infinite;
+}
+
+/* Layer 3: nebula blooms */
+.latent-mesh {
   opacity: 0.7;
+  filter: blur(66px);
+  background-image:
+    radial-gradient(circle at 24% 34%, hsla(300, 78%, 46%, 0.14) 0%, transparent 58%),
+    radial-gradient(circle at 72% 28%, hsla(330, 74%, 46%, 0.12) 0%, transparent 62%),
+    radial-gradient(circle at 48% 76%, hsla(255, 82%, 44%, 0.12) 0%, transparent 66%),
+    radial-gradient(circle at 82% 66%, hsla(210, 90%, 44%, 0.12) 0%, transparent 62%);
+  background-size: 920px 920px, 880px 880px, 960px 960px, 900px 900px;
+  background-repeat: repeat;
+  animation: aurora-drift-3 30s linear infinite;
 }
 
-@keyframes wave-flow {
-  0%, 100% {
-    background-position: 0% 0%;
-    transform: rotate(0deg);
+/* Loop-safe drift: end positions are exact 1-tile offsets */
+@keyframes aurora-drift-1 {
+  from {
+    background-position: 0 0, 0 0, 0 0;
   }
-  50% {
-    background-position: 100% 100%;
-    transform: rotate(3deg);
-  }
-}
-
-/* ============================================
-   PULSE CORE - Breathing cosmic center
-   ============================================ */
-.latent-pulse-core {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 120%;
-  height: 120%;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse at center,
-    hsla(210, 85%, 50%, 0.2) 0%,
-    hsla(260, 80%, 45%, 0.1) 30%,
-    transparent 60%
-  );
-  filter: blur(50px);
-  mix-blend-mode: screen;
-  animation: pulse-breathe 4s ease-in-out infinite;
-}
-
-@keyframes pulse-breathe {
-  0%, 100% {
-    transform: translate(-50%, -50%) scale(0.8);
-    opacity: 0.4;
-  }
-  50% {
-    transform: translate(-50%, -50%) scale(1.2);
-    opacity: 0.8;
+  to {
+    background-position: 720px -720px, 960px 960px, -960px 960px;
   }
 }
 
-/* ============================================
-   LUMINOUS BURST - On new thoughts
-   ============================================ */
+@keyframes aurora-drift-2 {
+  from {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: -840px 840px, 980px -980px, -980px -980px;
+  }
+}
+
+@keyframes aurora-drift-3 {
+  from {
+    background-position: 0 0, 0 0, 0 0, 0 0;
+  }
+  to {
+    background-position: 920px 920px, -880px 880px, 960px -960px, -900px -900px;
+  }
+}
+
+/* Pulse overlay only (no speed changes => no perceived cuts) */
 .latent-lumen {
   position: absolute;
-  inset: -30%;
+  inset: -25%;
   background: radial-gradient(
     circle at 50% 50%,
-    hsla(200, 90%, 60%, 0.4) 0%,
-    hsla(260, 85%, 55%, 0.2) 30%,
-    transparent 60%
+    hsla(195, 70%, 70%, 0.14) 0%,
+    hsla(220, 60%, 60%, 0.10) 35%,
+    transparent 72%
   );
-  filter: blur(40px);
+  filter: blur(54px);
   opacity: 0;
   mix-blend-mode: screen;
   pointer-events: none;
 }
 
 .latent-pulse-active .latent-lumen {
-  animation: lumen-burst 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: lumen-wave 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Speed up orbs during pulse */
-.latent-pulse-active .latent-orb-1 {
-  animation-duration: 3s;
-}
-.latent-pulse-active .latent-orb-2 {
-  animation-duration: 4s;
-}
-.latent-pulse-active .latent-orb-3 {
-  animation-duration: 5s;
-}
-.latent-pulse-active .latent-orb-4 {
-  animation-duration: 3s;
-}
-.latent-pulse-active .latent-pulse-core {
-  animation-duration: 1.5s;
-}
-
-@keyframes lumen-burst {
+@keyframes lumen-wave {
   0% {
     opacity: 0;
-    transform: scale(0.5);
+    transform: scale(0.75);
   }
-  30% {
+  25% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: scale(2);
+    transform: scale(2.1);
   }
 }
 
-/* ============================================
-   REDUCED MOTION
-   ============================================ */
 @media (prefers-reduced-motion: reduce) {
-  .latent-orb,
-  .latent-wave,
-  .latent-pulse-core,
+  .latent-canvas,
+  .latent-spectrum,
+  .latent-spectrum-2,
+  .latent-mesh,
   .latent-lumen {
     animation: none !important;
   }
