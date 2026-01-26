@@ -119,12 +119,10 @@
        STRUCTURE:
        - Current (active) thinking: prominent, readable
        - History (previous) thinking: clearly subordinate
-       - Sources: contextual, below content but distinct
        
        BRIGHTNESS SCALE (gaps ensure clear separation):
        Current: topic 88% → content 55% (33% gap)
        History: topic 72% → content 45% (27% gap)
-       Sources: label 38% → hover 55% (distinct from content)
        ============================================ */
     
     /* Current/Active thinking */
@@ -140,11 +138,6 @@
     --thinking-history-heading: 0 0% 52%; /* Headings in history */
     --thinking-history-strong: 0 0% 48%;  /* Bold in history */
     --thinking-history-em: 0 0% 42%;      /* Emphasized in history */
-    
-    /* Sources (contextual UI, clearly distinct from content) */
-    --thinking-sources: 0 0% 38%;         /* Source label - below content hierarchy */
-    --thinking-sources-hover: 0 0% 55%;   /* Source hover - more visible */
-    --thinking-sources-icon: 0 0% 32%;    /* Source icons - subtle */
   }
 }
 

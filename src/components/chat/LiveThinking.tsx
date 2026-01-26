@@ -125,9 +125,9 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="live-thinking-container space-y-2 sm:space-y-3 min-w-0">
-      {/* Current stage label */}
-      <div className="flex items-center gap-2">
+    <div className="space-y-2 sm:space-y-3 min-w-0">
+      {/* Current stage label - uses semantic token */}
+      <div className="flex items-center">
         <span className="text-[12px] sm:text-[13px] font-medium text-thinking-topic truncate">
           {currentLabel}
         </span>

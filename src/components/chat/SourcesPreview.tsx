@@ -128,8 +128,8 @@ export function SourcesPreview({
         </div>
       )}
 
-      {/* Label with count - uses thinking sources hierarchy */}
-      <span className="text-[11px] sm:text-xs text-thinking-sources group-hover/sources:text-thinking-sources-hover transition-colors whitespace-nowrap">
+      {/* Label with count - responsive text */}
+      <span className="text-[11px] sm:text-xs text-muted-foreground group-hover/sources:text-secondary-foreground transition-colors whitespace-nowrap">
         {sources.length} {sources.length === 1 ? 'source' : 'sources'}
         <span className="hidden sm:inline">
           {images.length > 0 && `, ${images.length} ${images.length === 1 ? 'image' : 'images'}`}
@@ -138,7 +138,7 @@ export function SourcesPreview({
 
       {/* Arrow */}
       <ChevronRight 
-        className="w-3 h-3 text-thinking-sources-icon group-hover/sources:text-thinking-sources transition-colors flex-shrink-0" 
+        className="w-3 h-3 text-subtle-foreground group-hover/sources:text-muted-foreground transition-colors flex-shrink-0" 
         strokeWidth={2.25}
       />
     </button>
