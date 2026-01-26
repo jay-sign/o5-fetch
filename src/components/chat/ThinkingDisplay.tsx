@@ -45,8 +45,6 @@ interface ThinkingDisplayProps {
  * Sources preview is displayed inline after the toggle button.
  * Merges grounding chunks with legacy sources for unified display.
  * 
- * Features aurora-styled toggle button with gradient accent.
- * 
  * COLOR HIERARCHY:
  * - Topic labels: 88% brightness (prominent)
  * - Content text: 55% brightness (clearly subordinate via MarkdownRenderer thought variant)
@@ -115,34 +113,26 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           <button
             onClick={() => setIsExpanded(!isExpanded)}
             className={cn(
-              "thinking-toggle-button relative inline-flex items-center gap-1.5 sm:gap-2 text-left",
-              "py-1.5 px-3 sm:px-3.5 rounded-full",
-              "transition-all duration-300 group overflow-hidden",
+              "inline-flex items-center gap-1.5 sm:gap-2 text-left",
+              "py-1.5 px-2.5 sm:px-3 rounded-full",
+              "transition-all duration-200 group",
               "flex-shrink-0 min-w-0",
               isError 
                 ? "bg-destructive/10 hover:bg-destructive/15" 
                 : "bg-surface-1 hover:bg-surface-hover"
             )}
           >
-            {/* Aurora gradient accent bar */}
-            {!isError && (
-              <span className="thinking-aurora-bar absolute left-0 top-0 bottom-0 w-1 rounded-l-full overflow-hidden">
-                <span className="absolute inset-0 thinking-aurora-gradient" />
-              </span>
-            )}
-            
             <span className={cn(
               "text-[11px] sm:text-xs transition-colors whitespace-nowrap",
-              !isError && "pl-1",
               isError 
                 ? "text-destructive/70 group-hover:text-destructive" 
-                : "text-[hsl(0,0%,65%)] group-hover:text-[hsl(0,0%,75%)]"
+                : "text-muted-foreground group-hover:text-secondary-foreground"
             )}>
               {isExpanded ? 'Hide' : 'View'} {summaryLabel}
             </span>
             <span className={cn(
               "text-[11px] sm:text-xs tabular-nums",
-              isError ? "text-destructive/50" : "text-[hsl(0,0%,50%)]"
+              isError ? "text-destructive/50" : "text-subtle-foreground"
             )}>
               ({thoughtsWithContent.length})
             </span>
@@ -151,14 +141,14 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
                 "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
                   ? "text-destructive/50 group-hover:text-destructive/70" 
-                  : "text-[hsl(0,0%,45%)] group-hover:text-[hsl(0,0%,60%)]"
+                  : "text-subtle-foreground group-hover:text-muted-foreground"
               )} strokeWidth={2.25} />
             ) : (
               <ChevronDown className={cn(
                 "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
                   ? "text-destructive/50 group-hover:text-destructive/70" 
-                  : "text-[hsl(0,0%,45%)] group-hover:text-[hsl(0,0%,60%)]"
+                  : "text-subtle-foreground group-hover:text-muted-foreground"
               )} strokeWidth={2.25} />
             )}
           </button>
@@ -175,22 +165,14 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
 
       {isExpanded && hasThoughts && (
         <div className={cn(
-          "thinking-expanded-content space-y-3 sm:space-y-4 pl-3 sm:pl-4",
+          "space-y-3 sm:space-y-4 pl-3 sm:pl-4 border-l-2",
           "animate-in fade-in slide-in-from-top-1 duration-200",
-          "relative"
+          isError ? "border-destructive/20" : "border-border/30"
         )}>
-          {/* Aurora gradient left border */}
-          <div className={cn(
-            "absolute left-0 top-0 bottom-0 w-[2px] rounded-full overflow-hidden",
-            isError ? "bg-destructive/20" : ""
-          )}>
-            {!isError && <div className="absolute inset-0 thinking-aurora-gradient" />}
-          </div>
-          
           {thoughtsWithContent.map((step, i) => (
             <div key={i} className="space-y-1 min-w-0">
               {step.topic && (
-                <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,82%)] break-words">
+                <p className="text-[11px] sm:text-[12px] font-semibold text-[hsl(0,0%,88%)] break-words">
                   {step.topic}
                 </p>
               )}
@@ -204,34 +186,6 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
           ))}
         </div>
       )}
-
-      <style>{`
-        .thinking-aurora-gradient {
-          background: linear-gradient(
-            180deg,
-            hsl(280 60% 65%) 0%,
-            hsl(220 75% 60%) 25%,
-            hsl(180 70% 55%) 50%,
-            hsl(220 75% 60%) 75%,
-            hsl(280 60% 65%) 100%
-          );
-          background-size: 100% 200%;
-          animation: thinking-aurora-flow 3s ease-in-out infinite;
-        }
-
-        @keyframes thinking-aurora-flow {
-          0%, 100% {
-            background-position: 0% 0%;
-          }
-          50% {
-            background-position: 0% 100%;
-          }
-        }
-
-        .thinking-toggle-button:hover .thinking-aurora-gradient {
-          animation-duration: 1.5s;
-        }
-      `}</style>
     </div>
   );
 }
