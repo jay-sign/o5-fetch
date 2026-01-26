@@ -219,6 +219,7 @@ interface ConversationStoreType {
     messages: Message[];
   };
   stopGeneration: () => void;
+  forceStopProcessing: () => void;
   updateAssistantMessage: (conversationId: string, messageId: string, updates: Partial<Message>) => void;
   addThinking: (conversationId: string, messageId: string, topic: string | undefined, thought: string) => void;
   addSource: (conversationId: string, messageId: string, source: Source) => void;
@@ -760,6 +761,17 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     }
   }, [generatingConversationId]);
 
+  // Force stop processing state without affecting messages
+  // Used by useChat's finally block to ensure we never get stuck
+  const forceStopProcessing = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+    setIsProcessing(false);
+    setGeneratingConversationId(null);
+  }, []);
+
   // Message update functions
   const updateAssistantMessage = useCallback((conversationId: string, messageId: string, updates: Partial<Message>) => {
     setConversations(prev => prev.map(c => {
@@ -1157,6 +1169,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     sendMessage,
     sendMessageToConversation,
     stopGeneration,
+    forceStopProcessing,
     updateAssistantMessage,
     addThinking,
     addSource,
@@ -1208,6 +1221,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     sendMessage,
     sendMessageToConversation,
     stopGeneration,
+    forceStopProcessing,
     updateAssistantMessage,
     addThinking,
     addSource,
