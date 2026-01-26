@@ -48,10 +48,10 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
 
     // Variant-specific base styles - optimized for reading with good contrast
     const variantStyles = {
-      default: "text-[15px] leading-[1.7] text-foreground tracking-[-0.01em]",
-      thought: "text-sm leading-relaxed text-secondary-foreground",
-      compact: "text-sm leading-relaxed text-muted-foreground",
-      artifact: "text-base leading-[1.85] text-foreground tracking-[-0.01em]"
+      default: "text-[15px] leading-[1.7] text-secondary-foreground tracking-[-0.01em]",
+      thought: "text-sm leading-relaxed text-accent-foreground/80",
+      compact: "text-sm leading-relaxed text-accent-foreground/70",
+      artifact: "text-base leading-[1.85] text-secondary-foreground tracking-[-0.01em]"
     };
 
     const isArtifact = variant === 'artifact';
@@ -217,17 +217,17 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             ),
             
             // ============ HEADINGS ============
-            // Hierarchy: H1-H2 use full foreground, H3-H4 slightly muted, H5-H6 subtle
+            // Hierarchy: Bright headings with clear visual distinction from body text
             h1: ({ children }) => (
               <h1 className={cn(
                 "font-semibold tracking-[-0.025em]",
-                // Primary heading: full brightness for maximum impact
-                "text-foreground",
+                // Primary heading: maximum brightness for clear hierarchy
+                "text-foreground font-semibold",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[32px] leading-[1.25] mt-12 mb-6" 
                   : "text-[22px] mt-8 mb-4",
-                isThought && "text-base"
+                isThought && "text-base font-semibold"
               )}>
                 {children}
               </h1>
@@ -235,13 +235,13 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h2: ({ children }) => (
               <h2 className={cn(
                 "font-semibold tracking-[-0.02em]",
-                // Section heading: full brightness with subtle bottom border
-                "text-foreground",
+                // Section heading: bright with subtle bottom border
+                "text-foreground/95 font-semibold",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[24px] leading-[1.3] mt-10 mb-5 pb-3 border-b border-foreground/10" 
                   : "text-[18px] mt-7 mb-3",
-                isThought && "text-sm"
+                isThought && "text-sm font-semibold"
               )}>
                 {children}
               </h2>
@@ -249,49 +249,49 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             h3: ({ children }) => (
               <h3 className={cn(
                 "font-semibold tracking-[-0.015em]",
-                // Subsection: slightly softer to show hierarchy
-                "text-foreground/90",
+                // Subsection: clear distinction from body
+                "text-foreground/85 font-semibold",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[20px] leading-[1.35] mt-9 mb-4" 
                   : "text-[16px] mt-6 mb-3",
-                isThought && "text-sm"
+                isThought && "text-sm font-semibold"
               )}>
                 {children}
               </h3>
             ),
             h4: ({ children }) => (
               <h4 className={cn(
-                "font-medium tracking-[-0.01em]",
-                // Minor heading: secondary foreground for clear hierarchy
-                "text-secondary-foreground",
+                "font-semibold tracking-[-0.01em]",
+                // Minor heading: still brighter than body text
+                "text-foreground/75",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[17px] leading-[1.4] mt-8 mb-3" 
                   : "text-[15px] mt-5 mb-2.5",
-                isThought && "text-xs"
+                isThought && "text-xs font-semibold"
               )}>
                 {children}
               </h4>
             ),
             h5: ({ children }) => (
               <h5 className={cn(
-                "font-medium",
-                // Label-style: accent foreground
-                "text-accent-foreground",
+                "font-semibold text-[11px] uppercase tracking-wider",
+                // Label-style: subtle but distinct
+                "text-foreground/65",
                 "first:mt-0",
                 isArtifact 
-                  ? "text-[15.5px] mt-6 mb-3" 
-                  : "text-[14px] mt-4 mb-2"
+                  ? "mt-6 mb-3" 
+                  : "mt-4 mb-2"
               )}>
                 {children}
               </h5>
             ),
             h6: ({ children }) => (
               <h6 className={cn(
-                "font-medium uppercase tracking-wider",
+                "font-semibold uppercase tracking-wider",
                 // Smallest heading: muted for subtle categorization
-                "text-muted-foreground",
+                "text-foreground/50",
                 "first:mt-0",
                 isArtifact 
                   ? "text-[12px] mt-6 mb-3" 
@@ -414,7 +414,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             strong: ({ children }) => (
               <strong className={cn(
                 "font-semibold",
-                isArtifact ? "text-foreground/95" : "text-foreground"
+                isArtifact ? "text-foreground" : "text-foreground/95"
               )}>
                 {children}
               </strong>
@@ -422,7 +422,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             em: ({ children }) => (
               <em className={cn(
                 "italic",
-                isArtifact ? "text-foreground/80" : "text-foreground/80"
+                isArtifact ? "text-foreground/70" : "text-foreground/75"
               )}>
                 {children}
               </em>
