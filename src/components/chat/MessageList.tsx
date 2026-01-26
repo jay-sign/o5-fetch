@@ -121,7 +121,7 @@ export function MessageList({
     <div 
       ref={containerRef}
       onScroll={handleScroll}
-      className="h-full overflow-y-auto"
+      className="h-full overflow-y-scroll"
     >
       <div className={cn(
         "max-w-[820px] mx-auto py-8 sm:py-12 space-y-8 sm:space-y-10",
