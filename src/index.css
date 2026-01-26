@@ -715,6 +715,135 @@
 }
 
 /* =============================================
+   AURORA THINKING ANIMATIONS
+   Flowing gradient wave effect for live thinking
+   ============================================= */
+
+/* Aurora gradient wave - flows left to right with color shift */
+@keyframes aurora-wave {
+  0% {
+    background-position: 0% 50%;
+    opacity: 0.6;
+  }
+  50% {
+    background-position: 100% 50%;
+    opacity: 0.8;
+  }
+  100% {
+    background-position: 200% 50%;
+    opacity: 0.6;
+  }
+}
+
+/* Synchronized luminance pulse */
+@keyframes luminance-pulse {
+  0%, 100% {
+    opacity: 0.4;
+    filter: blur(20px);
+  }
+  50% {
+    opacity: 0.7;
+    filter: blur(25px);
+  }
+}
+
+/* Gentle shimmer for the border */
+@keyframes aurora-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+/* Aurora thinking container */
+.aurora-thinking {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* Aurora gradient border effect */
+.aurora-thinking::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: 16px;
+  background: linear-gradient(
+    90deg,
+    hsl(180 60% 45% / 0.3),
+    hsl(200 70% 50% / 0.4),
+    hsl(260 60% 55% / 0.3),
+    hsl(300 50% 50% / 0.25),
+    hsl(180 60% 45% / 0.3)
+  );
+  background-size: 200% 100%;
+  animation: aurora-shimmer 8s linear infinite;
+  -webkit-mask: 
+    linear-gradient(#fff 0 0) content-box, 
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* Inner aurora glow */
+.aurora-thinking::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(
+    135deg,
+    hsl(180 50% 50% / 0.05),
+    hsl(220 60% 55% / 0.08),
+    hsl(280 50% 50% / 0.05),
+    transparent
+  );
+  background-size: 300% 300%;
+  animation: aurora-wave 12s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Aurora ambient orb behind content */
+.aurora-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  pointer-events: none;
+  animation: luminance-pulse 6s ease-in-out infinite;
+}
+
+.aurora-orb-1 {
+  width: 120px;
+  height: 120px;
+  top: -20%;
+  left: -10%;
+  background: radial-gradient(circle, hsl(180 60% 50% / 0.4), transparent 70%);
+  animation-delay: 0s;
+}
+
+.aurora-orb-2 {
+  width: 100px;
+  height: 100px;
+  top: 20%;
+  right: -5%;
+  background: radial-gradient(circle, hsl(260 55% 55% / 0.35), transparent 70%);
+  animation-delay: -2s;
+}
+
+.aurora-orb-3 {
+  width: 80px;
+  height: 80px;
+  bottom: -10%;
+  left: 30%;
+  background: radial-gradient(circle, hsl(200 65% 52% / 0.3), transparent 70%);
+  animation-delay: -4s;
+}
+
+/* =============================================
    VOICE INPUT ANIMATIONS
    ============================================= */
 
