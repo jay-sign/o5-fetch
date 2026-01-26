@@ -134,14 +134,24 @@ export function LatentSpaceThinking({
       "latent-space-container relative overflow-hidden rounded-2xl",
       pulseActive && "latent-pulse-active"
     )}>
-      {/* ========== LATENT SPACE GRADIENT BACKGROUND ========== */}
+      {/* ========== DEEP COSMIC AURORA BACKGROUND ========== */}
       <div className="latent-canvas" aria-hidden="true">
-        {/* Rotating full-spectrum gradient */}
-        <div className="latent-spectrum" />
-        {/* Secondary spectrum layer - counter rotation */}
-        <div className="latent-spectrum-2" />
-        {/* Flowing mesh overlay */}
-        <div className="latent-mesh" />
+        {/* Teal/Cyan aurora layers */}
+        <div className="aurora-layer aurora-1" />
+        <div className="aurora-layer aurora-2" />
+        {/* Deep green aurora layers */}
+        <div className="aurora-layer aurora-3" />
+        <div className="aurora-layer aurora-4" />
+        {/* Violet/Purple cosmic layers */}
+        <div className="aurora-layer aurora-5" />
+        <div className="aurora-layer aurora-6" />
+        {/* Deep blue core */}
+        <div className="aurora-layer aurora-7" />
+        {/* Flowing ribbons */}
+        <div className="aurora-ribbon" />
+        <div className="aurora-ribbon-2" />
+        {/* Pulsing core */}
+        <div className="pulse-core" />
         {/* Luminous pulse wave */}
         <div className="latent-lumen" />
       </div>
