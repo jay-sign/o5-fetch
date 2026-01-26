@@ -43,10 +43,11 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     const processedContent = useMemo(() => content ? preprocessContent(content) : '', [content]);
     
     // Variant-specific base styles - optimized for reading with good contrast
+    // thought/compact variants use muted-foreground to contrast with brighter topic labels
     const variantStyles = {
       default: "text-[15px] leading-[1.7] text-secondary-foreground tracking-[-0.01em]",
-      thought: "text-sm leading-relaxed text-secondary-foreground/90",
-      compact: "text-sm leading-relaxed text-secondary-foreground/85",
+      thought: "text-sm leading-relaxed text-muted-foreground",
+      compact: "text-sm leading-relaxed text-muted-foreground",
       artifact: "text-base leading-[1.85] text-secondary-foreground tracking-[-0.01em]"
     };
 
