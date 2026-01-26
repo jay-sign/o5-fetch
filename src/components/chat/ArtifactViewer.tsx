@@ -77,7 +77,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
         {showAurora && (
           <AuroraGradient 
             state={'writing'} 
-            className="rounded-none" 
+            className="rounded-none z-0" 
           />
         )}
         
