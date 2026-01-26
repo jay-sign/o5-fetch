@@ -182,16 +182,16 @@ const RichPreviewCard = forwardRef<
           />
           <div className="absolute inset-0 bg-gradient-to-t from-overlay/70 via-transparent to-transparent" />
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="w-12 h-12 rounded-full bg-red-600 flex items-center justify-center shadow-lg">
-              <Play className="w-5 h-5 text-white fill-white ml-0.5" />
+            <div className="w-12 h-12 rounded-full bg-foreground/80 flex items-center justify-center shadow-lg">
+              <Play className="w-5 h-5 text-background fill-background ml-0.5" />
             </div>
           </div>
           {/* Title overlay */}
           <div className="absolute bottom-0 left-0 right-0 p-3">
-            <p className="text-sm font-medium text-white leading-tight line-clamp-2 drop-shadow-md">
+            <p className="text-sm font-medium text-foreground leading-tight line-clamp-2 drop-shadow-md">
               {title}
             </p>
-            <p className="mt-1 text-xs text-white/80">{channel}</p>
+            <p className="mt-1 text-xs text-foreground/80">{channel}</p>
           </div>
         </div>
       </div>

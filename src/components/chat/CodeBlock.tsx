@@ -98,7 +98,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
             "text-xs font-medium",
             "transition-all duration-200",
             copied 
-              ? "bg-emerald-500/15 text-emerald-400" 
+              ? "bg-accent/50 text-accent-foreground" 
               : "text-muted-foreground hover:text-foreground hover:bg-accent"
           )}
         >

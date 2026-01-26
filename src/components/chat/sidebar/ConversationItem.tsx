@@ -143,7 +143,7 @@ export function ConversationItem({
         "group relative rounded-lg transition-all duration-200",
         isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
         isGenerating && "ring-1 ring-sidebar-border",
-        isQueued && "ring-1 ring-amber-500/10"
+        isQueued && "ring-1 ring-muted/30"
       )}
     >
       <button

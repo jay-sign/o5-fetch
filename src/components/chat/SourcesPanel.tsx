@@ -134,7 +134,7 @@ export function SourcesPanel({
           <span className={cn(
             "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'sources' 
-              ? "bg-emerald-500/20 text-emerald-400" 
+              ? "bg-accent/50 text-accent-foreground" 
               : "bg-surface-1 text-foreground/30"
           )}>
             {sources.length}
@@ -154,7 +154,7 @@ export function SourcesPanel({
           <span className={cn(
             "text-[11px] px-2 py-0.5 rounded-full tabular-nums",
             activeTab === 'images' 
-              ? "bg-sky-500/20 text-sky-400" 
+              ? "bg-accent/50 text-accent-foreground" 
               : "bg-surface-1 text-foreground/30"
           )}>
             {images.length}

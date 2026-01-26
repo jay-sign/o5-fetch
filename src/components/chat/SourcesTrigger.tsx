@@ -116,7 +116,7 @@ export function SourcesTrigger({
           {images.length > 0 && `${images.length} image${images.length !== 1 ? 's' : ''}`}
         </span>
         {isLive && (
-          <span className="ml-2 text-[10px] text-emerald-400/50">collecting...</span>
+          <span className="ml-2 text-[10px] text-muted-foreground animate-pulse">collecting...</span>
         )}
       </div>
 

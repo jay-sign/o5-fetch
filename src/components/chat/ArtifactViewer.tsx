@@ -83,7 +83,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
                 {artifact.name}
               </h3>
               {artifact.isStreaming && (
-                <span className="text-xs text-emerald-400/60">
+                <span className="text-xs text-muted-foreground">
                   Generating...
                 </span>
               )}
@@ -97,7 +97,7 @@ export const ArtifactViewer = forwardRef<HTMLDivElement, ArtifactViewerProps>(
               title="Copy to clipboard"
             >
               {copied ? (
-                <Check className="w-4 h-4 text-emerald-400" strokeWidth={2.25} />
+                <Check className="w-4 h-4 text-accent-foreground" strokeWidth={2.25} />
               ) : (
                 <Copy className="w-4 h-4" strokeWidth={2.25} />
               )}

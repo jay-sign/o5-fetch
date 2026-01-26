@@ -156,12 +156,9 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
                   <div className={cn(
                     "w-12 h-12 rounded-full flex items-center justify-center",
                     "group-hover:scale-105 transition-transform duration-200",
-                    isYouTube ? "bg-red-600/90" : "bg-background/60 backdrop-blur-sm"
+                    "bg-foreground/80 backdrop-blur-sm"
                   )}>
-                    <Play className={cn(
-                      "w-5 h-5 ml-0.5",
-                      isYouTube ? "text-white fill-white" : "text-foreground/90 fill-foreground/90"
-                    )} />
+                    <Play className="w-5 h-5 ml-0.5 text-background fill-background" />
                   </div>
                 </div>
               )}
