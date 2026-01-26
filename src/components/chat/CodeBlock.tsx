@@ -1,5 +1,5 @@
 import { useState, memo } from 'react';
-import { Highlight, type PrismTheme } from 'prism-react-renderer';
+import { Highlight, themes } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
 import { Check, Copy, Terminal } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
@@ -9,71 +9,6 @@ interface CodeBlockProps {
   language?: string;
   inline?: boolean;
 }
-
-/**
- * Custom One Dark Pro inspired theme - the most popular VS Code theme
- * Carefully tuned colors for maximum readability and aesthetics
- */
-const oneDarkProTheme: PrismTheme = {
-  plain: {
-    color: '#abb2bf',
-    backgroundColor: '#282c34',
-  },
-  styles: [
-    {
-      types: ['comment', 'prolog', 'doctype', 'cdata'],
-      style: { color: '#5c6370', fontStyle: 'italic' },
-    },
-    {
-      types: ['punctuation'],
-      style: { color: '#abb2bf' },
-    },
-    {
-      types: ['property', 'tag', 'constant', 'symbol', 'deleted'],
-      style: { color: '#e06c75' },
-    },
-    {
-      types: ['boolean', 'number'],
-      style: { color: '#d19a66' },
-    },
-    {
-      types: ['selector', 'attr-name', 'string', 'char', 'builtin', 'inserted'],
-      style: { color: '#98c379' },
-    },
-    {
-      types: ['operator', 'entity', 'url', 'variable'],
-      style: { color: '#56b6c2' },
-    },
-    {
-      types: ['atrule', 'attr-value', 'function', 'class-name'],
-      style: { color: '#61afef' },
-    },
-    {
-      types: ['keyword'],
-      style: { color: '#c678dd' },
-    },
-    {
-      types: ['regex', 'important'],
-      style: { color: '#e5c07b' },
-    },
-    {
-      types: ['important', 'bold'],
-      style: { fontWeight: 'bold' },
-    },
-    {
-      types: ['italic'],
-      style: { fontStyle: 'italic' },
-    },
-    {
-      types: ['entity'],
-      style: { cursor: 'help' },
-    },
-    {
-      types: ['namespace'],
-      style: { opacity: 0.7 },
-    },
-  ],
-};
 
 // Language display names and accent colors for headers
 const LANGUAGE_META: Record<string, { label: string; color: string }> = {
@@ -201,9 +136,9 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
         </button>
       </div>
       
-      {/* Code content with One Dark Pro syntax highlighting */}
+      {/* Code content with One Dark syntax highlighting */}
       <div className="overflow-x-auto">
-        <Highlight theme={oneDarkProTheme} code={code.trim()} language={prismLang}>
+        <Highlight theme={themes.oneDark} code={code.trim()} language={prismLang}>
           {({ className, style, tokens, getLineProps, getTokenProps }) => (
             <pre
               className={cn(
