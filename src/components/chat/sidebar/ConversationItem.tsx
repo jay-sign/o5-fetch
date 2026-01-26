@@ -84,19 +84,6 @@ export function ConversationItem({
 
 
   const getStatusIndicator = () => {
-    if (isGenerating) {
-      return (
-        <span className="flex items-center gap-1.5">
-          <Loader2 className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
-          {!isCollapsed && (
-            <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
-              generating
-            </span>
-          )}
-        </span>
-      );
-    }
-    
     if (isQueued) {
       const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
       return (
@@ -141,8 +128,11 @@ export function ConversationItem({
     <div
       className={cn(
         "group relative rounded-lg",
-        isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
-        isGenerating && "ring-1 ring-sidebar-border",
+        isGenerating 
+          ? "bg-muted/40" 
+          : isActive 
+            ? "bg-sidebar-accent" 
+            : "hover:bg-sidebar-accent/60",
         isQueued && "ring-1 ring-muted/30"
       )}
       style={{ contain: 'layout style' }}
@@ -183,6 +173,9 @@ export function ConversationItem({
               <p className="text-sm text-foreground line-clamp-1 pr-5">
                 {displayTitle}
               </p>
+              {isGenerating && (
+                <Loader2 className="w-3 h-3 animate-spin text-muted-foreground flex-shrink-0 ml-auto mr-5" />
+              )}
             </div>
             {getStatusIndicator() && (
               <div className="mt-0.5">
