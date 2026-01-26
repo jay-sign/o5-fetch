@@ -220,12 +220,12 @@ export function ProjectSection({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="p-1 rounded-md opacity-0 group-hover:opacity-100
-                           text-muted-foreground hover:text-foreground
-                           hover:bg-sidebar-accent transition-all duration-200"
+                  className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100
+                           text-secondary-foreground hover:text-foreground
+                           hover:bg-accent transition-all duration-200"
                   onClick={e => e.stopPropagation()}
                 >
-                  <MoreHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <MoreHorizontal className="w-4 h-4" strokeWidth={1.75} />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent 
