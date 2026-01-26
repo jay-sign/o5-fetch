@@ -24,10 +24,10 @@ export function SearchQueriesDisplay({
       <div className="flex items-center gap-2">
         <div className={cn(
           "w-5 h-5 rounded-md flex items-center justify-center",
-          "bg-blue-500/10 border border-blue-500/20",
+          "bg-accent/30",
           isLive && "animate-pulse"
         )}>
-          <Search className="w-3 h-3 text-blue-400" strokeWidth={1.5} />
+          <Search className="w-3 h-3 text-accent-foreground/70" strokeWidth={1.5} />
         </div>
         <span className="text-[12px] font-medium text-muted-foreground tracking-wide">
           {isLive ? 'Searching...' : 'Searched'}

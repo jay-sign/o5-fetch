@@ -146,14 +146,14 @@ export function GroundingSources({
             {/* Citation number */}
             <span className={cn(
               "w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0",
-              "bg-emerald-500/10 text-[10px] font-medium text-emerald-400/70"
+              "bg-accent/30 text-[10px] font-medium text-accent-foreground/70"
             )}>
               {i + 1}
             </span>
 
             {/* External link icon */}
             <ExternalLink 
-              className="w-3.5 h-3.5 text-muted-foreground/30 group-hover:text-emerald-400/60 transition-colors flex-shrink-0" 
+              className="w-3.5 h-3.5 text-muted-foreground/30 group-hover:text-accent-foreground/60 transition-colors flex-shrink-0" 
               strokeWidth={2.25} 
             />
           </button>

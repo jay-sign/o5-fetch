@@ -310,8 +310,8 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
               className="aspect-square"
               overlay={
                 i === 3 && showMore ? (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm">
-                    <span className="text-white font-medium text-sm">+{media.length - 4}</span>
+                  <div className="absolute inset-0 flex items-center justify-center bg-overlay/60 backdrop-blur-sm">
+                    <span className="text-foreground font-medium text-sm">+{media.length - 4}</span>
                   </div>
                 ) : null
               }

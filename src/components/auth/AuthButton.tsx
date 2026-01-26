@@ -349,10 +349,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" />
                         )}
                         {usernameStatus === 'available' && (
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
+                          <Check className="w-3.5 h-3.5 text-accent-foreground" />
                         )}
                         {usernameStatus === 'taken' && (
-                          <X className="w-3.5 h-3.5 text-rose-400" />
+                          <X className="w-3.5 h-3.5 text-destructive" />
                         )}
                         {usernameStatus === 'invalid' && (
                           <span className="text-[9px] text-muted-foreground">3+</span>
@@ -372,7 +372,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
                         className={cn(
                           "flex-1 px-3 py-1.5 text-xs rounded-xl transition-all",
                           usernameStatus === 'available'
-                            ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15"
+                            ? "text-accent-foreground bg-accent/50 hover:bg-accent/70"
                             : "text-muted-foreground bg-muted/30"
                         )}
                       >

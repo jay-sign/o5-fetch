@@ -491,24 +491,24 @@ export function MessageInput({
                 >
                   <div className={cn(
                     "w-7 h-7 rounded-md flex items-center justify-center",
-                    isDeepResearch ? "bg-emerald-500/20" : "bg-surface-1"
+                    isDeepResearch ? "bg-accent/50" : "bg-surface-1"
                   )}>
                     <Search className={cn(
                       "w-3.5 h-3.5",
-                      isDeepResearch ? "text-emerald-400" : "text-foreground/65"
+                      isDeepResearch ? "text-accent-foreground" : "text-foreground/65"
                     )} strokeWidth={2.25} />
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className="text-[13px] font-medium">Deep Research</span>
                     <span className={cn(
                       "text-[10px]",
-                      isDeepResearch ? "text-emerald-400/80" : "text-foreground/50"
+                      isDeepResearch ? "text-accent-foreground/80" : "text-foreground/50"
                     )}>
                       {isDeepResearch ? "Active" : "Comprehensive analysis"}
                     </span>
                   </div>
                   {isDeepResearch && (
-                    <svg className="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <svg className="w-4 h-4 text-accent-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
                   )}
@@ -553,9 +553,9 @@ export function MessageInput({
 
             {/* Queue indicator */}
             {queueCount > 0 && (
-              <div className="flex items-center gap-1.5 mr-2 px-2 py-1 rounded-md bg-amber-500/10">
-                <div className="w-1.5 h-1.5 rounded-full bg-amber-400/80 animate-pulse" />
-                <span className="text-[10px] text-amber-400/80 font-medium tracking-wide">
+              <div className="flex items-center gap-1.5 mr-2 px-2 py-1 rounded-md bg-muted">
+                <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground animate-pulse" />
+                <span className="text-[10px] text-muted-foreground font-medium tracking-wide">
                   {queueCount} queued
                 </span>
               </div>
