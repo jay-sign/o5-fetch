@@ -22,10 +22,6 @@
     
     /* Primary text: #d4d4d4 - softened for comfortable reading */
     --foreground: 0 0% 83%;
-    
-    /* Heading text: brighter for visual hierarchy */
-    --heading: 0 0% 92%;
-    --heading-secondary: 0 0% 85%;
 
     /* Elevated surfaces - consistent 13% lightness */
     --card: 0 0% 13%;
