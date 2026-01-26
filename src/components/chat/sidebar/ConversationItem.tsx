@@ -177,7 +177,7 @@ export function ConversationItem({
           <>
             <div className="flex items-center gap-1.5">
               {conversation.isPinned && (
-                <Pin className="w-2.5 h-2.5 text-primary/70 flex-shrink-0" strokeWidth={2} />
+                <Pin className="w-2.5 h-2.5 text-primary/70 flex-shrink-0" strokeWidth={2.25} />
               )}
               <p className="text-sm text-foreground line-clamp-1 pr-5">
                 {displayTitle}
@@ -211,18 +211,18 @@ export function ConversationItem({
             onClick={e => e.stopPropagation()}
           >
             <DropdownMenuItem onClick={handleStartEdit} className="text-foreground">
-              <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+              <Pencil className="w-3.5 h-3.5 mr-2" strokeWidth={2.25} />
               Rename
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onTogglePin} className="text-foreground">
-              <Pin className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+              <Pin className="w-3.5 h-3.5 mr-2" strokeWidth={2.25} />
               {conversation.isPinned ? 'Unpin' : 'Pin to top'}
             </DropdownMenuItem>
             
             {projects.length > 0 && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger className="text-foreground">
-                  <FolderInput className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+                  <FolderInput className="w-3.5 h-3.5 mr-2" strokeWidth={2.25} />
                   Move to project
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="bg-popover border-sidebar-border">
@@ -252,7 +252,7 @@ export function ConversationItem({
               onClick={onDelete} 
               className="text-destructive/70 focus:text-destructive focus:bg-destructive/10"
             >
-              <Trash2 className="w-3.5 h-3.5 mr-2" strokeWidth={1.5} />
+              <Trash2 className="w-3.5 h-3.5 mr-2" strokeWidth={2.25} />
               Delete
             </DropdownMenuItem>
           </DropdownMenuContent>
