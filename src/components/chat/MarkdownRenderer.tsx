@@ -330,10 +330,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                   src={src} 
                   alt={alt || ''} 
                   className={cn(
-                    "max-w-full h-auto block",
-                    isArtifact
-                      ? "rounded-xl border border-border shadow-xl shadow-overlay/30"
-                      : "rounded-xl border border-border shadow-lg shadow-overlay/20"
+                    "max-w-full h-auto block rounded-xl border border-border"
                   )}
                   loading="lazy"
                 />
