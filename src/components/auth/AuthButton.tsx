@@ -298,10 +298,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             </div>
             {!isCollapsed && (
               <div className="flex-1 text-left min-w-0 overflow-hidden">
-                <p className="text-[13px] text-foreground/80 truncate leading-tight font-medium">
+                <p className="text-[13px] text-foreground truncate leading-tight font-medium">
                   {profile.displayName}
                 </p>
-                <p className="text-[11px] text-foreground/50 truncate leading-tight">
+                <p className="text-[11px] text-muted-foreground truncate leading-tight">
                   @{profile.username}
                 </p>
               </div>
@@ -401,14 +401,14 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             <DropdownMenuItem 
               onClick={(e) => { e.preventDefault(); shuffleAvatar(); }}
               onSelect={(e) => e.preventDefault()}
-              className="text-foreground/80 hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
+              className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
             >
               <Dices className="w-4 h-4" strokeWidth={1.5} />
               Randomize avatar
             </DropdownMenuItem>
             <DropdownMenuItem 
               onClick={resetToOAuthAvatar}
-              className="text-foreground/80 hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
+              className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={1.5} />
               Reset to profile picture
@@ -418,7 +418,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
             
             <DropdownMenuItem 
               onClick={handleSignOut} 
-              className="text-foreground/80 hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
+              className="text-secondary-foreground hover:text-foreground focus:text-foreground focus:bg-accent gap-2.5 rounded-xl text-[13px] px-3 py-2.5"
             >
               <LogOut className="w-4 h-4" strokeWidth={1.5} />
               Sign out
@@ -462,7 +462,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <DropdownMenuItem 
           onClick={handleGoogleSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[13px] text-foreground/80 hover:text-foreground focus:bg-accent"
+          className="gap-3 py-2.5 px-3 rounded-xl text-[13px] text-secondary-foreground hover:text-foreground focus:bg-accent"
         >
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -475,7 +475,7 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
         <DropdownMenuItem 
           onClick={handleGitHubSignIn}
           disabled={isSigningIn}
-          className="gap-3 py-2.5 px-3 rounded-xl text-[13px] text-foreground/80 hover:text-foreground focus:bg-accent"
+          className="gap-3 py-2.5 px-3 rounded-xl text-[13px] text-secondary-foreground hover:text-foreground focus:bg-accent"
         >
           <Github className="w-4 h-4" />
           Continue with GitHub
