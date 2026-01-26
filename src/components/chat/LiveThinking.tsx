@@ -137,17 +137,22 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
 
       {/* Current thought content - show the most recent thought with content */}
       {hasContent && (
-        <div className="animate-in fade-in duration-200">
+        <div className="animate-in fade-in duration-200 space-y-1.5">
           {/* Show content topic if different from stage label */}
           {showContentTopic && (
-            <span className="text-[10px] font-medium text-muted-foreground/70 uppercase tracking-wider mb-1.5 block">
-              {contentTopic}
-            </span>
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-foreground/40 animate-pulse" />
+              <span className="text-[11px] font-semibold text-foreground/80 uppercase tracking-widest">
+                {contentTopic}
+              </span>
+            </div>
           )}
-          <MarkdownRenderer 
-            content={latestContentThought!.content} 
-            variant="thought"
-          />
+          <div className="pl-3.5 text-muted-foreground text-[13px] leading-relaxed">
+            <MarkdownRenderer 
+              content={latestContentThought!.content} 
+              variant="thought"
+            />
+          </div>
         </div>
       )}
 
@@ -175,17 +180,22 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
               {previousThoughtsWithContent.map((step, i) => (
                 <div 
                   key={i} 
-                  className="pl-3 border-l-2 border-border/60 hover:border-muted-foreground/40 transition-colors"
+                  className="space-y-1"
                 >
                   {step.topic && (
-                    <span className="text-[10px] font-medium text-muted-foreground/70 uppercase tracking-wider block mb-1">
-                      {step.topic}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <div className="w-1 h-1 rounded-full bg-muted-foreground/50" />
+                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+                        {step.topic}
+                      </span>
+                    </div>
                   )}
-                  <MarkdownRenderer 
-                    content={step.content} 
-                    variant="compact"
-                  />
+                  <div className="pl-3 text-muted-foreground/80 text-[12px] leading-relaxed">
+                    <MarkdownRenderer 
+                      content={step.content} 
+                      variant="compact"
+                    />
+                  </div>
                 </div>
               ))}
             </div>
