@@ -1,14 +1,10 @@
 /* ============================================
-   Latent Space Thinking (CSS)
-   Goal: truly continuous, loop-seamless aurora flow
-   Notes:
-   - Uses repeating backgrounds + exact tile offsets for seamless loops
-   - No pulse-driven speed changes (prevents perceived “cuts”)
-   - Keeps brightness controlled via a dark base + subtle canvas breathe
+   Latent Space Thinking - Deep Cosmic Aurora
+   TRUE flowing movement with pulsing, orbiting layers
    ============================================ */
 
 .latent-space-container {
-  background: hsl(var(--card));
+  background: hsl(222 47% 6%); /* Very dark cosmic base */
   isolation: isolate;
   contain: layout style paint;
 }
@@ -18,155 +14,400 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  /* Dark, vibrant, but not bright */
-  filter: brightness(0.62) saturate(1.14);
-  animation: latent-breathe 12s ease-in-out infinite;
 }
 
-@keyframes latent-breathe {
-  0%, 100% {
-    filter: brightness(0.60) saturate(1.12);
-  }
-  50% {
-    filter: brightness(0.66) saturate(1.18);
-  }
-}
-
-.latent-spectrum,
-.latent-spectrum-2,
-.latent-mesh {
+/* ============================================
+   AURORA LAYER BASE - All layers share these
+   ============================================ */
+.aurora-layer {
   position: absolute;
-  inset: -45%;
+  border-radius: 50%;
+  filter: blur(60px);
   mix-blend-mode: screen;
-  will-change: background-position;
-  filter: blur(52px);
-  opacity: 0.9;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 
-/* Layer 1: full-spectrum aurora bands (multiple colors visible at once) */
-.latent-spectrum {
-  background-image:
-    repeating-linear-gradient(
-      120deg,
-      hsla(205, 88%, 42%, 0.18) 0%,
-      hsla(190, 86%, 42%, 0.16) 10%,
-      hsla(168, 78%, 36%, 0.15) 20%,
-      hsla(150, 74%, 34%, 0.14) 30%,
-      hsla(235, 82%, 40%, 0.16) 40%,
-      hsla(265, 76%, 44%, 0.16) 50%,
-      hsla(305, 70%, 44%, 0.14) 60%,
-      hsla(220, 86%, 40%, 0.18) 70%
-    ),
-    radial-gradient(circle at 28% 42%, hsla(185, 90%, 46%, 0.16) 0%, transparent 58%),
-    radial-gradient(circle at 74% 58%, hsla(275, 84%, 44%, 0.14) 0%, transparent 62%);
-  background-size: 720px 720px, 960px 960px, 960px 960px;
-  background-repeat: repeat;
-  animation: aurora-drift-1 16s linear infinite;
+/* ============================================
+   LAYER 1: Deep Teal/Cyan Aurora - Orbits clockwise
+   ============================================ */
+.aurora-1 {
+  width: 140%;
+  height: 120%;
+  top: -30%;
+  left: -20%;
+  background: radial-gradient(
+    ellipse 60% 50% at 40% 40%,
+    hsla(185, 85%, 35%, 0.5) 0%,
+    hsla(175, 80%, 30%, 0.35) 30%,
+    hsla(165, 75%, 25%, 0.2) 50%,
+    transparent 70%
+  );
+  animation: orbit-1 18s ease-in-out infinite;
 }
 
-/* Layer 2: emerald/cyan ribbons + magenta accents */
-.latent-spectrum-2 {
-  opacity: 0.82;
-  filter: blur(58px);
-  background-image:
-    repeating-linear-gradient(
-      65deg,
-      hsla(160, 78%, 34%, 0.16) 0%,
-      hsla(150, 74%, 32%, 0.14) 12%,
-      hsla(192, 90%, 42%, 0.16) 24%,
-      hsla(208, 86%, 42%, 0.14) 36%,
-      hsla(240, 82%, 40%, 0.16) 48%,
-      hsla(285, 72%, 44%, 0.14) 60%,
-      hsla(330, 70%, 46%, 0.12) 72%
-    ),
-    radial-gradient(circle at 56% 34%, hsla(200, 92%, 46%, 0.14) 0%, transparent 58%),
-    radial-gradient(circle at 36% 72%, hsla(150, 78%, 38%, 0.12) 0%, transparent 62%);
-  background-size: 840px 840px, 980px 980px, 980px 980px;
-  background-repeat: repeat;
-  animation: aurora-drift-2 22s linear infinite;
+.aurora-2 {
+  width: 100%;
+  height: 140%;
+  top: -10%;
+  right: -30%;
+  background: radial-gradient(
+    ellipse 55% 65% at 60% 50%,
+    hsla(195, 90%, 32%, 0.45) 0%,
+    hsla(200, 85%, 28%, 0.3) 35%,
+    transparent 65%
+  );
+  animation: orbit-2 22s ease-in-out infinite;
 }
 
-/* Layer 3: nebula blooms */
-.latent-mesh {
-  opacity: 0.7;
-  filter: blur(66px);
-  background-image:
-    radial-gradient(circle at 24% 34%, hsla(300, 78%, 46%, 0.14) 0%, transparent 58%),
-    radial-gradient(circle at 72% 28%, hsla(330, 74%, 46%, 0.12) 0%, transparent 62%),
-    radial-gradient(circle at 48% 76%, hsla(255, 82%, 44%, 0.12) 0%, transparent 66%),
-    radial-gradient(circle at 82% 66%, hsla(210, 90%, 44%, 0.12) 0%, transparent 62%);
-  background-size: 920px 920px, 880px 880px, 960px 960px, 900px 900px;
-  background-repeat: repeat;
-  animation: aurora-drift-3 30s linear infinite;
+/* ============================================
+   LAYER 2: Deep Emerald/Forest Green Aurora
+   ============================================ */
+.aurora-3 {
+  width: 130%;
+  height: 100%;
+  bottom: -25%;
+  left: -15%;
+  background: radial-gradient(
+    ellipse 50% 60% at 35% 65%,
+    hsla(155, 75%, 28%, 0.5) 0%,
+    hsla(145, 70%, 24%, 0.35) 30%,
+    hsla(140, 65%, 20%, 0.2) 50%,
+    transparent 70%
+  );
+  animation: orbit-3 20s ease-in-out infinite;
 }
 
-/* Loop-safe drift: end positions are exact 1-tile offsets */
-@keyframes aurora-drift-1 {
-  from {
-    background-position: 0 0, 0 0, 0 0;
-  }
-  to {
-    background-position: 720px -720px, 960px 960px, -960px 960px;
-  }
+.aurora-4 {
+  width: 90%;
+  height: 120%;
+  top: 10%;
+  left: 30%;
+  background: radial-gradient(
+    ellipse 45% 55% at 50% 45%,
+    hsla(165, 80%, 30%, 0.4) 0%,
+    hsla(160, 75%, 26%, 0.25) 40%,
+    transparent 65%
+  );
+  animation: orbit-4 25s ease-in-out infinite;
 }
 
-@keyframes aurora-drift-2 {
-  from {
-    background-position: 0 0, 0 0, 0 0;
-  }
-  to {
-    background-position: -840px 840px, 980px -980px, -980px -980px;
-  }
+/* ============================================
+   LAYER 3: Deep Violet/Purple Cosmic
+   ============================================ */
+.aurora-5 {
+  width: 110%;
+  height: 130%;
+  top: -20%;
+  right: -25%;
+  background: radial-gradient(
+    ellipse 55% 50% at 70% 35%,
+    hsla(265, 70%, 35%, 0.45) 0%,
+    hsla(275, 65%, 30%, 0.3) 35%,
+    hsla(285, 60%, 25%, 0.15) 55%,
+    transparent 70%
+  );
+  animation: orbit-5 24s ease-in-out infinite;
 }
 
-@keyframes aurora-drift-3 {
-  from {
-    background-position: 0 0, 0 0, 0 0, 0 0;
-  }
-  to {
-    background-position: 920px 920px, -880px 880px, 960px -960px, -900px -900px;
-  }
+.aurora-6 {
+  width: 80%;
+  height: 100%;
+  bottom: -10%;
+  right: 10%;
+  background: radial-gradient(
+    ellipse 50% 45% at 55% 60%,
+    hsla(250, 75%, 32%, 0.4) 0%,
+    hsla(260, 70%, 28%, 0.25) 40%,
+    transparent 60%
+  );
+  animation: orbit-6 28s ease-in-out infinite;
 }
 
-/* Pulse overlay only (no speed changes => no perceived cuts) */
-.latent-lumen {
+/* ============================================
+   LAYER 4: Deep Blue Cosmic Core
+   ============================================ */
+.aurora-7 {
+  width: 120%;
+  height: 110%;
+  top: -15%;
+  left: -10%;
+  background: radial-gradient(
+    ellipse 60% 55% at 45% 50%,
+    hsla(215, 85%, 30%, 0.45) 0%,
+    hsla(220, 80%, 26%, 0.3) 35%,
+    hsla(225, 75%, 22%, 0.15) 55%,
+    transparent 70%
+  );
+  animation: orbit-7 16s ease-in-out infinite;
+}
+
+/* ============================================
+   PULSING CORE - Central energy pulse
+   ============================================ */
+.pulse-core {
   position: absolute;
-  inset: -25%;
+  width: 80%;
+  height: 80%;
+  top: 10%;
+  left: 10%;
+  border-radius: 50%;
   background: radial-gradient(
     circle at 50% 50%,
-    hsla(195, 70%, 70%, 0.14) 0%,
-    hsla(220, 60%, 60%, 0.10) 35%,
-    transparent 72%
+    hsla(190, 80%, 40%, 0.2) 0%,
+    hsla(180, 70%, 35%, 0.15) 25%,
+    hsla(200, 75%, 30%, 0.1) 50%,
+    transparent 70%
   );
-  filter: blur(54px);
+  filter: blur(40px);
+  animation: pulse-breathe 4s ease-in-out infinite;
+}
+
+/* ============================================
+   FLOWING RIBBON - Horizontal aurora band
+   ============================================ */
+.aurora-ribbon {
+  position: absolute;
+  width: 200%;
+  height: 60%;
+  top: 20%;
+  left: -50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    hsla(175, 80%, 32%, 0.25) 15%,
+    hsla(190, 85%, 35%, 0.35) 30%,
+    hsla(210, 80%, 32%, 0.3) 45%,
+    hsla(255, 70%, 35%, 0.3) 60%,
+    hsla(280, 65%, 32%, 0.25) 75%,
+    hsla(160, 75%, 30%, 0.3) 90%,
+    transparent 100%
+  );
+  filter: blur(50px);
+  animation: ribbon-flow 12s linear infinite;
+  mix-blend-mode: screen;
+}
+
+.aurora-ribbon-2 {
+  position: absolute;
+  width: 200%;
+  height: 50%;
+  bottom: 15%;
+  left: -50%;
+  background: linear-gradient(
+    -90deg,
+    transparent 0%,
+    hsla(155, 75%, 30%, 0.25) 20%,
+    hsla(185, 80%, 33%, 0.3) 40%,
+    hsla(220, 75%, 30%, 0.25) 60%,
+    hsla(265, 65%, 33%, 0.25) 80%,
+    transparent 100%
+  );
+  filter: blur(45px);
+  animation: ribbon-flow-reverse 15s linear infinite;
+  mix-blend-mode: screen;
+}
+
+/* ============================================
+   KEYFRAMES - Smooth orbital movements
+   ============================================ */
+@keyframes orbit-1 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1) rotate(0deg);
+    opacity: 0.7;
+  }
+  25% {
+    transform: translate(8%, 12%) scale(1.1) rotate(5deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(15%, 5%) scale(1.05) rotate(10deg);
+    opacity: 0.75;
+  }
+  75% {
+    transform: translate(5%, -8%) scale(1.15) rotate(3deg);
+    opacity: 0.85;
+  }
+}
+
+@keyframes orbit-2 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1);
+    opacity: 0.65;
+  }
+  33% {
+    transform: translate(-12%, 10%) scale(1.12);
+    opacity: 0.85;
+  }
+  66% {
+    transform: translate(-8%, -6%) scale(1.08);
+    opacity: 0.7;
+  }
+}
+
+@keyframes orbit-3 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1) rotate(0deg);
+    opacity: 0.7;
+  }
+  30% {
+    transform: translate(10%, -8%) scale(1.08) rotate(-5deg);
+    opacity: 0.85;
+  }
+  60% {
+    transform: translate(18%, 5%) scale(1.15) rotate(-8deg);
+    opacity: 0.75;
+  }
+}
+
+@keyframes orbit-4 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: translate(-15%, 12%) scale(1.2);
+    opacity: 0.8;
+  }
+}
+
+@keyframes orbit-5 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1) rotate(0deg);
+    opacity: 0.65;
+  }
+  40% {
+    transform: translate(-10%, 15%) scale(1.1) rotate(8deg);
+    opacity: 0.85;
+  }
+  70% {
+    transform: translate(-18%, 5%) scale(1.05) rotate(4deg);
+    opacity: 0.7;
+  }
+}
+
+@keyframes orbit-6 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1);
+    opacity: 0.6;
+  }
+  35% {
+    transform: translate(12%, -10%) scale(1.15);
+    opacity: 0.8;
+  }
+  70% {
+    transform: translate(5%, -18%) scale(1.08);
+    opacity: 0.7;
+  }
+}
+
+@keyframes orbit-7 {
+  0%, 100% {
+    transform: translate(0%, 0%) scale(1) rotate(0deg);
+    opacity: 0.7;
+  }
+  25% {
+    transform: translate(-5%, 10%) scale(1.12) rotate(-3deg);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate(8%, 15%) scale(1.05) rotate(-6deg);
+    opacity: 0.75;
+  }
+  75% {
+    transform: translate(12%, 5%) scale(1.18) rotate(-2deg);
+    opacity: 0.9;
+  }
+}
+
+@keyframes pulse-breathe {
+  0%, 100% {
+    transform: scale(0.9);
+    opacity: 0.4;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.7;
+  }
+}
+
+@keyframes ribbon-flow {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+@keyframes ribbon-flow-reverse {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+/* ============================================
+   LUMINOUS PULSE - On new thoughts
+   ============================================ */
+.latent-lumen {
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    hsla(185, 85%, 50%, 0.3) 0%,
+    hsla(175, 80%, 45%, 0.2) 25%,
+    hsla(200, 75%, 40%, 0.1) 50%,
+    transparent 70%
+  );
+  filter: blur(40px);
   opacity: 0;
   mix-blend-mode: screen;
   pointer-events: none;
 }
 
 .latent-pulse-active .latent-lumen {
-  animation: lumen-wave 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: lumen-burst 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-@keyframes lumen-wave {
+@keyframes lumen-burst {
   0% {
     opacity: 0;
-    transform: scale(0.75);
+    transform: scale(0.5);
   }
-  25% {
+  30% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: scale(2.1);
+    transform: scale(2.2);
   }
 }
 
+/* Speed boost on pulse */
+.latent-pulse-active .aurora-layer {
+  animation-duration: 6s !important;
+}
+
+.latent-pulse-active .aurora-ribbon,
+.latent-pulse-active .aurora-ribbon-2 {
+  animation-duration: 4s !important;
+}
+
+.latent-pulse-active .pulse-core {
+  animation-duration: 1.5s !important;
+}
+
+/* ============================================
+   REDUCED MOTION
+   ============================================ */
 @media (prefers-reduced-motion: reduce) {
-  .latent-canvas,
-  .latent-spectrum,
-  .latent-spectrum-2,
-  .latent-mesh,
+  .aurora-layer,
+  .pulse-core,
+  .aurora-ribbon,
+  .aurora-ribbon-2,
   .latent-lumen {
     animation: none !important;
   }
