@@ -1,5 +1,5 @@
 import { useState, memo } from 'react';
-import { Highlight, themes } from 'prism-react-renderer';
+import { Highlight, type PrismTheme } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
 import { Check, Copy, Terminal } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
@@ -10,41 +10,106 @@ interface CodeBlockProps {
   inline?: boolean;
 }
 
+/**
+ * Custom One Dark Pro inspired theme - the most popular VS Code theme
+ * Carefully tuned colors for maximum readability and aesthetics
+ */
+const oneDarkProTheme: PrismTheme = {
+  plain: {
+    color: '#abb2bf',
+    backgroundColor: '#282c34',
+  },
+  styles: [
+    {
+      types: ['comment', 'prolog', 'doctype', 'cdata'],
+      style: { color: '#5c6370', fontStyle: 'italic' },
+    },
+    {
+      types: ['punctuation'],
+      style: { color: '#abb2bf' },
+    },
+    {
+      types: ['property', 'tag', 'constant', 'symbol', 'deleted'],
+      style: { color: '#e06c75' },
+    },
+    {
+      types: ['boolean', 'number'],
+      style: { color: '#d19a66' },
+    },
+    {
+      types: ['selector', 'attr-name', 'string', 'char', 'builtin', 'inserted'],
+      style: { color: '#98c379' },
+    },
+    {
+      types: ['operator', 'entity', 'url', 'variable'],
+      style: { color: '#56b6c2' },
+    },
+    {
+      types: ['atrule', 'attr-value', 'function', 'class-name'],
+      style: { color: '#61afef' },
+    },
+    {
+      types: ['keyword'],
+      style: { color: '#c678dd' },
+    },
+    {
+      types: ['regex', 'important'],
+      style: { color: '#e5c07b' },
+    },
+    {
+      types: ['important', 'bold'],
+      style: { fontWeight: 'bold' },
+    },
+    {
+      types: ['italic'],
+      style: { fontStyle: 'italic' },
+    },
+    {
+      types: ['entity'],
+      style: { cursor: 'help' },
+    },
+    {
+      types: ['namespace'],
+      style: { opacity: 0.7 },
+    },
+  ],
+};
+
 // Language display names and accent colors for headers
 const LANGUAGE_META: Record<string, { label: string; color: string }> = {
-  javascript: { label: 'JavaScript', color: 'text-[hsl(45,80%,70%)]' },
-  js: { label: 'JavaScript', color: 'text-[hsl(45,80%,70%)]' },
-  typescript: { label: 'TypeScript', color: 'text-[hsl(210,70%,70%)]' },
-  ts: { label: 'TypeScript', color: 'text-[hsl(210,70%,70%)]' },
-  tsx: { label: 'TSX', color: 'text-[hsl(210,70%,70%)]' },
-  jsx: { label: 'JSX', color: 'text-[hsl(45,80%,70%)]' },
-  python: { label: 'Python', color: 'text-[hsl(210,60%,70%)]' },
-  py: { label: 'Python', color: 'text-[hsl(210,60%,70%)]' },
-  html: { label: 'HTML', color: 'text-[hsl(15,80%,70%)]' },
-  css: { label: 'CSS', color: 'text-[hsl(210,80%,70%)]' },
-  scss: { label: 'SCSS', color: 'text-[hsl(330,60%,70%)]' },
-  json: { label: 'JSON', color: 'text-[hsl(40,70%,70%)]' },
-  bash: { label: 'Bash', color: 'text-[hsl(120,30%,70%)]' },
-  sh: { label: 'Shell', color: 'text-[hsl(120,30%,70%)]' },
-  shell: { label: 'Shell', color: 'text-[hsl(120,30%,70%)]' },
-  sql: { label: 'SQL', color: 'text-[hsl(200,60%,70%)]' },
-  markdown: { label: 'Markdown', color: 'text-[hsl(0,0%,75%)]' },
-  md: { label: 'Markdown', color: 'text-[hsl(0,0%,75%)]' },
-  yaml: { label: 'YAML', color: 'text-[hsl(300,40%,70%)]' },
-  yml: { label: 'YAML', color: 'text-[hsl(300,40%,70%)]' },
-  rust: { label: 'Rust', color: 'text-[hsl(25,80%,70%)]' },
-  go: { label: 'Go', color: 'text-[hsl(190,70%,70%)]' },
-  java: { label: 'Java', color: 'text-[hsl(20,80%,70%)]' },
-  c: { label: 'C', color: 'text-[hsl(210,50%,70%)]' },
-  cpp: { label: 'C++', color: 'text-[hsl(210,60%,70%)]' },
-  csharp: { label: 'C#', color: 'text-[hsl(270,50%,70%)]' },
-  cs: { label: 'C#', color: 'text-[hsl(270,50%,70%)]' },
-  php: { label: 'PHP', color: 'text-[hsl(240,50%,70%)]' },
-  ruby: { label: 'Ruby', color: 'text-[hsl(0,60%,70%)]' },
-  swift: { label: 'Swift', color: 'text-[hsl(20,90%,70%)]' },
-  kotlin: { label: 'Kotlin', color: 'text-[hsl(270,60%,70%)]' },
-  plaintext: { label: 'Text', color: 'text-muted-foreground' },
-  text: { label: 'Text', color: 'text-muted-foreground' },
+  javascript: { label: 'JavaScript', color: 'text-[#e5c07b]' },
+  js: { label: 'JavaScript', color: 'text-[#e5c07b]' },
+  typescript: { label: 'TypeScript', color: 'text-[#61afef]' },
+  ts: { label: 'TypeScript', color: 'text-[#61afef]' },
+  tsx: { label: 'TSX', color: 'text-[#61afef]' },
+  jsx: { label: 'JSX', color: 'text-[#e5c07b]' },
+  python: { label: 'Python', color: 'text-[#61afef]' },
+  py: { label: 'Python', color: 'text-[#61afef]' },
+  html: { label: 'HTML', color: 'text-[#e06c75]' },
+  css: { label: 'CSS', color: 'text-[#61afef]' },
+  scss: { label: 'SCSS', color: 'text-[#c678dd]' },
+  json: { label: 'JSON', color: 'text-[#e5c07b]' },
+  bash: { label: 'Bash', color: 'text-[#98c379]' },
+  sh: { label: 'Shell', color: 'text-[#98c379]' },
+  shell: { label: 'Shell', color: 'text-[#98c379]' },
+  sql: { label: 'SQL', color: 'text-[#56b6c2]' },
+  markdown: { label: 'Markdown', color: 'text-[#abb2bf]' },
+  md: { label: 'Markdown', color: 'text-[#abb2bf]' },
+  yaml: { label: 'YAML', color: 'text-[#c678dd]' },
+  yml: { label: 'YAML', color: 'text-[#c678dd]' },
+  rust: { label: 'Rust', color: 'text-[#d19a66]' },
+  go: { label: 'Go', color: 'text-[#56b6c2]' },
+  java: { label: 'Java', color: 'text-[#d19a66]' },
+  c: { label: 'C', color: 'text-[#61afef]' },
+  cpp: { label: 'C++', color: 'text-[#61afef]' },
+  csharp: { label: 'C#', color: 'text-[#c678dd]' },
+  cs: { label: 'C#', color: 'text-[#c678dd]' },
+  php: { label: 'PHP', color: 'text-[#c678dd]' },
+  ruby: { label: 'Ruby', color: 'text-[#e06c75]' },
+  swift: { label: 'Swift', color: 'text-[#d19a66]' },
+  kotlin: { label: 'Kotlin', color: 'text-[#c678dd]' },
+  plaintext: { label: 'Text', color: 'text-[#5c6370]' },
+  text: { label: 'Text', color: 'text-[#5c6370]' },
 };
 
 // Map common aliases to prism-supported language names
@@ -136,9 +201,9 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
         </button>
       </div>
       
-      {/* Code content with synchronous syntax highlighting */}
+      {/* Code content with One Dark Pro syntax highlighting */}
       <div className="overflow-x-auto">
-        <Highlight theme={themes.nightOwl} code={code.trim()} language={prismLang}>
+        <Highlight theme={oneDarkProTheme} code={code.trim()} language={prismLang}>
           {({ className, style, tokens, getLineProps, getTokenProps }) => (
             <pre
               className={cn(
