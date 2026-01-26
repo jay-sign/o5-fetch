@@ -128,7 +128,10 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                       <ThinkingDisplay 
                         thinking={thinking} 
                         sources={sources}
+                        images={images}
                         mode={mode}
+                        grounding={grounding}
+                        onOpenSources={onOpenSources}
                         variant="error"
                       />
                     )}
