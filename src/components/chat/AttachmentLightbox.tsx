@@ -177,7 +177,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               )}
               title="Download"
             >
-              <Download className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Download className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.25} />
             </button>
           )}
           <button
@@ -189,7 +189,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
             )}
             title="Close (Esc)"
           >
-            <X className="w-4 h-4 sm:w-5 sm:h-5" />
+            <X className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={2.25} />
           </button>
         </div>
       </div>
@@ -214,7 +214,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               )}
               title="Previous (←)"
             >
-              <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+              <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.25} />
             </button>
             <button
               onClick={goToNext}
@@ -228,7 +228,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
               )}
               title="Next (→)"
             >
-              <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+              <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" strokeWidth={2.25} />
             </button>
           </>
         )}
@@ -258,7 +258,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
           ) : category === 'audio' && url ? (
             <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
               <div className="w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 flex items-center justify-center">
-                <Music className="w-7 h-7 sm:w-10 sm:h-10 text-white/60" />
+                <Music className="w-7 h-7 sm:w-10 sm:h-10 text-white/60" strokeWidth={2.25} />
               </div>
               <div className="text-center">
                 <p className="text-white/90 text-base sm:text-lg font-medium max-w-[200px] sm:max-w-[280px] truncate">{current.name}</p>
@@ -270,9 +270,9 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
             <div className="flex flex-col items-center gap-4 sm:gap-6 p-6 sm:p-10 bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 mx-4">
               <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-blue-500/20 to-cyan-500/20 flex items-center justify-center">
                 {category === 'document' ? (
-                  <FileText className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" />
+                  <FileText className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" strokeWidth={2.25} />
                 ) : (
-                  <File className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" />
+                  <File className="w-6 h-6 sm:w-9 sm:h-9 text-white/60" strokeWidth={2.25} />
                 )}
               </div>
               <div className="text-center">
@@ -294,7 +294,7 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                     "transition-colors"
                   )}
                 >
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4" strokeWidth={2.25} />
                   Download
                 </button>
               )}
@@ -337,11 +337,11 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
                   ) : (
                     <div className="w-full h-full bg-white/10 flex items-center justify-center">
                       {thumbCategory === 'document' ? (
-                        <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" />
+                        <FileText className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" strokeWidth={2.25} />
                       ) : thumbCategory === 'audio' ? (
-                        <Music className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" />
+                        <Music className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" strokeWidth={2.25} />
                       ) : (
-                        <File className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" />
+                        <File className="w-4 h-4 sm:w-5 sm:h-5 text-white/50" strokeWidth={2.25} />
                       )}
                     </div>
                   )}

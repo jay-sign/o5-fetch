@@ -91,7 +91,7 @@ export function VoiceInputButton({
         style={{
           transform: isActive ? `scale(${1 + intensity * 0.12})` : undefined,
         }}
-        strokeWidth={2}
+        strokeWidth={2.25}
       />
     </button>
   );

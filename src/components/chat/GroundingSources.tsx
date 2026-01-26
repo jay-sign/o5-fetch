@@ -25,15 +25,15 @@ export function GroundingSources({
   const getSourceIcon = (domain: string) => {
     const d = domain.toLowerCase();
     if (d.includes('news') || d.includes('bbc') || d.includes('cnn') || d.includes('reuters') || d.includes('aljazeera')) {
-      return <Newspaper className="w-3.5 h-3.5" strokeWidth={1.5} />;
+      return <Newspaper className="w-3.5 h-3.5" strokeWidth={2.25} />;
     }
     if (d.includes('edu') || d.includes('arxiv') || d.includes('academic') || d.includes('scholar')) {
-      return <BookOpen className="w-3.5 h-3.5" strokeWidth={1.5} />;
+      return <BookOpen className="w-3.5 h-3.5" strokeWidth={2.25} />;
     }
     if (d.includes('pdf') || d.includes('doc')) {
-      return <FileText className="w-3.5 h-3.5" strokeWidth={1.5} />;
+      return <FileText className="w-3.5 h-3.5" strokeWidth={2.25} />;
     }
-    return <Globe className="w-3.5 h-3.5" strokeWidth={1.5} />;
+    return <Globe className="w-3.5 h-3.5" strokeWidth={2.25} />;
   };
 
   // Get favicon URL for domain
@@ -154,7 +154,7 @@ export function GroundingSources({
             {/* External link icon */}
             <ExternalLink 
               className="w-3.5 h-3.5 text-muted-foreground/30 group-hover:text-emerald-400/60 transition-colors flex-shrink-0" 
-              strokeWidth={1.5} 
+              strokeWidth={2.25} 
             />
           </button>
         ))}

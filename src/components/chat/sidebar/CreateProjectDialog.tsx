@@ -154,7 +154,7 @@ export function CreateProjectDialog({
             >
               <SelectedIconComponent 
                 className={cn("w-5 h-5", !isCustomStyle && previewStyles.text)} 
-                strokeWidth={1.5}
+                strokeWidth={2.25}
                 style={isCustomStyle ? previewStyles.text as React.CSSProperties : undefined}
               />
             </div>
@@ -203,7 +203,7 @@ export function CreateProjectDialog({
                       "w-4 h-4",
                       selectedIcon === icon && "text-foreground/80"
                     )} 
-                    strokeWidth={1.5} 
+                    strokeWidth={2.25} 
                   />
                 </button>
               ))}
@@ -243,7 +243,7 @@ export function CreateProjectDialog({
                 style={selectedColor === 'custom' ? { backgroundColor: customColor } : undefined}
               >
                 {selectedColor !== 'custom' && (
-                  <Plus className="w-3 h-3 text-muted-foreground" strokeWidth={2} />
+                  <Plus className="w-3 h-3 text-muted-foreground" strokeWidth={2.25} />
                 )}
               </button>
               
@@ -303,7 +303,7 @@ export function CreateProjectDialog({
                   : "bg-secondary text-muted-foreground"
               )}
             >
-              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <Plus className="w-4 h-4" strokeWidth={2.25} />
               Create
             </button>
           </div>

@@ -88,7 +88,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
           className
         )}
       >
-        <Icon className="w-6 h-6 text-foreground/30" />
+        <Icon className="w-6 h-6 text-foreground/30" strokeWidth={2.25} />
         {overlay}
       </div>
     );
@@ -142,7 +142,7 @@ const MediaThumbnail = forwardRef<HTMLDivElement, {
             className="absolute inset-0 bg-gradient-to-r from-transparent via-foreground/[0.06] to-transparent animate-shimmer"
             style={{ backgroundSize: '200% 100%' }} 
           />
-          <Film className="w-6 h-6 text-foreground/20" />
+          <Film className="w-6 h-6 text-foreground/20" strokeWidth={2.25} />
         </div>
       ) : (
         <img
@@ -184,7 +184,7 @@ const FileChip = forwardRef<HTMLDivElement, {
         "hover:bg-foreground/[0.06] transition-colors"
       )}
     >
-      <Icon className="w-3.5 h-3.5 text-foreground/40 shrink-0" />
+      <Icon className="w-3.5 h-3.5 text-foreground/40 shrink-0" strokeWidth={2.25} />
       <span className="text-xs text-foreground/60 truncate max-w-[80px]">
         {attachment.name.length > 12 
           ? `${attachment.name.slice(0, 8)}...${ext.toLowerCase()}` 
@@ -360,7 +360,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
                 onClick={() => onOpenGallery?.(visibleMedia.length + visibleFiles.length)}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 border border-border hover:bg-surface-hover transition-colors"
               >
-                <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+                <MoreHorizontal className="w-4 h-4 text-muted-foreground" strokeWidth={2.25} />
                 <span className="text-sm text-secondary-foreground">+{hiddenCount} more</span>
               </button>
             )}
@@ -372,7 +372,7 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
             onClick={() => onOpenGallery?.(visibleMedia.length)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 border border-border hover:bg-surface-hover transition-colors w-fit"
           >
-            <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+            <MoreHorizontal className="w-4 h-4 text-muted-foreground" strokeWidth={2.25} />
             <span className="text-sm text-secondary-foreground">+{hiddenCount} more</span>
           </button>
         )}
