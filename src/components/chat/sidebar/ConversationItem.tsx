@@ -83,13 +83,7 @@ export function ConversationItem({
   };
 
 
-  const getStatusIndicator = () => {
-    if (isGenerating) {
-      return (
-        <Loader2 className="w-3 h-3 animate-spin text-primary/70" />
-      );
-    }
-    
+  const getQueuedIndicator = () => {
     if (isQueued) {
       const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
       return (
@@ -98,7 +92,6 @@ export function ConversationItem({
         </span>
       );
     }
-    
     return null;
   };
 
@@ -169,17 +162,20 @@ export function ConversationItem({
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               {conversation.isPinned && (
                 <Pin className="w-2.5 h-2.5 text-primary/70 flex-shrink-0" strokeWidth={2.25} />
               )}
-              <p className="text-sm text-foreground line-clamp-1 pr-5">
+              <p className="text-sm text-foreground line-clamp-1 pr-5 flex-1">
                 {displayTitle}
               </p>
+              {isGenerating && (
+                <Loader2 className="w-3 h-3 animate-spin text-primary/70 flex-shrink-0" />
+              )}
             </div>
-            {getStatusIndicator() && (
+            {getQueuedIndicator() && (
               <div className="mt-0.5">
-                {getStatusIndicator()}
+                {getQueuedIndicator()}
               </div>
             )}
           </>
