@@ -235,248 +235,378 @@ export function LatentSpaceThinking({
       {/* ========== LATENT SPACE STYLES ========== */}
       <style>{`
         /* ============================================
-           LATENT SPACE - CONTINUOUS COSMIC FLOW
+           LATENT SPACE - INFINITE COSMIC FLOW
            
-           Multiple color orbs floating independently,
-           always overlapping, always blending, never stopping.
-           Smooth sine-wave motion paths.
+           Many color orbs in continuous sine-wave motion.
+           Breathing pulse that fluctuates all colors.
+           No cuts, no corners - pure fluid motion.
            ============================================ */
         
         .latent-space-container {
-          --flow: 30s;
-          --flow-fast: 10s;
-          background: hsl(225 30% 5%);
+          --cycle: 60s;
+          --cycle-fast: 20s;
+          --pulse: 4s;
+          --pulse-fast: 1.5s;
+          background: hsl(230 35% 4%);
           isolation: isolate;
         }
 
         .latent-canvas {
           position: absolute;
-          inset: -50%;
-          width: 200%;
-          height: 200%;
+          inset: -100%;
+          width: 300%;
+          height: 300%;
           overflow: hidden;
           pointer-events: none;
-          mix-blend-mode: screen;
         }
 
         /* ============================================
-           COSMIC ORBS - Independent floating color masses
-           Each moves on its own smooth path
+           BREATHING PULSE - Fluctuates all colors
            ============================================ */
+        .latent-canvas {
+          animation: cosmic-breathe var(--pulse) ease-in-out infinite;
+        }
         
-        /* Orb 1: Deep Violet */
-        .latent-spectrum {
-          position: absolute;
-          width: 70%;
-          height: 70%;
-          top: 15%;
-          left: 10%;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(270, 70%, 35%, 0.8) 0%,
-            hsla(280, 65%, 30%, 0.5) 30%,
-            hsla(290, 60%, 25%, 0.2) 60%,
-            transparent 80%
-          );
-          filter: blur(60px);
-          animation: orbit-1 var(--flow) linear infinite;
-          will-change: transform;
+        .latent-pulse-active .latent-canvas {
+          animation: cosmic-breathe var(--pulse-fast) ease-in-out infinite;
         }
 
-        /* Orb 2: Deep Teal */
-        .latent-spectrum-2 {
-          position: absolute;
-          width: 65%;
-          height: 65%;
-          top: 25%;
-          left: 30%;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(185, 75%, 30%, 0.75) 0%,
-            hsla(175, 70%, 28%, 0.45) 35%,
-            hsla(165, 65%, 25%, 0.2) 60%,
-            transparent 80%
-          );
-          filter: blur(55px);
-          animation: orbit-2 calc(var(--flow) * 1.2) linear infinite;
-          will-change: transform;
+        @keyframes cosmic-breathe {
+          0%, 100% { filter: brightness(1) saturate(1); }
+          50% { filter: brightness(1.3) saturate(1.2); }
         }
 
-        /* Orb 3: Deep Magenta */
-        .latent-mesh {
-          position: absolute;
-          width: 60%;
-          height: 60%;
-          top: 20%;
-          left: 25%;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(320, 65%, 35%, 0.7) 0%,
-            hsla(330, 60%, 30%, 0.4) 35%,
-            hsla(340, 55%, 25%, 0.15) 60%,
-            transparent 80%
-          );
-          filter: blur(50px);
-          animation: orbit-3 calc(var(--flow) * 0.85) linear infinite;
-          will-change: transform;
-        }
+        /* ============================================
+           COLOR ORBS - Many overlapping gradients
+           Each on unique smooth orbital path
+           ============================================ */
 
-        /* Orb 4: Deep Indigo-Blue */
+        .latent-spectrum,
+        .latent-spectrum-2,
+        .latent-mesh,
         .latent-lumen {
           position: absolute;
-          width: 75%;
-          height: 75%;
-          top: 10%;
-          left: 15%;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(230, 70%, 32%, 0.7) 0%,
-            hsla(240, 65%, 28%, 0.4) 35%,
-            hsla(250, 60%, 24%, 0.15) 60%,
-            transparent 80%
-          );
-          filter: blur(65px);
-          animation: orbit-4 calc(var(--flow) * 1.4) linear infinite;
+          border-radius: 50%;
+          filter: blur(80px);
+          mix-blend-mode: screen;
           will-change: transform;
+        }
+
+        /* Orb 1: Violet */
+        .latent-spectrum {
+          width: 45%;
+          height: 45%;
+          top: 20%;
+          left: 15%;
+          background: radial-gradient(circle, hsla(270, 70%, 40%, 0.9) 0%, transparent 70%);
+          animation: float-1 var(--cycle) ease-in-out infinite;
+        }
+
+        /* Orb 2: Teal */
+        .latent-spectrum-2 {
+          width: 50%;
+          height: 50%;
+          top: 30%;
+          left: 35%;
+          background: radial-gradient(circle, hsla(180, 75%, 35%, 0.85) 0%, transparent 70%);
+          animation: float-2 calc(var(--cycle) * 0.8) ease-in-out infinite;
+        }
+
+        /* Orb 3: Magenta */
+        .latent-mesh {
+          width: 40%;
+          height: 40%;
+          top: 25%;
+          left: 50%;
+          background: radial-gradient(circle, hsla(320, 65%, 42%, 0.85) 0%, transparent 70%);
+          animation: float-3 calc(var(--cycle) * 1.1) ease-in-out infinite;
+        }
+
+        /* Orb 4: Indigo */
+        .latent-lumen {
+          width: 55%;
+          height: 55%;
+          top: 15%;
+          left: 25%;
+          background: radial-gradient(circle, hsla(235, 70%, 38%, 0.8) 0%, transparent 70%);
+          animation: float-4 calc(var(--cycle) * 0.9) ease-in-out infinite;
           opacity: 1;
           pointer-events: none;
         }
 
-        /* Additional orbs via pseudo-elements */
+        /* Additional orbs via pseudo-elements on spectrum layers */
         
-        /* Orb 5: Deep Emerald */
-        .latent-canvas::before {
+        .latent-spectrum::before,
+        .latent-spectrum::after,
+        .latent-spectrum-2::before,
+        .latent-spectrum-2::after,
+        .latent-mesh::before,
+        .latent-mesh::after,
+        .latent-lumen::before,
+        .latent-lumen::after {
           content: '';
           position: absolute;
-          width: 55%;
-          height: 55%;
-          top: 30%;
-          left: 20%;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(155, 65%, 28%, 0.65) 0%,
-            hsla(145, 60%, 25%, 0.35) 35%,
-            hsla(135, 55%, 22%, 0.12) 60%,
-            transparent 80%
-          );
-          filter: blur(45px);
-          animation: orbit-5 calc(var(--flow) * 1.1) linear infinite;
-          will-change: transform;
+          border-radius: 50%;
+          filter: blur(70px);
         }
 
-        /* Orb 6: Deep Rose */
-        .latent-canvas::after {
-          content: '';
-          position: absolute;
-          width: 50%;
-          height: 50%;
-          top: 25%;
-          left: 35%;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(350, 60%, 35%, 0.6) 0%,
-            hsla(355, 55%, 30%, 0.3) 35%,
-            hsla(0, 50%, 25%, 0.1) 60%,
-            transparent 80%
-          );
-          filter: blur(50px);
-          animation: orbit-6 calc(var(--flow) * 0.95) linear infinite;
-          will-change: transform;
+        /* Orb 5: Emerald */
+        .latent-spectrum::before {
+          width: 90%;
+          height: 90%;
+          top: 80%;
+          left: 120%;
+          background: radial-gradient(circle, hsla(155, 65%, 35%, 0.8) 0%, transparent 70%);
+          animation: float-5 calc(var(--cycle) * 1.2) ease-in-out infinite;
+        }
+
+        /* Orb 6: Rose */
+        .latent-spectrum::after {
+          width: 80%;
+          height: 80%;
+          top: -50%;
+          left: 180%;
+          background: radial-gradient(circle, hsla(350, 60%, 45%, 0.75) 0%, transparent 70%);
+          animation: float-6 calc(var(--cycle) * 0.75) ease-in-out infinite;
+        }
+
+        /* Orb 7: Cyan */
+        .latent-spectrum-2::before {
+          width: 85%;
+          height: 85%;
+          top: 100%;
+          left: -30%;
+          background: radial-gradient(circle, hsla(195, 80%, 40%, 0.8) 0%, transparent 70%);
+          animation: float-7 calc(var(--cycle) * 1.05) ease-in-out infinite;
+        }
+
+        /* Orb 8: Purple */
+        .latent-spectrum-2::after {
+          width: 75%;
+          height: 75%;
+          top: -80%;
+          left: 80%;
+          background: radial-gradient(circle, hsla(285, 60%, 45%, 0.75) 0%, transparent 70%);
+          animation: float-8 calc(var(--cycle) * 0.85) ease-in-out infinite;
+        }
+
+        /* Orb 9: Ocean Blue */
+        .latent-mesh::before {
+          width: 95%;
+          height: 95%;
+          top: 60%;
+          left: -100%;
+          background: radial-gradient(circle, hsla(210, 75%, 38%, 0.8) 0%, transparent 70%);
+          animation: float-9 calc(var(--cycle) * 1.15) ease-in-out infinite;
+        }
+
+        /* Orb 10: Coral */
+        .latent-mesh::after {
+          width: 70%;
+          height: 70%;
+          top: -60%;
+          left: -50%;
+          background: radial-gradient(circle, hsla(15, 65%, 50%, 0.7) 0%, transparent 70%);
+          animation: float-10 calc(var(--cycle) * 0.95) ease-in-out infinite;
+        }
+
+        /* Orb 11: Deep Sea */
+        .latent-lumen::before {
+          width: 85%;
+          height: 85%;
+          top: 90%;
+          left: 100%;
+          background: radial-gradient(circle, hsla(200, 70%, 32%, 0.8) 0%, transparent 70%);
+          animation: float-11 calc(var(--cycle) * 1.25) ease-in-out infinite;
+        }
+
+        /* Orb 12: Lavender */
+        .latent-lumen::after {
+          width: 80%;
+          height: 80%;
+          top: -40%;
+          left: -80%;
+          background: radial-gradient(circle, hsla(260, 55%, 50%, 0.7) 0%, transparent 70%);
+          animation: float-12 calc(var(--cycle) * 0.7) ease-in-out infinite;
         }
 
         /* ============================================
-           SMOOTH ORBITAL PATHS
-           Continuous figure-8 and circular motions
+           SMOOTH SINE-WAVE ORBITAL PATHS
+           Many keyframes = no visible corners
            ============================================ */
-        
-        @keyframes orbit-1 {
-          0% { transform: translate(0%, 0%); }
-          25% { transform: translate(40%, 20%); }
-          50% { transform: translate(60%, 50%); }
-          75% { transform: translate(30%, 70%); }
-          100% { transform: translate(0%, 0%); }
+
+        @keyframes float-1 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(15%, 8%); }
+          20% { transform: translate(30%, 20%); }
+          30% { transform: translate(40%, 35%); }
+          40% { transform: translate(45%, 50%); }
+          50% { transform: translate(40%, 60%); }
+          60% { transform: translate(28%, 50%); }
+          70% { transform: translate(15%, 35%); }
+          80% { transform: translate(5%, 18%); }
+          90% { transform: translate(-5%, 5%); }
         }
 
-        @keyframes orbit-2 {
-          0% { transform: translate(0%, 0%); }
-          25% { transform: translate(-35%, 40%); }
-          50% { transform: translate(-20%, 60%); }
-          75% { transform: translate(25%, 35%); }
-          100% { transform: translate(0%, 0%); }
+        @keyframes float-2 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(-12%, 15%); }
+          20% { transform: translate(-25%, 28%); }
+          30% { transform: translate(-35%, 38%); }
+          40% { transform: translate(-40%, 45%); }
+          50% { transform: translate(-38%, 48%); }
+          60% { transform: translate(-28%, 40%); }
+          70% { transform: translate(-15%, 28%); }
+          80% { transform: translate(-5%, 12%); }
+          90% { transform: translate(5%, 3%); }
         }
 
-        @keyframes orbit-3 {
-          0% { transform: translate(0%, 0%); }
-          25% { transform: translate(50%, -30%); }
-          50% { transform: translate(20%, 40%); }
-          75% { transform: translate(-30%, 20%); }
-          100% { transform: translate(0%, 0%); }
+        @keyframes float-3 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(18%, -10%); }
+          20% { transform: translate(32%, -18%); }
+          30% { transform: translate(40%, -22%); }
+          40% { transform: translate(42%, -18%); }
+          50% { transform: translate(35%, -8%); }
+          60% { transform: translate(22%, 5%); }
+          70% { transform: translate(8%, 12%); }
+          80% { transform: translate(-5%, 10%); }
+          90% { transform: translate(-8%, 4%); }
         }
 
-        @keyframes orbit-4 {
-          0% { transform: translate(0%, 0%); }
-          25% { transform: translate(-40%, -25%); }
-          50% { transform: translate(30%, 35%); }
-          75% { transform: translate(50%, -15%); }
-          100% { transform: translate(0%, 0%); }
+        @keyframes float-4 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(-8%, -15%); }
+          20% { transform: translate(-18%, -28%); }
+          30% { transform: translate(-25%, -35%); }
+          40% { transform: translate(-28%, -38%); }
+          50% { transform: translate(-25%, -32%); }
+          60% { transform: translate(-15%, -20%); }
+          70% { transform: translate(-5%, -8%); }
+          80% { transform: translate(8%, 5%); }
+          90% { transform: translate(5%, 2%); }
         }
 
-        @keyframes orbit-5 {
-          0% { transform: translate(0%, 0%); }
-          25% { transform: translate(45%, 50%); }
-          50% { transform: translate(-25%, 30%); }
-          75% { transform: translate(-50%, -20%); }
-          100% { transform: translate(0%, 0%); }
+        @keyframes float-5 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(12%, 18%); }
+          20% { transform: translate(28%, 32%); }
+          30% { transform: translate(42%, 40%); }
+          40% { transform: translate(50%, 42%); }
+          50% { transform: translate(48%, 35%); }
+          60% { transform: translate(38%, 22%); }
+          70% { transform: translate(22%, 10%); }
+          80% { transform: translate(8%, -5%); }
+          90% { transform: translate(-5%, -2%); }
         }
 
-        @keyframes orbit-6 {
-          0% { transform: translate(0%, 0%); }
-          25% { transform: translate(-30%, 45%); }
-          50% { transform: translate(40%, 25%); }
-          75% { transform: translate(20%, -35%); }
-          100% { transform: translate(0%, 0%); }
+        @keyframes float-6 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(-15%, 12%); }
+          20% { transform: translate(-28%, 25%); }
+          30% { transform: translate(-38%, 35%); }
+          40% { transform: translate(-42%, 42%); }
+          50% { transform: translate(-40%, 45%); }
+          60% { transform: translate(-30%, 38%); }
+          70% { transform: translate(-18%, 25%); }
+          80% { transform: translate(-5%, 10%); }
+          90% { transform: translate(5%, 2%); }
+        }
+
+        @keyframes float-7 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(20%, -8%); }
+          20% { transform: translate(38%, -15%); }
+          30% { transform: translate(48%, -18%); }
+          40% { transform: translate(52%, -15%); }
+          50% { transform: translate(48%, -5%); }
+          60% { transform: translate(35%, 8%); }
+          70% { transform: translate(20%, 15%); }
+          80% { transform: translate(5%, 12%); }
+          90% { transform: translate(-5%, 5%); }
+        }
+
+        @keyframes float-8 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(-10%, -18%); }
+          20% { transform: translate(-22%, -32%); }
+          30% { transform: translate(-32%, -42%); }
+          40% { transform: translate(-38%, -45%); }
+          50% { transform: translate(-35%, -40%); }
+          60% { transform: translate(-25%, -28%); }
+          70% { transform: translate(-12%, -15%); }
+          80% { transform: translate(2%, -5%); }
+          90% { transform: translate(5%, 2%); }
+        }
+
+        @keyframes float-9 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(15%, 15%); }
+          20% { transform: translate(32%, 28%); }
+          30% { transform: translate(45%, 38%); }
+          40% { transform: translate(52%, 42%); }
+          50% { transform: translate(50%, 38%); }
+          60% { transform: translate(40%, 28%); }
+          70% { transform: translate(25%, 15%); }
+          80% { transform: translate(10%, 5%); }
+          90% { transform: translate(-2%, -2%); }
+        }
+
+        @keyframes float-10 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(-18%, 10%); }
+          20% { transform: translate(-32%, 22%); }
+          30% { transform: translate(-42%, 32%); }
+          40% { transform: translate(-45%, 38%); }
+          50% { transform: translate(-42%, 40%); }
+          60% { transform: translate(-32%, 32%); }
+          70% { transform: translate(-18%, 20%); }
+          80% { transform: translate(-5%, 8%); }
+          90% { transform: translate(5%, 2%); }
+        }
+
+        @keyframes float-11 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(8%, -20%); }
+          20% { transform: translate(18%, -38%); }
+          30% { transform: translate(28%, -48%); }
+          40% { transform: translate(35%, -52%); }
+          50% { transform: translate(38%, -48%); }
+          60% { transform: translate(32%, -35%); }
+          70% { transform: translate(22%, -20%); }
+          80% { transform: translate(10%, -8%); }
+          90% { transform: translate(2%, 2%); }
+        }
+
+        @keyframes float-12 {
+          0%, 100% { transform: translate(0%, 0%); }
+          10% { transform: translate(-12%, -12%); }
+          20% { transform: translate(-25%, -25%); }
+          30% { transform: translate(-35%, -35%); }
+          40% { transform: translate(-42%, -40%); }
+          50% { transform: translate(-45%, -38%); }
+          60% { transform: translate(-38%, -28%); }
+          70% { transform: translate(-25%, -15%); }
+          80% { transform: translate(-10%, -5%); }
+          90% { transform: translate(2%, 2%); }
         }
 
         /* ============================================
            PULSE ACCELERATION
-           All orbs speed up when pulse is active
            ============================================ */
-        .latent-pulse-active .latent-spectrum { animation-duration: var(--flow-fast); }
-        .latent-pulse-active .latent-spectrum-2 { animation-duration: calc(var(--flow-fast) * 1.2); }
-        .latent-pulse-active .latent-mesh { animation-duration: calc(var(--flow-fast) * 0.85); }
-        .latent-pulse-active .latent-lumen { animation-duration: calc(var(--flow-fast) * 1.4); }
-        .latent-pulse-active .latent-canvas::before { animation-duration: calc(var(--flow-fast) * 1.1); }
-        .latent-pulse-active .latent-canvas::after { animation-duration: calc(var(--flow-fast) * 0.95); }
-
-        /* ============================================
-           LUMINOUS WAVE - Pulse overlay effect
-           ============================================ */
-        .latent-space-container::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: radial-gradient(
-            circle at 50% 50%,
-            hsla(200, 50%, 70%, 0.25) 0%,
-            hsla(220, 40%, 60%, 0.1) 40%,
-            transparent 70%
-          );
-          filter: blur(30px);
-          opacity: 0;
-          pointer-events: none;
-          z-index: 5;
-        }
-
-        .latent-pulse-active .latent-space-container::after,
-        .latent-pulse-active::after {
-          animation: pulse-wave 1s ease-out forwards;
-        }
-
-        @keyframes pulse-wave {
-          0% { opacity: 0; transform: scale(0.5); }
-          30% { opacity: 1; }
-          100% { opacity: 0; transform: scale(2); }
-        }
+        .latent-pulse-active .latent-spectrum { animation-duration: calc(var(--cycle-fast)); }
+        .latent-pulse-active .latent-spectrum-2 { animation-duration: calc(var(--cycle-fast) * 0.8); }
+        .latent-pulse-active .latent-mesh { animation-duration: calc(var(--cycle-fast) * 1.1); }
+        .latent-pulse-active .latent-lumen { animation-duration: calc(var(--cycle-fast) * 0.9); }
+        
+        .latent-pulse-active .latent-spectrum::before { animation-duration: calc(var(--cycle-fast) * 1.2); }
+        .latent-pulse-active .latent-spectrum::after { animation-duration: calc(var(--cycle-fast) * 0.75); }
+        .latent-pulse-active .latent-spectrum-2::before { animation-duration: calc(var(--cycle-fast) * 1.05); }
+        .latent-pulse-active .latent-spectrum-2::after { animation-duration: calc(var(--cycle-fast) * 0.85); }
+        .latent-pulse-active .latent-mesh::before { animation-duration: calc(var(--cycle-fast) * 1.15); }
+        .latent-pulse-active .latent-mesh::after { animation-duration: calc(var(--cycle-fast) * 0.95); }
+        .latent-pulse-active .latent-lumen::before { animation-duration: calc(var(--cycle-fast) * 1.25); }
+        .latent-pulse-active .latent-lumen::after { animation-duration: calc(var(--cycle-fast) * 0.7); }
       `}</style>
     </div>
   );
