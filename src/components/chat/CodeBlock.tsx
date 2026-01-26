@@ -180,20 +180,25 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
   
   return (
     <div className="group relative rounded-lg overflow-hidden bg-[#0d0d0d]">
-      {/* Minimal floating copy button */}
-      <button
-        onClick={handleCopy}
-        className={cn(
-          "absolute top-2 right-2 z-10 p-1.5 rounded-md",
-          "opacity-0 group-hover:opacity-100 transition-opacity duration-150",
-          copied 
-            ? "bg-green-500/20 text-green-400" 
-            : "bg-white/5 text-white/40 hover:text-white/70 hover:bg-white/10"
-        )}
-        aria-label="Copy code"
-      >
-        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-      </button>
+      {/* Minimal header with language label */}
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-white/5">
+        <span className={cn("text-[10px] font-medium uppercase tracking-wider", meta.color)}>
+          {meta.label}
+        </span>
+        <button
+          onClick={handleCopy}
+          className={cn(
+            "flex items-center gap-1 px-1.5 py-0.5 rounded",
+            "text-[10px] font-medium transition-colors duration-150",
+            copied 
+              ? "text-green-400" 
+              : "text-white/30 hover:text-white/60"
+          )}
+        >
+          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+          <span>{copied ? 'Copied' : 'Copy'}</span>
+        </button>
+      </div>
       
       {/* Code content */}
       <div className="overflow-x-auto">
