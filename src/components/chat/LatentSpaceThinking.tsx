@@ -287,54 +287,61 @@ export function LatentSpaceThinking({
           transform: translateZ(0);
         }
 
-        /* Layer 1: Wave flow - horizontal undulation */
+        /* Layer 1: Wave flow - blues, teals, and warm pink accents */
         .latent-spectrum {
           z-index: 0;
           background:
             radial-gradient(ellipse 35% 25% at 15% 20%, hsla(200, 85%, 35%, 0.28) 0%, hsla(200, 85%, 35%, 0.1) 40%, transparent 70%),
             radial-gradient(ellipse 25% 35% at 75% 25%, hsla(180, 90%, 32%, 0.26) 0%, hsla(180, 90%, 32%, 0.08) 45%, transparent 75%),
-            radial-gradient(ellipse 40% 20% at 50% 70%, hsla(165, 80%, 30%, 0.24) 0%, hsla(165, 80%, 30%, 0.06) 50%, transparent 80%),
+            radial-gradient(ellipse 40% 20% at 50% 70%, hsla(320, 75%, 45%, 0.24) 0%, hsla(320, 75%, 45%, 0.06) 50%, transparent 80%),
             radial-gradient(ellipse 20% 30% at 25% 60%, hsla(220, 85%, 40%, 0.22) 0%, hsla(220, 85%, 40%, 0.05) 45%, transparent 75%),
-            radial-gradient(ellipse 30% 25% at 85% 65%, hsla(195, 88%, 35%, 0.20) 0%, hsla(195, 88%, 35%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 22% 28% at 40% 35%, hsla(210, 82%, 38%, 0.18) 0%, hsla(210, 82%, 38%, 0.03) 45%, transparent 75%);
+            radial-gradient(ellipse 30% 25% at 85% 65%, hsla(340, 80%, 50%, 0.20) 0%, hsla(340, 80%, 50%, 0.04) 50%, transparent 80%),
+            radial-gradient(ellipse 22% 28% at 40% 35%, hsla(210, 82%, 38%, 0.18) 0%, hsla(210, 82%, 38%, 0.03) 45%, transparent 75%),
+            radial-gradient(ellipse 28% 22% at 60% 45%, hsla(290, 70%, 48%, 0.20) 0%, hsla(290, 70%, 48%, 0.04) 45%, transparent 75%);
           filter: blur(35px);
           animation: wave-flow-1 var(--speed-1) ease-in-out infinite;
         }
 
-        /* Layer 2: Serpentine drift - S-curve motion */
+        /* Layer 2: Serpentine drift - greens, cyans, and magenta ribbons */
         .latent-spectrum-2 {
           z-index: 1;
           background:
             radial-gradient(ellipse 28% 40% at 70% 20%, hsla(155, 85%, 32%, 0.25) 0%, hsla(155, 85%, 32%, 0.08) 45%, transparent 75%),
             radial-gradient(ellipse 35% 22% at 20% 75%, hsla(175, 88%, 35%, 0.23) 0%, hsla(175, 88%, 35%, 0.06) 50%, transparent 80%),
-            radial-gradient(ellipse 22% 32% at 80% 55%, hsla(140, 80%, 28%, 0.21) 0%, hsla(140, 80%, 28%, 0.05) 45%, transparent 75%),
+            radial-gradient(ellipse 22% 32% at 80% 55%, hsla(300, 72%, 45%, 0.21) 0%, hsla(300, 72%, 45%, 0.05) 45%, transparent 75%),
             radial-gradient(ellipse 30% 18% at 45% 40%, hsla(190, 85%, 38%, 0.19) 0%, hsla(190, 85%, 38%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 18% 26% at 60% 80%, hsla(168, 82%, 30%, 0.17) 0%, hsla(168, 82%, 30%, 0.03) 45%, transparent 75%);
+            radial-gradient(ellipse 18% 26% at 60% 80%, hsla(168, 82%, 30%, 0.17) 0%, hsla(168, 82%, 30%, 0.03) 45%, transparent 75%),
+            radial-gradient(ellipse 25% 30% at 35% 15%, hsla(350, 78%, 52%, 0.18) 0%, hsla(350, 78%, 52%, 0.04) 45%, transparent 75%),
+            radial-gradient(ellipse 32% 24% at 90% 35%, hsla(45, 85%, 55%, 0.15) 0%, hsla(45, 85%, 55%, 0.03) 50%, transparent 80%);
           filter: blur(40px);
           animation: serpentine-1 var(--speed-2) ease-in-out infinite;
         }
 
-        /* Layer 3: Aurora breathe - vertical pulse with scale */
+        /* Layer 3: Aurora breathe - violets, purples, and coral wisps */
         .latent-mesh {
           z-index: 2;
           background:
             radial-gradient(ellipse 32% 28% at 35% 30%, hsla(250, 75%, 45%, 0.18) 0%, hsla(250, 75%, 45%, 0.05) 45%, transparent 75%),
             radial-gradient(ellipse 24% 36% at 75% 70%, hsla(270, 80%, 40%, 0.16) 0%, hsla(270, 80%, 40%, 0.04) 50%, transparent 80%),
-            radial-gradient(ellipse 28% 20% at 15% 55%, hsla(235, 78%, 42%, 0.14) 0%, hsla(235, 78%, 42%, 0.03) 45%, transparent 75%),
+            radial-gradient(ellipse 28% 20% at 15% 55%, hsla(15, 85%, 50%, 0.16) 0%, hsla(15, 85%, 50%, 0.03) 45%, transparent 75%),
             radial-gradient(ellipse 20% 30% at 55% 15%, hsla(260, 72%, 38%, 0.12) 0%, hsla(260, 72%, 38%, 0.02) 50%, transparent 80%),
-            radial-gradient(ellipse 26% 22% at 90% 40%, hsla(280, 70%, 35%, 0.10) 0%, hsla(280, 70%, 35%, 0.02) 45%, transparent 75%);
+            radial-gradient(ellipse 26% 22% at 90% 40%, hsla(280, 70%, 35%, 0.10) 0%, hsla(280, 70%, 35%, 0.02) 45%, transparent 75%),
+            radial-gradient(ellipse 22% 28% at 50% 85%, hsla(330, 75%, 48%, 0.14) 0%, hsla(330, 75%, 48%, 0.03) 45%, transparent 75%),
+            radial-gradient(ellipse 30% 20% at 25% 25%, hsla(200, 80%, 50%, 0.12) 0%, hsla(200, 80%, 50%, 0.02) 50%, transparent 80%);
           filter: blur(45px);
           animation: aurora-breathe var(--speed-3) ease-in-out infinite;
         }
 
-        /* Layer 4: Nebula drift - diagonal wave */
+        /* Layer 4: Nebula drift - deep blues, emeralds, and golden highlights */
         .latent-nebula {
           z-index: 0;
           background:
             radial-gradient(ellipse 45% 35% at 30% 45%, hsla(215, 70%, 25%, 0.15) 0%, hsla(215, 70%, 25%, 0.04) 50%, transparent 85%),
             radial-gradient(ellipse 35% 45% at 70% 55%, hsla(185, 65%, 28%, 0.13) 0%, hsla(185, 65%, 28%, 0.03) 55%, transparent 90%),
-            radial-gradient(ellipse 40% 30% at 50% 20%, hsla(240, 60%, 30%, 0.11) 0%, hsla(240, 60%, 30%, 0.02) 50%, transparent 85%),
-            radial-gradient(ellipse 30% 40% at 20% 80%, hsla(160, 58%, 25%, 0.09) 0%, hsla(160, 58%, 25%, 0.02) 55%, transparent 90%);
+            radial-gradient(ellipse 40% 30% at 50% 20%, hsla(140, 65%, 32%, 0.12) 0%, hsla(140, 65%, 32%, 0.02) 50%, transparent 85%),
+            radial-gradient(ellipse 30% 40% at 20% 80%, hsla(160, 58%, 25%, 0.09) 0%, hsla(160, 58%, 25%, 0.02) 55%, transparent 90%),
+            radial-gradient(ellipse 25% 35% at 85% 25%, hsla(35, 80%, 50%, 0.10) 0%, hsla(35, 80%, 50%, 0.02) 50%, transparent 85%),
+            radial-gradient(ellipse 38% 28% at 65% 75%, hsla(310, 65%, 42%, 0.11) 0%, hsla(310, 65%, 42%, 0.02) 50%, transparent 85%);
           filter: blur(60px);
           animation: nebula-drift var(--speed-4) ease-in-out infinite;
         }
