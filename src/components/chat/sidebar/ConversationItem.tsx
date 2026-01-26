@@ -114,7 +114,7 @@ export function ConversationItem({
       <button
         onClick={onSelect}
         className={cn(
-          "w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 group/collapsed",
+          "w-7 h-7 rounded-lg flex items-center justify-center transition-colors duration-100 group/collapsed",
           isActive 
             ? "bg-sidebar-accent ring-1 ring-border" 
             : "hover:bg-sidebar-accent/60",
@@ -126,7 +126,7 @@ export function ConversationItem({
           <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
         ) : (
           <div className={cn(
-            "w-2 h-2 rounded-full transition-all duration-200",
+            "w-2 h-2 rounded-full transition-colors duration-100",
             isActive 
               ? "bg-foreground" 
               : "bg-muted-foreground group-hover/collapsed:bg-secondary-foreground",
@@ -140,7 +140,7 @@ export function ConversationItem({
   return (
     <div
       className={cn(
-        "group relative rounded-lg transition-all duration-200",
+        "group relative rounded-lg transition-colors duration-100",
         isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
         isGenerating && "ring-1 ring-sidebar-border",
         isQueued && "ring-1 ring-muted/30"
@@ -199,7 +199,7 @@ export function ConversationItem({
               className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg
                        opacity-0 group-hover:opacity-100
                        text-secondary-foreground hover:text-foreground
-                       hover:bg-accent transition-all duration-200"
+                       hover:bg-accent transition-opacity duration-75"
               onClick={e => e.stopPropagation()}
             >
               <MoreHorizontal className="w-4 h-4" strokeWidth={2.25} />
