@@ -1,7 +1,7 @@
 import { useState, memo } from 'react';
 import { Highlight, themes } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Terminal } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
 
 interface CodeBlockProps {
@@ -84,8 +84,9 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
   if (inline) {
     return (
       <code className={cn(
-        "px-1.5 py-0.5 rounded font-mono text-[13px]",
-        "bg-muted/30 text-foreground/90"
+        "px-1.5 py-0.5 rounded-md font-mono text-[13px]",
+        "bg-code text-code-foreground",
+        "border border-border/50"
       )}>
         {code}
       </code>
@@ -93,22 +94,32 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
   }
   
   return (
-    <div className="group relative rounded-lg overflow-hidden">
+    <div className={cn(
+      "group relative rounded-xl overflow-hidden",
+      "bg-[hsl(228,12%,8%)] border border-border"
+    )}>
       {/* Header */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-border/30">
-        <span className={cn("text-xs font-medium opacity-60", meta.color)}>
-          {meta.label}
-        </span>
+      <div className={cn(
+        "flex items-center justify-between px-4 py-2.5",
+        "bg-[hsl(228,12%,10%)] border-b border-border"
+      )}>
+        <div className="flex items-center gap-2">
+          <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className={cn("text-xs font-medium tracking-wide uppercase", meta.color)}>
+            {meta.label}
+          </span>
+        </div>
         
         {/* Copy button */}
         <button
           onClick={handleCopy}
           className={cn(
-            "flex items-center gap-1.5 px-2 py-1 rounded",
-            "text-xs font-medium transition-colors",
+            "flex items-center gap-1.5 px-2.5 py-1 rounded-md",
+            "text-xs font-medium",
+            "transition-colors duration-150",
             copied 
-              ? "text-accent-foreground" 
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-accent/50 text-accent-foreground" 
+              : "text-muted-foreground hover:text-foreground hover:bg-accent"
           )}
         >
           {copied ? (
@@ -125,14 +136,21 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
         </button>
       </div>
       
-      {/* Code content */}
+      {/* Code content with One Dark syntax highlighting */}
       <div className="overflow-x-auto">
         <Highlight theme={themes.oneDark} code={code.trim()} language={prismLang}>
-          {({ tokens, getLineProps, getTokenProps }) => (
-            <pre className="p-3 font-mono text-sm leading-relaxed !bg-transparent !m-0">
+          {({ className, style, tokens, getLineProps, getTokenProps }) => (
+            <pre
+              className={cn(
+                className,
+                "p-4 font-mono text-sm leading-relaxed",
+                "!bg-transparent !m-0"
+              )}
+              style={{ ...style, background: 'transparent' }}
+            >
               {tokens.map((line, i) => (
                 <div key={i} {...getLineProps({ line })} className="table-row">
-                  <span className="table-cell pr-4 text-right select-none text-muted-foreground/30 text-xs w-6">
+                  <span className="table-cell pr-4 text-right select-none text-muted-foreground/40 text-xs w-8">
                     {i + 1}
                   </span>
                   <span className="table-cell">
