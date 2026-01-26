@@ -516,26 +516,26 @@ export function MessageInput({
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Research badge - clean minimal design */}
+            {/* Research badge - minimal pill design */}
             {isDeepResearch && (
               <button
                 type="button"
                 onClick={toggleDeepResearch}
                 className={cn(
-                  "group flex items-center gap-1.5 h-7 pl-2.5 pr-2 rounded-md",
-                  "bg-surface-1 hover:bg-surface-hover",
+                  "group flex items-center gap-1 h-6 px-2 rounded-full",
+                  "bg-accent/10 hover:bg-accent/15",
+                  "border border-accent/20 hover:border-accent/30",
                   "transition-all duration-200"
                 )}
               >
-                <Search className="w-3 h-3 text-foreground/55" strokeWidth={2.25} />
-                <span className="text-[11px] font-medium text-foreground/65 tracking-wide">
+                <span className="text-[10px] font-medium text-accent-foreground/80 tracking-wide uppercase">
                   Research
                 </span>
                 <X className={cn(
-                  "w-3 h-3 text-foreground/30 ml-0.5",
-                  "group-hover:text-foreground/55",
+                  "w-3 h-3 text-accent-foreground/40",
+                  "group-hover:text-accent-foreground/70",
                   "transition-colors duration-200"
-                )} strokeWidth={2.25} />
+                )} strokeWidth={2} />
               </button>
             )}
 
