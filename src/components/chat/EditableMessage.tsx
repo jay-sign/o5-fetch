@@ -46,22 +46,23 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
-      if (editedContent.trim() && editedContent.trim() !== content) {
+      if (editedContent.trim()) {
         onSave(editedContent.trim());
       }
     } else if (e.key === 'Escape') {
       e.preventDefault();
       onCancel();
     }
-  }, [editedContent, content, onSave, onCancel]);
+  }, [editedContent, onSave, onCancel]);
 
   const handleSave = () => {
-    if (editedContent.trim() && editedContent.trim() !== content) {
+    if (editedContent.trim()) {
       onSave(editedContent.trim());
     }
   };
 
-  const canSave = editedContent.trim() && editedContent.trim() !== content;
+  const canSave = !!editedContent.trim();
+  const isRetry = editedContent.trim() === content;
 
   return (
     <div 
@@ -119,7 +120,7 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
                 : "bg-surface-hover text-muted-foreground"
             )}
           >
-            Save
+            {isRetry ? 'Retry' : 'Save'}
           </button>
         </div>
       </div>
