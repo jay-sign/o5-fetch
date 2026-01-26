@@ -143,7 +143,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
       {hasContent && (
         <div className="pl-6 space-y-1 animate-in fade-in duration-200">
           {showContentTopic && (
-            <p className="text-[12px] font-medium text-secondary-foreground/80">
+            <p className="text-[12px] font-medium text-secondary-foreground">
               {contentTopic}
             </p>
           )}
@@ -162,8 +162,8 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "inline-flex items-center gap-1.5 text-[11px] text-muted-foreground/70",
-              "hover:text-muted-foreground transition-colors"
+              "inline-flex items-center gap-1.5 text-[11px] text-muted-foreground",
+              "hover:text-secondary-foreground transition-colors"
             )}
           >
             {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
@@ -184,8 +184,8 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
                       {step.topic}
                     </p>
                   )}
-                  <div className="text-[12px] text-muted-foreground/80 leading-relaxed">
-                    <MarkdownRenderer 
+                  <div className="text-[12px] text-muted-foreground leading-relaxed">
+                    <MarkdownRenderer
                       content={step.content} 
                       variant="compact"
                     />

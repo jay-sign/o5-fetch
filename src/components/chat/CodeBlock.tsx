@@ -11,39 +11,39 @@ interface CodeBlockProps {
 
 // Language display names and colors
 const LANGUAGE_META: Record<string, { label: string; color: string }> = {
-  javascript: { label: 'JavaScript', color: 'text-yellow-400' },
-  js: { label: 'JavaScript', color: 'text-yellow-400' },
-  typescript: { label: 'TypeScript', color: 'text-blue-400' },
-  ts: { label: 'TypeScript', color: 'text-blue-400' },
-  tsx: { label: 'TSX', color: 'text-blue-400' },
-  jsx: { label: 'JSX', color: 'text-yellow-400' },
-  python: { label: 'Python', color: 'text-green-400' },
-  py: { label: 'Python', color: 'text-green-400' },
-  html: { label: 'HTML', color: 'text-orange-400' },
-  css: { label: 'CSS', color: 'text-pink-400' },
-  scss: { label: 'SCSS', color: 'text-pink-400' },
-  json: { label: 'JSON', color: 'text-yellow-300' },
-  bash: { label: 'Bash', color: 'text-green-300' },
-  sh: { label: 'Shell', color: 'text-green-300' },
-  shell: { label: 'Shell', color: 'text-green-300' },
-  sql: { label: 'SQL', color: 'text-cyan-400' },
+  javascript: { label: 'JavaScript', color: 'text-accent-foreground' },
+  js: { label: 'JavaScript', color: 'text-accent-foreground' },
+  typescript: { label: 'TypeScript', color: 'text-accent-foreground' },
+  ts: { label: 'TypeScript', color: 'text-accent-foreground' },
+  tsx: { label: 'TSX', color: 'text-accent-foreground' },
+  jsx: { label: 'JSX', color: 'text-accent-foreground' },
+  python: { label: 'Python', color: 'text-accent-foreground' },
+  py: { label: 'Python', color: 'text-accent-foreground' },
+  html: { label: 'HTML', color: 'text-accent-foreground' },
+  css: { label: 'CSS', color: 'text-accent-foreground' },
+  scss: { label: 'SCSS', color: 'text-accent-foreground' },
+  json: { label: 'JSON', color: 'text-accent-foreground' },
+  bash: { label: 'Bash', color: 'text-accent-foreground' },
+  sh: { label: 'Shell', color: 'text-accent-foreground' },
+  shell: { label: 'Shell', color: 'text-accent-foreground' },
+  sql: { label: 'SQL', color: 'text-accent-foreground' },
   markdown: { label: 'Markdown', color: 'text-foreground' },
   md: { label: 'Markdown', color: 'text-foreground' },
-  yaml: { label: 'YAML', color: 'text-red-300' },
-  yml: { label: 'YAML', color: 'text-red-300' },
-  rust: { label: 'Rust', color: 'text-orange-400' },
-  go: { label: 'Go', color: 'text-cyan-400' },
-  java: { label: 'Java', color: 'text-red-400' },
-  c: { label: 'C', color: 'text-blue-300' },
-  cpp: { label: 'C++', color: 'text-blue-300' },
-  csharp: { label: 'C#', color: 'text-purple-400' },
-  cs: { label: 'C#', color: 'text-purple-400' },
-  php: { label: 'PHP', color: 'text-purple-300' },
-  ruby: { label: 'Ruby', color: 'text-red-400' },
-  swift: { label: 'Swift', color: 'text-orange-400' },
-  kotlin: { label: 'Kotlin', color: 'text-purple-400' },
-  plaintext: { label: 'Text', color: 'text-foreground/50' },
-  text: { label: 'Text', color: 'text-foreground/50' },
+  yaml: { label: 'YAML', color: 'text-accent-foreground' },
+  yml: { label: 'YAML', color: 'text-accent-foreground' },
+  rust: { label: 'Rust', color: 'text-accent-foreground' },
+  go: { label: 'Go', color: 'text-accent-foreground' },
+  java: { label: 'Java', color: 'text-accent-foreground' },
+  c: { label: 'C', color: 'text-accent-foreground' },
+  cpp: { label: 'C++', color: 'text-accent-foreground' },
+  csharp: { label: 'C#', color: 'text-accent-foreground' },
+  cs: { label: 'C#', color: 'text-accent-foreground' },
+  php: { label: 'PHP', color: 'text-accent-foreground' },
+  ruby: { label: 'Ruby', color: 'text-accent-foreground' },
+  swift: { label: 'Swift', color: 'text-accent-foreground' },
+  kotlin: { label: 'Kotlin', color: 'text-accent-foreground' },
+  plaintext: { label: 'Text', color: 'text-muted-foreground' },
+  text: { label: 'Text', color: 'text-muted-foreground' },
 };
 
 export function CodeBlock({ code, language, inline }: CodeBlockProps) {
@@ -71,7 +71,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   }
   
   const lang = language?.toLowerCase() || 'plaintext';
-  const meta = LANGUAGE_META[lang] || { label: lang.toUpperCase(), color: 'text-foreground/50' };
+  const meta = LANGUAGE_META[lang] || { label: lang.toUpperCase(), color: 'text-muted-foreground' };
   
   return (
     <div className={cn(

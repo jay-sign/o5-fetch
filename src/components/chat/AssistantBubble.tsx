@@ -111,7 +111,7 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                     <AlertCircle className="w-4 h-4 text-destructive/70" strokeWidth={2.25} />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[14px] font-medium text-foreground/85">
+                    <p className="text-[14px] font-medium text-foreground">
                       Generation interrupted
                     </p>
                     <p className="text-[13px] text-muted-foreground mt-0.5">

@@ -82,23 +82,23 @@ function getFileCategory(type: string, name: string): 'image' | 'pdf' | 'code' |
 function getFileIcon(category: ReturnType<typeof getFileCategory>) {
   switch (category) {
     case 'image':
-      return { Icon: FileImage, color: 'text-accent-foreground/70' };
+      return { Icon: FileImage, color: 'text-secondary-foreground' };
     case 'pdf':
-      return { Icon: FileText, color: 'text-destructive/70' };
+      return { Icon: FileText, color: 'text-secondary-foreground' };
     case 'code':
-      return { Icon: FileCode, color: 'text-accent-foreground/70' };
+      return { Icon: FileCode, color: 'text-secondary-foreground' };
     case 'document':
-      return { Icon: FileText, color: 'text-accent-foreground/70' };
+      return { Icon: FileText, color: 'text-secondary-foreground' };
     case 'spreadsheet':
-      return { Icon: FileSpreadsheet, color: 'text-accent-foreground/70' };
+      return { Icon: FileSpreadsheet, color: 'text-secondary-foreground' };
     case 'audio':
-      return { Icon: FileAudio, color: 'text-accent-foreground/70' };
+      return { Icon: FileAudio, color: 'text-secondary-foreground' };
     case 'video':
-      return { Icon: FileVideo, color: 'text-accent-foreground/70' };
+      return { Icon: FileVideo, color: 'text-secondary-foreground' };
     case 'archive':
       return { Icon: FileArchive, color: 'text-muted-foreground' };
     default:
-      return { Icon: File, color: 'text-foreground/50' };
+      return { Icon: File, color: 'text-muted-foreground' };
   }
 }
 
@@ -397,7 +397,7 @@ export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewP
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="2"
-                className="text-white/10"
+                className="text-muted-foreground/20"
               />
               <circle
                 cx="14"
@@ -409,34 +409,34 @@ export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewP
                 strokeDasharray={69.115}
                 strokeDashoffset={69.115 - (69.115 * (attachment.uploadProgress || 0)) / 100}
                 strokeLinecap="round"
-                className="text-blue-400 transition-all duration-200"
+                className="text-accent-foreground transition-all duration-200"
               />
             </svg>
             <Icon className={cn("w-3 h-3 absolute", color)} strokeWidth={1.5} />
           </div>
         ) : (
-          <Icon className={cn("w-4 h-4", hasError ? "text-red-400" : color)} strokeWidth={1.5} />
+          <Icon className={cn("w-4 h-4", hasError ? "text-destructive" : color)} strokeWidth={1.5} />
         )}
       </div>
       
       {/* File info */}
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] text-foreground/70 truncate max-w-[120px] font-medium">
+        <p className="text-[11px] text-secondary-foreground truncate max-w-[120px] font-medium">
           {attachment.name}
         </p>
         <div className="flex items-center gap-1.5">
           <span className={cn(
             "px-1 py-0.5 rounded text-[8px] font-medium uppercase tracking-wide",
-            "bg-foreground/[0.08] text-foreground/50"
+            "bg-surface-hover text-muted-foreground"
           )}>
             {typeName}
           </span>
           {hasError ? (
-            <span className="text-[9px] text-red-400">Failed</span>
+            <span className="text-[9px] text-destructive">Failed</span>
           ) : isUploading ? (
-            <span className="text-[9px] text-foreground/40">{attachment.uploadProgress}%</span>
+            <span className="text-[9px] text-muted-foreground">{attachment.uploadProgress}%</span>
           ) : (
-            <span className="text-[9px] text-foreground/35">{formatFileSize(attachment.size)}</span>
+            <span className="text-[9px] text-muted-foreground">{formatFileSize(attachment.size)}</span>
           )}
         </div>
       </div>
@@ -445,7 +445,7 @@ export const CompactFilePreview = forwardRef<HTMLDivElement, CompactFilePreviewP
       {hasError && onRetry && (
         <button
           onClick={(e) => { e.stopPropagation(); onRetry(); }}
-          className="p-1 rounded text-amber-400 hover:bg-white/[0.06] transition-colors"
+          className="p-1 rounded text-secondary-foreground hover:bg-surface-hover transition-colors"
           title="Retry upload"
         >
           <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
