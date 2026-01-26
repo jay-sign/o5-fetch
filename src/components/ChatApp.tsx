@@ -412,12 +412,12 @@ export function ChatApp() {
             <div className="flex items-center h-14 px-4 border-b border-border bg-card shrink-0">
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="p-2 -ml-2 rounded-xl text-foreground/50 hover:text-foreground/80 hover:bg-accent transition-colors"
+                className="p-2 -ml-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               >
                 <Menu className="w-5 h-5" strokeWidth={1.5} />
               </button>
-              <span className="ml-3 font-serif text-base tracking-tight text-foreground/80">
-                o5 <span className="text-foreground/45">Fetch</span>
+              <span className="ml-3 font-serif text-base tracking-tight text-foreground">
+                o5 <span className="text-muted-foreground">Fetch</span>
               </span>
             </div>
           )}

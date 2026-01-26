@@ -27,9 +27,9 @@ export function SearchQueriesDisplay({
           "bg-blue-500/10 border border-blue-500/20",
           isLive && "animate-pulse"
         )}>
-          <Search className="w-3 h-3 text-blue-400/70" strokeWidth={1.5} />
+          <Search className="w-3 h-3 text-blue-400" strokeWidth={1.5} />
         </div>
-        <span className="text-[12px] font-medium text-foreground/50 tracking-wide">
+        <span className="text-[12px] font-medium text-muted-foreground tracking-wide">
           {isLive ? 'Searching...' : 'Searched'}
         </span>
       </div>
@@ -41,8 +41,8 @@ export function SearchQueriesDisplay({
             key={i}
             className={cn(
               "inline-flex items-center px-2.5 py-1 rounded-lg",
-              "text-[11px] text-foreground/60",
-              "bg-white/[0.03] border border-white/[0.06]",
+              "text-[11px] text-secondary-foreground",
+              "bg-secondary/50 border border-border",
               isLive && "animate-in fade-in slide-in-from-left-2 duration-300"
             )}
             style={{ animationDelay: isLive ? `${i * 100}ms` : undefined }}

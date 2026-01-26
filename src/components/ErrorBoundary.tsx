@@ -40,20 +40,20 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex items-center justify-center min-h-[200px] p-6">
           <div className={cn(
             "max-w-md w-full p-6 rounded-2xl text-center",
-            "bg-card/50 border border-white/[0.06]"
+            "bg-card border border-border"
           )}>
             <div className={cn(
               "w-12 h-12 mx-auto mb-4 rounded-xl flex items-center justify-center",
               "bg-destructive/10 border border-destructive/20"
             )}>
-              <AlertTriangle className="w-6 h-6 text-destructive/70" />
+              <AlertTriangle className="w-6 h-6 text-destructive" />
             </div>
             
-            <h3 className="text-lg font-medium text-foreground/80 mb-2">
+            <h3 className="text-lg font-medium text-foreground mb-2">
               Something went wrong
             </h3>
             
-            <p className="text-sm text-foreground/50 mb-4">
+            <p className="text-sm text-muted-foreground mb-4">
               {this.state.error?.message || 'An unexpected error occurred'}
             </p>
             
@@ -61,9 +61,9 @@ export class ErrorBoundary extends Component<Props, State> {
               onClick={this.handleReset}
               className={cn(
                 "inline-flex items-center gap-2 px-4 py-2 rounded-lg",
-                "bg-white/[0.06] hover:bg-white/[0.1]",
-                "text-foreground/70 hover:text-foreground",
-                "border border-white/[0.08] hover:border-white/[0.12]",
+                "bg-secondary hover:bg-secondary/80",
+                "text-secondary-foreground hover:text-foreground",
+                "border border-border hover:border-border/80",
                 "transition-all duration-200"
               )}
             >
