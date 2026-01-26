@@ -43,14 +43,10 @@ interface LatentSpaceThinkingProps {
  * DESIGN PHILOSOPHY:
  * The thinking process exists within a continuous "latent space" of gradient colors.
  * The space itself flows through the design - a river of color that never stops.
+ * We traverse the FULL color spectrum continuously.
  * 
  * A "luminous pulse" periodically propagates through, accelerating the flow
  * momentarily before returning to its meditative normal speed.
- * 
- * The animation is:
- * - CONTINUOUS: Never stops, always flowing
- * - SMOOTH: Seamless transitions, no jarring changes
- * - ORGANIC: Like ink in water, northern lights, or deep sea bioluminescence
  */
 export function LatentSpaceThinking({ 
   thinking, 
@@ -70,7 +66,7 @@ export function LatentSpaceThinking({
   useEffect(() => {
     if (thinking.length > lastThoughtCountRef.current) {
       setPulseActive(true);
-      const timer = setTimeout(() => setPulseActive(false), 800);
+      const timer = setTimeout(() => setPulseActive(false), 1200);
       lastThoughtCountRef.current = thinking.length;
       return () => clearTimeout(timer);
     }
@@ -133,23 +129,20 @@ export function LatentSpaceThinking({
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="latent-space-container relative overflow-hidden rounded-2xl">
+    <div className={cn(
+      "latent-space-container relative overflow-hidden rounded-2xl",
+      pulseActive && "latent-pulse-active"
+    )}>
       {/* ========== LATENT SPACE GRADIENT BACKGROUND ========== */}
-      <div 
-        className={cn(
-          "latent-gradient absolute inset-0 pointer-events-none",
-          pulseActive && "latent-pulse"
-        )}
-        aria-hidden="true"
-      >
-        {/* Primary flowing gradient layer */}
-        <div className="latent-layer latent-layer-1" />
-        {/* Secondary counter-flow layer */}
-        <div className="latent-layer latent-layer-2" />
-        {/* Tertiary depth layer */}
-        <div className="latent-layer latent-layer-3" />
-        {/* Luminous pulse overlay */}
-        <div className="latent-pulse-wave" />
+      <div className="latent-canvas" aria-hidden="true">
+        {/* Rotating full-spectrum gradient */}
+        <div className="latent-spectrum" />
+        {/* Secondary spectrum layer - counter rotation */}
+        <div className="latent-spectrum-2" />
+        {/* Flowing mesh overlay */}
+        <div className="latent-mesh" />
+        {/* Luminous pulse wave */}
+        <div className="latent-lumen" />
       </div>
 
       {/* ========== CONTENT ========== */}
@@ -242,176 +235,187 @@ export function LatentSpaceThinking({
       {/* ========== LATENT SPACE STYLES ========== */}
       <style>{`
         /* ============================================
-           LATENT SPACE GRADIENT SYSTEM
+           LATENT SPACE - FULL SPECTRUM FLOW
            
-           Philosophy: Continuous flow through color space
-           The gradient IS the thinking - it never stops,
-           only accelerates or decelerates.
+           Philosophy: Travel through the ENTIRE color space
+           continuously. The gradient never stops moving.
            ============================================ */
         
         .latent-space-container {
-          --flow-duration: 25s;
-          --flow-duration-fast: 8s;
-          --pulse-duration: 0.8s;
-          
-          /* Color stops in the latent space journey */
-          --latent-1: rgba(20, 184, 166, 0.15);  /* Teal */
-          --latent-2: rgba(34, 211, 238, 0.12);  /* Cyan */
-          --latent-3: rgba(139, 92, 246, 0.10);  /* Violet */
-          --latent-4: rgba(244, 114, 182, 0.08); /* Rose */
-          --latent-5: rgba(251, 191, 36, 0.06);  /* Amber */
-          --latent-6: rgba(52, 211, 153, 0.12);  /* Emerald */
+          --flow-speed: 12s;
+          --flow-speed-fast: 4s;
+          background: hsl(0 0% 8%);
         }
 
-        .latent-gradient {
-          background: hsl(0 0% 10%);
-          transition: filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        /* Pulse accelerates the entire gradient system */
-        .latent-pulse .latent-layer-1 {
-          animation-duration: var(--flow-duration-fast) !important;
-        }
-        .latent-pulse .latent-layer-2 {
-          animation-duration: calc(var(--flow-duration-fast) * 1.2) !important;
-        }
-        .latent-pulse .latent-layer-3 {
-          animation-duration: calc(var(--flow-duration-fast) * 0.8) !important;
-        }
-        .latent-pulse .latent-pulse-wave {
-          opacity: 1;
-          animation: latent-wave-propagate var(--pulse-duration) ease-out forwards;
+        .latent-canvas {
+          position: absolute;
+          inset: 0;
+          overflow: hidden;
+          pointer-events: none;
         }
 
         /* ============================================
-           LAYER 1: Primary Gradient Flow
-           Teal → Cyan → Violet journey
+           PRIMARY SPECTRUM - Full hue rotation
+           Conic gradient that rotates continuously
            ============================================ */
-        .latent-layer-1 {
+        .latent-spectrum {
           position: absolute;
-          inset: -50%;
-          background: 
-            radial-gradient(ellipse 80% 60% at 20% 30%, var(--latent-1) 0%, transparent 70%),
-            radial-gradient(ellipse 70% 50% at 80% 70%, var(--latent-2) 0%, transparent 60%),
-            radial-gradient(ellipse 60% 80% at 50% 50%, var(--latent-3) 0%, transparent 50%);
-          filter: blur(40px);
-          animation: latent-flow-1 var(--flow-duration) ease-in-out infinite;
-          will-change: transform, opacity;
+          width: 200%;
+          height: 200%;
+          top: -50%;
+          left: -50%;
+          background: conic-gradient(
+            from 0deg at 50% 50%,
+            hsla(0, 70%, 50%, 0.25),
+            hsla(30, 70%, 50%, 0.22),
+            hsla(60, 65%, 50%, 0.20),
+            hsla(90, 60%, 45%, 0.22),
+            hsla(120, 55%, 40%, 0.25),
+            hsla(150, 60%, 42%, 0.22),
+            hsla(180, 65%, 45%, 0.20),
+            hsla(210, 70%, 50%, 0.25),
+            hsla(240, 65%, 55%, 0.28),
+            hsla(270, 60%, 50%, 0.25),
+            hsla(300, 55%, 50%, 0.22),
+            hsla(330, 60%, 50%, 0.24),
+            hsla(360, 70%, 50%, 0.25)
+          );
+          filter: blur(60px);
+          animation: spectrum-rotate var(--flow-speed) linear infinite;
+          will-change: transform;
         }
 
-        @keyframes latent-flow-1 {
+        .latent-pulse-active .latent-spectrum {
+          animation-duration: var(--flow-speed-fast);
+        }
+
+        @keyframes spectrum-rotate {
+          from {
+            transform: rotate(0deg);
+          }
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        /* ============================================
+           SECONDARY SPECTRUM - Counter rotation
+           Creates depth and complexity
+           ============================================ */
+        .latent-spectrum-2 {
+          position: absolute;
+          width: 180%;
+          height: 180%;
+          top: -40%;
+          left: -40%;
+          background: conic-gradient(
+            from 180deg at 50% 50%,
+            hsla(180, 80%, 50%, 0.18),
+            hsla(210, 75%, 55%, 0.20),
+            hsla(240, 70%, 60%, 0.22),
+            hsla(270, 65%, 55%, 0.20),
+            hsla(300, 70%, 50%, 0.18),
+            hsla(330, 75%, 50%, 0.16),
+            hsla(0, 80%, 50%, 0.18),
+            hsla(30, 75%, 50%, 0.20),
+            hsla(60, 70%, 50%, 0.18),
+            hsla(90, 65%, 45%, 0.16),
+            hsla(120, 60%, 40%, 0.18),
+            hsla(150, 65%, 45%, 0.20),
+            hsla(180, 80%, 50%, 0.18)
+          );
+          filter: blur(80px);
+          animation: spectrum-counter-rotate calc(var(--flow-speed) * 1.5) linear infinite;
+          will-change: transform;
+        }
+
+        .latent-pulse-active .latent-spectrum-2 {
+          animation-duration: calc(var(--flow-speed-fast) * 1.5);
+        }
+
+        @keyframes spectrum-counter-rotate {
+          from {
+            transform: rotate(360deg) scale(1);
+          }
+          to {
+            transform: rotate(0deg) scale(1);
+          }
+        }
+
+        /* ============================================
+           FLOWING MESH - Adds organic movement
+           Radial gradients that drift and morph
+           ============================================ */
+        .latent-mesh {
+          position: absolute;
+          inset: -30%;
+          background: 
+            radial-gradient(ellipse 60% 40% at 20% 30%, hsla(280, 70%, 60%, 0.3) 0%, transparent 60%),
+            radial-gradient(ellipse 50% 60% at 80% 20%, hsla(200, 80%, 55%, 0.25) 0%, transparent 55%),
+            radial-gradient(ellipse 70% 50% at 70% 80%, hsla(340, 65%, 55%, 0.28) 0%, transparent 50%),
+            radial-gradient(ellipse 40% 70% at 10% 70%, hsla(140, 60%, 45%, 0.25) 0%, transparent 55%),
+            radial-gradient(ellipse 55% 45% at 50% 50%, hsla(45, 75%, 55%, 0.22) 0%, transparent 50%);
+          filter: blur(50px);
+          animation: mesh-drift var(--flow-speed) ease-in-out infinite;
+          will-change: transform;
+        }
+
+        .latent-pulse-active .latent-mesh {
+          animation-duration: var(--flow-speed-fast);
+        }
+
+        @keyframes mesh-drift {
           0%, 100% {
-            transform: translate(0, 0) rotate(0deg) scale(1);
-            opacity: 0.8;
+            transform: translate(0, 0) scale(1);
           }
           25% {
-            transform: translate(15%, 10%) rotate(5deg) scale(1.05);
-            opacity: 0.9;
+            transform: translate(8%, 5%) scale(1.05);
           }
           50% {
-            transform: translate(5%, 20%) rotate(-3deg) scale(0.98);
-            opacity: 0.85;
+            transform: translate(-5%, 10%) scale(0.98);
           }
           75% {
-            transform: translate(-10%, 8%) rotate(2deg) scale(1.02);
-            opacity: 0.88;
+            transform: translate(-8%, -3%) scale(1.02);
           }
         }
 
         /* ============================================
-           LAYER 2: Secondary Counter-Flow
-           Rose → Amber → back
-           Moves opposite to layer 1 for depth
+           LUMINOUS PULSE - The accelerating wave
+           Propagates outward when triggered
            ============================================ */
-        .latent-layer-2 {
-          position: absolute;
-          inset: -40%;
-          background: 
-            radial-gradient(ellipse 90% 70% at 70% 20%, var(--latent-4) 0%, transparent 65%),
-            radial-gradient(ellipse 60% 90% at 30% 80%, var(--latent-5) 0%, transparent 55%);
-          filter: blur(50px);
-          animation: latent-flow-2 calc(var(--flow-duration) * 1.3) ease-in-out infinite;
-          animation-delay: -8s;
-          will-change: transform, opacity;
-        }
-
-        @keyframes latent-flow-2 {
-          0%, 100% {
-            transform: translate(0, 0) rotate(0deg) scale(1);
-            opacity: 0.7;
-          }
-          33% {
-            transform: translate(-12%, -8%) rotate(-4deg) scale(1.08);
-            opacity: 0.8;
-          }
-          66% {
-            transform: translate(8%, -15%) rotate(3deg) scale(0.95);
-            opacity: 0.72;
-          }
-        }
-
-        /* ============================================
-           LAYER 3: Deep Ambient Glow
-           Emerald core that breathes
-           ============================================ */
-        .latent-layer-3 {
+        .latent-lumen {
           position: absolute;
           top: 50%;
           left: 50%;
-          width: 120%;
-          height: 120%;
-          transform: translate(-50%, -50%);
+          width: 100%;
+          height: 100%;
+          transform: translate(-50%, -50%) scale(0.3);
           background: radial-gradient(
-            ellipse at center,
-            var(--latent-6) 0%,
-            transparent 60%
+            circle at center,
+            hsla(0, 0%, 100%, 0.4) 0%,
+            hsla(0, 0%, 100%, 0.2) 30%,
+            hsla(0, 0%, 100%, 0.05) 60%,
+            transparent 80%
           );
-          filter: blur(60px);
-          animation: latent-breathe var(--flow-duration) ease-in-out infinite;
-          animation-delay: -15s;
-          will-change: transform, opacity;
-        }
-
-        @keyframes latent-breathe {
-          0%, 100% {
-            transform: translate(-50%, -50%) scale(0.9);
-            opacity: 0.5;
-          }
-          50% {
-            transform: translate(-50%, -50%) scale(1.15);
-            opacity: 0.7;
-          }
-        }
-
-        /* ============================================
-           LUMINOUS PULSE WAVE
-           Propagates through the entire design,
-           momentarily accelerating the flow
-           ============================================ */
-        .latent-pulse-wave {
-          position: absolute;
-          inset: -20%;
-          background: radial-gradient(
-            ellipse at center,
-            rgba(255, 255, 255, 0.08) 0%,
-            rgba(255, 255, 255, 0.03) 40%,
-            transparent 70%
-          );
-          filter: blur(20px);
+          filter: blur(30px);
           opacity: 0;
           pointer-events: none;
         }
 
-        @keyframes latent-wave-propagate {
+        .latent-pulse-active .latent-lumen {
+          animation: lumen-propagate 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes lumen-propagate {
           0% {
-            transform: scale(0.5);
+            transform: translate(-50%, -50%) scale(0.3);
             opacity: 0;
           }
-          30% {
+          20% {
             opacity: 1;
           }
           100% {
-            transform: scale(2);
+            transform: translate(-50%, -50%) scale(2.5);
             opacity: 0;
           }
         }
