@@ -225,7 +225,7 @@ export function ProjectSection({
                            hover:bg-accent transition-all duration-200"
                   onClick={e => e.stopPropagation()}
                 >
-                  <MoreHorizontal className="w-4 h-4" strokeWidth={1.75} />
+                  <MoreHorizontal className="w-4 h-4" strokeWidth={2.25} />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent 
