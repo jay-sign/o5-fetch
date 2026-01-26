@@ -95,13 +95,13 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
           placeholder="Edit your message..."
         />
         
-        {/* Minimal action bar */}
-        <div className="flex items-center justify-end gap-2 px-3 py-2.5">
+        {/* Minimal action bar - responsive */}
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-2 sm:py-2.5">
           <button
             onClick={onCancel}
             className={cn(
-              "px-4 py-1.5 rounded-full text-[13px] font-medium",
-              "text-muted-foreground hover:text-secondary-foreground",
+              "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium touch-manipulation",
+              "text-muted-foreground hover:text-secondary-foreground active:text-secondary-foreground",
               "transition-colors duration-200"
             )}
           >
@@ -112,10 +112,10 @@ export const EditableMessage = forwardRef<HTMLDivElement, EditableMessageProps>(
             onClick={handleSave}
             disabled={!canSave}
             className={cn(
-              "px-4 py-1.5 rounded-full text-[13px] font-medium",
+              "px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-[12px] sm:text-[13px] font-medium touch-manipulation",
               "transition-all duration-200",
               canSave
-                ? "bg-foreground text-background hover:bg-foreground"
+                ? "bg-foreground text-background hover:bg-foreground active:bg-foreground"
                 : "bg-surface-hover text-muted-foreground"
             )}
           >

@@ -713,3 +713,21 @@
 .bg-gradient-radial {
   background: radial-gradient(circle, var(--tw-gradient-stops));
 }
+
+/* ============================================
+   RESPONSIVE UTILITIES
+   Cross-browser text wrap handling
+   ============================================ */
+
+/* Overflow wrap anywhere - prevents long content from breaking layouts */
+.overflow-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Touch-friendly tap targets */
+@media (pointer: coarse) {
+  .touch-manipulation {
+    touch-action: manipulation;
+  }
+}

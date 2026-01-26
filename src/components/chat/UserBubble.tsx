@@ -133,19 +133,19 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                         <button
                           onClick={() => setIsExpanded(!isExpanded)}
                           className={cn(
-                            "flex items-center gap-1 mt-2",
-                            "text-[13px] text-muted-foreground hover:text-secondary-foreground",
+                            "flex items-center gap-1 mt-2 touch-manipulation",
+                            "text-[12px] sm:text-[13px] text-muted-foreground hover:text-secondary-foreground",
                             "transition-colors duration-200"
                           )}
                         >
                           {isExpanded ? (
                             <>
-                              <ChevronUp className="w-3.5 h-3.5" strokeWidth={2.25} />
+                              <ChevronUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0" strokeWidth={2.25} />
                               <span>Show less</span>
                             </>
                           ) : (
                             <>
-                              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.25} />
+                              <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 flex-shrink-0" strokeWidth={2.25} />
                               <span>Show more</span>
                             </>
                           )}
@@ -163,9 +163,9 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                 </div>
               )}
               
-              {/* Message actions */}
+              {/* Message actions - responsive */}
               {content && (
-                <div className="flex items-center gap-1 mt-2 px-1 justify-end">
+                <div className="flex items-center gap-0.5 sm:gap-1 mt-2 px-0.5 sm:px-1 justify-end flex-wrap">
                   {/* Branch navigator */}
                   {hasBranches && onNavigateBranch && (
                     <BranchNavigator
@@ -181,13 +181,13 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                     <button
                       onClick={handleStartEdit}
                       className={cn(
-                        "p-2 rounded-lg",
-                        "text-muted-foreground hover:text-foreground hover:bg-accent/50",
+                        "p-1.5 sm:p-2 rounded-lg touch-manipulation",
+                        "text-muted-foreground hover:text-foreground hover:bg-accent/50 active:bg-accent/50",
                         "transition-all duration-200"
                       )}
                       title="Edit"
                     >
-                      <Pencil className="w-3.5 h-3.5" strokeWidth={2.25} />
+                      <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={2.25} />
                     </button>
                   )}
                   
@@ -195,15 +195,15 @@ export function UserBubble({ message, onEdit, onNavigateBranch }: UserBubbleProp
                   <button
                     onClick={handleCopy}
                     className={cn(
-                      "p-2 rounded-lg",
+                      "p-1.5 sm:p-2 rounded-lg touch-manipulation",
                       "transition-all duration-200",
                       copied 
                         ? "text-accent-foreground" 
-                        : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                        : "text-muted-foreground hover:text-foreground hover:bg-accent/50 active:bg-accent/50"
                     )}
                     title={copied ? "Copied" : "Copy"}
                   >
-                    {copied ? <Check className="w-3.5 h-3.5" strokeWidth={2.25} /> : <Copy className="w-3.5 h-3.5" strokeWidth={2.25} />}
+                    {copied ? <Check className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={2.25} /> : <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5" strokeWidth={2.25} />}
                   </button>
                 </div>
               )}

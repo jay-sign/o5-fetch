@@ -93,16 +93,16 @@ export function SourcesPreview({
     <button
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-2 py-1.5 px-3 rounded-full",
+        "inline-flex items-center gap-1.5 sm:gap-2 py-1.5 px-2.5 sm:px-3 rounded-full",
         "bg-surface-1 hover:bg-surface-hover",
         "transition-all duration-200 group",
         "max-w-full overflow-hidden flex-shrink min-w-0"
       )}
     >
-      {/* Stacked favicons */}
+      {/* Stacked favicons - hide on very small screens if many sources */}
       {enrichedSources.length > 0 && (
-        <div className="flex items-center -space-x-1.5 flex-shrink-0">
-          {visibleSources.slice(0, 5).map((source, i) => {
+        <div className="hidden xs:flex items-center -space-x-1.5 flex-shrink-0">
+          {visibleSources.slice(0, 4).map((source, i) => {
             const domain = (() => {
               try { return new URL(source.url).hostname.replace('www.', ''); }
               catch { return source.siteName || 'unknown'; }
@@ -128,10 +128,12 @@ export function SourcesPreview({
         </div>
       )}
 
-      {/* Label with count */}
-      <span className="text-xs text-muted-foreground group-hover:text-secondary-foreground transition-colors flex-shrink-0">
+      {/* Label with count - responsive text */}
+      <span className="text-[11px] sm:text-xs text-muted-foreground group-hover:text-secondary-foreground transition-colors whitespace-nowrap">
         {sources.length} {sources.length === 1 ? 'source' : 'sources'}
-        {images.length > 0 && `, ${images.length} ${images.length === 1 ? 'image' : 'images'}`}
+        <span className="hidden sm:inline">
+          {images.length > 0 && `, ${images.length} ${images.length === 1 ? 'image' : 'images'}`}
+        </span>
       </span>
 
       {/* Arrow */}

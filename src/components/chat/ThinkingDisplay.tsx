@@ -103,22 +103,23 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
 
   return (
     <div className="mb-4 space-y-3">
-      {/* Combined toggle: thinking + sources in one pill */}
-      <div className="flex items-center gap-2">
+      {/* Combined toggle: thinking + sources - responsive flex wrap */}
+      <div className="flex items-center gap-2 flex-wrap">
         {hasThoughts && (
           <button
             onClick={() => setIsExpanded(!isExpanded)}
             className={cn(
-              "inline-flex items-center gap-2 text-left",
-              "py-1.5 px-3 rounded-full",
+              "inline-flex items-center gap-1.5 sm:gap-2 text-left",
+              "py-1.5 px-2.5 sm:px-3 rounded-full",
               "transition-all duration-200 group",
+              "flex-shrink-0 min-w-0",
               isError 
                 ? "bg-destructive/10 hover:bg-destructive/15" 
                 : "bg-surface-1 hover:bg-surface-hover"
             )}
           >
             <span className={cn(
-              "text-xs transition-colors",
+              "text-[11px] sm:text-xs transition-colors whitespace-nowrap",
               isError 
                 ? "text-destructive/70 group-hover:text-destructive" 
                 : "text-muted-foreground group-hover:text-secondary-foreground"
@@ -126,21 +127,21 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
               {isExpanded ? 'Hide' : 'View'} {summaryLabel}
             </span>
             <span className={cn(
-              "text-xs tabular-nums",
+              "text-[11px] sm:text-xs tabular-nums",
               isError ? "text-destructive/50" : "text-subtle-foreground"
             )}>
               ({thoughtsWithContent.length})
             </span>
             {isExpanded ? (
               <ChevronUp className={cn(
-                "w-3 h-3 transition-colors",
+                "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
                   ? "text-destructive/50 group-hover:text-destructive/70" 
                   : "text-subtle-foreground group-hover:text-muted-foreground"
               )} strokeWidth={2.25} />
             ) : (
               <ChevronDown className={cn(
-                "w-3 h-3 transition-colors",
+                "w-3 h-3 flex-shrink-0 transition-colors",
                 isError 
                   ? "text-destructive/50 group-hover:text-destructive/70" 
                   : "text-subtle-foreground group-hover:text-muted-foreground"
@@ -160,18 +161,18 @@ export function ThinkingDisplay({ thinking, sources, images = [], mode, groundin
 
       {isExpanded && hasThoughts && (
         <div className={cn(
-          "space-y-4 pl-4 border-l-2",
+          "space-y-3 sm:space-y-4 pl-3 sm:pl-4 border-l-2",
           "animate-in fade-in slide-in-from-top-1 duration-200",
           isError ? "border-destructive/20" : "border-border/20"
         )}>
           {thoughtsWithContent.map((step, i) => (
-            <div key={i} className="space-y-1">
+            <div key={i} className="space-y-1 min-w-0">
               {step.topic && (
-                <p className="text-[12px] font-medium text-secondary-foreground">
+                <p className="text-[11px] sm:text-[12px] font-medium text-secondary-foreground break-words">
                   {step.topic}
                 </p>
               )}
-              <div className="text-[13px] text-muted-foreground leading-relaxed">
+              <div className="text-[12px] sm:text-[13px] text-muted-foreground leading-relaxed overflow-wrap-anywhere">
                 <MarkdownRenderer 
                   content={step.content} 
                   variant="compact"
