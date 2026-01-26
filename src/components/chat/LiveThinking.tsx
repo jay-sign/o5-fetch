@@ -4,7 +4,6 @@ import { useState, useMemo } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
-import { LiveThinkingAurora } from './LiveThinkingAurora';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -42,16 +41,17 @@ interface LiveThinkingProps {
  * Live thinking display during active agent processing.
  * 
  * Design:
- * - Aurora gradient animation as background (mode-aware colors)
- * - Current thought topic + content with semantic hierarchy
- * - Expandable previous thoughts
- * - Sources preview with live indicator
+ * - Top: Current thought topic from model (fallback to mode label if none)
+ * - Body: Current thought content (markdown rendered)
+ * - Expandable: Previous thoughts in chronological order
+ * - Sources preview: Compact inline display below "show more"
+ * - Merges grounding chunks with legacy sources for unified display
  * 
- * COLOR HIERARCHY (via semantic tokens):
- * - Current topic: thinking-topic (88% brightness)
- * - Current content: thinking-content (55% brightness)
- * - History topic: thinking-history-topic (72% brightness)
- * - History content: thinking-history-content (45% brightness)
+ * COLOR HIERARCHY:
+ * - Current topic: 88% brightness (prominent)
+ * - Current content: 55% brightness (via MarkdownRenderer thought variant)
+ * - Previous topics: 65% brightness (dimmed)
+ * - Previous content: 50% brightness (clearly subordinate)
  */
 export function LiveThinking({ thinking, mode, sources = [], images = [], grounding, onOpenSources }: LiveThinkingProps) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
@@ -125,18 +125,13 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className="relative min-w-0 rounded-2xl overflow-hidden">
-      {/* Aurora gradient background */}
-      <LiveThinkingAurora mode={mode} isActive />
-      
-      {/* Content layer */}
-      <div className="relative z-10 p-4 sm:p-5 space-y-2.5 sm:space-y-3">
-        {/* Current stage label */}
-        <div className="flex items-center">
-          <span className="text-[12px] sm:text-[13px] font-medium text-thinking-topic truncate">
-            {currentLabel}
-          </span>
-        </div>
+    <div className="space-y-2 sm:space-y-3 min-w-0">
+      {/* Current stage label - uses semantic token */}
+      <div className="flex items-center">
+        <span className="text-[12px] sm:text-[13px] font-medium text-thinking-topic truncate">
+          {currentLabel}
+        </span>
+      </div>
       
       {/* Placeholder */}
       {!hasAnyContent && (
@@ -214,7 +209,6 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           />
         </div>
       )}
-      </div>
     </div>
   );
 }
