@@ -104,6 +104,54 @@ function generateTitle(content: string, attachments?: FileAttachment[]): string 
   return 'New conversation';
 }
 
+/**
+ * Clean up any incomplete/streaming messages on load.
+ * This handles cases where the app was refreshed mid-generation.
+ */
+function cleanupIncompleteMessages(messages: Message[]): Message[] {
+  return messages.map((m, mIdx, arr) => {
+    const inferredParent = m.parentMessageId !== undefined 
+      ? m.parentMessageId 
+      : mIdx === 0 ? null : arr[mIdx - 1]?.id ?? null;
+    
+    // Clean up incomplete assistant messages
+    if (m.role === 'assistant' && (m.isStreaming || !m.isComplete)) {
+      let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
+      if (m.artifacts && m.artifacts.length > 0) failedAt = 'synthesizing';
+      else if (m.content && m.content.length > 0) failedAt = 'writing';
+      else if (m.sources && m.sources.length > 0) failedAt = 'searching';
+      
+      // Also clean up any streaming artifacts
+      const cleanedArtifacts = (m.artifacts || []).map(a => ({
+        ...a,
+        isStreaming: false,
+      }));
+      
+      return {
+        ...m,
+        parentMessageId: inferredParent,
+        isStreaming: false,
+        isComplete: true,
+        isFailed: true,
+        failedAt,
+        errorMessage: 'Generation was interrupted',
+        artifacts: cleanedArtifacts,
+      };
+    }
+    
+    // Even for complete messages, ensure artifacts aren't stuck streaming
+    if (m.artifacts && m.artifacts.some(a => a.isStreaming)) {
+      return {
+        ...m,
+        parentMessageId: inferredParent,
+        artifacts: m.artifacts.map(a => ({ ...a, isStreaming: false })),
+      };
+    }
+    
+    return { ...m, parentMessageId: inferredParent };
+  });
+}
+
 function loadConversations(): Conversation[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -112,29 +160,7 @@ function loadConversations(): Conversation[] {
       return parsed.map((c: Conversation) => ({
         ...c,
         status: 'idle' as ConversationStatus,
-        messages: c.messages.map((m: Message, mIdx: number, arr: Message[]) => {
-          const inferredParent = m.parentMessageId !== undefined 
-            ? m.parentMessageId 
-            : mIdx === 0 ? null : arr[mIdx - 1]?.id ?? null;
-          
-          if (m.role === 'assistant' && m.isStreaming && !m.isComplete) {
-            let failedAt: 'thinking' | 'searching' | 'writing' | 'synthesizing' = 'thinking';
-            if (m.artifacts && m.artifacts.length > 0) failedAt = 'synthesizing';
-            else if (m.content && m.content.length > 0) failedAt = 'writing';
-            else if (m.sources && m.sources.length > 0) failedAt = 'searching';
-            
-            return {
-              ...m,
-              parentMessageId: inferredParent,
-              isStreaming: false,
-              isComplete: true,
-              isFailed: true,
-              failedAt,
-              errorMessage: 'Generation was interrupted',
-            };
-          }
-          return { ...m, parentMessageId: inferredParent };
-        }),
+        messages: cleanupIncompleteMessages(c.messages),
       }));
     }
   } catch (e) {
@@ -290,6 +316,28 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   const abortControllerRef = useRef<AbortController | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const projectsSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const didMountCleanupRef = useRef(false);
+
+  // SAFETY: On initial mount, ensure no stale processing state
+  // This handles edge cases where the page was refreshed mid-generation
+  useEffect(() => {
+    if (didMountCleanupRef.current) return;
+    didMountCleanupRef.current = true;
+    
+    // Force clean state on mount
+    setIsProcessing(false);
+    setGeneratingConversationId(null);
+    abortControllerRef.current = null;
+    
+    // Ensure all loaded conversations have clean message states
+    setConversations(prev => prev.map(c => ({
+      ...c,
+      status: 'idle' as ConversationStatus,
+      messages: cleanupIncompleteMessages(c.messages),
+    })));
+    
+    console.log('[ConversationContext] Cleaned up stale generation states on mount');
+  }, []);
 
   // Debounced persist to localStorage (backup)
   useEffect(() => {
@@ -325,17 +373,24 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   }, [conversations, projects]);
 
   // Replace all conversations (used by Firebase sync)
+  // IMPORTANT: Apply cleanup to handle any incomplete generations from before refresh
   const replaceConversations = useCallback((newConversations: Conversation[]) => {
-    setConversations(newConversations);
+    const cleanedConversations = newConversations.map(c => ({
+      ...c,
+      status: 'idle' as ConversationStatus,
+      messages: cleanupIncompleteMessages(c.messages),
+    }));
+    
+    setConversations(cleanedConversations);
     setActiveConversationId(prev => {
       // Keep current selection if it exists in new data, otherwise select first
-      if (prev && newConversations.find(c => c.id === prev)) {
+      if (prev && cleanedConversations.find(c => c.id === prev)) {
         return prev;
       }
-      return newConversations.length > 0 ? newConversations[0].id : null;
+      return cleanedConversations.length > 0 ? cleanedConversations[0].id : null;
     });
     // Also save to localStorage as backup
-    saveConversations(newConversations);
+    saveConversations(cleanedConversations);
   }, []);
 
   // Clear all conversations (used on logout)
