@@ -383,6 +383,10 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     
     setConversations(cleanedConversations);
     setActiveConversationId(prev => {
+      // Preserve temp IDs (new chat state) - don't override with existing conversation
+      if (prev?.startsWith('temp-')) {
+        return prev;
+      }
       // Keep current selection if it exists in new data, otherwise select first
       if (prev && cleanedConversations.find(c => c.id === prev)) {
         return prev;
