@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Trash2, Pin, FolderInput, Pencil, MoreHorizontal, Check, X } from 'lucide-react';
+import { Loader2, Trash2, Pin, FolderInput, Pencil, MoreHorizontal, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { Conversation, ConversationStatus, QueuedMessage, Project } from '@/types/conversation';
 import {
@@ -84,7 +84,19 @@ export function ConversationItem({
 
 
   const getStatusIndicator = () => {
-    // Queued status only - generating uses tint instead
+    if (isGenerating) {
+      return (
+        <span className="flex items-center gap-1.5">
+          <Loader2 className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
+          {!isCollapsed && (
+            <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
+              generating
+            </span>
+          )}
+        </span>
+      );
+    }
+    
     if (isQueued) {
       const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
       return (
@@ -106,17 +118,21 @@ export function ConversationItem({
           isActive 
             ? "bg-sidebar-accent ring-1 ring-border" 
             : "hover:bg-sidebar-accent/60",
-          isGenerating && !isActive && "bg-[hsl(210_10%_22%)]"
+          isGenerating && "ring-1 ring-primary/30"
         )}
         title={displayTitle}
       >
-        <div className={cn(
-          "w-2 h-2 rounded-full",
-          isActive 
-            ? "bg-foreground" 
-            : "bg-muted-foreground group-hover/collapsed:bg-secondary-foreground",
-          conversation.isPinned && !isActive && "bg-primary"
-        )} />
+        {isGenerating ? (
+          <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+        ) : (
+          <div className={cn(
+            "w-2 h-2 rounded-full",
+            isActive 
+              ? "bg-foreground" 
+              : "bg-muted-foreground group-hover/collapsed:bg-secondary-foreground",
+            conversation.isPinned && !isActive && "bg-primary"
+          )} />
+        )}
       </button>
     );
   }
@@ -126,7 +142,7 @@ export function ConversationItem({
       className={cn(
         "group relative rounded-lg",
         isActive ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/60",
-        isGenerating && !isActive && "bg-[hsl(210_10%_22%)]",
+        isGenerating && "ring-1 ring-sidebar-border",
         isQueued && "ring-1 ring-muted/30"
       )}
       style={{ contain: 'layout style' }}
