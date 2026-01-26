@@ -9,20 +9,19 @@ interface LiveThinkingAuroraProps {
 }
 
 /**
- * LATENT SPACE AURORA
+ * Flowing aurora with synchronized luminance waves.
  * 
- * PHILOSOPHY:
- * - We exist in a latent space of gradient colors
- * - We continuously travel/flow through this color space
- * - A luminance pulse periodically accelerates our journey
- * - When the pulse arrives → speed increases → colors shift faster
- * - When pulse passes → speed normalizes → smooth cruise
+ * DESIGN PHILOSOPHY:
+ * - Color ribbons that flow like northern lights
+ * - Luminance wave travels through the aurora in sync
+ * - Multiple color bands shift and blend dynamically
+ * - Everything moves together in harmonic rhythm
  * 
- * IMPLEMENTATION:
- * 1. Continuous gradient spectrum (not discrete colors)
- * 2. Hue-shift animation that travels through color space
- * 3. Variable-speed easing synced with luminance pulse
- * 4. Brightness wave that peaks with acceleration
+ * STRUCTURE:
+ * 1. Color ribbon layers (flow left-to-right, staggered)
+ * 2. Luminance wave (travels across, synced with ribbons)
+ * 3. Glow pulse (breathing central light)
+ * 4. Shimmer accents (highlight peaks)
  */
 export const LiveThinkingAurora = memo(forwardRef<HTMLDivElement, LiveThinkingAuroraProps>(
   function LiveThinkingAurora({ mode, isActive = true, className }, ref) {
@@ -39,352 +38,443 @@ export const LiveThinkingAurora = memo(forwardRef<HTMLDivElement, LiveThinkingAu
         )}
         aria-hidden="true"
       >
-        {/* The latent space container */}
         <div className={cn(
-          "latent-space",
-          isResearch ? "latent-space--research" : "latent-space--chat"
+          "aurora-stage",
+          isResearch ? "aurora-stage--research" : "aurora-stage--chat"
         )}>
-          {/* Primary gradient field - the color space we travel through */}
-          <div className="latent-field latent-field--primary" />
+          {/* Color ribbon layers - flowing bands */}
+          <div className="aurora-ribbon aurora-ribbon-1" />
+          <div className="aurora-ribbon aurora-ribbon-2" />
+          <div className="aurora-ribbon aurora-ribbon-3" />
+          <div className="aurora-ribbon aurora-ribbon-4" />
+          <div className="aurora-ribbon aurora-ribbon-5" />
           
-          {/* Secondary field - creates depth in the latent space */}
-          <div className="latent-field latent-field--secondary" />
+          {/* Luminance wave - traveling brightness */}
+          <div className="aurora-lume aurora-lume-1" />
+          <div className="aurora-lume aurora-lume-2" />
           
-          {/* Tertiary field - additional color dimension */}
-          <div className="latent-field latent-field--tertiary" />
+          {/* Shimmer peaks - highlight accents */}
+          <div className="aurora-shimmer" />
           
-          {/* The luminance pulse - accelerates our journey */}
-          <div className="lumen-pulse" />
-          
-          {/* Afterglow - trails behind the pulse */}
-          <div className="lumen-trail" />
+          {/* Central glow - breathing heart */}
+          <div className="aurora-heart" />
         </div>
 
         <style>{`
           /* ============================================
-             LATENT SPACE - The infinite color continuum
+             AURORA STAGE - Container and base setup
              ============================================ */
           
-          .latent-space {
+          .aurora-stage {
             position: absolute;
-            inset: -50%;
+            inset: -30%;
+            overflow: hidden;
+          }
+
+          .aurora-ribbon {
+            position: absolute;
             width: 200%;
-            height: 200%;
+            height: 120%;
+            will-change: transform, opacity;
           }
 
-          .latent-field {
-            position: absolute;
-            inset: 0;
-            will-change: transform, filter;
-          }
-
-          .lumen-pulse,
-          .lumen-trail {
+          .aurora-lume {
             position: absolute;
             inset: 0;
             will-change: transform, opacity;
           }
 
-          /* ============================================
-             CHAT MODE - Subtle silver-blue latent space
-             Elegant, understated journey
-             ============================================ */
-
-          .latent-space--chat .latent-field--primary {
-            background: conic-gradient(
-              from 0deg at 50% 50%,
-              hsla(210, 15%, 40%, 0.25) 0deg,
-              hsla(220, 20%, 50%, 0.30) 60deg,
-              hsla(200, 18%, 55%, 0.28) 120deg,
-              hsla(190, 15%, 48%, 0.25) 180deg,
-              hsla(215, 22%, 52%, 0.30) 240deg,
-              hsla(225, 18%, 45%, 0.26) 300deg,
-              hsla(210, 15%, 40%, 0.25) 360deg
-            );
-            filter: blur(60px);
-            animation: 
-              latent-traverse 8s cubic-bezier(0.4, 0, 0.2, 1) infinite,
-              latent-breathe 4s ease-in-out infinite;
+          .aurora-shimmer {
+            position: absolute;
+            inset: 0;
+            will-change: transform, opacity;
           }
 
-          .latent-space--chat .latent-field--secondary {
-            background: conic-gradient(
-              from 180deg at 40% 60%,
-              hsla(205, 20%, 55%, 0.20) 0deg,
-              hsla(195, 25%, 60%, 0.25) 90deg,
-              hsla(230, 18%, 50%, 0.22) 180deg,
-              hsla(215, 22%, 45%, 0.20) 270deg,
-              hsla(205, 20%, 55%, 0.20) 360deg
+          .aurora-heart {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            will-change: transform, opacity;
+          }
+
+          /* ============================================
+             CHAT MODE - Elegant silver/blue flow
+             ============================================ */
+
+          .aurora-stage--chat .aurora-ribbon-1 {
+            top: -20%;
+            left: -50%;
+            background: linear-gradient(
+              135deg,
+              transparent 0%,
+              hsla(210, 25%, 55%, 0.12) 20%,
+              hsla(220, 30%, 60%, 0.18) 35%,
+              hsla(230, 25%, 55%, 0.14) 50%,
+              hsla(215, 20%, 50%, 0.10) 65%,
+              transparent 85%
             );
-            filter: blur(70px);
-            animation: 
-              latent-traverse 8s cubic-bezier(0.4, 0, 0.2, 1) infinite reverse,
-              latent-drift 12s ease-in-out infinite;
+            filter: blur(30px);
+            animation: ribbon-flow 6s ease-in-out infinite;
+          }
+
+          .aurora-stage--chat .aurora-ribbon-2 {
+            top: 10%;
+            left: -60%;
+            background: linear-gradient(
+              125deg,
+              transparent 0%,
+              hsla(200, 30%, 58%, 0.10) 25%,
+              hsla(190, 35%, 55%, 0.16) 40%,
+              hsla(205, 28%, 52%, 0.12) 55%,
+              transparent 80%
+            );
+            filter: blur(35px);
+            animation: ribbon-flow 6s ease-in-out infinite;
+            animation-delay: -1s;
+          }
+
+          .aurora-stage--chat .aurora-ribbon-3 {
+            top: 30%;
+            left: -55%;
+            background: linear-gradient(
+              145deg,
+              transparent 0%,
+              hsla(225, 22%, 52%, 0.08) 30%,
+              hsla(235, 28%, 58%, 0.14) 45%,
+              hsla(220, 25%, 54%, 0.10) 60%,
+              transparent 85%
+            );
+            filter: blur(40px);
+            animation: ribbon-flow 6s ease-in-out infinite;
             animation-delay: -2s;
           }
 
-          .latent-space--chat .latent-field--tertiary {
-            background: radial-gradient(
-              ellipse 80% 60% at 60% 40%,
-              hsla(200, 25%, 60%, 0.18) 0%,
-              hsla(220, 20%, 50%, 0.12) 40%,
-              transparent 70%
+          .aurora-stage--chat .aurora-ribbon-4 {
+            top: 50%;
+            left: -50%;
+            background: linear-gradient(
+              130deg,
+              transparent 0%,
+              hsla(195, 28%, 56%, 0.09) 20%,
+              hsla(185, 32%, 52%, 0.15) 40%,
+              hsla(200, 26%, 50%, 0.11) 55%,
+              transparent 80%
             );
-            filter: blur(50px);
-            animation: 
-              latent-wander 10s ease-in-out infinite,
-              latent-breathe 4s ease-in-out infinite reverse;
+            filter: blur(35px);
+            animation: ribbon-flow 6s ease-in-out infinite;
             animation-delay: -3s;
           }
 
-          .latent-space--chat .lumen-pulse {
-            background: radial-gradient(
-              ellipse 100% 80% at var(--pulse-x, 50%) var(--pulse-y, 50%),
-              hsla(210, 30%, 75%, 0.35) 0%,
-              hsla(200, 25%, 65%, 0.20) 30%,
-              transparent 60%
+          .aurora-stage--chat .aurora-ribbon-5 {
+            top: 70%;
+            left: -55%;
+            background: linear-gradient(
+              140deg,
+              transparent 0%,
+              hsla(215, 24%, 54%, 0.07) 25%,
+              hsla(210, 28%, 58%, 0.12) 42%,
+              hsla(205, 22%, 52%, 0.08) 58%,
+              transparent 82%
             );
-            filter: blur(40px);
-            animation: lumen-surge 4s cubic-bezier(0.22, 0.68, 0.36, 1) infinite;
+            filter: blur(38px);
+            animation: ribbon-flow 6s ease-in-out infinite;
+            animation-delay: -4s;
           }
 
-          .latent-space--chat .lumen-trail {
+          .aurora-stage--chat .aurora-lume-1 {
             background: linear-gradient(
-              135deg,
+              90deg,
               transparent 0%,
-              hsla(210, 25%, 70%, 0.15) 40%,
-              hsla(220, 30%, 75%, 0.25) 50%,
-              hsla(200, 25%, 70%, 0.15) 60%,
+              hsla(210, 20%, 70%, 0.08) 45%,
+              hsla(200, 25%, 75%, 0.15) 50%,
+              hsla(215, 20%, 70%, 0.08) 55%,
               transparent 100%
             );
+            filter: blur(50px);
+            animation: lume-wave 6s ease-in-out infinite;
+          }
+
+          .aurora-stage--chat .aurora-lume-2 {
+            background: linear-gradient(
+              90deg,
+              transparent 0%,
+              hsla(220, 22%, 65%, 0.06) 42%,
+              hsla(230, 28%, 72%, 0.12) 50%,
+              hsla(225, 22%, 65%, 0.06) 58%,
+              transparent 100%
+            );
+            filter: blur(60px);
+            animation: lume-wave 6s ease-in-out infinite;
+            animation-delay: -3s;
+          }
+
+          .aurora-stage--chat .aurora-shimmer {
+            background: linear-gradient(
+              100deg,
+              transparent 0%,
+              transparent 40%,
+              hsla(210, 30%, 80%, 0.06) 48%,
+              hsla(200, 35%, 85%, 0.10) 50%,
+              hsla(215, 30%, 80%, 0.06) 52%,
+              transparent 60%,
+              transparent 100%
+            );
+            filter: blur(25px);
+            animation: shimmer-sweep 6s ease-in-out infinite;
+            animation-delay: -0.5s;
+          }
+
+          .aurora-stage--chat .aurora-heart {
+            background: radial-gradient(
+              ellipse 80% 60% at 50% 50%,
+              hsla(210, 25%, 65%, 0.10) 0%,
+              hsla(220, 20%, 55%, 0.05) 40%,
+              transparent 70%
+            );
             filter: blur(45px);
-            animation: lumen-trail-flow 4s cubic-bezier(0.22, 0.68, 0.36, 1) infinite;
-            animation-delay: 0.3s;
+            animation: heart-pulse 3s ease-in-out infinite;
           }
 
           /* ============================================
-             RESEARCH MODE - Rich multi-hue latent space
-             Vibrant journey through knowledge
+             RESEARCH MODE - Rich multi-color aurora
+             Teal → Cyan → Blue → Violet → Emerald
              ============================================ */
 
-          .latent-space--research .latent-field--primary {
-            background: conic-gradient(
-              from 0deg at 50% 50%,
-              hsla(175, 60%, 45%, 0.35) 0deg,
-              hsla(190, 65%, 50%, 0.40) 45deg,
-              hsla(210, 60%, 55%, 0.38) 90deg,
-              hsla(240, 55%, 58%, 0.35) 135deg,
-              hsla(270, 50%, 55%, 0.38) 180deg,
-              hsla(290, 45%, 52%, 0.35) 225deg,
-              hsla(320, 40%, 50%, 0.32) 270deg,
-              hsla(160, 55%, 48%, 0.35) 315deg,
-              hsla(175, 60%, 45%, 0.35) 360deg
+          .aurora-stage--research .aurora-ribbon-1 {
+            top: -25%;
+            left: -50%;
+            background: linear-gradient(
+              135deg,
+              transparent 0%,
+              hsla(165, 55%, 45%, 0.18) 15%,
+              hsla(175, 60%, 50%, 0.28) 28%,
+              hsla(185, 58%, 48%, 0.24) 42%,
+              hsla(195, 55%, 45%, 0.18) 55%,
+              hsla(180, 50%, 42%, 0.12) 70%,
+              transparent 88%
+            );
+            filter: blur(35px);
+            animation: ribbon-flow 5s ease-in-out infinite;
+          }
+
+          .aurora-stage--research .aurora-ribbon-2 {
+            top: 5%;
+            left: -55%;
+            background: linear-gradient(
+              128deg,
+              transparent 0%,
+              hsla(190, 58%, 52%, 0.16) 18%,
+              hsla(200, 62%, 55%, 0.26) 32%,
+              hsla(210, 58%, 52%, 0.22) 45%,
+              hsla(220, 55%, 48%, 0.16) 60%,
+              hsla(205, 52%, 45%, 0.10) 75%,
+              transparent 90%
+            );
+            filter: blur(38px);
+            animation: ribbon-flow 5s ease-in-out infinite;
+            animation-delay: -0.8s;
+          }
+
+          .aurora-stage--research .aurora-ribbon-3 {
+            top: 25%;
+            left: -52%;
+            background: linear-gradient(
+              142deg,
+              transparent 0%,
+              hsla(240, 48%, 55%, 0.14) 20%,
+              hsla(260, 55%, 58%, 0.24) 35%,
+              hsla(280, 50%, 55%, 0.20) 48%,
+              hsla(270, 48%, 52%, 0.15) 62%,
+              hsla(255, 45%, 48%, 0.10) 78%,
+              transparent 92%
+            );
+            filter: blur(42px);
+            animation: ribbon-flow 5s ease-in-out infinite;
+            animation-delay: -1.6s;
+          }
+
+          .aurora-stage--research .aurora-ribbon-4 {
+            top: 45%;
+            left: -48%;
+            background: linear-gradient(
+              132deg,
+              transparent 0%,
+              hsla(155, 52%, 48%, 0.15) 22%,
+              hsla(165, 58%, 52%, 0.25) 38%,
+              hsla(175, 55%, 50%, 0.21) 52%,
+              hsla(170, 50%, 46%, 0.14) 68%,
+              transparent 88%
+            );
+            filter: blur(36px);
+            animation: ribbon-flow 5s ease-in-out infinite;
+            animation-delay: -2.4s;
+          }
+
+          .aurora-stage--research .aurora-ribbon-5 {
+            top: 65%;
+            left: -55%;
+            background: linear-gradient(
+              138deg,
+              transparent 0%,
+              hsla(185, 55%, 50%, 0.12) 18%,
+              hsla(195, 60%, 55%, 0.22) 34%,
+              hsla(205, 55%, 52%, 0.18) 48%,
+              hsla(215, 52%, 48%, 0.13) 65%,
+              hsla(200, 48%, 45%, 0.08) 80%,
+              transparent 94%
+            );
+            filter: blur(40px);
+            animation: ribbon-flow 5s ease-in-out infinite;
+            animation-delay: -3.2s;
+          }
+
+          .aurora-stage--research .aurora-lume-1 {
+            background: linear-gradient(
+              90deg,
+              transparent 0%,
+              hsla(175, 50%, 65%, 0.12) 40%,
+              hsla(185, 60%, 72%, 0.25) 48%,
+              hsla(195, 55%, 70%, 0.20) 52%,
+              hsla(180, 50%, 65%, 0.12) 60%,
+              transparent 100%
             );
             filter: blur(55px);
-            animation: 
-              latent-traverse 6s cubic-bezier(0.4, 0, 0.2, 1) infinite,
-              latent-breathe 3s ease-in-out infinite;
+            animation: lume-wave 5s ease-in-out infinite;
           }
 
-          .latent-space--research .latent-field--secondary {
-            background: conic-gradient(
-              from 120deg at 60% 40%,
-              hsla(185, 58%, 52%, 0.30) 0deg,
-              hsla(200, 62%, 55%, 0.35) 60deg,
-              hsla(220, 55%, 58%, 0.32) 120deg,
-              hsla(255, 50%, 55%, 0.35) 180deg,
-              hsla(280, 48%, 52%, 0.30) 240deg,
-              hsla(170, 55%, 50%, 0.32) 300deg,
-              hsla(185, 58%, 52%, 0.30) 360deg
-            );
-            filter: blur(65px);
-            animation: 
-              latent-traverse 6s cubic-bezier(0.4, 0, 0.2, 1) infinite reverse,
-              latent-drift 8s ease-in-out infinite;
-            animation-delay: -1.5s;
-          }
-
-          .latent-space--research .latent-field--tertiary {
-            background: conic-gradient(
-              from 240deg at 40% 60%,
-              hsla(165, 55%, 48%, 0.25) 0deg,
-              hsla(195, 60%, 52%, 0.30) 72deg,
-              hsla(230, 52%, 55%, 0.28) 144deg,
-              hsla(265, 48%, 52%, 0.30) 216deg,
-              hsla(180, 52%, 50%, 0.25) 288deg,
-              hsla(165, 55%, 48%, 0.25) 360deg
+          .aurora-stage--research .aurora-lume-2 {
+            background: linear-gradient(
+              90deg,
+              transparent 0%,
+              hsla(255, 45%, 65%, 0.10) 38%,
+              hsla(265, 55%, 72%, 0.20) 46%,
+              hsla(275, 50%, 68%, 0.16) 54%,
+              hsla(260, 45%, 62%, 0.10) 62%,
+              transparent 100%
             );
             filter: blur(60px);
-            animation: 
-              latent-wander 7s ease-in-out infinite,
-              latent-breathe 3s ease-in-out infinite reverse;
+            animation: lume-wave 5s ease-in-out infinite;
             animation-delay: -2.5s;
           }
 
-          .latent-space--research .lumen-pulse {
-            background: radial-gradient(
-              ellipse 120% 100% at var(--pulse-x, 50%) var(--pulse-y, 50%),
-              hsla(180, 70%, 70%, 0.45) 0%,
-              hsla(200, 65%, 65%, 0.30) 25%,
-              hsla(220, 55%, 60%, 0.18) 45%,
-              transparent 65%
-            );
-            filter: blur(35px);
-            animation: lumen-surge 3s cubic-bezier(0.22, 0.68, 0.36, 1) infinite;
-          }
-
-          .latent-space--research .lumen-trail {
+          .aurora-stage--research .aurora-shimmer {
             background: linear-gradient(
-              135deg,
+              95deg,
               transparent 0%,
-              hsla(175, 60%, 65%, 0.20) 35%,
-              hsla(200, 70%, 72%, 0.35) 48%,
-              hsla(230, 60%, 68%, 0.30) 52%,
-              hsla(260, 50%, 65%, 0.20) 65%,
+              transparent 35%,
+              hsla(180, 60%, 75%, 0.08) 44%,
+              hsla(190, 70%, 82%, 0.18) 49%,
+              hsla(200, 65%, 78%, 0.14) 51%,
+              hsla(185, 60%, 75%, 0.08) 56%,
+              transparent 65%,
               transparent 100%
             );
-            filter: blur(40px);
-            animation: lumen-trail-flow 3s cubic-bezier(0.22, 0.68, 0.36, 1) infinite;
-            animation-delay: 0.25s;
+            filter: blur(30px);
+            animation: shimmer-sweep 5s ease-in-out infinite;
+            animation-delay: -0.4s;
+          }
+
+          .aurora-stage--research .aurora-heart {
+            background: radial-gradient(
+              ellipse 90% 70% at 50% 50%,
+              hsla(180, 55%, 58%, 0.16) 0%,
+              hsla(190, 50%, 52%, 0.10) 30%,
+              hsla(200, 45%, 48%, 0.05) 55%,
+              transparent 75%
+            );
+            filter: blur(50px);
+            animation: heart-pulse 2.5s ease-in-out infinite;
           }
 
           /* ============================================
-             KEYFRAME ANIMATIONS
-             
-             The magic: cubic-bezier easing creates the 
-             illusion of acceleration during the pulse.
-             When lumen-surge peaks, latent-traverse is
-             at its fastest phase due to synchronized timing.
+             SYNCHRONIZED KEYFRAME ANIMATIONS
+             All based on same period for perfect sync
              ============================================ */
 
-          /* Main traversal through latent space
-             Uses asymmetric easing - slow start, fast middle, slow end
-             This syncs with the lumen pulse */
-          @keyframes latent-traverse {
+          /* Ribbon flow - horizontal wave with vertical undulation */
+          @keyframes ribbon-flow {
             0% {
-              transform: rotate(0deg) scale(1);
+              transform: translateX(0%) translateY(0%) scaleY(1);
+              opacity: 0.7;
             }
             25% {
-              transform: rotate(90deg) scale(1.05);
+              transform: translateX(15%) translateY(-3%) scaleY(1.05);
+              opacity: 0.9;
             }
             50% {
-              transform: rotate(180deg) scale(1.1);
+              transform: translateX(30%) translateY(2%) scaleY(0.95);
+              opacity: 1;
             }
             75% {
-              transform: rotate(270deg) scale(1.05);
+              transform: translateX(45%) translateY(-2%) scaleY(1.02);
+              opacity: 0.85;
             }
             100% {
-              transform: rotate(360deg) scale(1);
+              transform: translateX(60%) translateY(0%) scaleY(1);
+              opacity: 0.7;
             }
           }
 
-          /* Breathing adds organic life */
-          @keyframes latent-breathe {
-            0%, 100% {
-              opacity: 0.8;
-              filter: blur(55px) saturate(1);
-            }
-            50% {
-              opacity: 1;
-              filter: blur(50px) saturate(1.15);
-            }
-          }
-
-          /* Drift creates depth parallax */
-          @keyframes latent-drift {
-            0%, 100% {
-              transform: translate(0%, 0%) scale(1);
-            }
-            33% {
-              transform: translate(5%, -3%) scale(1.02);
-            }
-            66% {
-              transform: translate(-3%, 5%) scale(0.98);
-            }
-          }
-
-          /* Wander adds unpredictability */
-          @keyframes latent-wander {
-            0%, 100% {
-              transform: translate(0%, 0%) rotate(0deg);
-            }
-            25% {
-              transform: translate(-4%, 3%) rotate(3deg);
-            }
-            50% {
-              transform: translate(3%, -4%) rotate(-2deg);
-            }
-            75% {
-              transform: translate(2%, 4%) rotate(1deg);
-            }
-          }
-
-          /* THE LUMEN PULSE
-             This is the heartbeat that accelerates our journey.
-             Cubic-bezier(0.22, 0.68, 0.36, 1) = fast in, gradual out
-             Creates the "surge then normalize" effect */
-          @keyframes lumen-surge {
+          /* Luminance wave - traveling brightness band */
+          @keyframes lume-wave {
             0% {
-              --pulse-x: -20%;
-              --pulse-y: 60%;
-              transform: translate(-30%, 0%) scale(0.6);
+              transform: translateX(-100%) scaleX(0.8);
               opacity: 0;
             }
             15% {
-              opacity: 0.5;
-            }
-            35% {
-              --pulse-x: 40%;
-              --pulse-y: 45%;
-              transform: translate(0%, -5%) scale(1.1);
-              opacity: 1;
-            }
-            50% {
-              --pulse-x: 60%;
-              --pulse-y: 50%;
-              transform: translate(10%, 0%) scale(1.2);
-              opacity: 0.9;
-            }
-            70% {
-              --pulse-x: 85%;
-              --pulse-y: 55%;
-              transform: translate(25%, 5%) scale(1);
+              transform: translateX(-60%) scaleX(1);
               opacity: 0.6;
             }
+            50% {
+              transform: translateX(0%) scaleX(1.1);
+              opacity: 1;
+            }
             85% {
-              opacity: 0.2;
+              transform: translateX(60%) scaleX(1);
+              opacity: 0.6;
             }
             100% {
-              --pulse-x: 120%;
-              --pulse-y: 40%;
-              transform: translate(50%, 0%) scale(0.7);
+              transform: translateX(100%) scaleX(0.8);
               opacity: 0;
             }
           }
 
-          /* Trail follows the pulse with delay */
-          @keyframes lumen-trail-flow {
+          /* Shimmer sweep - bright accent traveling through */
+          @keyframes shimmer-sweep {
             0% {
-              transform: translateX(-60%) skewX(-10deg) scaleX(0.8);
+              transform: translateX(-120%) skewX(-8deg);
               opacity: 0;
             }
             20% {
-              opacity: 0.4;
+              transform: translateX(-50%) skewX(-8deg);
+              opacity: 0.7;
             }
-            40% {
-              transform: translateX(-10%) skewX(-8deg) scaleX(1.1);
-              opacity: 0.8;
-            }
-            60% {
-              transform: translateX(20%) skewX(-5deg) scaleX(1.2);
-              opacity: 0.6;
+            50% {
+              transform: translateX(0%) skewX(-8deg);
+              opacity: 1;
             }
             80% {
-              opacity: 0.3;
+              transform: translateX(50%) skewX(-8deg);
+              opacity: 0.7;
             }
             100% {
-              transform: translateX(70%) skewX(-3deg) scaleX(0.9);
+              transform: translateX(120%) skewX(-8deg);
               opacity: 0;
+            }
+          }
+
+          /* Heart pulse - central breathing glow */
+          @keyframes heart-pulse {
+            0%, 100% {
+              transform: translate(-50%, -50%) scale(0.9);
+              opacity: 0.5;
+            }
+            50% {
+              transform: translate(-50%, -50%) scale(1.1);
+              opacity: 1;
             }
           }
         `}</style>
