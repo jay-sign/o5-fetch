@@ -220,8 +220,8 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
           {/* Warning indicator if no useful meta */}
           {!hasUsefulMeta && !loading && (
             <div className="absolute top-2 right-2">
-              <div className="p-1 rounded bg-amber-500/10" title="Limited preview available">
-                <CircleAlert className="w-3 h-3 text-amber-400/50" />
+              <div className="p-1 rounded bg-muted" title="Limited preview available">
+                <CircleAlert className="w-3 h-3 text-muted-foreground" />
               </div>
             </div>
           )}
@@ -252,11 +252,11 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
             <h4 className="text-[13px] font-medium text-foreground/80 group-hover:text-foreground line-clamp-2 leading-snug transition-colors">
               {displayTitle}
             </h4>
-            <p className="text-[11px] text-emerald-400/50 mt-0.5 truncate">
+            <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
               {displaySiteName}
             </p>
           </div>
-          <ExternalLink className="w-4 h-4 text-muted-foreground/20 group-hover:text-emerald-400/60 transition-colors flex-shrink-0" strokeWidth={2.25} />
+          <ExternalLink className="w-4 h-4 text-muted-foreground/30 group-hover:text-accent-foreground/60 transition-colors flex-shrink-0" strokeWidth={2.25} />
         </div>
 
         {/* Description */}

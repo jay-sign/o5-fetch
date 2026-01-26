@@ -225,11 +225,8 @@ export function AttachedLinkCard({ url, variant = 'single', matchBubbleWidth }: 
                 referrerPolicy="no-referrer"
               />
               {isVideo && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/30">
-                  <Play className={cn(
-                    "w-3.5 h-3.5",
-                    isYouTube ? "text-red-500 fill-red-500" : "text-white fill-white"
-                  )} />
+                <div className="absolute inset-0 flex items-center justify-center bg-overlay/50">
+                  <Play className="w-3.5 h-3.5 text-foreground fill-foreground" />
                 </div>
               )}
             </>

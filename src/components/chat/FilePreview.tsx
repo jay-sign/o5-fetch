@@ -82,21 +82,21 @@ function getFileCategory(type: string, name: string): 'image' | 'pdf' | 'code' |
 function getFileIcon(category: ReturnType<typeof getFileCategory>) {
   switch (category) {
     case 'image':
-      return { Icon: FileImage, color: 'text-pink-400' };
+      return { Icon: FileImage, color: 'text-accent-foreground/70' };
     case 'pdf':
-      return { Icon: FileText, color: 'text-red-400' };
+      return { Icon: FileText, color: 'text-destructive/70' };
     case 'code':
-      return { Icon: FileCode, color: 'text-emerald-400' };
+      return { Icon: FileCode, color: 'text-accent-foreground/70' };
     case 'document':
-      return { Icon: FileText, color: 'text-blue-400' };
+      return { Icon: FileText, color: 'text-accent-foreground/70' };
     case 'spreadsheet':
-      return { Icon: FileSpreadsheet, color: 'text-green-400' };
+      return { Icon: FileSpreadsheet, color: 'text-accent-foreground/70' };
     case 'audio':
-      return { Icon: FileAudio, color: 'text-purple-400' };
+      return { Icon: FileAudio, color: 'text-accent-foreground/70' };
     case 'video':
-      return { Icon: FileVideo, color: 'text-orange-400' };
+      return { Icon: FileVideo, color: 'text-accent-foreground/70' };
     case 'archive':
-      return { Icon: FileArchive, color: 'text-amber-400' };
+      return { Icon: FileArchive, color: 'text-muted-foreground' };
     default:
       return { Icon: File, color: 'text-foreground/50' };
   }
@@ -321,7 +321,7 @@ export function FilePreview({
       {/* File type icon with badge */}
       <div className={cn(
         "w-9 h-9 rounded-lg flex items-center justify-center shrink-0",
-        "bg-foreground/[0.06]"
+        "bg-surface-1"
       )}>
         <Icon className={cn(config.icon, color)} strokeWidth={1.5} />
       </div>
@@ -334,7 +334,7 @@ export function FilePreview({
         <div className="flex items-center gap-2">
           <span className={cn(
             "px-1.5 py-0.5 rounded text-[9px] font-medium uppercase tracking-wide",
-            "bg-foreground/[0.08] text-foreground/50"
+            "bg-surface-hover text-muted-foreground"
           )}>
             {typeName}
           </span>
