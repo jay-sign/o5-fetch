@@ -504,6 +504,25 @@ export function ChatApp() {
             (streamingArtifact && streamingArtifact.id === viewedId)
               ? streamingArtifact
               : artifactViewer.activeArtifact;
+
+          // If the artifact belongs to a failed/aborted assistant message, show a small status line.
+          // This keeps the panel in sync with the chat bubble (and avoids the "stuck generating" feel).
+          let statusText: string | undefined;
+          let statusVariant: 'error' | 'muted' | undefined;
+          if (displayArtifact && !displayArtifact.isStreaming) {
+            const ownerMessage = [...messages]
+              .reverse()
+              .find(m => m.role === 'assistant' && (m.artifacts || []).some(a => a.id === displayArtifact.id));
+
+            if (ownerMessage?.isFailed) {
+              const msg = ownerMessage.errorMessage || 'Generation interrupted';
+              const lower = msg.toLowerCase();
+              statusVariant = 'error';
+              if (lower.includes('stopped') || lower.includes('abort')) statusText = 'Stopped';
+              else if (lower.includes('rate limit') || lower.includes('capacity') || lower.includes('exhausted')) statusText = 'Rate limited';
+              else statusText = 'Failed';
+            }
+          }
           
           return (
             <ArtifactViewer
@@ -516,6 +535,8 @@ export function ChatApp() {
               isOverlay={panelLayout.isArtifactOverlay}
               onShare={handleShareArtifact}
               isSharing={isSharing}
+              statusText={statusText}
+              statusVariant={statusVariant}
             />
           );
         })()}
