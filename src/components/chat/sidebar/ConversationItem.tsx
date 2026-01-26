@@ -83,6 +83,32 @@ export function ConversationItem({
   };
 
 
+  const getStatusIndicator = () => {
+    if (isGenerating) {
+      return (
+        <span className="flex items-center gap-1.5">
+          <Loader2 className="w-2.5 h-2.5 animate-spin text-muted-foreground" />
+          {!isCollapsed && (
+            <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
+              generating
+            </span>
+          )}
+        </span>
+      );
+    }
+    
+    if (isQueued) {
+      const queuedCount = queuedMessages.filter(m => m.status === 'queued').length;
+      return (
+        <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium">
+          {queuedCount} queued
+        </span>
+      );
+    }
+    
+    return null;
+  };
+
   if (isCollapsed) {
     return (
       <button
@@ -149,22 +175,21 @@ export function ConversationItem({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 pr-7">
-            {conversation.isPinned && (
-              <Pin className="w-2.5 h-2.5 text-primary/70 flex-shrink-0" strokeWidth={2.25} />
+          <>
+            <div className="flex items-center gap-1.5">
+              {conversation.isPinned && (
+                <Pin className="w-2.5 h-2.5 text-primary/70 flex-shrink-0" strokeWidth={2.25} />
+              )}
+              <p className="text-sm text-foreground line-clamp-1 pr-5">
+                {displayTitle}
+              </p>
+            </div>
+            {getStatusIndicator() && (
+              <div className="mt-0.5">
+                {getStatusIndicator()}
+              </div>
             )}
-            <p className="text-sm text-foreground line-clamp-1 flex-1 min-w-0">
-              {displayTitle}
-            </p>
-            {isGenerating && (
-              <Loader2 className="w-3 h-3 animate-spin text-primary/70 flex-shrink-0" />
-            )}
-            {isQueued && (
-              <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-medium flex-shrink-0">
-                {queuedMessages.filter(m => m.status === 'queued').length}
-              </span>
-            )}
-          </div>
+          </>
         )}
       </button>
 
