@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useState, useMemo, forwardRef } from 'react';
+import { useState, useMemo } from 'react';
 import type { ThinkingStep, Source, ResponseMode, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
@@ -45,8 +45,7 @@ interface ThinkingDisplayProps {
  * Sources preview is displayed inline after the toggle button.
  * Merges grounding chunks with legacy sources for unified display.
  */
-export const ThinkingDisplay = forwardRef<HTMLDivElement, ThinkingDisplayProps>(
-  function ThinkingDisplay({ thinking, sources, images = [], mode, grounding, onOpenSources, variant = 'default' }, ref) {
+export function ThinkingDisplay({ thinking, sources, images = [], mode, grounding, onOpenSources, variant = 'default' }: ThinkingDisplayProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const isError = variant === 'error';
 
@@ -103,7 +102,7 @@ export const ThinkingDisplay = forwardRef<HTMLDivElement, ThinkingDisplayProps>(
   const summaryLabel = getSummaryLabel();
 
   return (
-    <div ref={ref} className="mb-4 space-y-3">
+    <div className="mb-4 space-y-3">
       {/* Combined toggle: thinking + sources in one pill */}
       <div className="flex items-center gap-2">
         {hasThoughts && (
@@ -112,7 +111,7 @@ export const ThinkingDisplay = forwardRef<HTMLDivElement, ThinkingDisplayProps>(
             className={cn(
               "inline-flex items-center gap-2 text-left",
               "py-1.5 px-3 rounded-full",
-              "transition-colors duration-150 group",
+              "transition-all duration-200 group",
               isError 
                 ? "bg-destructive/10 hover:bg-destructive/15" 
                 : "bg-surface-1 hover:bg-surface-hover"
@@ -184,6 +183,4 @@ export const ThinkingDisplay = forwardRef<HTMLDivElement, ThinkingDisplayProps>(
       )}
     </div>
   );
-});
-
-ThinkingDisplay.displayName = 'ThinkingDisplay';
+}

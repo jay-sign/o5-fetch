@@ -161,12 +161,11 @@ export function ProjectSection({
   return (
     <>
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-sidebar-accent/60 transition-colors duration-150">
+        <div className="group flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-sidebar-accent/60 transition-colors">
           <CollapsibleTrigger className="flex items-center gap-2 flex-1 min-w-0">
             <ChevronRight 
               className={cn(
-                "w-3 h-3 text-muted-foreground flex-shrink-0",
-                "transition-transform duration-150",
+                "w-3 h-3 text-muted-foreground transition-transform flex-shrink-0",
                 isOpen && "rotate-90"
               )} 
               strokeWidth={2.25} 
@@ -221,12 +220,9 @@ export function ProjectSection({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className={cn(
-                    "p-1.5 rounded-lg",
-                    "opacity-0 group-hover:opacity-100",
-                    "text-secondary-foreground hover:text-foreground hover:bg-accent",
-                    "transition-opacity duration-100"
-                  )}
+                  className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100
+                           text-secondary-foreground hover:text-foreground
+                           hover:bg-accent transition-all duration-200"
                   onClick={e => e.stopPropagation()}
                 >
                   <MoreHorizontal className="w-4 h-4" strokeWidth={2.25} />
