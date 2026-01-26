@@ -128,7 +128,7 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
     <div className="space-y-2 sm:space-y-3 min-w-0">
       {/* Current stage label */}
       <div className="flex items-center">
-        <span className="text-[12px] sm:text-[13px] font-medium text-[hsl(0,0%,88%)] truncate">
+        <span className="text-[12px] sm:text-[13px] font-medium text-secondary-foreground truncate">
           {currentLabel}
         </span>
       </div>
@@ -163,8 +163,8 @@ export function LiveThinking({ thinking, mode, sources = [], images = [], ground
           <button
             onClick={() => setIsHistoryExpanded(!isHistoryExpanded)}
             className={cn(
-              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-[hsl(0,0%,55%)]",
-              "hover:text-[hsl(0,0%,70%)] transition-colors"
+              "inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] text-muted-foreground",
+              "hover:text-secondary-foreground transition-colors"
             )}
           >
             {isHistoryExpanded ? 'Show less' : `Show ${previousThoughtsWithContent.length} more`}
