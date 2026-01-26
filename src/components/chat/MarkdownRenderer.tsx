@@ -64,6 +64,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
     const headingH4 = isThought ? "text-[hsl(0,0%,65%)]" : "text-[hsl(0,0%,85%)]";
     const strongColor = isThought ? "text-[hsl(0,0%,72%)]" : "text-[hsl(0,0%,92%)]";
     const emColor = isThought ? "text-[hsl(0,0%,50%)]" : "text-[hsl(0,0%,65%)]";
+    // Caption color - more readable than before
+    const captionColor = isArtifact ? "text-[hsl(0,0%,55%)]" : "text-[hsl(0,0%,50%)]";
 
     // Early return AFTER hooks
     if (!content) {
@@ -344,9 +346,8 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
                 {alt && (
                   <figcaption className={cn(
                     "text-center italic mt-4",
-                    isArtifact
-                      ? "text-[13px] text-foreground/45"
-                      : "text-[12px] text-foreground/40"
+                    captionColor,
+                    isArtifact ? "text-[13px]" : "text-[12px]"
                   )}>
                     {alt}
                   </figcaption>
@@ -434,7 +435,7 @@ export const MarkdownRenderer = forwardRef<HTMLDivElement, MarkdownRendererProps
             
             // ============ DEL (strikethrough from GFM) ============
             del: ({ children }) => (
-              <del className="text-foreground/50 line-through">
+              <del className="text-muted-foreground line-through">
                 {children}
               </del>
             ),

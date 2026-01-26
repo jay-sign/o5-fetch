@@ -1,27 +1,30 @@
-import { useState, useEffect, useRef } from 'react';
-import { Globe, ExternalLink, CircleAlert, Loader2 } from 'lucide-react';
+import { useState, useEffect, useMemo, forwardRef } from 'react';
 import { cn } from '@/lib/utils';
-import { supabase } from '@/integrations/supabase/client';
+import { ExternalLink, Play, Globe, FileText, ShoppingBag, Loader2 } from 'lucide-react';
 import type { Source } from '@/types/conversation';
+import { supabase } from '@/integrations/supabase/client';
 
 interface RichSourceCardProps {
   source: Source;
+  /** Whether to start fetching metadata immediately or wait for visibility */
+  prefetch?: boolean;
   className?: string;
 }
 
-interface SourceMeta {
+interface LinkMetadata {
+  url: string;
   title: string | null;
   description: string | null;
   image: string | null;
   siteName: string | null;
   favicon: string | null;
   domain: string;
+  type: 'article' | 'video' | 'product' | 'website';
   finalUrl?: string;
 }
 
-// Cache for fetched metadata
-const metaCache = new Map<string, SourceMeta>();
-const pendingFetches = new Map<string, Promise<SourceMeta>>();
+// Shared cache for metadata
+const metadataCache = new Map<string, LinkMetadata>();
 
 function getDomain(url: string): string {
   try {
@@ -31,197 +34,157 @@ function getDomain(url: string): string {
   }
 }
 
-function getFaviconUrl(domain: string): string {
-  return `https://www.google.com/s2/favicons?sz=64&domain_url=${encodeURIComponent(`https://${domain}`)}`;
+function getFaviconUrl(domain: string) {
+  return `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
+}
+
+function extractYouTubeId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/)([^&\s?#]+)/,
+    /youtube\.com\/shorts\/([^&\s?#]+)/,
+    /youtube\.com\/live\/([^&\s?#]+)/,
+  ];
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+function getTypeIcon(type: LinkMetadata['type'] | null, isVideo: boolean) {
+  if (isVideo) return <Play className="w-2.5 h-2.5 fill-current" />;
+  if (type === 'article') return <FileText className="w-2.5 h-2.5" />;
+  if (type === 'product') return <ShoppingBag className="w-2.5 h-2.5" />;
+  return <Globe className="w-2.5 h-2.5" />;
 }
 
 /**
- * Rich source preview card with image, title, description.
- * Automatically fetches and displays metadata with redirect resolution.
+ * Rich source card with metadata fetching and preview.
+ * Used in the sources panel for displaying individual sources.
+ * 
+ * HIERARCHY:
+ * - Title: 83% (foreground)
+ * - Site name: 50% (muted-foreground)
+ * - Description: 55% (readable but clearly secondary)
  */
-export function RichSourceCard({ source, className }: RichSourceCardProps) {
-  const [meta, setMeta] = useState<SourceMeta | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [imgError, setImgError] = useState(false);
+export const RichSourceCard = forwardRef<HTMLAnchorElement, RichSourceCardProps>(
+  function RichSourceCard({ source, prefetch = false, className }, ref) {
+  const [metadata, setMetadata] = useState<LinkMetadata | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [fetchAttempts, setFetchAttempts] = useState(0);
   const [faviconLoaded, setFaviconLoaded] = useState(false);
   const [faviconError, setFaviconError] = useState(false);
-  const mounted = useRef(true);
 
-  const domain = getDomain(source.url);
+  const url = source.url;
+  const domain = getDomain(url);
+  const youtubeId = extractYouTubeId(url);
 
-  useEffect(() => {
-    mounted.current = true;
-    
-    async function fetchMeta() {
-      const url = source.url;
-      
-      // Check cache first
-      if (metaCache.has(url)) {
-        const cached = metaCache.get(url)!;
-        // Only use cache if it has useful data
-        if (cached.title || cached.description || cached.image) {
-          setMeta(cached);
-          setLoading(false);
-          return;
-        }
-      }
+  // Check if URL is a redirect that needs resolving
+  const needsRedirectResolution = useMemo(() => {
+    return url.includes('vertexaisearch.cloud.google.com/grounding-api-redirect');
+  }, [url]);
 
-      // Check pending fetches
-      if (pendingFetches.has(url)) {
-        try {
-          const result = await pendingFetches.get(url)!;
-          if (mounted.current) {
-            setMeta(result);
-            setLoading(false);
-          }
-        } catch {
-          if (mounted.current) setLoading(false);
-        }
+  // Fetch metadata
+  const fetchMetadata = async (bypassCache = false) => {
+    // Check cache first
+    if (!bypassCache && metadataCache.has(url)) {
+      const cached = metadataCache.get(url)!;
+      if (cached.title || cached.description || cached.image) {
+        setMetadata(cached);
         return;
       }
-
-      // Create fetch promise
-      const fetchPromise = (async (): Promise<SourceMeta> => {
-        try {
-          const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
-            body: { url, resolveRedirects: true }
-          });
-
-          if (error) throw error;
-
-          if (data?.success && data?.data) {
-            const result: SourceMeta = {
-              title: data.data.title,
-              description: data.data.description,
-              image: data.data.image,
-              siteName: data.data.siteName,
-              favicon: data.data.favicon || getFaviconUrl(data.data.domain || domain),
-              domain: data.data.domain || domain,
-              finalUrl: data.data.finalUrl,
-            };
-            metaCache.set(url, result);
-            return result;
-          }
-        } catch (e) {
-          console.warn('Failed to fetch source meta:', e);
-        }
-
-        // Fallback
-        const fallback: SourceMeta = {
-          title: source.title || null,
-          description: source.snippet || null,
-          image: null,
-          siteName: source.siteName || domain,
-          favicon: getFaviconUrl(domain),
-          domain,
-        };
-        metaCache.set(url, fallback);
-        return fallback;
-      })();
-
-      pendingFetches.set(url, fetchPromise);
-
-      try {
-        const result = await fetchPromise;
-        if (mounted.current) {
-          setMeta(result);
-          setLoading(false);
-        }
-      } catch {
-        if (mounted.current) setLoading(false);
-      } finally {
-        pendingFetches.delete(url);
-      }
+      metadataCache.delete(url);
     }
 
-    fetchMeta();
+    if (fetchAttempts >= 2) return;
 
-    return () => {
-      mounted.current = false;
-    };
-  }, [source.url, source.title, source.snippet, source.siteName, domain]);
+    setIsLoading(true);
+    setFetchAttempts(prev => prev + 1);
 
-  const displayTitle = meta?.title || source.title || source.siteName || domain;
-  const displayDescription = meta?.description || source.snippet;
-  const displayImage = meta?.image;
-  const displayFavicon = meta?.favicon || getFaviconUrl(domain);
-  const displaySiteName = meta?.siteName || source.siteName || domain;
-  const hasImage = displayImage && !imgError;
-  const hasUsefulMeta = meta?.title || meta?.description;
+    try {
+      const { data, error } = await supabase.functions.invoke('fetch-link-preview', {
+        body: { 
+          url,
+          resolveRedirects: needsRedirectResolution 
+        },
+      });
+
+      if (!error && data?.success && data?.data) {
+        const result: LinkMetadata = {
+          ...data.data,
+          domain: data.data.domain || domain,
+          favicon: data.data.favicon || getFaviconUrl(domain),
+        };
+        
+        const hasUsefulData = !!(result.title || result.description || result.image);
+        if (hasUsefulData) {
+          metadataCache.set(url, result);
+        }
+        setMetadata(result);
+      }
+    } catch (err) {
+      console.warn('Source metadata fetch failed:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Auto-fetch for cards that should prefetch or are redirect URLs
+  useEffect(() => {
+    if ((prefetch || needsRedirectResolution) && fetchAttempts === 0) {
+      const timer = setTimeout(() => fetchMetadata(false), 50);
+      return () => clearTimeout(timer);
+    }
+  }, [prefetch, needsRedirectResolution, fetchAttempts]);
+
+  // Determine display values - use Source type's actual properties
+  const displayTitle = metadata?.title || source.title || domain;
+  const displayDescription = metadata?.description || source.snippet;
+  const displaySiteName = metadata?.siteName || source.siteName || domain;
+  const displayImage = metadata?.image || source.image;
+  const displayFavicon = metadata?.favicon || source.favicon || getFaviconUrl(domain);
+  const displayType = metadata?.type || (youtubeId ? 'video' : 'website');
+  const isVideo = displayType === 'video' || !!youtubeId;
+
+  // YouTube thumbnail
+  const youtubeThumbnail = youtubeId && !displayImage 
+    ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+    : null;
+  
+  const hasImage = displayImage || youtubeThumbnail;
 
   return (
     <a
-      href={source.url}
+      ref={ref}
+      href={metadata?.finalUrl || url}
       target="_blank"
       rel="noopener noreferrer"
+      onMouseEnter={() => {
+        if (!metadata && fetchAttempts < 2) {
+          fetchMetadata(fetchAttempts > 0);
+        }
+      }}
       className={cn(
         "block rounded-xl overflow-hidden group",
-        "bg-secondary/30 hover:bg-secondary/50",
-        "border border-border hover:border-border/60",
+        "bg-surface-1 hover:bg-surface-hover",
         "transition-all duration-200",
         className
       )}
     >
-      {/* Image preview area */}
-      {loading ? (
-        <div className="aspect-[16/9] bg-secondary/30 flex items-center justify-center">
-          <Loader2 className="w-5 h-5 text-muted-foreground/30 animate-spin" />
-        </div>
-      ) : hasImage ? (
-        <div className="aspect-[16/9] bg-secondary/30 relative overflow-hidden">
-          {!imgLoaded && (
-            <div className="absolute inset-0 flex items-center justify-center bg-secondary/30">
-              <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center">
-                <Globe className="w-4 h-4 text-muted-foreground/30" />
-              </div>
-            </div>
-          )}
+      {/* Image preview */}
+      {hasImage && (
+        <div className="relative aspect-[1.91/1] bg-secondary/20 overflow-hidden">
           <img
-            src={displayImage}
+            src={displayImage || youtubeThumbnail || ''}
             alt=""
-            className={cn(
-              "w-full h-full object-cover",
-              "group-hover:scale-[1.02] transition-transform duration-300",
-              !imgLoaded && "opacity-0"
-            )}
-            onLoad={() => setImgLoaded(true)}
-            onError={() => setImgError(true)}
-            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
             loading="lazy"
+            referrerPolicy="no-referrer"
           />
-          {/* Gradient overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-overlay/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-        </div>
-      ) : (
-        <div className="aspect-[16/9] bg-secondary/30 flex items-center justify-center relative">
-          {/* Fallback: show large favicon or domain initial */}
-          <div className="flex flex-col items-center gap-2">
-            <div className="w-12 h-12 rounded-xl bg-secondary/50 flex items-center justify-center relative">
-              {!faviconLoaded && (
-                <Globe className="w-6 h-6 text-muted-foreground absolute" />
-              )}
-              <img
-                src={displayFavicon}
-                alt=""
-                className={cn(
-                  "w-8 h-8 object-contain",
-                  !faviconLoaded && "opacity-0"
-                )}
-                onLoad={() => setFaviconLoaded(true)}
-                onError={() => setFaviconError(true)}
-                referrerPolicy="no-referrer"
-              />
-            </div>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
-              {displaySiteName}
-            </span>
-          </div>
-          {/* Warning indicator if no useful meta */}
-          {!hasUsefulMeta && !loading && (
-            <div className="absolute top-2 right-2">
-              <div className="p-1 rounded bg-muted" title="Limited preview available">
-                <CircleAlert className="w-3 h-3 text-muted-foreground" />
+          {isVideo && (
+            <div className="absolute inset-0 flex items-center justify-center bg-overlay/20">
+              <div className="w-10 h-10 rounded-full bg-background/90 flex items-center justify-center">
+                <Play className="w-4 h-4 text-foreground fill-foreground ml-0.5" />
               </div>
             </div>
           )}
@@ -229,24 +192,31 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
       )}
 
       {/* Content */}
-      <div className="p-3 sm:p-4 space-y-2">
-        {/* Title */}
-        <div className="flex items-start gap-2">
-          <div className="w-5 h-5 rounded flex items-center justify-center bg-secondary/50 flex-shrink-0 relative mt-0.5">
-            {!faviconLoaded && !hasImage && (
-              <Globe className="w-3 h-3 text-muted-foreground absolute" />
+      <div className="p-3 space-y-2">
+        {/* Site info row */}
+        <div className="flex items-center gap-2">
+          <div className={cn(
+            "w-5 h-5 rounded-md flex items-center justify-center shrink-0 relative",
+            "bg-secondary/40"
+          )}>
+            {isLoading ? (
+              <Loader2 className="w-2.5 h-2.5 text-muted-foreground animate-spin" />
+            ) : !faviconLoaded || faviconError ? (
+              getTypeIcon(displayType, isVideo)
+            ) : null}
+            {!isLoading && !faviconError && (
+              <img
+                src={displayFavicon}
+                alt=""
+                className={cn(
+                  "w-3.5 h-3.5 object-contain",
+                  !faviconLoaded && "opacity-0"
+                )}
+                onLoad={() => setFaviconLoaded(true)}
+                onError={() => setFaviconError(true)}
+                referrerPolicy="no-referrer"
+              />
             )}
-            <img
-              src={displayFavicon}
-              alt=""
-              className={cn(
-                "w-3.5 h-3.5 object-contain",
-                !faviconLoaded && "opacity-0"
-              )}
-              onLoad={() => setFaviconLoaded(true)}
-              onError={() => setFaviconError(true)}
-              referrerPolicy="no-referrer"
-            />
           </div>
           <div className="flex-1 min-w-0">
             <h4 className="text-[13px] font-medium text-foreground group-hover:text-foreground line-clamp-2 leading-snug transition-colors">
@@ -259,13 +229,13 @@ export function RichSourceCard({ source, className }: RichSourceCardProps) {
           <ExternalLink className="w-4 h-4 text-muted-foreground/30 group-hover:text-accent-foreground/60 transition-colors flex-shrink-0" strokeWidth={2.25} />
         </div>
 
-        {/* Description */}
+        {/* Description - improved contrast */}
         {displayDescription && (
-          <p className="text-[12px] text-foreground/40 line-clamp-2 leading-relaxed">
+          <p className="text-[12px] text-[hsl(0,0%,55%)] line-clamp-2 leading-relaxed">
             {displayDescription}
           </p>
         )}
       </div>
     </a>
   );
-}
+});

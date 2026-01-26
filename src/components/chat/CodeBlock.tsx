@@ -11,41 +11,49 @@ interface CodeBlockProps {
 
 // Language display names and colors
 const LANGUAGE_META: Record<string, { label: string; color: string }> = {
-  javascript: { label: 'JavaScript', color: 'text-accent-foreground' },
-  js: { label: 'JavaScript', color: 'text-accent-foreground' },
-  typescript: { label: 'TypeScript', color: 'text-accent-foreground' },
-  ts: { label: 'TypeScript', color: 'text-accent-foreground' },
-  tsx: { label: 'TSX', color: 'text-accent-foreground' },
-  jsx: { label: 'JSX', color: 'text-accent-foreground' },
-  python: { label: 'Python', color: 'text-accent-foreground' },
-  py: { label: 'Python', color: 'text-accent-foreground' },
-  html: { label: 'HTML', color: 'text-accent-foreground' },
-  css: { label: 'CSS', color: 'text-accent-foreground' },
-  scss: { label: 'SCSS', color: 'text-accent-foreground' },
-  json: { label: 'JSON', color: 'text-accent-foreground' },
-  bash: { label: 'Bash', color: 'text-accent-foreground' },
-  sh: { label: 'Shell', color: 'text-accent-foreground' },
-  shell: { label: 'Shell', color: 'text-accent-foreground' },
-  sql: { label: 'SQL', color: 'text-accent-foreground' },
-  markdown: { label: 'Markdown', color: 'text-foreground' },
-  md: { label: 'Markdown', color: 'text-foreground' },
-  yaml: { label: 'YAML', color: 'text-accent-foreground' },
-  yml: { label: 'YAML', color: 'text-accent-foreground' },
-  rust: { label: 'Rust', color: 'text-accent-foreground' },
-  go: { label: 'Go', color: 'text-accent-foreground' },
-  java: { label: 'Java', color: 'text-accent-foreground' },
-  c: { label: 'C', color: 'text-accent-foreground' },
-  cpp: { label: 'C++', color: 'text-accent-foreground' },
-  csharp: { label: 'C#', color: 'text-accent-foreground' },
-  cs: { label: 'C#', color: 'text-accent-foreground' },
-  php: { label: 'PHP', color: 'text-accent-foreground' },
-  ruby: { label: 'Ruby', color: 'text-accent-foreground' },
-  swift: { label: 'Swift', color: 'text-accent-foreground' },
-  kotlin: { label: 'Kotlin', color: 'text-accent-foreground' },
+  javascript: { label: 'JavaScript', color: 'text-[hsl(45,80%,70%)]' },
+  js: { label: 'JavaScript', color: 'text-[hsl(45,80%,70%)]' },
+  typescript: { label: 'TypeScript', color: 'text-[hsl(210,70%,70%)]' },
+  ts: { label: 'TypeScript', color: 'text-[hsl(210,70%,70%)]' },
+  tsx: { label: 'TSX', color: 'text-[hsl(210,70%,70%)]' },
+  jsx: { label: 'JSX', color: 'text-[hsl(45,80%,70%)]' },
+  python: { label: 'Python', color: 'text-[hsl(210,60%,70%)]' },
+  py: { label: 'Python', color: 'text-[hsl(210,60%,70%)]' },
+  html: { label: 'HTML', color: 'text-[hsl(15,80%,70%)]' },
+  css: { label: 'CSS', color: 'text-[hsl(210,80%,70%)]' },
+  scss: { label: 'SCSS', color: 'text-[hsl(330,60%,70%)]' },
+  json: { label: 'JSON', color: 'text-[hsl(40,70%,70%)]' },
+  bash: { label: 'Bash', color: 'text-[hsl(120,30%,70%)]' },
+  sh: { label: 'Shell', color: 'text-[hsl(120,30%,70%)]' },
+  shell: { label: 'Shell', color: 'text-[hsl(120,30%,70%)]' },
+  sql: { label: 'SQL', color: 'text-[hsl(200,60%,70%)]' },
+  markdown: { label: 'Markdown', color: 'text-[hsl(0,0%,75%)]' },
+  md: { label: 'Markdown', color: 'text-[hsl(0,0%,75%)]' },
+  yaml: { label: 'YAML', color: 'text-[hsl(300,40%,70%)]' },
+  yml: { label: 'YAML', color: 'text-[hsl(300,40%,70%)]' },
+  rust: { label: 'Rust', color: 'text-[hsl(25,80%,70%)]' },
+  go: { label: 'Go', color: 'text-[hsl(190,70%,70%)]' },
+  java: { label: 'Java', color: 'text-[hsl(20,80%,70%)]' },
+  c: { label: 'C', color: 'text-[hsl(210,50%,70%)]' },
+  cpp: { label: 'C++', color: 'text-[hsl(210,60%,70%)]' },
+  csharp: { label: 'C#', color: 'text-[hsl(270,50%,70%)]' },
+  cs: { label: 'C#', color: 'text-[hsl(270,50%,70%)]' },
+  php: { label: 'PHP', color: 'text-[hsl(240,50%,70%)]' },
+  ruby: { label: 'Ruby', color: 'text-[hsl(0,60%,70%)]' },
+  swift: { label: 'Swift', color: 'text-[hsl(20,90%,70%)]' },
+  kotlin: { label: 'Kotlin', color: 'text-[hsl(270,60%,70%)]' },
   plaintext: { label: 'Text', color: 'text-muted-foreground' },
   text: { label: 'Text', color: 'text-muted-foreground' },
 };
 
+/**
+ * Code block component with syntax highlighting colors and copy functionality.
+ * 
+ * HIERARCHY:
+ * - Language label: Colored based on language
+ * - Code content: 75% brightness for readability
+ * - Actions: muted until hover
+ */
 export function CodeBlock({ code, language, inline }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
   
@@ -63,7 +71,7 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
       <code className={cn(
         "px-1.5 py-0.5 rounded-md font-mono text-[13px]",
         "bg-code text-code-foreground",
-        "border border-border"
+        "border border-border/50"
       )}>
         {code}
       </code>
@@ -116,11 +124,11 @@ export function CodeBlock({ code, language, inline }: CodeBlockProps) {
         </button>
       </div>
       
-      {/* Code content */}
+      {/* Code content - improved brightness for readability */}
       <div className="overflow-x-auto">
         <pre className={cn(
           "p-4 font-mono text-sm leading-relaxed",
-          "text-secondary-foreground",
+          "text-[hsl(0,0%,75%)]",
           "whitespace-pre-wrap break-words"
         )}>
           <code className="block">{code}</code>
