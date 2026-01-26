@@ -358,10 +358,10 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
             {hiddenCount > 0 && (
               <button
                 onClick={() => onOpenGallery?.(visibleMedia.length + visibleFiles.length)}
-                className="flex items-center gap-1 px-2 py-1 rounded-md bg-foreground/[0.04] border border-white/[0.06] hover:bg-foreground/[0.08] transition-colors"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 border border-border hover:bg-surface-hover transition-colors"
               >
-                <MoreHorizontal className="w-3.5 h-3.5 text-foreground/40" />
-                <span className="text-xs text-foreground/50">+{hiddenCount} more</span>
+                <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm text-secondary-foreground">+{hiddenCount} more</span>
               </button>
             )}
           </div>
@@ -370,10 +370,10 @@ export const AttachmentGrid = forwardRef<HTMLDivElement, AttachmentGridProps>(
         {visibleFiles.length === 0 && hiddenCount > 0 && (
           <button
             onClick={() => onOpenGallery?.(visibleMedia.length)}
-            className="flex items-center gap-1 px-2 py-1 rounded-md bg-foreground/[0.04] border border-white/[0.06] hover:bg-foreground/[0.08] transition-colors w-fit"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-surface-1 border border-border hover:bg-surface-hover transition-colors w-fit"
           >
-            <MoreHorizontal className="w-3.5 h-3.5 text-foreground/40" />
-            <span className="text-xs text-foreground/50">+{hiddenCount} more</span>
+            <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm text-secondary-foreground">+{hiddenCount} more</span>
           </button>
         )}
       </div>
