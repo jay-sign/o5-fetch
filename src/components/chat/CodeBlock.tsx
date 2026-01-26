@@ -1,7 +1,7 @@
 import { useState, memo } from 'react';
 import { Highlight, themes } from 'prism-react-renderer';
 import { cn } from '@/lib/utils';
-import { Check, Copy, Terminal } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { copyToClipboardSilent } from '@/lib/export';
 
 interface CodeBlockProps {
@@ -95,69 +95,49 @@ export const CodeBlock = memo(function CodeBlock({ code, language, inline }: Cod
   
   return (
     <div className={cn(
-      "group relative rounded-xl overflow-hidden",
-      "bg-[hsl(228,12%,8%)] border border-border"
+      "group relative rounded-lg overflow-hidden",
+      "bg-[hsl(220,13%,10%)]"
     )}>
-      {/* Header */}
+      {/* Minimal header - only shows on hover or when copied */}
       <div className={cn(
-        "flex items-center justify-between px-4 py-2.5",
-        "bg-[hsl(228,12%,10%)] border-b border-border"
+        "absolute top-0 right-0 z-10 flex items-center gap-2 p-2",
+        "opacity-0 group-hover:opacity-100 transition-opacity duration-150",
+        copied && "opacity-100"
       )}>
-        <div className="flex items-center gap-2">
-          <Terminal className="w-3.5 h-3.5 text-muted-foreground" />
-          <span className={cn("text-xs font-medium tracking-wide uppercase", meta.color)}>
-            {meta.label}
-          </span>
-        </div>
-        
-        {/* Copy button */}
+        <span className="text-[10px] font-medium text-muted-foreground/60 uppercase tracking-wider">
+          {meta.label}
+        </span>
         <button
           onClick={handleCopy}
           className={cn(
-            "flex items-center gap-1.5 px-2.5 py-1 rounded-md",
-            "text-xs font-medium",
-            "transition-colors duration-150",
+            "flex items-center justify-center w-7 h-7 rounded-md",
+            "transition-all duration-150",
             copied 
-              ? "bg-accent/50 text-accent-foreground" 
-              : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              ? "bg-emerald-500/20 text-emerald-400" 
+              : "text-muted-foreground/60 hover:text-foreground hover:bg-white/5"
           )}
         >
-          {copied ? (
-            <>
-              <Check className="w-3 h-3" />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy className="w-3 h-3" />
-              <span>Copy</span>
-            </>
-          )}
+          {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
         </button>
       </div>
       
-      {/* Code content with One Dark syntax highlighting */}
+      {/* Clean code content */}
       <div className="overflow-x-auto">
         <Highlight theme={themes.oneDark} code={code.trim()} language={prismLang}>
           {({ className, style, tokens, getLineProps, getTokenProps }) => (
             <pre
               className={cn(
                 className,
-                "p-4 font-mono text-sm leading-relaxed",
+                "py-4 px-4 font-mono text-[13px] leading-[1.6]",
                 "!bg-transparent !m-0"
               )}
               style={{ ...style, background: 'transparent' }}
             >
               {tokens.map((line, i) => (
-                <div key={i} {...getLineProps({ line })} className="table-row">
-                  <span className="table-cell pr-4 text-right select-none text-muted-foreground/40 text-xs w-8">
-                    {i + 1}
-                  </span>
-                  <span className="table-cell">
-                    {line.map((token, key) => (
-                      <span key={key} {...getTokenProps({ token })} />
-                    ))}
-                  </span>
+                <div key={i} {...getLineProps({ line })}>
+                  {line.map((token, key) => (
+                    <span key={key} {...getTokenProps({ token })} />
+                  ))}
                 </div>
               ))}
             </pre>
