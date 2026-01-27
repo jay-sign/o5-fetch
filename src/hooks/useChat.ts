@@ -136,8 +136,10 @@ export function useChat() {
       // Check if research has already been used in this conversation
       const conversationHasUsedResearch = store.hasUsedResearch(convoId);
       
-      // NOTE: Research usage is now tracked via onModeResolved callback
-      // This ensures we only count research when it's actually executed, not just requested
+      // Mark research as used for this conversation (once per chat limit)
+      if (mode === 'research' && convoId && !convoId.startsWith('temp-')) {
+        store.markResearchUsed(convoId);
+      }
 
       // Attachments are now pre-uploaded in MessageInput via useImmediateUpload
       // No need to upload here - they already have Firebase URLs
@@ -148,13 +150,6 @@ export function useChat() {
       await agentService.run(
         { messages, mode, abortSignal, files, hasUsedResearch: conversationHasUsedResearch },
         {
-          onModeResolved: (resolvedMode) => {
-            // CRITICAL: Only mark research as used when it's actually executed
-            // This prevents counting research when intent detection switches to chat
-            if (resolvedMode === 'research' && convoId && !convoId.startsWith('temp-')) {
-              store.markResearchUsed(convoId);
-            }
-          },
           onThinking: (topic, thought) => {
             if (abortSignal.aborted) return;
             store.addThinking(convoId, assistantMessageId, topic, thought);
@@ -498,12 +493,6 @@ export function useChat() {
       await agentService.run(
         { messages, mode: currentMode, abortSignal, files, hasUsedResearch: retryHasUsedResearch },
         {
-          onModeResolved: (resolvedMode) => {
-            // Only mark research as used when it's actually executed
-            if (resolvedMode === 'research' && conversationId && !conversationId.startsWith('temp-')) {
-              store.markResearchUsed(conversationId);
-            }
-          },
           onThinking: (topic, thought) => {
             if (abortSignal.aborted) return;
             store.addThinking(conversationId, assistantMessageId, topic, thought);
@@ -622,12 +611,6 @@ export function useChat() {
       await agentService.run(
         { messages, mode: currentMode, abortSignal, files, hasUsedResearch: editHasUsedResearch },
         {
-          onModeResolved: (resolvedMode) => {
-            // Only mark research as used when it's actually executed
-            if (resolvedMode === 'research' && conversationId && !conversationId.startsWith('temp-')) {
-              store.markResearchUsed(conversationId);
-            }
-          },
           onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
           onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },
           onSource: (source) => { if (!abortSignal.aborted) store.addSource(conversationId, assistantMessageId, source); },
@@ -779,12 +762,6 @@ export function useChat() {
             continuationContext, // Pass the continuation context
           },
           {
-            onModeResolved: (resolvedMode) => {
-              // Only mark research as used when it's actually executed during continuation
-              if (resolvedMode === 'research' && activeId && !activeId.startsWith('temp-')) {
-                store.markResearchUsed(activeId);
-              }
-            },
             onThinking: (topic, thought) => {
               if (abortSignal.aborted) return;
               store.addThinking(activeId, messageId, topic, thought);

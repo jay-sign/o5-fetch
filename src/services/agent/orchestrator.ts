@@ -334,10 +334,6 @@ export class AgentOrchestrator {
       }
     }
     
-    // CRITICAL: Notify the caller of the actual mode being used
-    // This allows proper tracking of research usage (only count if actually used)
-    callbacks.onModeResolved?.(actualMode);
-    
     if (actualMode === 'research') {
       await this.runResearch(messages, query, callbacks, abortSignal, files, continuationContext);
     } else {
