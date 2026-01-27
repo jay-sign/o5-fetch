@@ -10,13 +10,18 @@ import {
   isSpeechRecognitionSupported, 
   getSpeechRecognitionAPI 
 } from './voice/deviceDetection';
+import { createAudioLevelAnalyzer, type AudioLevelAnalyzer } from './voice/audioLevelAnalyzer';
+import { createVADAnalyzer, type VADConfig } from './voice/voiceActivityDetector';
 
 interface UseUniversalVoiceInputOptions {
   onTranscript: (text: string) => void;
   onInterimTranscript?: (text: string) => void;
   onListeningChange?: (listening: boolean) => void;
   language?: string;
-  silenceTimeout?: number; // Default 2500ms - time to wait after speech stops
+  /** VAD silence frames before auto-stop (default 12 = ~600ms) */
+  vadSilentFrames?: number;
+  /** Minimum speech duration before allowing auto-stop (default 400ms) */
+  minSpeechDuration?: number;
 }
 
 interface UseUniversalVoiceInputReturn {
@@ -32,29 +37,31 @@ interface UseUniversalVoiceInputReturn {
 
 type ListeningState = 'idle' | 'listening' | 'stopping';
 
-const SENTENCE_END_PATTERN = /[.!?。？！][\s]*$/;
-
 /**
- * Universal voice input using the native Web Speech API.
- * Optimized for performance with batched updates and minimal re-renders.
+ * Universal voice input with smart Voice Activity Detection (VAD).
+ * Auto-stops when user finishes speaking for a smoother experience.
  * 
- * IMPORTANT: The startListening function MUST be called directly from a user gesture
- * (click/tap) to ensure browser security context allows microphone access.
+ * Key improvements:
+ * - Real-time audio level analysis for smart auto-stop
+ * - Lower latency with immediate transcript processing
+ * - Better accuracy through continuous mode on all platforms
  */
 export function useUniversalVoiceInput({
   onTranscript,
   onInterimTranscript,
   onListeningChange,
   language = 'en-US',
-  silenceTimeout = 2500, // Increased default for better capture
+  vadSilentFrames = 12,
+  minSpeechDuration = 400,
 }: UseUniversalVoiceInputOptions): UseUniversalVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
   
-  // All refs consolidated
+  // All refs consolidated for performance
   const refs = useRef({
     recognition: null as any,
-    silenceTimer: null as ReturnType<typeof setTimeout> | null,
+    audioAnalyzer: null as AudioLevelAnalyzer | null,
+    vadAnalyzer: null as ReturnType<typeof createVADAnalyzer> | null,
     stopFallbackTimer: null as ReturnType<typeof setTimeout> | null,
     forceIdleTimer: null as ReturnType<typeof setTimeout> | null,
     noSpeechHintTimer: null as ReturnType<typeof setTimeout> | null,
@@ -65,12 +72,10 @@ export function useUniversalVoiceInput({
     lastFinal: '',
     hasContent: false,
     restartCount: 0,
-    maxRestarts: 3,
+    maxRestarts: 5,
     shouldRestart: false,
     noSpeechCount: 0,
-    pendingUpdate: null as { final: string; interim: string } | null,
-    rafId: null as number | null,
-    permissionChecked: false,
+    lastResultTime: 0,
   });
 
   // Callbacks ref for fresh references
@@ -79,8 +84,6 @@ export function useUniversalVoiceInput({
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
   
-  // Check support - use simple sync check, always optimistic
-  // The real check happens in startListening when user clicks
   const isSupported = isSpeechRecognitionSupported();
 
   // Sync state ref and notify listener
@@ -93,48 +96,15 @@ export function useUniversalVoiceInput({
     }
   }, [state]);
 
-  // Batched UI update using RAF for smoothness
-  const flushPendingUpdate = useCallback(() => {
-    const r = refs.current;
-    if (r.rafId) {
-      cancelAnimationFrame(r.rafId);
-      r.rafId = null;
-    }
-    
-    if (!r.pendingUpdate) return;
-    
-    const { final, interim } = r.pendingUpdate;
-    r.pendingUpdate = null;
-    
-    // Process final transcript delta
-    if (final && normalizeWhitespace(final) !== normalizeWhitespace(r.lastFinal)) {
-      const delta = computeDelta(r.lastFinal, final);
-      r.lastFinal = final;
-      if (delta) callbacksRef.current.onTranscript(delta);
-    }
-    
-    // Update interim
-    r.lastInterim = interim;
-    callbacksRef.current.onInterimTranscript?.(interim || '');
-  }, []);
-
-  const scheduleUpdate = useCallback((final: string, interim: string) => {
-    refs.current.pendingUpdate = { final, interim };
-    if (!refs.current.rafId) {
-      refs.current.rafId = requestAnimationFrame(flushPendingUpdate);
-    }
-  }, [flushPendingUpdate]);
-
-  // Timer helpers
+  // Timer cleanup helper
   const clearTimers = useCallback(() => {
     const r = refs.current;
-    if (r.silenceTimer) { clearTimeout(r.silenceTimer); r.silenceTimer = null; }
     if (r.stopFallbackTimer) { clearTimeout(r.stopFallbackTimer); r.stopFallbackTimer = null; }
     if (r.forceIdleTimer) { clearTimeout(r.forceIdleTimer); r.forceIdleTimer = null; }
     if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
-    if (r.rafId) { cancelAnimationFrame(r.rafId); r.rafId = null; }
   }, []);
 
+  // Commit any pending interim text
   const commitPendingInterim = useCallback(() => {
     const r = refs.current;
     const pending = normalizeWhitespace(r.lastInterim);
@@ -145,20 +115,35 @@ export function useUniversalVoiceInput({
     callbacksRef.current.onInterimTranscript?.('');
   }, []);
 
+  // Full cleanup
   const cleanupRecognition = useCallback(() => {
     const r = refs.current;
     clearTimers();
+    
+    // Stop audio analyzer
+    if (r.audioAnalyzer) {
+      r.audioAnalyzer.stop();
+      r.audioAnalyzer = null;
+    }
+    
+    // Reset VAD
+    if (r.vadAnalyzer) {
+      r.vadAnalyzer.reset();
+      r.vadAnalyzer = null;
+    }
+    
     r.stopRequested = false;
     r.lastInterim = '';
     r.lastFinal = '';
     r.hasContent = false;
-    r.pendingUpdate = null;
+    r.lastResultTime = 0;
     callbacksRef.current.onInterimTranscript?.('');
     
     try { r.recognition?.abort(); } catch {}
     r.recognition = null;
   }, [clearTimers]);
 
+  // Request stop with optional interim commit
   const requestStop = useCallback((commitInterim = true) => {
     const r = refs.current;
     if (!r.recognition) {
@@ -185,16 +170,33 @@ export function useUniversalVoiceInput({
     // Force abort fallback
     r.stopFallbackTimer = setTimeout(() => {
       try { r.recognition?.abort(); } catch {}
-    }, 500);
+    }, 400);
 
     // Ultimate fallback
     r.forceIdleTimer = setTimeout(() => {
       cleanupRecognition();
       setState('idle');
-    }, 1500);
+    }, 1000);
   }, [clearTimers, commitPendingInterim, cleanupRecognition]);
 
   const stopListening = useCallback(() => requestStop(true), [requestStop]);
+
+  // Handle VAD-triggered auto-stop
+  const handleVADLevel = useCallback((level: number) => {
+    const r = refs.current;
+    if (!r.vadAnalyzer || r.stopRequested || r.state !== 'listening') return;
+    
+    const shouldStop = r.vadAnalyzer.analyze(level, r.hasContent);
+    
+    if (shouldStop) {
+      // Small delay to let final transcript arrive
+      setTimeout(() => {
+        if (r.state === 'listening' && !r.stopRequested) {
+          requestStop(true);
+        }
+      }, 100);
+    }
+  }, [requestStop]);
 
   const startListening = useCallback(async () => {
     if (refs.current.state !== 'idle') return;
@@ -208,12 +210,10 @@ export function useUniversalVoiceInput({
     r.lastFinal = '';
     r.restartCount = 0;
     r.noSpeechCount = 0;
-    r.pendingUpdate = null;
-    r.permissionChecked = false;
+    r.lastResultTime = 0;
     clearTimers();
 
-    // Request microphone permission first - MUST be called directly from user gesture
-    // This is the critical call that triggers the browser permission prompt
+    // Request microphone permission first
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ 
         audio: {
@@ -222,53 +222,36 @@ export function useUniversalVoiceInput({
           autoGainControl: true,
         }
       });
-      // Release the stream immediately - we just needed to trigger permission
       stream.getTracks().forEach(t => t.stop());
-      r.permissionChecked = true;
     } catch (e: any) {
       const name = e?.name;
       if (name === 'NotAllowedError' || name === 'SecurityError') {
-        setError('Microphone access denied. Click the lock icon in your address bar to enable it.');
+        setError('Microphone access denied. Please allow microphone access.');
         setState('idle');
         return;
-      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-        setError('No microphone found. Please connect a microphone and try again.');
+      } else if (name === 'NotFoundError') {
+        setError('No microphone found. Please connect a microphone.');
         setState('idle');
         return;
-      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-        setError('Microphone is in use by another app. Please close other apps using the mic.');
+      } else if (name === 'NotReadableError') {
+        setError('Microphone is in use by another app.');
         setState('idle');
         return;
-      } else if (name === 'OverconstrainedError') {
-        // Try again with minimal constraints
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach(t => t.stop());
-          r.permissionChecked = true;
-        } catch {
-          setError('Could not access microphone. Please check your device settings.');
-          setState('idle');
-          return;
-        }
       } else {
-        // For any other error, try with minimal constraints before giving up
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           stream.getTracks().forEach(t => t.stop());
-          r.permissionChecked = true;
         } catch {
-          console.error('Microphone access error:', e);
-          setError('Could not access microphone. Please check your browser settings.');
+          setError('Could not access microphone.');
           setState('idle');
           return;
         }
       }
     }
 
-    // Now check for Speech Recognition API
     const SpeechRecognitionAPI = getSpeechRecognitionAPI();
     if (!SpeechRecognitionAPI) {
-      setError('Speech recognition is not available in this browser. Try Chrome, Edge, or Safari.');
+      setError('Speech recognition not available. Try Chrome, Edge, or Safari.');
       setState('idle');
       return;
     }
@@ -277,36 +260,43 @@ export function useUniversalVoiceInput({
       const recognition = new SpeechRecognitionAPI();
       const deviceInfo = getDeviceInfo();
       
-      // Platform-specific configuration
-      // Always use continuous mode for better accuracy - let the API handle segmentation
+      // Always use continuous mode for better accuracy
       recognition.continuous = true;
       recognition.interimResults = true;
-      
-      if (deviceInfo.needsManualRestart) {
-        // iOS/Safari may still need restarts on some edge cases
-        r.maxRestarts = 25; // Increased for longer sessions
-      } else {
-        r.maxRestarts = 5; // Small buffer for unexpected stops
-      }
-      
       recognition.lang = language;
       recognition.maxAlternatives = 1;
       
+      r.maxRestarts = deviceInfo.needsManualRestart ? 20 : 5;
+
+      // Create VAD analyzer for smart auto-stop
+      r.vadAnalyzer = createVADAnalyzer({
+        silentFramesRequired: vadSilentFrames,
+        minSpeechDuration: minSpeechDuration,
+        speechThreshold: 0.012,
+        frameRate: 50,
+      });
+
+      // Start audio level analyzer for VAD
+      r.audioAnalyzer = createAudioLevelAnalyzer(handleVADLevel, 50);
+      
       recognition.onstart = () => {
         setState('listening');
-        if (deviceInfo.needsManualRestart) {
-          r.restartCount = 0;
-        }
+        r.restartCount = 0;
+        
+        // Start audio analyzer after recognition starts
+        r.audioAnalyzer?.start().catch((err) => {
+          console.warn('Audio analyzer failed, using fallback timing:', err);
+        });
 
-        // No-speech hint timer - give more time before showing warning
+        // No-speech hint timer
         r.noSpeechHintTimer = setTimeout(() => {
           if (r.state !== 'listening' || r.hasContent) return;
-          setError("I can't hear anything — check mic permission and try again.");
-        }, 6000);
+          setError("No speech detected — check your microphone.");
+        }, 5000);
       };
       
       recognition.onend = () => {
-        // Auto-restart if not explicitly stopped and under restart limit
+        // Auto-restart if not explicitly stopped
         const shouldAutoRestart = 
             r.shouldRestart && 
             !r.stopRequested && 
@@ -315,7 +305,8 @@ export function useUniversalVoiceInput({
             
         if (shouldAutoRestart) {
           r.restartCount++;
-          // Commit any pending interim before restart
+          
+          // Commit pending interim before restart
           const pendingInterim = normalizeWhitespace(r.lastInterim);
           if (pendingInterim && shouldCommitInterim(r.lastFinal, pendingInterim)) {
             callbacksRef.current.onTranscript(pendingInterim);
@@ -324,9 +315,9 @@ export function useUniversalVoiceInput({
           setTimeout(() => {
             if (r.shouldRestart && !r.stopRequested && r.state === 'listening') {
               try {
-                // Reset transcript tracking for new session but preserve content
                 r.lastFinal = '';
                 r.lastInterim = '';
+                r.vadAnalyzer?.reset();
                 callbacksRef.current.onInterimTranscript?.('');
                 recognition.start();
                 return;
@@ -336,11 +327,10 @@ export function useUniversalVoiceInput({
             }
             cleanupRecognition();
             setState('idle');
-          }, 150); // Slightly longer delay for stability
+          }, 100);
           return;
         }
         
-        // Commit any remaining interim text before stopping
         commitPendingInterim();
         cleanupRecognition();
         setState('idle');
@@ -351,17 +341,17 @@ export function useUniversalVoiceInput({
         
         switch (errorType) {
           case 'not-allowed':
-            setError('Microphone access denied. Please allow microphone access.');
+            setError('Microphone access denied.');
             r.shouldRestart = false;
             break;
           case 'no-speech':
             r.noSpeechCount += 1;
-            if (!r.hasContent && r.noSpeechCount >= 2) {
-              setError("I can't hear anything — check mic permission and try again.");
+            if (!r.hasContent && r.noSpeechCount >= 3) {
+              setError("No speech detected — check your microphone.");
             }
             return;
           case 'audio-capture':
-            setError('No microphone found. Please check your device.');
+            setError('No microphone found.');
             r.shouldRestart = false;
             break;
           case 'network':
@@ -370,13 +360,9 @@ export function useUniversalVoiceInput({
             break;
           case 'aborted':
             return;
-          case 'service-not-allowed':
-            setError('Speech service not available. Please try again.');
-            r.shouldRestart = false;
-            break;
           default:
             if (r.restartCount < r.maxRestarts) return;
-            setError(`Voice input error: ${errorType || 'unknown'}`);
+            setError(`Voice error: ${errorType || 'unknown'}`);
             r.shouldRestart = false;
         }
       };
@@ -384,11 +370,15 @@ export function useUniversalVoiceInput({
       recognition.onresult = (event: any) => {
         if (r.stopRequested || r.state !== 'listening') return;
 
-        // Clear timers
-        if (r.silenceTimer) { clearTimeout(r.silenceTimer); r.silenceTimer = null; }
-        if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
+        // Clear no-speech timer on any result
+        if (r.noSpeechHintTimer) { 
+          clearTimeout(r.noSpeechHintTimer); 
+          r.noSpeechHintTimer = null; 
+        }
         r.noSpeechCount = 0;
         setError(prev => prev ? null : prev);
+        
+        r.lastResultTime = Date.now();
         
         const finalParts: string[] = [];
         const interimParts: string[] = [];
@@ -410,43 +400,35 @@ export function useUniversalVoiceInput({
           r.hasContent = true;
         }
         
-        // Schedule batched update for smooth UI
-        scheduleUpdate(mergedFinal, mergedInterim);
-        
-        // Dynamic silence timeout - more generous to capture full speech
-        const combined = normalizeWhitespace(`${mergedFinal} ${mergedInterim}`);
-        let dynamicTimeout: number;
-        
-        if (SENTENCE_END_PATTERN.test(combined)) {
-          // Even with sentence end, give user time to continue
-          dynamicTimeout = 1500;
-        } else if (!r.hasContent) {
-          // Still waiting for first speech
-          dynamicTimeout = 4000;
-        } else if (combined.length > 200) {
-          // Long content - use full timeout
-          dynamicTimeout = silenceTimeout;
-        } else if (combined.length > 50) {
-          // Medium content - slightly shorter
-          dynamicTimeout = Math.max(2000, silenceTimeout * 0.85);
-        } else {
-          // Short content - give more time to continue
-          dynamicTimeout = Math.max(2500, silenceTimeout);
+        // Process final transcript immediately for lower latency
+        if (mergedFinal && normalizeWhitespace(mergedFinal) !== normalizeWhitespace(r.lastFinal)) {
+          const delta = computeDelta(r.lastFinal, mergedFinal);
+          r.lastFinal = mergedFinal;
+          if (delta) {
+            callbacksRef.current.onTranscript(delta);
+          }
         }
         
-        r.silenceTimer = setTimeout(() => {
-          if (!r.recognition || r.stopRequested || r.state !== 'listening') return;
-          requestStop(true);
-        }, dynamicTimeout);
+        // Update interim immediately
+        if (mergedInterim !== r.lastInterim) {
+          r.lastInterim = mergedInterim;
+          callbacksRef.current.onInterimTranscript?.(mergedInterim);
+        }
       };
       
       recognition.onsoundstart = () => {
-        if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
+        if (r.noSpeechHintTimer) { 
+          clearTimeout(r.noSpeechHintTimer); 
+          r.noSpeechHintTimer = null; 
+        }
       };
       
       recognition.onspeechstart = () => {
         r.hasContent = true;
-        if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
+        if (r.noSpeechHintTimer) { 
+          clearTimeout(r.noSpeechHintTimer); 
+          r.noSpeechHintTimer = null; 
+        }
       };
       
       r.recognition = recognition;
@@ -455,7 +437,7 @@ export function useUniversalVoiceInput({
       setError('Failed to start voice input. Please try again.');
       setState('idle');
     }
-  }, [language, silenceTimeout, clearTimers, requestStop, cleanupRecognition, scheduleUpdate]);
+  }, [language, vadSilentFrames, minSpeechDuration, clearTimers, requestStop, cleanupRecognition, commitPendingInterim, handleVADLevel]);
 
   const toggleListening = useCallback(() => {
     if (refs.current.state !== 'idle') {
