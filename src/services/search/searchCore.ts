@@ -158,7 +158,7 @@ export class SearchService {
   }
 
   /**
-   * Perform web search
+   * Perform web search with retry
    */
   async webSearch(query: string, options?: WebSearchOptions): Promise<EnrichedSource[]> {
     if (!this.client) {
@@ -170,18 +170,30 @@ export class SearchService {
       return [];
     }
     
-    try {
-      const results = await this.client.webSearch(query, options);
-      return results.map(result => this.toEnrichedSource(result, 'article'));
-    } catch (error) {
-      if (this.isRateLimitError(error)) {
-        console.warn('[SearchService] Rate limit reached, continuing with available sources');
-        this.notifyRateLimit();
-      } else {
-        console.error('[SearchService] Web search failed:', error);
+    // Try with 1 retry for transient failures
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const results = await this.client.webSearch(query, options);
+        return results.map(result => this.toEnrichedSource(result, 'article'));
+      } catch (error) {
+        if (this.isRateLimitError(error)) {
+          console.warn('[SearchService] Rate limit reached, continuing with available sources');
+          this.notifyRateLimit();
+          return [];
+        }
+        
+        if (attempt === 0) {
+          console.warn('[SearchService] Web search failed, retrying in 500ms...');
+          await new Promise(r => setTimeout(r, 500));
+          continue;
+        }
+        
+        console.error('[SearchService] Web search failed after retry:', error);
+        return [];
       }
-      return [];
     }
+    
+    return [];
   }
   
   /**
@@ -298,23 +310,37 @@ export class SearchService {
   private guessSourceType(url: string, defaultType: EnrichedSource['type']): EnrichedSource['type'] {
     const lowerUrl = url.toLowerCase();
     
+    // Academic sources
     if (lowerUrl.includes('arxiv') || lowerUrl.includes('scholar') || 
         lowerUrl.includes('.edu') || lowerUrl.includes('pubmed') ||
-        lowerUrl.includes('researchgate') || lowerUrl.includes('ieee')) {
+        lowerUrl.includes('researchgate') || lowerUrl.includes('ieee') ||
+        lowerUrl.includes('jstor') || lowerUrl.includes('springer')) {
       return 'academic';
     }
+    // News sources
     if (lowerUrl.includes('news') || lowerUrl.includes('cnn') || 
         lowerUrl.includes('bbc') || lowerUrl.includes('reuters') ||
-        lowerUrl.includes('nytimes') || lowerUrl.includes('theguardian')) {
+        lowerUrl.includes('nytimes') || lowerUrl.includes('theguardian') ||
+        lowerUrl.includes('washingtonpost') || lowerUrl.includes('aljazeera')) {
       return 'news';
     }
+    // Official/report sources
     if (lowerUrl.includes('.gov') || lowerUrl.includes('who.int') ||
-        lowerUrl.includes('statista') || lowerUrl.includes('report')) {
+        lowerUrl.includes('statista') || lowerUrl.includes('report') ||
+        lowerUrl.includes('worldbank') || lowerUrl.includes('imf.org')) {
       return 'report';
     }
+    // Social media
     if (lowerUrl.includes('twitter') || lowerUrl.includes('reddit') || 
-        lowerUrl.includes('linkedin') || lowerUrl.includes('facebook')) {
+        lowerUrl.includes('linkedin') || lowerUrl.includes('facebook') ||
+        lowerUrl.includes('x.com') || lowerUrl.includes('threads')) {
       return 'social';
+    }
+    // Video sources
+    if (lowerUrl.includes('youtube') || lowerUrl.includes('youtu.be') ||
+        lowerUrl.includes('vimeo') || lowerUrl.includes('dailymotion') ||
+        lowerUrl.includes('twitch')) {
+      return 'other'; // Could add 'video' type if needed
     }
     
     return defaultType;
