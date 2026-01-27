@@ -87,6 +87,10 @@
     --phase-synthesis: 200 55% 52%;
     --phase-thinking: 265 40% 55%;
 
+    /* Research accent - soft blue tint */
+    --research: 210 100% 81%;
+    --research-muted: 210 60% 70%;
+
     /* Typography - Inter for clean, readable UI */
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     --font-serif: 'Instrument Serif', Georgia, serif;
