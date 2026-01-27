@@ -152,71 +152,16 @@ function cleanupIncompleteMessages(messages: Message[]): Message[] {
   });
 }
 
-/**
- * Detect if a conversation has real research evidence (artifacts).
- * Used for auto-migration of legacy conversations.
- */
-function detectResearchEvidence(messages: Message[]): boolean {
-  return messages.some(m => 
-    m.role === 'assistant' && (m.artifacts?.length ?? 0) > 0
-  );
-}
-
-/**
- * Migrate legacy conversations to new researchExecutedAt field.
- * - If conversation has artifacts → set researchExecutedAt to conversation createdAt
- * - If conversation has hasUsedResearch=true but no artifacts → clear the flag (was bug)
- * - Clear deprecated hasUsedResearch field
- */
-function migrateConversation(c: Conversation): Conversation {
-  // Already migrated
-  if (c.researchExecutedAt !== undefined && c.hasUsedResearch === undefined) {
-    return c;
-  }
-  
-  const hasEvidence = detectResearchEvidence(c.messages);
-  
-  // If has evidence, set researchExecutedAt
-  if (hasEvidence && !c.researchExecutedAt) {
-    return {
-      ...c,
-      researchExecutedAt: c.createdAt, // Use conversation creation time as fallback
-      hasUsedResearch: undefined, // Clear deprecated field
-    };
-  }
-  
-  // If legacy flag but no evidence, clear it (was the bug)
-  if (c.hasUsedResearch && !hasEvidence) {
-    return {
-      ...c,
-      hasUsedResearch: undefined,
-      researchExecutedAt: undefined,
-    };
-  }
-  
-  // Just clear the deprecated field if it exists
-  if (c.hasUsedResearch !== undefined) {
-    return {
-      ...c,
-      hasUsedResearch: undefined,
-    };
-  }
-  
-  return c;
-}
-
 function loadConversations(): Conversation[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
-      return parsed.map((c: Conversation) => 
-        migrateConversation({
-          ...c,
-          status: 'idle' as ConversationStatus,
-          messages: cleanupIncompleteMessages(c.messages),
-        })
-      );
+      return parsed.map((c: Conversation) => ({
+        ...c,
+        status: 'idle' as ConversationStatus,
+        messages: cleanupIncompleteMessages(c.messages),
+      }));
     }
   } catch (e) {
     console.error('Failed to load conversations:', e);
@@ -437,15 +382,12 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   }, [conversations, projects]);
 
   // Replace all conversations (used by Firebase sync)
-  // IMPORTANT: Apply cleanup and migration to handle incomplete generations and legacy data
   const replaceConversations = useCallback((newConversations: Conversation[]) => {
-    const cleanedConversations = newConversations.map(c => 
-      migrateConversation({
-        ...c,
-        status: 'idle' as ConversationStatus,
-        messages: cleanupIncompleteMessages(c.messages),
-      })
-    );
+    const cleanedConversations = newConversations.map(c => ({
+      ...c,
+      status: 'idle' as ConversationStatus,
+      messages: cleanupIncompleteMessages(c.messages),
+    }));
     
     setConversations(cleanedConversations);
     setActiveConversationId(prev => {
@@ -595,8 +537,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       return { 
         ...c, 
         researchExecutedAt: Date.now(),
-        // Clear deprecated flag if present
-        hasUsedResearch: undefined,
         updatedAt: Date.now(),
       };
     }));

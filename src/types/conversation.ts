@@ -164,12 +164,8 @@ export interface Conversation {
    * Timestamp when deep research was actually executed in this conversation.
    * Set ONLY when the research pipeline starts (not when user selects research mode).
    * If undefined/null, research has not been used yet.
-   * 
-   * This is the SINGLE SOURCE OF TRUTH for research usage tracking.
    */
   researchExecutedAt?: number;
-  /** @deprecated Use researchExecutedAt instead. Kept for migration compatibility. */
-  hasUsedResearch?: boolean;
   /** Custom title set by user (overrides auto-generated title) */
   customTitle?: string;
   /** Whether this conversation is pinned to top */
