@@ -105,6 +105,12 @@ export function useUniversalVoiceInput({
     
     if (!r.pendingUpdate) return;
     
+    // CRITICAL: Don't process updates if stop was requested - prevents late writes
+    if (r.stopRequested || r.state === 'idle') {
+      r.pendingUpdate = null;
+      return;
+    }
+    
     const { final, interim } = r.pendingUpdate;
     r.pendingUpdate = null;
     
@@ -164,22 +170,36 @@ export function useUniversalVoiceInput({
 
   const requestStop = useCallback((commitInterim = true) => {
     const r = refs.current;
+    
+    // CRITICAL: Set stopRequested FIRST to block any pending RAF updates
+    r.stopRequested = true;
+    r.shouldRestart = false;
+    
+    // Cancel any pending RAF update immediately
+    if (r.rafId) {
+      cancelAnimationFrame(r.rafId);
+      r.rafId = null;
+    }
+    r.pendingUpdate = null;
+    
     if (!r.recognition) {
       setState('idle');
       return;
     }
-    if (r.stopRequested) return;
 
-    r.stopRequested = true;
-    r.shouldRestart = false;
     clearTimers();
 
     if (commitInterim) {
-      commitPendingInterim();
-    } else {
-      callbacksRef.current.onInterimTranscript?.('');
-      r.lastInterim = '';
+      // Commit any pending interim text synchronously (not via RAF)
+      const pending = normalizeWhitespace(r.lastInterim);
+      if (pending && shouldCommitInterim(r.lastFinal, pending)) {
+        callbacksRef.current.onTranscript(pending);
+      }
     }
+    
+    // Clear interim state
+    r.lastInterim = '';
+    callbacksRef.current.onInterimTranscript?.('');
 
     setState('stopping');
 
@@ -188,14 +208,14 @@ export function useUniversalVoiceInput({
     // Force abort fallback
     r.stopFallbackTimer = setTimeout(() => {
       try { r.recognition?.abort(); } catch {}
-    }, 400);
+    }, 300);
 
     // Ultimate fallback
     r.forceIdleTimer = setTimeout(() => {
       cleanupRecognition();
       setState('idle');
-    }, 1000);
-  }, [clearTimers, commitPendingInterim, cleanupRecognition]);
+    }, 800);
+  }, [clearTimers, cleanupRecognition]);
 
   const stopListening = useCallback(() => requestStop(true), [requestStop]);
 
@@ -331,24 +351,36 @@ export function useUniversalVoiceInput({
       };
       
       recognition.onend = () => {
+        // If stop was requested, just cleanup - don't commit anything more
+        if (r.stopRequested) {
+          cleanupRecognition();
+          setState('idle');
+          return;
+        }
+        
         // Auto-restart logic
         const shouldAutoRestart = 
             r.shouldRestart && 
-            !r.stopRequested && 
             r.state === 'listening' &&
             r.restartCount < r.maxRestarts;
             
         if (shouldAutoRestart) {
           r.restartCount++;
           
-          // Commit pending interim before restart
+          // Commit pending interim before restart (only if not stopping)
           const pendingInterim = normalizeWhitespace(r.lastInterim);
           if (pendingInterim && shouldCommitInterim(r.lastFinal, pendingInterim)) {
             callbacksRef.current.onTranscript(pendingInterim);
           }
           
           setTimeout(() => {
-            if (r.shouldRestart && !r.stopRequested && r.state === 'listening') {
+            // Re-check stop state before restarting
+            if (r.stopRequested) {
+              cleanupRecognition();
+              setState('idle');
+              return;
+            }
+            if (r.shouldRestart && r.state === 'listening') {
               try {
                 r.lastFinal = '';
                 r.lastInterim = '';
@@ -365,7 +397,11 @@ export function useUniversalVoiceInput({
           return;
         }
         
-        commitPendingInterim();
+        // Normal end - commit any remaining interim
+        const pendingInterim = normalizeWhitespace(r.lastInterim);
+        if (pendingInterim && shouldCommitInterim(r.lastFinal, pendingInterim)) {
+          callbacksRef.current.onTranscript(pendingInterim);
+        }
         cleanupRecognition();
         setState('idle');
       };
@@ -406,7 +442,9 @@ export function useUniversalVoiceInput({
       };
       
       recognition.onresult = (event: any) => {
-        if (r.stopRequested || r.state !== 'listening') return;
+        // CRITICAL: Double-check stop state to prevent race conditions
+        if (r.stopRequested) return;
+        if (r.state !== 'listening') return;
 
         // Clear timers on any speech
         if (r.silenceTimer) { clearTimeout(r.silenceTimer); r.silenceTimer = null; }
@@ -434,6 +472,9 @@ export function useUniversalVoiceInput({
         if (mergedFinal || mergedInterim) {
           r.hasContent = true;
         }
+        
+        // CRITICAL: Check again before scheduling - stop may have been requested during processing
+        if (r.stopRequested) return;
         
         // Schedule batched update for smooth UI
         scheduleUpdate(mergedFinal, mergedInterim);
