@@ -359,6 +359,39 @@ export class GroundingAccumulator {
   }
   
   /**
+   * Get a compact source list for context injection (more efficient than formatForContext)
+   * Returns a condensed format suitable for LLM context with source type grouping
+   */
+  getCompactSourceList(): string {
+    const byType: Record<string, AccumulatedSource[]> = {};
+    
+    for (const source of this.sources) {
+      const type = source.type || 'other';
+      if (!byType[type]) byType[type] = [];
+      byType[type].push(source);
+    }
+    
+    const parts: string[] = [];
+    const typeOrder = ['academic', 'report', 'news', 'article', 'social', 'other'];
+    
+    for (const type of typeOrder) {
+      const sources = byType[type];
+      if (!sources || sources.length === 0) continue;
+      
+      parts.push(`[${type.toUpperCase()}]`);
+      for (const s of sources.slice(0, 5)) {
+        const verified = s.origin === 'gemini-grounding' ? ' ✓' : '';
+        parts.push(`• ${s.title}${verified}: ${s.url}`);
+      }
+      if (sources.length > 5) {
+        parts.push(`  (+${sources.length - 5} more)`);
+      }
+    }
+    
+    return parts.join('\n');
+  }
+  
+  /**
    * Reset the accumulator
    */
   reset(): void {
