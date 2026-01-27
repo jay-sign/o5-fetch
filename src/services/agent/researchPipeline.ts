@@ -1275,153 +1275,73 @@ The writer will use your output to create the final artifact.`;
     const totalSources = context.grounding.getTotalSourceCount();
     const currentYear = new Date().getFullYear();
     
-    // === SEARCH QUERIES (for transparency) ===
-    const searchQueries = context.grounding.toGroundingMetadata().webSearchQueries;
-    const queriesSection = searchQueries.length > 0
-      ? searchQueries.map((q, i) => `${i + 1}. "${q}"`).join('\n')
-      : '(none recorded)';
-    
-    // === SOURCES SECTION ===
+    // Build compact source list
     const allSources = context.grounding.getSources();
-    const verifiedSources = allSources
-      .filter(s => s.origin === 'gemini-grounding')
-      .slice(0, 12)
-      .map((s, i) => `${i + 1}. [${s.title}](${s.url}) - ${s.domain} ✓${s.snippet ? `\n   "${s.snippet.slice(0, 180)}..."` : ''}`)
+    const sourceList = allSources.slice(0, 15)
+      .map((s, i) => `${i + 1}. [${s.title}](${s.url})${s.origin === 'gemini-grounding' ? ' ✓' : ''}`)
       .join('\n');
     
-    const additionalSources = allSources
-      .filter(s => s.origin !== 'gemini-grounding')
-      .slice(0, 10)
-      .map((s, i) => `${i + 1}. [${s.title}](${s.url}) - ${s.domain}${s.snippet ? `\n   "${s.snippet.slice(0, 180)}..."` : ''}`)
-      .join('\n');
+    // Build analysis summary
+    const insights = (context.analysis?.keyInsights || [])
+      .map((i, idx) => `${idx + 1}. [${i.confidence?.toUpperCase()}] ${i.insight}`)
+      .join('\n') || '(none)';
     
-    // === ANALYSIS SECTION ===
-    const analysisSection = context.analysis ? `
-KEY INSIGHTS (include ALL in your document):
-${(context.analysis.keyInsights || []).map((i, idx) => `${idx + 1}. [${(i.confidence || 'medium').toUpperCase()}] ${i.insight || ''}${(i.implications?.length) ? `\n   → Implications: ${i.implications.join('; ')}` : ''}`).join('\n') || '(none identified)'}
-
-PATTERNS DISCOVERED:
-${(context.analysis.patterns || []).map((p, idx) => `${idx + 1}. ${p.name || 'Pattern'}: ${p.description || ''}\n   Evidence: ${(p.evidence || []).slice(0, 3).join('; ') || 'none'}`).join('\n') || '(none identified)'}
-
-POINTS OF AGREEMENT ACROSS SOURCES:
-${(context.analysis.agreements || []).map((a, idx) => `${idx + 1}. ${a}`).join('\n') || '(none identified)'}
-
-CONTRADICTIONS TO ADDRESS:
-${(context.analysis.contradictions || []).map((c, idx) => `${idx + 1}. ${c.claim || ''}\n   Sources: ${(c.sources || []).join(', ')}${c.resolution ? `\n   Resolution: ${c.resolution}` : ''}`).join('\n') || '(none identified)'}
-
-KNOWLEDGE GAPS (acknowledge these as limitations):
-${(context.analysis.knowledgeGaps || []).map((g, idx) => `${idx + 1}. ${g}`).join('\n') || '(none identified)'}
-` : '';
-
-    // === CRITIQUE SECTION ===
-    const critiqueSection = context.critique ? `
-RESEARCH QUALITY:
-- Overall Confidence: ${Math.round((context.critique.overallConfidence || 0.7) * 100)}%
-- Strengths: ${(context.critique.strengths || []).slice(0, 3).join('; ') || 'None noted'}
-- Weaknesses: ${(context.critique.weaknesses || []).slice(0, 3).map(w => `[${w?.severity || 'medium'}] ${w?.issue || ''}`).join('; ') || 'None noted'}
-- Missing Perspectives: ${(context.critique.missingPerspectives || []).slice(0, 3).join('; ') || 'None noted'}
-` : '';
-
-    // === SYNTHESIS SECTION (document structure) ===
+    const patterns = (context.analysis?.patterns || [])
+      .map((p, idx) => `${idx + 1}. ${p.name}: ${p.description}`)
+      .join('\n') || '(none)';
+    
+    const gaps = (context.analysis?.knowledgeGaps || []).join('; ') || '(none)';
+    
+    // Build document outline
     const sections = context.synthesis.sections.length > 0
       ? context.synthesis.sections.map(s => 
-          `### ${s.title}\n${s.content}${s.keyTakeaways?.length ? `\n\n**Key Takeaways:**\n${s.keyTakeaways.map(t => `- ${t}`).join('\n')}` : ''}`
+          `### ${s.title}\n${s.content}${s.keyTakeaways?.length ? `\nTakeaways: ${s.keyTakeaways.join('; ')}` : ''}`
         ).join('\n\n')
-      : '(create sections based on the key insights and patterns above)';
+      : '(create from insights)';
     
-    // === IMAGES ===
-    const images = context.imageSources.slice(0, 5)
-      .map(img => `- ![${img.title || 'Research image'}](${img.url})`)
+    // Build images list
+    const images = context.imageSources.slice(0, 4)
+      .map(img => `![${img.title || 'Image'}](${img.url})`)
       .join('\n');
-    
-    return `Write a comprehensive, publication-quality research document for:
 
-"${context.query}"
+    // Continuation section
+    const continuation = context.continuationContext 
+      ? `\n=== CONTINUATION ===\n${context.continuationContext}\nDo NOT repeat - continue from where it ended.\n`
+      : '';
 
-CORE QUESTION: ${context.plan?.coreQuestion || context.query}
+    return `Write a publication-quality research document for: "${context.query}"
 
-Current Year: ${currentYear}
-Research Confidence: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 'N/A'}%
-Total Sources: ${totalSources} (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} from search)
+CORE: ${context.plan?.coreQuestion || context.query}
+Year: ${currentYear} | Confidence: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 70}% | Sources: ${totalSources}
 
-================================================================================
-EXECUTIVE SUMMARY (use as your opening paragraph)
-================================================================================
+=== OPENING (use as first paragraph) ===
 ${context.synthesis.executiveSummary}
 
-================================================================================
-SEARCH QUERIES USED (for context)
-================================================================================
-${queriesSection}
+=== SOURCES (cite with [text](url)) ===
+${sourceList || '(none)'}
 
-================================================================================
-VERIFIED SOURCES - HIGH PRIORITY (cite these first)
-================================================================================
-${verifiedSources || '(none available)'}
+=== KEY INSIGHTS (include ALL) ===
+${insights}
 
-================================================================================
-ADDITIONAL SOURCES
-================================================================================
-${additionalSources || '(none available)'}
+=== PATTERNS ===
+${patterns}
 
-================================================================================
-ANALYSIS FINDINGS - MUST INCLUDE ALL
-================================================================================
-${analysisSection}
+=== GAPS (acknowledge as limitations) ===
+${gaps}
 
-================================================================================
-QUALITY ASSESSMENT
-================================================================================
-${critiqueSection}
-
-================================================================================
-DOCUMENT STRUCTURE - FOLLOW THIS OUTLINE
-================================================================================
+=== DOCUMENT OUTLINE ===
 ${sections}
 
-================================================================================
-CONCLUSIONS (include at end)
-================================================================================
-${context.synthesis.conclusions.length > 0 ? context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') : '(derive from key insights)'}
+=== CONCLUSIONS ===
+${context.synthesis.conclusions.length > 0 ? context.synthesis.conclusions.join('\n') : '(derive from insights)'}
 
-================================================================================
-LIMITATIONS (acknowledge honestly)
-================================================================================
-${context.synthesis.limitations.length > 0 ? context.synthesis.limitations.map((l, i) => `${i + 1}. ${l}`).join('\n') : '(note any gaps in coverage)'}
+=== RECOMMENDATIONS ===
+${context.synthesis.recommendations.length > 0 ? context.synthesis.recommendations.join('\n') : '(if applicable)'}
 
-================================================================================
-RECOMMENDATIONS (if applicable)
-================================================================================
-${context.synthesis.recommendations.length > 0 ? context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n') : '(optional)'}
-
-${images ? `================================================================================
-IMAGES - INTEGRATE WHERE RELEVANT
-================================================================================
-${images}` : ''}
-
-${context.continuationContext ? `================================================================================
-CONTINUATION CONTEXT - RESUME FROM PREVIOUS GENERATION
-================================================================================
-${context.continuationContext}
-
-IMPORTANT: This is a continuation of a previously interrupted generation.
-DO NOT repeat content that was already written. Pick up exactly where you left off.
-` : ''}
-
-================================================================================
-WRITING INSTRUCTIONS
-================================================================================
-1. Start with the executive summary as your opening
-2. Follow the DOCUMENT STRUCTURE outline above
-3. Include ALL key insights from the analysis
-4. Cite sources using [text](url) format for every claim
-5. Use clear headings (##, ###) for sections
-6. Keep paragraphs short (3-4 sentences)
-7. Bold key findings and conclusions
-8. Acknowledge limitations honestly
-9. End with conclusions and recommendations
-
-Make this publication-ready. The user sees ONLY this artifact.`;
+${images ? `=== IMAGES ===\n${images}\n` : ''}${continuation}
+INSTRUCTIONS:
+• Lead with executive summary • Follow outline • Cite every claim [text](url)
+• Use ## headings • Short paragraphs • Bold key findings • Acknowledge limitations`;
   }
   
   // ==========================================================================

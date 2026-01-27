@@ -398,23 +398,30 @@ export class GroundingAccumulator {
   private guessSourceType(url: string): Source['type'] {
     const lowerUrl = url.toLowerCase();
     
+    // Academic sources
     if (lowerUrl.includes('arxiv') || lowerUrl.includes('scholar') || 
         lowerUrl.includes('.edu') || lowerUrl.includes('pubmed') ||
-        lowerUrl.includes('researchgate') || lowerUrl.includes('ieee')) {
+        lowerUrl.includes('researchgate') || lowerUrl.includes('ieee') ||
+        lowerUrl.includes('jstor') || lowerUrl.includes('springer')) {
       return 'academic';
     }
+    // News sources
     if (lowerUrl.includes('news') || lowerUrl.includes('cnn') || 
         lowerUrl.includes('bbc') || lowerUrl.includes('reuters') ||
         lowerUrl.includes('nytimes') || lowerUrl.includes('theguardian') ||
-        lowerUrl.includes('aljazeera')) {
+        lowerUrl.includes('washingtonpost') || lowerUrl.includes('aljazeera')) {
       return 'news';
     }
+    // Official/report sources
     if (lowerUrl.includes('.gov') || lowerUrl.includes('who.int') ||
-        lowerUrl.includes('statista') || lowerUrl.includes('report')) {
+        lowerUrl.includes('statista') || lowerUrl.includes('report') ||
+        lowerUrl.includes('worldbank') || lowerUrl.includes('imf.org')) {
       return 'report';
     }
+    // Social media
     if (lowerUrl.includes('twitter') || lowerUrl.includes('reddit') || 
-        lowerUrl.includes('linkedin') || lowerUrl.includes('facebook')) {
+        lowerUrl.includes('linkedin') || lowerUrl.includes('facebook') ||
+        lowerUrl.includes('x.com') || lowerUrl.includes('threads')) {
       return 'social';
     }
     
