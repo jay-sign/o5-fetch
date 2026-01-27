@@ -497,13 +497,20 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     return 'research';
   }, [conversations]);
 
-  // Research usage tracking
+  // Research usage tracking - checks both flag AND existing research messages
   const hasUsedResearch = useCallback((conversationId: string | null): boolean => {
     if (!conversationId || conversationId.startsWith('temp-')) {
       return false;
     }
     const conversation = conversations.find(c => c.id === conversationId);
-    return conversation?.hasUsedResearch ?? false;
+    if (!conversation) return false;
+    
+    // Check explicit flag first
+    if (conversation.hasUsedResearch) return true;
+    
+    // Fallback: check if any assistant message used research mode
+    // This handles existing chats that had research before tracking was added
+    return conversation.messages.some(m => m.role === 'assistant' && m.mode === 'research');
   }, [conversations]);
 
   const markResearchUsed = useCallback((conversationId: string) => {
