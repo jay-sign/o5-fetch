@@ -62,6 +62,9 @@ const MemoizedMessage = memo(function MemoizedMessage({
   // Re-render if completion state just changed (transition from incomplete to complete)
   if (!pMsg.isComplete && nMsg.isComplete) return false;
   
+  // Re-render if failure state changed (for retry/continue button visibility)
+  if (pMsg.isFailed !== nMsg.isFailed) return false;
+  
   // Re-render if branching state changed
   if (pMsg.siblingIndex !== nMsg.siblingIndex) return false;
   if (pMsg.siblingIds?.length !== nMsg.siblingIds?.length) return false;
