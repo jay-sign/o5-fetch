@@ -110,9 +110,18 @@ function generateTitle(content: string, attachments?: FileAttachment[]): string 
  */
 function cleanupIncompleteMessages(messages: Message[]): Message[] {
   return messages.map((m, mIdx, arr) => {
-    const inferredParent = m.parentMessageId !== undefined 
-      ? m.parentMessageId 
-      : mIdx === 0 ? null : arr[mIdx - 1]?.id ?? null;
+    // If parentMessageId is missing after persistence (some backends may drop null),
+    // we must be careful not to "rewire" branched messages into a flat chain.
+    //
+    // Heuristic:
+    // - For edited user branches (branchId present), a missing parent should be treated as root (null)
+    //   rather than inferred as previous array item (which destroys the tree).
+    // - For non-branch messages, keep the legacy sequential inference so old data still loads.
+    const inferredParent = m.parentMessageId !== undefined
+      ? m.parentMessageId
+      : (m.branchId && m.role === 'user')
+        ? null
+        : (mIdx === 0 ? null : arr[mIdx - 1]?.id ?? null);
     
     // Clean up incomplete assistant messages
     if (m.role === 'assistant' && (m.isStreaming || !m.isComplete)) {
