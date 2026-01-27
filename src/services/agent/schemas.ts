@@ -798,37 +798,20 @@ export function buildArtifactContext(
   messages: Array<{ role: string; content: string; artifacts?: Array<{ name: string; content: string }> }>
 ): string {
   const parts: string[] = [];
-  // Take more recent messages but be smarter about artifact inclusion
-  const recentMessages = messages.slice(-12);
-  
-  // Track total context size to avoid exceeding limits
-  let totalChars = 0;
-  const MAX_CONTEXT_CHARS = 24000; // ~6k tokens budget for context
+  const recentMessages = messages.slice(-10);
   
   for (const msg of recentMessages) {
     const role = msg.role === 'user' ? 'User' : 'Assistant';
-    const contentPreview = msg.content.length > 500 
-      ? `${msg.content.slice(0, 400)}...[truncated]`
-      : msg.content;
-    parts.push(`${role}: ${contentPreview}`);
-    totalChars += contentPreview.length;
+    parts.push(`${role}: ${msg.content}`);
     
     if (msg.artifacts?.length) {
       for (const artifact of msg.artifacts) {
-        // Dynamic truncation based on remaining budget
-        const remainingBudget = Math.max(2000, MAX_CONTEXT_CHARS - totalChars);
-        const content = artifact.content.length > remainingBudget
-          ? `${artifact.content.slice(0, remainingBudget * 0.7)}\n\n[...truncated...]\n\n${artifact.content.slice(-remainingBudget * 0.3)}`
+        const content = artifact.content.length > 8000 
+          ? `${artifact.content.slice(0, 6000)}\n\n[...truncated...]\n\n${artifact.content.slice(-2000)}`
           : artifact.content;
         parts.push(`\n📄 [RESEARCH: ${artifact.name}]\n${content}\n`);
-        totalChars += content.length;
-        
-        // Stop adding artifacts if we're over budget
-        if (totalChars > MAX_CONTEXT_CHARS) break;
       }
     }
-    
-    if (totalChars > MAX_CONTEXT_CHARS) break;
   }
   
   return parts.join('\n\n');
