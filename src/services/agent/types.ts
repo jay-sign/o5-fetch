@@ -67,6 +67,9 @@ export interface AgentCallbacks {
   /** Called on error */
   onError: (error: string) => void;
   
+  /** Called once the orchestrator resolves the effective mode for this request */
+  onResolvedMode?: (mode: ResponseMode) => void;
+
   /** Called when deep research pipeline actually starts (not just selected) */
   onResearchStarted?: () => void;
 }

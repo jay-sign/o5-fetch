@@ -201,8 +201,12 @@ export function ChatApp() {
 
   // Track live sources during research with auto-open logic
   useEffect(() => {
-    if (isActiveConversationGenerating && currentMode === 'research') {
-      const lastMessage = messages[messages.length - 1];
+    const lastMessage = messages[messages.length - 1];
+    const effectiveMode = (lastMessage?.role === 'assistant' && lastMessage.mode)
+      ? lastMessage.mode
+      : currentMode;
+
+    if (isActiveConversationGenerating && effectiveMode === 'research') {
       if (lastMessage?.role === 'assistant' && !lastMessage.isComplete) {
         // Collect legacy sources
         const legacySources = lastMessage.sources || [];
