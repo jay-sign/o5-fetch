@@ -144,7 +144,7 @@ export function MessageInput({
     onTranscript: handleVoiceTranscript,
     onInterimTranscript: handleVoiceInterim,
     onListeningChange: handleVoiceListeningChange,
-    silenceTimeout: 2500, // Increased for better speech capture
+    silenceTimeout: 1800, // Smart auto-stop with contextual timing
   });
   
   // Display value: committed query + interim speech
