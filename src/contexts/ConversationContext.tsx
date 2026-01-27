@@ -155,10 +155,6 @@ function cleanupIncompleteMessages(messages: Message[]): Message[] {
 /**
  * Detect if a conversation has real research evidence (artifacts).
  * Used for auto-migration of legacy conversations.
- * 
- * @deprecated REMOVE AFTER 2025-03-01 - Migration will have completed for all users.
- * Delete: detectResearchEvidence, migrateConversation functions
- * And remove migrateConversation calls from loadConversations and replaceConversations
  */
 function detectResearchEvidence(messages: Message[]): boolean {
   return messages.some(m => 
