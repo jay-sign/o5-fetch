@@ -504,6 +504,15 @@ export function useChat() {
       await agentService.run(
         { messages, mode: currentMode, abortSignal, files, hasUsedResearch: retryHasUsedResearch },
         {
+          onResolvedMode: (resolvedMode) => {
+            if (abortSignal.aborted) return;
+            store.updateAssistantMessage(conversationId, assistantMessageId, { mode: resolvedMode });
+          },
+          onResearchStarted: () => {
+            if (conversationId && !conversationId.startsWith('temp-')) {
+              store.markResearchUsed(conversationId);
+            }
+          },
           onThinking: (topic, thought) => {
             if (abortSignal.aborted) return;
             store.addThinking(conversationId, assistantMessageId, topic, thought);
@@ -622,6 +631,15 @@ export function useChat() {
       await agentService.run(
         { messages, mode: currentMode, abortSignal, files, hasUsedResearch: editHasUsedResearch },
         {
+          onResolvedMode: (resolvedMode) => {
+            if (abortSignal.aborted) return;
+            store.updateAssistantMessage(conversationId, assistantMessageId, { mode: resolvedMode });
+          },
+          onResearchStarted: () => {
+            if (conversationId && !conversationId.startsWith('temp-')) {
+              store.markResearchUsed(conversationId);
+            }
+          },
           onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
           onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },
           onSource: (source) => { if (!abortSignal.aborted) store.addSource(conversationId, assistantMessageId, source); },
@@ -773,6 +791,15 @@ export function useChat() {
             continuationContext, // Pass the continuation context
           },
           {
+            onResolvedMode: (resolvedMode) => {
+              if (abortSignal.aborted) return;
+              store.updateAssistantMessage(activeId, messageId, { mode: resolvedMode });
+            },
+            onResearchStarted: () => {
+              if (activeId && !activeId.startsWith('temp-')) {
+                store.markResearchUsed(activeId);
+              }
+            },
             onThinking: (topic, thought) => {
               if (abortSignal.aborted) return;
               store.addThinking(activeId, messageId, topic, thought);
