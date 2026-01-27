@@ -134,12 +134,10 @@ export function useChat() {
       const { abortSignal, messages } = result;
 
       // Check if research has already been used in this conversation
+      // NOTE: We do NOT mark research as used here - that happens in onResearchStarted callback
+      // This ensures we only count it when the orchestrator ACTUALLY runs research,
+      // not when the user just selects research mode (model may decide to use chat instead)
       const conversationHasUsedResearch = store.hasUsedResearch(convoId);
-      
-      // Mark research as used for this conversation (once per chat limit)
-      if (mode === 'research' && convoId && !convoId.startsWith('temp-')) {
-        store.markResearchUsed(convoId);
-      }
 
       // Attachments are now pre-uploaded in MessageInput via useImmediateUpload
       // No need to upload here - they already have Firebase URLs
@@ -173,6 +171,13 @@ export function useChat() {
           onGrounding: (grounding) => {
             if (abortSignal.aborted) return;
             store.setGrounding(convoId, assistantMessageId, grounding);
+          },
+          onResearchStarted: () => {
+            // Only mark research as used when the orchestrator ACTUALLY starts research
+            // This ensures we don't count it when model decides to use chat mode instead
+            if (convoId && !convoId.startsWith('temp-')) {
+              store.markResearchUsed(convoId);
+            }
           },
           onArtifactStart: (name) => {
             if (abortSignal.aborted) return '';
