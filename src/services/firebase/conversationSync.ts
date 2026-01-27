@@ -4,6 +4,11 @@ import type { Conversation, Message, FileAttachment } from '@/types/conversation
 
 const CONVERSATIONS_PATH = (uid: string) => `users/${uid}/conversations`;
 
+// Firebase RTDB treats `null` as a delete marker in some write paths.
+// We store root parents as a sentinel to avoid losing parentMessageId on reload
+// (which would flatten edit/retry branches into a linear chain).
+const ROOT_PARENT_SENTINEL = '__root__';
+
 /**
  * Deep clean an object to remove undefined values (Firebase doesn't accept them)
  * Also removes File objects and other non-serializable data
@@ -49,13 +54,34 @@ function serializeAttachment(attachment: FileAttachment): Omit<FileAttachment, '
 // Serialize a message for Firebase storage
 function serializeMessage(message: Message): Message {
   const cleaned = cleanForFirebase(message);
-  if (cleaned.attachments && cleaned.attachments.length > 0) {
+
+  // Preserve root parent relationships across Firebase round-trips.
+  // If parentMessageId is null (valid root), store a sentinel instead of null.
+  const normalized: Message = {
+    ...cleaned,
+    parentMessageId: cleaned.parentMessageId === null ? ROOT_PARENT_SENTINEL : cleaned.parentMessageId,
+  };
+
+  if (normalized.attachments && normalized.attachments.length > 0) {
     return {
-      ...cleaned,
-      attachments: cleaned.attachments.map(serializeAttachment) as FileAttachment[],
+      ...normalized,
+      attachments: normalized.attachments.map(serializeAttachment) as FileAttachment[],
     };
   }
-  return cleaned;
+  return normalized;
+}
+
+function normalizeConversationFromFirebase(conv: Conversation): Conversation {
+  return {
+    ...conv,
+    messages: (conv.messages || []).map((m) => ({
+      ...m,
+      parentMessageId:
+        (m as unknown as { parentMessageId?: unknown }).parentMessageId === ROOT_PARENT_SENTINEL
+          ? null
+          : m.parentMessageId,
+    })),
+  };
 }
 
 // Serialize a conversation for Firebase storage
@@ -150,6 +176,7 @@ export async function loadConversationsFromFirebase(uid: string): Promise<Conver
     const data = snapshot.val() as Record<string, Conversation>;
     // Apply recovery for interrupted streaming messages
     return Object.values(data)
+      .map(normalizeConversationFromFirebase)
       .map(recoverInterruptedMessages)
       .sort((a, b) => b.updatedAt - a.updatedAt);
   } catch (error) {
@@ -184,6 +211,7 @@ export function subscribeToConversations(
       const data = snapshot.val() as Record<string, Conversation>;
       // Apply recovery for interrupted streaming messages
       const conversations = Object.values(data)
+        .map(normalizeConversationFromFirebase)
         .map(recoverInterruptedMessages)
         .sort((a, b) => b.updatedAt - a.updatedAt);
       onUpdate(conversations);
