@@ -143,7 +143,8 @@ const TriggerButton = forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<H
 );
 TriggerButton.displayName = 'TriggerButton';
 
-export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
+export const AuthButton = forwardRef<HTMLDivElement, AuthButtonProps>(
+  function AuthButton({ isCollapsed = false }, ref) {
   const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, updateAvatar, isUsernameAvailable } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [showSignInMenu, setShowSignInMenu] = useState(false);
@@ -512,4 +513,6 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
       </DropdownMenuContent>
     </DropdownMenu>
   );
-}
+});
+
+AuthButton.displayName = 'AuthButton';

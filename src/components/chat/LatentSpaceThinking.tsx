@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useState, useMemo, useEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useRef, forwardRef } from 'react';
 import type { ThinkingStep, ResponseMode, Source, ImageSource, GroundingMetadata } from '@/types/conversation';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { SourcesPreview } from './SourcesPreview';
@@ -46,14 +46,15 @@ interface LatentSpaceThinkingProps {
  * 
  * Styles are defined in index.css under "LATENT SPACE THINKING" section.
  */
-export function LatentSpaceThinking({ 
-  thinking, 
-  mode, 
-  sources = [], 
-  images = [], 
-  grounding, 
-  onOpenSources 
-}: LatentSpaceThinkingProps) {
+export const LatentSpaceThinking = forwardRef<HTMLDivElement, LatentSpaceThinkingProps>(
+  function LatentSpaceThinking({ 
+    thinking, 
+    mode, 
+    sources = [], 
+    images = [], 
+    grounding, 
+    onOpenSources 
+  }, ref) {
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
   const [pulseActive, setPulseActive] = useState(false);
   const lastThoughtCountRef = useRef(0);
@@ -130,7 +131,9 @@ export function LatentSpaceThinking({
   const hasAnyContent = thoughtsWithContent.length > 0;
 
   return (
-    <div className={cn(
+    <div 
+      ref={ref}
+      className={cn(
       "latent-space-container relative overflow-hidden rounded-2xl",
       pulseActive && "latent-pulse-active"
     )}>
@@ -231,4 +234,6 @@ export function LatentSpaceThinking({
       </div>
     </div>
   );
-}
+});
+
+LatentSpaceThinking.displayName = 'LatentSpaceThinking';

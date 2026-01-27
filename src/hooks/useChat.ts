@@ -416,25 +416,48 @@ export function useChat() {
   // streaming, the generation is stale/orphaned. This can happen when the background
   // async work keeps running (or never rejects) while the chat bubble is already marked
   // as failed/stopped. Force-unlock the UI so user can send/retry immediately.
+  // 
+  // IMPORTANT: Use a debounce to avoid race conditions during edit/retry operations.
+  // When editMessageAndBranch or retryMessageAndBranch create new streaming messages,
+  // React may not have batched the state update before this effect runs, causing
+  // premature abortion of legitimate requests.
+  const watchdogTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  
   useEffect(() => {
+    // Clear any pending watchdog timer
+    if (watchdogTimeoutRef.current) {
+      clearTimeout(watchdogTimeoutRef.current);
+      watchdogTimeoutRef.current = null;
+    }
+    
     // Skip if not processing
     if (!store.isProcessing && !store.generatingConversationId) return;
 
-    const genId = store.generatingConversationId;
-    const genConversation = genId ? store.conversations.find(c => c.id === genId) : null;
-    
-    // Check if there's ANY streaming assistant message in the generating conversation
-    const hasStreamingAssistant = !!genConversation?.messages?.some(
-      m => m.role === 'assistant' && m.isStreaming
-    );
+    // Debounce the check to allow state to settle after edit/retry
+    watchdogTimeoutRef.current = setTimeout(() => {
+      const genId = store.generatingConversationId;
+      const genConversation = genId ? store.conversations.find(c => c.id === genId) : null;
+      
+      // Check if there's ANY streaming assistant message in the generating conversation
+      const hasStreamingAssistant = !!genConversation?.messages?.some(
+        m => m.role === 'assistant' && m.isStreaming
+      );
 
-    // If no streaming message exists but we think we're processing, force unlock
-    if (!hasStreamingAssistant) {
-      console.log('[useChat] Watchdog: No streaming message found but isProcessing=true. Force unlocking...');
-      isRunningRef.current = false;
-      processingQueueRef.current = false;
-      store.forceStopProcessing();
-    }
+      // If no streaming message exists but we think we're processing, force unlock
+      if (!hasStreamingAssistant && store.isProcessing) {
+        console.log('[useChat] Watchdog: No streaming message found but isProcessing=true. Force unlocking...');
+        isRunningRef.current = false;
+        processingQueueRef.current = false;
+        store.forceStopProcessing();
+      }
+    }, 500); // 500ms debounce - allows React state to settle
+    
+    return () => {
+      if (watchdogTimeoutRef.current) {
+        clearTimeout(watchdogTimeoutRef.current);
+        watchdogTimeoutRef.current = null;
+      }
+    };
   }, [store.isProcessing, store.generatingConversationId, store.conversations, store.forceStopProcessing]);
 
   // Get queue count for current conversation
