@@ -55,10 +55,15 @@ export function useUniversalVoiceInput({
   const refs = useRef({
     recognition: null as any,
     silenceTimer: null as ReturnType<typeof setTimeout> | null,
+    restartTimer: null as ReturnType<typeof setTimeout> | null,
     stopFallbackTimer: null as ReturnType<typeof setTimeout> | null,
     forceIdleTimer: null as ReturnType<typeof setTimeout> | null,
     noSpeechHintTimer: null as ReturnType<typeof setTimeout> | null,
     stopRequested: false,
+    // True while we are in the async permission/start pipeline (before onstart fires)
+    starting: false,
+    // Monotonic token to invalidate in-flight starts
+    startToken: 0,
     state: 'idle' as ListeningState,
     prevIsListening: false,
     lastInterim: '',
@@ -137,10 +142,25 @@ export function useUniversalVoiceInput({
   const clearTimers = useCallback(() => {
     const r = refs.current;
     if (r.silenceTimer) { clearTimeout(r.silenceTimer); r.silenceTimer = null; }
+    if (r.restartTimer) { clearTimeout(r.restartTimer); r.restartTimer = null; }
     if (r.stopFallbackTimer) { clearTimeout(r.stopFallbackTimer); r.stopFallbackTimer = null; }
     if (r.forceIdleTimer) { clearTimeout(r.forceIdleTimer); r.forceIdleTimer = null; }
     if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
     if (r.rafId) { cancelAnimationFrame(r.rafId); r.rafId = null; }
+  }, []);
+
+  const detachRecognitionHandlers = useCallback((recognition: any) => {
+    if (!recognition) return;
+    try {
+      recognition.onstart = null;
+      recognition.onend = null;
+      recognition.onerror = null;
+      recognition.onresult = null;
+      recognition.onsoundstart = null;
+      recognition.onspeechstart = null;
+    } catch {
+      // ignore
+    }
   }, []);
 
   const commitPendingInterim = useCallback(() => {
@@ -153,20 +173,28 @@ export function useUniversalVoiceInput({
     callbacksRef.current.onInterimTranscript?.('');
   }, []);
 
-  const cleanupRecognition = useCallback(() => {
+  const cleanupRecognition = useCallback((opts?: { abort?: boolean }) => {
     const r = refs.current;
+    const recognition = r.recognition;
     clearTimers();
-    r.stopRequested = false;
     r.lastInterim = '';
     r.lastFinal = '';
     r.hasContent = false;
     r.pendingUpdate = null;
     r.wordCount = 0;
+    r.shouldRestart = false;
+    r.starting = false;
     callbacksRef.current.onInterimTranscript?.('');
     
-    try { r.recognition?.abort(); } catch {}
+    // Prevent re-entrant onend/onerror chains from calling back into this hook.
+    detachRecognitionHandlers(recognition);
+
+    if (opts?.abort) {
+      try { recognition?.abort(); } catch {}
+    }
+
     r.recognition = null;
-  }, [clearTimers]);
+  }, [clearTimers, detachRecognitionHandlers]);
 
   const requestStop = useCallback((commitInterim = true) => {
     const r = refs.current;
@@ -174,6 +202,8 @@ export function useUniversalVoiceInput({
     // CRITICAL: Set stopRequested FIRST to block any pending RAF updates
     r.stopRequested = true;
     r.shouldRestart = false;
+    r.starting = false; // cancels any in-flight async start
+    r.startToken += 1; // invalidate any awaited permission/start continuation
     
     // Cancel any pending RAF update immediately
     if (r.rafId) {
@@ -212,7 +242,7 @@ export function useUniversalVoiceInput({
 
     // Ultimate fallback
     r.forceIdleTimer = setTimeout(() => {
-      cleanupRecognition();
+      cleanupRecognition({ abort: true });
       setState('idle');
     }, 800);
   }, [clearTimers, cleanupRecognition]);
@@ -265,6 +295,13 @@ export function useUniversalVoiceInput({
     if (refs.current.state !== 'idle') return;
 
     const r = refs.current;
+    if (r.starting) return;
+
+    // Mark "starting" immediately so rapid taps (esp. Android Chrome) can't queue multiple starts.
+    r.starting = true;
+    const token = r.startToken + 1;
+    r.startToken = token;
+
     setError(null);
     r.stopRequested = false;
     r.shouldRestart = true;
@@ -279,6 +316,9 @@ export function useUniversalVoiceInput({
     r.speechStartTime = 0;
     r.wordCount = 0;
     clearTimers();
+
+    // Treat "starting" as listening for UI purposes (and to allow immediate stop).
+    setState('listening');
 
     // Request microphone permission - MUST be in user gesture context
     try {
@@ -319,9 +359,17 @@ export function useUniversalVoiceInput({
       }
     }
 
+    // If user stopped while we were awaiting permission, abort cleanly.
+    if (r.stopRequested || !r.starting || r.startToken !== token) {
+      r.starting = false;
+      setState('idle');
+      return;
+    }
+
     const SpeechRecognitionAPI = getSpeechRecognitionAPI();
     if (!SpeechRecognitionAPI) {
       setError('Speech recognition not available. Try Chrome or Safari.');
+      r.starting = false;
       setState('idle');
       return;
     }
@@ -339,6 +387,9 @@ export function useUniversalVoiceInput({
       r.maxRestarts = deviceInfo.needsManualRestart ? 20 : 5;
       
       recognition.onstart = () => {
+        // Ignore stale callbacks (can happen after abort/replace)
+        if (r.recognition !== recognition) return;
+        r.starting = false;
         r.speechStartTime = Date.now();
         setState('listening');
         r.restartCount = 0;
@@ -351,9 +402,12 @@ export function useUniversalVoiceInput({
       };
       
       recognition.onend = () => {
+        // Ignore stale callbacks
+        if (r.recognition !== recognition) return;
+
         // If stop was requested, just cleanup - don't commit anything more
         if (r.stopRequested) {
-          cleanupRecognition();
+          cleanupRecognition({ abort: false });
           setState('idle');
           return;
         }
@@ -373,10 +427,15 @@ export function useUniversalVoiceInput({
             callbacksRef.current.onTranscript(pendingInterim);
           }
           
-          setTimeout(() => {
+          r.restartTimer = setTimeout(() => {
+            r.restartTimer = null;
+
+            // Ignore stale callbacks
+            if (r.recognition !== recognition) return;
+
             // Re-check stop state before restarting
             if (r.stopRequested) {
-              cleanupRecognition();
+              cleanupRecognition({ abort: false });
               setState('idle');
               return;
             }
@@ -391,9 +450,9 @@ export function useUniversalVoiceInput({
                 console.warn('Voice restart failed:', e);
               }
             }
-            cleanupRecognition();
+            cleanupRecognition({ abort: false });
             setState('idle');
-          }, 100);
+          }, 120);
           return;
         }
         
@@ -402,11 +461,15 @@ export function useUniversalVoiceInput({
         if (pendingInterim && shouldCommitInterim(r.lastFinal, pendingInterim)) {
           callbacksRef.current.onTranscript(pendingInterim);
         }
-        cleanupRecognition();
+        cleanupRecognition({ abort: false });
         setState('idle');
       };
       
       recognition.onerror = (e: any) => {
+        // Ignore stale callbacks
+        if (r.recognition !== recognition) return;
+
+        r.starting = false;
         const errorType = e.error;
         
         switch (errorType) {
@@ -442,6 +505,9 @@ export function useUniversalVoiceInput({
       };
       
       recognition.onresult = (event: any) => {
+        // Ignore stale callbacks
+        if (r.recognition !== recognition) return;
+
         // CRITICAL: Double-check stop state to prevent race conditions
         if (r.stopRequested) return;
         if (r.state !== 'listening') return;
@@ -490,10 +556,12 @@ export function useUniversalVoiceInput({
       };
       
       recognition.onsoundstart = () => {
+        if (r.recognition !== recognition) return;
         if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
       };
       
       recognition.onspeechstart = () => {
+        if (r.recognition !== recognition) return;
         r.hasContent = true;
         r.lastSpeechTime = Date.now();
         if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
@@ -503,12 +571,14 @@ export function useUniversalVoiceInput({
       recognition.start();
     } catch {
       setError('Failed to start voice input.');
+      r.starting = false;
       setState('idle');
     }
   }, [language, silenceTimeout, clearTimers, requestStop, cleanupRecognition, scheduleUpdate, calculateSilenceTimeout, commitPendingInterim]);
 
   const toggleListening = useCallback(() => {
-    if (refs.current.state !== 'idle') {
+    // Treat the async "starting" phase as listening so a second tap cancels cleanly.
+    if (refs.current.state !== 'idle' || refs.current.starting) {
       stopListening();
     } else {
       startListening();
@@ -520,7 +590,7 @@ export function useUniversalVoiceInput({
     return () => {
       refs.current.shouldRestart = false;
       refs.current.stopRequested = true;
-      cleanupRecognition();
+      cleanupRecognition({ abort: true });
     };
   }, [cleanupRecognition]);
 
