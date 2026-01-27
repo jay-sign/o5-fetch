@@ -133,6 +133,11 @@ export function useChat() {
       assistantMessageId = result.assistantMessageId;
       const { abortSignal, messages } = result;
 
+      // Mark research as used for this conversation (once per chat limit)
+      if (mode === 'research' && convoId && !convoId.startsWith('temp-')) {
+        store.markResearchUsed(convoId);
+      }
+
       // Attachments are now pre-uploaded in MessageInput via useImmediateUpload
       // No need to upload here - they already have Firebase URLs
 
@@ -692,6 +697,9 @@ export function useChat() {
     getMessagesForLLM: store.getMessagesForLLM,
     getConversationStatus: store.getConversationStatus,
     getVisibleMessages: store.getVisibleMessages,
+    
+    // Research usage tracking
+    hasUsedResearch: store.hasUsedResearch(store.activeConversationId),
     
     // Queue management
     pauseQueuedMessage: store.pauseQueuedMessage,

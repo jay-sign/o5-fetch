@@ -93,6 +93,7 @@ export default {
         // Research accent color
         research: {
           DEFAULT: "hsl(var(--research))",
+          foreground: "hsl(var(--research-foreground))",
           muted: "hsl(var(--research-muted))",
         },
         // Thinking hierarchy tokens
