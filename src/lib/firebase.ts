@@ -5,7 +5,7 @@ import { getStorage } from 'firebase/storage';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDqTmg4V-OGwwbrghfRn54Ybt_G37TD_fo",
-  authDomain: "neuro-node.firebaseapp.com",
+  authDomain: "o5-fetch.web.app",
   projectId: "neuro-node",
   storageBucket: "neuro-node.firebasestorage.app",
   messagingSenderId: "921237700066",
