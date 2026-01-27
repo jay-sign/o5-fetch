@@ -14,7 +14,7 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { Menu } from 'lucide-react';
 import { toast } from '@/hooks/use-toast';
 import { createArtifactShareLink, getArtifactShareUrl } from '@/services/firebase/artifactSharingService';
-import type { Source, ImageSource } from '@/types/conversation';
+import type { Source, ImageSource, Artifact } from '@/types/conversation';
 
 // Helper to guess source type from URL
 function guessSourceType(url: string): Source['type'] {
@@ -301,7 +301,7 @@ export function ChatApp() {
     }
   }, [isSourcesLive, panelLayout]);
 
-  const handleOpenArtifact = useCallback((artifact: any) => {
+  const handleOpenArtifact = useCallback((artifact: Artifact) => {
     artifactViewer.openArtifact(artifact);
     panelLayout.openArtifact();
     // Collapse sidebar when artifact opens
