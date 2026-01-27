@@ -5,8 +5,8 @@ interface ResearchIconProps {
   strokeWidth?: number;
 }
 
-// Minimal Spyglass - A sleek, abstract telescope
-// Clean lines representing focused discovery
+// Discovery Prism - A hexagonal lens with a central focal point
+// Represents multi-faceted research and focused discovery
 export function ResearchIcon({ className, strokeWidth = 2.5 }: ResearchIconProps) {
   return (
     <svg
@@ -18,15 +18,15 @@ export function ResearchIcon({ className, strokeWidth = 2.5 }: ResearchIconProps
       strokeLinejoin="round"
       className={cn("w-4 h-4", className)}
     >
-      {/* Lens circle */}
-      <circle cx="9" cy="9" r="5" />
-      {/* Handle - angled line */}
-      <path d="M13 13L20 20" />
+      {/* Outer hexagonal lens */}
+      <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" />
+      {/* Inner focal diamond */}
+      <path d="M12 8L15 12L12 16L9 12L12 8Z" />
     </svg>
   );
 }
 
-// Alternative: Focus Ring - Concentric circles with a spark
+// Alternative: Orbital - Circles representing exploration paths
 export function ResearchIconAlt({ className, strokeWidth = 2.5 }: ResearchIconProps) {
   return (
     <svg
@@ -38,18 +38,17 @@ export function ResearchIconAlt({ className, strokeWidth = 2.5 }: ResearchIconPr
       strokeLinejoin="round"
       className={cn("w-4 h-4", className)}
     >
-      {/* Outer ring */}
-      <circle cx="12" cy="12" r="8" />
-      {/* Inner focus point */}
+      {/* Center dot */}
       <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
-      {/* Discovery spark */}
-      <path d="M12 2V4" />
-      <path d="M12 20V22" />
+      {/* Orbital ring */}
+      <ellipse cx="12" cy="12" rx="8" ry="4" transform="rotate(-30 12 12)" />
+      {/* Second orbital */}
+      <ellipse cx="12" cy="12" rx="8" ry="4" transform="rotate(30 12 12)" />
     </svg>
   );
 }
 
-// Alternative: Horizon Lens - Abstract eye/horizon view
+// Alternative: Faceted Diamond - Multi-faceted analysis
 export function ResearchIconGem({ className, strokeWidth = 2.5 }: ResearchIconProps) {
   return (
     <svg
@@ -61,11 +60,14 @@ export function ResearchIconGem({ className, strokeWidth = 2.5 }: ResearchIconPr
       strokeLinejoin="round"
       className={cn("w-4 h-4", className)}
     >
-      {/* Lens arc */}
-      <path d="M2 12C2 12 6 6 12 6C18 6 22 12 22 12" />
-      <path d="M2 12C2 12 6 18 12 18C18 18 22 12 22 12" />
-      {/* Focus point */}
-      <circle cx="12" cy="12" r="3" />
+      {/* Top facet */}
+      <path d="M12 2L19 8L12 22L5 8L12 2Z" />
+      {/* Horizontal division */}
+      <path d="M5 8H19" />
+      {/* Center lines */}
+      <path d="M12 8V22" />
+      <path d="M8 8L12 22" />
+      <path d="M16 8L12 22" />
     </svg>
   );
 }
