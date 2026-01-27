@@ -1399,6 +1399,15 @@ IMAGES - INTEGRATE WHERE RELEVANT
 ================================================================================
 ${images}` : ''}
 
+${context.continuationContext ? `================================================================================
+CONTINUATION CONTEXT - RESUME FROM PREVIOUS GENERATION
+================================================================================
+${context.continuationContext}
+
+IMPORTANT: This is a continuation of a previously interrupted generation.
+DO NOT repeat content that was already written. Pick up exactly where you left off.
+` : ''}
+
 ================================================================================
 WRITING INSTRUCTIONS
 ================================================================================

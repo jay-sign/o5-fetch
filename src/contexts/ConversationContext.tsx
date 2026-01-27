@@ -220,6 +220,10 @@ interface ConversationStoreType {
   };
   stopGeneration: () => void;
   forceStopProcessing: () => void;
+  startContinuation: (conversationId: string, messageId: string) => {
+    abortSignal: AbortSignal;
+    messages: Message[];
+  } | null;
   updateAssistantMessage: (conversationId: string, messageId: string, updates: Partial<Message>) => void;
   addThinking: (conversationId: string, messageId: string, topic: string | undefined, thought: string) => void;
   addSource: (conversationId: string, messageId: string, source: Source) => void;
@@ -820,6 +824,42 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     setIsProcessing(false);
     setGeneratingConversationId(null);
   }, []);
+  
+  // Start a continuation - sets up abort controller and processing state for continuing a failed message
+  const startContinuation = useCallback((conversationId: string, messageId: string): { abortSignal: AbortSignal; messages: Message[] } | null => {
+    const conversation = conversations.find(c => c.id === conversationId);
+    if (!conversation) return null;
+    
+    const messageIndex = conversation.messages.findIndex(m => m.id === messageId);
+    if (messageIndex <= 0) return null;
+    
+    // Set up new abort controller
+    abortControllerRef.current = new AbortController();
+    
+    // Get the visible thread up to the user message before this assistant message
+    const currentBranches = branchSelections[conversationId] || {};
+    const visibleThread = computeVisibleThread(conversation.messages, currentBranches);
+    const assistantIdx = visibleThread.findIndex(m => m.id === messageId);
+    const messagesForContext = assistantIdx > 0 ? visibleThread.slice(0, assistantIdx) : [];
+    
+    // Update conversation status
+    setConversations(prev => prev.map(c => {
+      if (c.id !== conversationId) return c;
+      return {
+        ...c,
+        status: 'generating' as ConversationStatus,
+        updatedAt: Date.now(),
+      };
+    }));
+    
+    setIsProcessing(true);
+    setGeneratingConversationId(conversationId);
+    
+    return {
+      abortSignal: abortControllerRef.current.signal,
+      messages: messagesForContext,
+    };
+  }, [conversations, branchSelections]);
 
   // Message update functions
   const updateAssistantMessage = useCallback((conversationId: string, messageId: string, updates: Partial<Message>) => {
@@ -1219,6 +1259,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     sendMessageToConversation,
     stopGeneration,
     forceStopProcessing,
+    startContinuation,
     updateAssistantMessage,
     addThinking,
     addSource,
@@ -1273,6 +1314,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     sendMessageToConversation,
     stopGeneration,
     forceStopProcessing,
+    startContinuation,
     updateAssistantMessage,
     addThinking,
     addSource,
