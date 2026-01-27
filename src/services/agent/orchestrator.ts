@@ -106,6 +106,8 @@ export interface OrchestratorConfig {
   abortSignal?: AbortSignal;
   /** Files/images to include with the request */
   files?: Array<{ data: string; mimeType: string }>;
+  /** Whether deep research has already been used in this conversation */
+  hasUsedResearch?: boolean;
 }
 
 export class AgentOrchestrator {
@@ -301,7 +303,7 @@ export class AgentOrchestrator {
     callbacks: AgentCallbacks,
     config: OrchestratorConfig = {}
   ): Promise<void> {
-    const { forceMode, abortSignal, files } = config;
+    const { forceMode, abortSignal, files, hasUsedResearch = false } = config;
     
     if (!await this.initialize()) {
       callbacks.onError('Failed to initialize. Please check your connection.');
@@ -332,7 +334,7 @@ export class AgentOrchestrator {
     if (actualMode === 'research') {
       await this.runResearch(messages, query, callbacks, abortSignal, files);
     } else {
-      await this.runChat(messages, query, callbacks, abortSignal, files);
+      await this.runChat(messages, query, callbacks, abortSignal, files, false, hasUsedResearch);
     }
   }
   
@@ -342,8 +344,12 @@ export class AgentOrchestrator {
     callbacks: AgentCallbacks,
     abortSignal?: AbortSignal,
     files?: Array<{ data: string; mimeType: string }>,
-    isRetry: boolean = false
+    isRetry: boolean = false,
+    hasUsedResearch: boolean = false
   ): Promise<void> {
+    // Get dynamic system prompt based on research usage state
+    const chatSystemPrompt = SYSTEM_PROMPTS.getChatPrompt(hasUsedResearch);
+    
     // Reinitialize chat agent if needed (after fallback reset or first time)
     if (!this.chatAgent) {
       const credentials = getCredentials('GEMINI-CLI');
@@ -351,7 +357,7 @@ export class AgentOrchestrator {
       this.chatAgent = await createAgent({
         model: modelToUse,
         clientType: 'GEMINI-CLI',
-        systemPrompt: SYSTEM_PROMPTS.chat,
+        systemPrompt: chatSystemPrompt,
         credentials,
       });
     }
@@ -374,7 +380,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
       const modelToUse = this.usingFallbackModel ? FALLBACK_MODEL : PRIMARY_MODEL;
 
       // Use base chat agent with conversation context appended to system prompt
-      const agent = this.chatAgent.withContext(`${SYSTEM_PROMPTS.chat}\n\n${conversationContext}`, {
+      const agent = this.chatAgent.withContext(`${chatSystemPrompt}\n\n${conversationContext}`, {
         model: modelToUse,
         clientType: 'GEMINI-CLI',
       });
@@ -400,7 +406,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
             await this.switchToFallbackModel();
             callbacks.onThinking('Switching', 'Using faster model due to rate limits...');
             // Retry with fallback model
-            await this.runChat(messages, query, callbacks, abortSignal, files, true);
+            await this.runChat(messages, query, callbacks, abortSignal, files, true, hasUsedResearch);
             return;
           }
           
@@ -449,7 +455,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
         await this.switchToFallbackModel();
         callbacks.onThinking('Switching', 'Using faster model due to rate limits...');
         // Retry with fallback model
-        await this.runChat(messages, query, callbacks, abortSignal, files, true);
+        await this.runChat(messages, query, callbacks, abortSignal, files, true, hasUsedResearch);
         return;
       }
       
