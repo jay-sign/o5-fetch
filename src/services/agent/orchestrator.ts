@@ -335,6 +335,9 @@ export class AgentOrchestrator {
     }
     
     if (actualMode === 'research') {
+      // Notify that research is actually starting (not just selected by user)
+      // This is when we should mark research as "used" for this conversation
+      callbacks.onResearchStarted?.();
       await this.runResearch(messages, query, callbacks, abortSignal, files, continuationContext);
     } else {
       await this.runChat(messages, query, callbacks, abortSignal, files, false, hasUsedResearch, continuationContext);

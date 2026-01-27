@@ -66,6 +66,9 @@ export interface AgentCallbacks {
   
   /** Called on error */
   onError: (error: string) => void;
+  
+  /** Called when deep research pipeline actually starts (not just selected) */
+  onResearchStarted?: () => void;
 }
 
 /**

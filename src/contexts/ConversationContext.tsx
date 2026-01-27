@@ -657,8 +657,9 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
         createdAt: Date.now(),
         updatedAt: Date.now(),
         status: 'generating',
-        // Mark research as used if this is a research mode message
-        hasUsedResearch: mode === 'research',
+        // NOTE: Do NOT set hasUsedResearch here - it should only be set when
+        // research pipeline actually runs (via markResearchUsed callback)
+        // The model may decide to use chat mode even if user selected research
       };
       setConversations(prev => [newConversation, ...prev]);
       setActiveConversationId(conversationId);
