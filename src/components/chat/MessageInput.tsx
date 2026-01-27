@@ -94,6 +94,8 @@ export function MessageInput({
   const dragCounterRef = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const resizeRafRef = useRef<number | null>(null);
   
   // Use immediate upload hook
   const {
@@ -113,21 +115,40 @@ export function MessageInput({
   const interimTextRef = useRef('');
   const [interimText, setInterimText] = useState('');
   const [voiceHint, setVoiceHint] = useState<string | null>(null);
+
+  // Extra guards to prevent late/interleaved writes (common on Android Chrome)
+  const voiceActiveRef = useRef(false);
+  const ignoreVoiceUpdatesRef = useRef(false);
+
+  const normalizeText = useCallback((s: string) => s.replace(/\s+/g, ' ').trim(), []);
   
   // Voice input callbacks - stable references
   const handleVoiceTranscript = useCallback((text: string) => {
-    setQuery(prev => prev ? `${prev} ${text}` : text);
+    if (ignoreVoiceUpdatesRef.current) return;
+    const nextChunk = normalizeText(text);
+    if (!nextChunk) return;
+
+    setQuery(prev => {
+      const merged = prev ? `${prev} ${nextChunk}` : nextChunk;
+      return normalizeText(merged);
+    });
     interimTextRef.current = '';
     setInterimText('');
     setVoiceHint(null);
-  }, []);
+  }, [normalizeText]);
   
   const handleVoiceInterim = useCallback((text: string) => {
+    if (ignoreVoiceUpdatesRef.current) return;
+    if (!voiceActiveRef.current) return;
+
+    // Avoid re-rendering if the recognizer repeats the same interim string.
     interimTextRef.current = text;
-    setInterimText(text);
+    setInterimText(prev => (prev === text ? prev : text));
   }, []);
   
   const handleVoiceListeningChange = useCallback((listening: boolean) => {
+    voiceActiveRef.current = listening;
+    if (listening) ignoreVoiceUpdatesRef.current = false;
     if (!listening) {
       interimTextRef.current = '';
       setInterimText('');
@@ -166,11 +187,23 @@ export function MessageInput({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if ((query.trim() || readyCount > 0) && !isUploading) {
+    const finalText = normalizeText(displayValue);
+    if ((finalText || readyCount > 0) && !isUploading) {
       const finalMode: ResponseMode = isDeepResearch ? 'research' : 'chat';
       
       const readyAttachments = getReadyAttachments();
-      onSubmit(query.trim(), finalMode, readyAttachments.length > 0 ? readyAttachments : undefined);
+      // Prevent late recognizer callbacks (esp. Android) from writing back into a cleared input.
+      ignoreVoiceUpdatesRef.current = true;
+      voiceActiveRef.current = false;
+      interimTextRef.current = '';
+      setInterimText('');
+
+      // If user submits while voice is still active, stop it to prevent reopen/late writes.
+      if (isListening || isStopping) {
+        try { toggleListening(); } catch { /* ignore */ }
+      }
+
+      onSubmit(finalText, finalMode, readyAttachments.length > 0 ? readyAttachments : undefined);
       setQuery('');
       clearAttachments();
     }
@@ -288,16 +321,27 @@ export function MessageInput({
     };
   }, []);
 
-  // Auto-resize textarea - responds to both committed query AND interim voice text
+  // Auto-resize textarea - batch to RAF to keep interim updates snappy on mobile
   useEffect(() => {
-    if (textareaRef.current) {
+    const el = textareaRef.current;
+    if (!el) return;
+
+    if (resizeRafRef.current) cancelAnimationFrame(resizeRafRef.current);
+    resizeRafRef.current = requestAnimationFrame(() => {
+      // Guard unmount
+      if (!textareaRef.current) return;
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 160)}px`;
-    }
-  }, [query, interimText]);
+    });
+
+    return () => {
+      if (resizeRafRef.current) cancelAnimationFrame(resizeRafRef.current);
+      resizeRafRef.current = null;
+    };
+  }, [displayValue]);
 
   const showStopButton = isActiveGenerating;
-  const canSubmit = (query.trim() || readyCount > 0) && !isUploading;
+  const canSubmit = (normalizeText(displayValue) || readyCount > 0) && !isUploading;
 
   return (
     <div className="w-full max-w-[820px] mx-auto px-4 sm:px-6">
@@ -418,7 +462,20 @@ export function MessageInput({
           <textarea
             ref={textareaRef}
             value={displayValue}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+
+              // If user edits while voice interim is present, treat the edit as committed text.
+              const interim = interimTextRef.current;
+              if (interim && next.endsWith(interim)) {
+                setQuery(next.slice(0, Math.max(0, next.length - interim.length)).trimEnd());
+              } else {
+                setQuery(next);
+              }
+
+              interimTextRef.current = '';
+              setInterimText('');
+            }}
             onKeyDown={handleKeyDown}
             placeholder={isListening ? "Speak now..." : placeholder}
             rows={1}
