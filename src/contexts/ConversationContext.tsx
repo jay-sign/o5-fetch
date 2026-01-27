@@ -477,14 +477,11 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const getPreferredMode = useCallback((conversationId: string | null): ResponseMode => {
-    // Only new/temp chats default to research
     if (!conversationId || conversationId.startsWith('temp-')) {
-      return 'research';
+      return 'research'; // New chats default to research
     }
     const conversation = conversations.find(c => c.id === conversationId);
-    // Return the stored preference - if user toggled it off, respect that
-    // Only default to research if preference was never set (undefined)
-    // This means: new chat = research, user toggled off = stays off
+    // If no preference set yet, default to research
     return conversation?.preferredMode ?? 'research';
   }, [conversations]);
 
@@ -609,7 +606,6 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
         createdAt: Date.now(),
         updatedAt: Date.now(),
         status: 'generating',
-        preferredMode: mode, // Persist the user's mode choice from the start
       };
       setConversations(prev => [newConversation, ...prev]);
       setActiveConversationId(conversationId);
