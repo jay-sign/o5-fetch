@@ -36,17 +36,36 @@ export const getDeviceInfo = (): DeviceInfo => {
 
 /**
  * Checks if Web Speech API is available.
+ * This check is synchronous and safe to call anytime.
  */
 export const isSpeechRecognitionSupported = (): boolean => {
-  return typeof window !== 'undefined' && 
-    ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window);
+  if (typeof window === 'undefined') return false;
+  // @ts-ignore - Standard API with webkit prefix fallback
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 };
 
 /**
  * Gets the SpeechRecognition constructor.
  */
 export const getSpeechRecognitionAPI = (): any => {
-  if (!isSpeechRecognitionSupported()) return null;
+  if (typeof window === 'undefined') return null;
   // @ts-ignore - Standard API with webkit prefix fallback
-  return window.SpeechRecognition || window.webkitSpeechRecognition;
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+};
+
+/**
+ * Check microphone permission state without triggering prompt.
+ * Returns 'granted', 'denied', 'prompt', or 'unknown'.
+ */
+export const checkMicrophonePermission = async (): Promise<'granted' | 'denied' | 'prompt' | 'unknown'> => {
+  try {
+    if (!navigator.permissions?.query) {
+      return 'unknown'; // Browser doesn't support permissions API
+    }
+    const result = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+    return result.state as 'granted' | 'denied' | 'prompt';
+  } catch {
+    // Safari and some browsers don't support microphone permission query
+    return 'unknown';
+  }
 };
