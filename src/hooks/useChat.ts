@@ -133,6 +133,9 @@ export function useChat() {
       assistantMessageId = result.assistantMessageId;
       const { abortSignal, messages } = result;
 
+      // Check if research has already been used in this conversation
+      const conversationHasUsedResearch = store.hasUsedResearch(convoId);
+      
       // Mark research as used for this conversation (once per chat limit)
       if (mode === 'research' && convoId && !convoId.startsWith('temp-')) {
         store.markResearchUsed(convoId);
@@ -145,7 +148,7 @@ export function useChat() {
       const files = await convertAttachments(attachments);
       
       await agentService.run(
-        { messages, mode, abortSignal, files },
+        { messages, mode, abortSignal, files, hasUsedResearch: conversationHasUsedResearch },
         {
           onThinking: (topic, thought) => {
             if (abortSignal.aborted) return;
@@ -486,8 +489,9 @@ export function useChat() {
       const files = await convertAttachments(attachments);
       
       // Run the agent with the context - must await to catch errors
+      const retryHasUsedResearch = store.hasUsedResearch(conversationId);
       await agentService.run(
-        { messages, mode: currentMode, abortSignal, files },
+        { messages, mode: currentMode, abortSignal, files, hasUsedResearch: retryHasUsedResearch },
         {
           onThinking: (topic, thought) => {
             if (abortSignal.aborted) return;
@@ -603,8 +607,9 @@ export function useChat() {
       const files = await convertAttachments(attachments);
       
       // Run the agent with the context - must await to catch errors
+      const editHasUsedResearch = store.hasUsedResearch(conversationId);
       await agentService.run(
-        { messages, mode: currentMode, abortSignal, files },
+        { messages, mode: currentMode, abortSignal, files, hasUsedResearch: editHasUsedResearch },
         {
           onThinking: (topic, thought) => { if (!abortSignal.aborted) store.addThinking(conversationId, assistantMessageId, topic, thought); },
           onSearchQueries: (queries) => { if (!abortSignal.aborted) store.setSearchQueries(conversationId, assistantMessageId, queries); },

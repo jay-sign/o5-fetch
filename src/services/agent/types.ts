@@ -86,6 +86,8 @@ export interface AgentRequest {
   abortSignal?: AbortSignal;
   /** Files/images to include with the request */
   files?: FileData[];
+  /** Whether deep research has already been used in this conversation */
+  hasUsedResearch?: boolean;
 }
 
 /**
