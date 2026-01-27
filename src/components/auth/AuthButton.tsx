@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, forwardRef } from 'react';
 import { LogIn, LogOut, Github, Loader2, Check, X, Pencil, Dices, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
@@ -75,6 +75,73 @@ function getDiceBearAvatar(seed: string, style?: string): string {
   
   return `https://api.dicebear.com/9.x/${style}/svg?seed=${encodeURIComponent(seed)}&backgroundColor=${bgColor}&size=128&radius=${radius}`;
 }
+
+// Forwardable button for Radix DropdownMenu asChild
+const TriggerButton = forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { isCollapsed: boolean; isSigningIn?: boolean; user?: boolean; avatarUrl?: string; profile?: any }>(
+  ({ isCollapsed, isSigningIn, user, avatarUrl, profile, ...props }, ref) => {
+    // Signed in state
+    if (user && profile) {
+      return (
+        <button
+          ref={ref}
+          {...props}
+          className={cn(
+            "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
+            "hover:bg-accent",
+            isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
+          )}
+        >
+          <div className={cn(
+            "rounded-full overflow-hidden flex-shrink-0",
+            isCollapsed ? "w-7 h-7" : "w-8 h-8"
+          )}>
+            <img 
+              src={avatarUrl} 
+              alt=""
+              className="w-full h-full"
+            />
+          </div>
+          {!isCollapsed && (
+            <div className="flex-1 text-left min-w-0 overflow-hidden">
+              <p className="text-sm text-foreground truncate leading-tight font-medium">
+                {profile.displayName}
+              </p>
+              <p className="text-xs text-muted-foreground truncate leading-tight">
+                @{profile.username}
+              </p>
+            </div>
+          )}
+        </button>
+      );
+    }
+    
+    // Signed out state
+    return (
+      <button
+        ref={ref}
+        {...props}
+        disabled={isSigningIn}
+        className={cn(
+          "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
+          "text-muted-foreground hover:text-foreground hover:bg-accent",
+          isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
+        )}
+      >
+        {isSigningIn ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : (
+          <LogIn className="w-4 h-4" strokeWidth={2.25} />
+        )}
+        {!isCollapsed && (
+          <span className="text-sm font-medium">
+            {isSigningIn ? 'Signing in...' : 'Sign in'}
+          </span>
+        )}
+      </button>
+    );
+  }
+);
+TriggerButton.displayName = 'TriggerButton';
 
 export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
   const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, updateAvatar, isUsernameAvailable } = useAuth();
@@ -278,34 +345,12 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            className={cn(
-              "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
-              "hover:bg-accent",
-              isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
-            )}
-          >
-            <div className={cn(
-              "rounded-full overflow-hidden flex-shrink-0",
-              isCollapsed ? "w-7 h-7" : "w-8 h-8"
-            )}>
-              <img 
-                src={avatarUrl} 
-                alt=""
-                className="w-full h-full"
-              />
-            </div>
-            {!isCollapsed && (
-              <div className="flex-1 text-left min-w-0 overflow-hidden">
-                <p className="text-sm text-foreground truncate leading-tight font-medium">
-                  {profile.displayName}
-                </p>
-                <p className="text-xs text-muted-foreground truncate leading-tight">
-                  @{profile.username}
-                </p>
-              </div>
-            )}
-          </button>
+          <TriggerButton 
+            isCollapsed={isCollapsed} 
+            user={!!user} 
+            avatarUrl={avatarUrl} 
+            profile={profile}
+          />
         </DropdownMenuTrigger>
         <DropdownMenuContent 
           align="start" 
@@ -432,25 +477,10 @@ export function AuthButton({ isCollapsed = false }: AuthButtonProps) {
   return (
     <DropdownMenu open={showSignInMenu} onOpenChange={setShowSignInMenu}>
       <DropdownMenuTrigger asChild>
-        <button
-          disabled={isSigningIn}
-          className={cn(
-            "w-full flex items-center gap-2.5 rounded-2xl transition-colors duration-200",
-            "text-muted-foreground hover:text-foreground hover:bg-accent",
-            isCollapsed ? "p-1.5 justify-center h-10" : "px-2 py-1.5 h-11"
-          )}
-        >
-          {isSigningIn ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <LogIn className="w-4 h-4" strokeWidth={2.25} />
-          )}
-          {!isCollapsed && (
-            <span className="text-sm font-medium">
-              {isSigningIn ? 'Signing in...' : 'Sign in'}
-            </span>
-          )}
-        </button>
+        <TriggerButton 
+          isCollapsed={isCollapsed} 
+          isSigningIn={isSigningIn}
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent 
         align="start" 
