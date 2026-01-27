@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
-import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic, Upload, Telescope } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Search, Loader2, Mic, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
@@ -491,12 +491,12 @@ export function MessageInput({
                 >
                   <div className={cn(
                     "w-7 h-7 rounded-md flex items-center justify-center",
-                    isDeepResearch ? "bg-[hsl(212,33%,82%)]" : "bg-surface-1"
+                    isDeepResearch ? "bg-accent/50" : "bg-surface-1"
                   )}>
-                    <Telescope className={cn(
+                    <Search className={cn(
                       "w-3.5 h-3.5",
-                      isDeepResearch ? "text-[hsl(215,25%,27%)]" : "text-foreground/65"
-                    )} strokeWidth={2} />
+                      isDeepResearch ? "text-accent-foreground" : "text-foreground/65"
+                    )} strokeWidth={2.25} />
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className="text-[13px] font-medium">Deep Research</span>
@@ -516,21 +516,21 @@ export function MessageInput({
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Research badge - minimal ice gray design with telescope icon */}
+            {/* Research badge - minimal pill design with solid bg */}
             {isDeepResearch && (
               <button
                 type="button"
                 onClick={toggleDeepResearch}
                 className={cn(
-                  "group inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg",
-                  "bg-[hsl(212,33%,82%)] text-[hsl(215,25%,27%)]",
-                  "hover:bg-[hsl(212,33%,77%)]",
+                  "group inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full",
+                  "bg-accent text-accent-foreground",
+                  "hover:bg-accent/90",
                   "transition-colors duration-150"
                 )}
               >
-                <Telescope className="w-3.5 h-3.5" strokeWidth={2} />
-                <span className="text-[11px] font-semibold leading-none tracking-tight">Research</span>
-                <X className="w-3 h-3 opacity-50 group-hover:opacity-80 transition-opacity" strokeWidth={2} />
+                <Search className="w-3 h-3" strokeWidth={2.5} />
+                <span className="text-[11px] font-medium leading-none">Research</span>
+                <X className="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity" strokeWidth={2.5} />
               </button>
             )}
 
