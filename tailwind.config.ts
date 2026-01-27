@@ -90,6 +90,11 @@ export default {
           critique: "hsl(var(--phase-critique))",
           synthesis: "hsl(var(--phase-synthesis))",
         },
+        // Research accent color
+        research: {
+          DEFAULT: "hsl(var(--research))",
+          muted: "hsl(var(--research-muted))",
+        },
         // Thinking hierarchy tokens
         thinking: {
           stage: "hsl(var(--thinking-stage))",
