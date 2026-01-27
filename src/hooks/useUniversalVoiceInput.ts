@@ -8,7 +8,8 @@ import {
 import { 
   getDeviceInfo, 
   isSpeechRecognitionSupported, 
-  getSpeechRecognitionAPI 
+  getSpeechRecognitionAPI,
+  checkMicrophonePermission 
 } from './voice/deviceDetection';
 
 interface UseUniversalVoiceInputOptions {
@@ -37,6 +38,9 @@ const SENTENCE_END_PATTERN = /[.!?。？！][\s]*$/;
 /**
  * Universal voice input using the native Web Speech API.
  * Optimized for performance with batched updates and minimal re-renders.
+ * 
+ * IMPORTANT: The startListening function MUST be called directly from a user gesture
+ * (click/tap) to ensure browser security context allows microphone access.
  */
 export function useUniversalVoiceInput({
   onTranscript,
@@ -47,6 +51,12 @@ export function useUniversalVoiceInput({
 }: UseUniversalVoiceInputOptions): UseUniversalVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
+  
+  // Lazy check for support - don't check until needed
+  const [isSupported, setIsSupported] = useState<boolean>(() => {
+    // Initial optimistic check
+    return isSpeechRecognitionSupported();
+  });
   
   // All refs consolidated
   const refs = useRef({
@@ -67,6 +77,7 @@ export function useUniversalVoiceInput({
     noSpeechCount: 0,
     pendingUpdate: null as { final: string; interim: string } | null,
     rafId: null as number | null,
+    permissionChecked: false,
   });
 
   // Callbacks ref for fresh references
@@ -74,8 +85,6 @@ export function useUniversalVoiceInput({
   useEffect(() => {
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
-
-  const isSupported = isSpeechRecognitionSupported();
 
   // Sync state ref and notify listener
   useEffect(() => {
@@ -191,10 +200,15 @@ export function useUniversalVoiceInput({
   const stopListening = useCallback(() => requestStop(true), [requestStop]);
 
   const startListening = useCallback(async () => {
-    if (!isSupported) {
-      setError('Voice input not supported on this browser');
+    // Re-check support at call time (some browsers expose API only after gesture)
+    const SpeechRecognitionAPI = getSpeechRecognitionAPI();
+    if (!SpeechRecognitionAPI) {
+      setIsSupported(false);
+      setError('Voice input is not supported in this browser. Try Chrome, Edge, or Safari.');
       return;
     }
+    setIsSupported(true);
+    
     if (refs.current.state !== 'idle') return;
 
     const r = refs.current;
@@ -209,28 +223,60 @@ export function useUniversalVoiceInput({
     r.pendingUpdate = null;
     clearTimers();
 
-    // Preflight microphone permission
+    // Check permission state first (without triggering prompt)
+    const permissionState = await checkMicrophonePermission();
+    
+    if (permissionState === 'denied') {
+      setError('Microphone access is blocked. Please enable it in your browser settings (click the lock icon in the address bar).');
+      setState('idle');
+      return;
+    }
+
+    // Request microphone permission - MUST be called directly from user gesture
+    // This is the critical call that triggers the browser permission prompt
     if (navigator.mediaDevices?.getUserMedia) {
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+          }
+        });
+        // Release the stream immediately - we just needed to trigger permission
         stream.getTracks().forEach(t => t.stop());
+        r.permissionChecked = true;
       } catch (e: any) {
         const name = e?.name;
         if (name === 'NotAllowedError' || name === 'SecurityError') {
-          setError('Microphone access denied. Please enable mic permissions.');
-        } else if (name === 'NotFoundError') {
-          setError('No microphone found on this device.');
+          setError('Microphone access denied. Click the lock icon in your address bar to enable it.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          setError('No microphone found. Please connect a microphone and try again.');
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          setError('Microphone is in use by another app. Please close other apps using the mic.');
+        } else if (name === 'OverconstrainedError') {
+          // Try again with minimal constraints
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach(t => t.stop());
+            r.permissionChecked = true;
+          } catch {
+            setError('Could not access microphone. Please check your device settings.');
+            setState('idle');
+            return;
+          }
         } else {
-          setError('Could not access your microphone.');
+          console.error('Microphone access error:', e);
+          setError('Could not access microphone. Please check your browser settings.');
         }
-        setState('idle');
-        return;
+        if (!r.permissionChecked) {
+          setState('idle');
+          return;
+        }
       }
-    }
-
-    const SpeechRecognitionAPI = getSpeechRecognitionAPI();
-    if (!SpeechRecognitionAPI) {
-      setError('Speech recognition not available');
+    } else {
+      // Fallback for browsers without mediaDevices API
+      setError('Your browser does not support microphone access. Try Chrome, Edge, or Safari.');
       setState('idle');
       return;
     }
