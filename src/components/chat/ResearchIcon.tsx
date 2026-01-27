@@ -5,9 +5,9 @@ interface ResearchIconProps {
   strokeWidth?: number;
 }
 
-// Minimal Telescope - A sleek, abstracted telescope silhouette
-// Clean lines representing discovery and far-reaching exploration
-export function ResearchIcon({ className, strokeWidth = 2 }: ResearchIconProps) {
+// Discovery Prism - A hexagonal lens with a central focal point
+// Represents multi-faceted research and focused discovery
+export function ResearchIcon({ className, strokeWidth = 2.5 }: ResearchIconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -18,20 +18,16 @@ export function ResearchIcon({ className, strokeWidth = 2 }: ResearchIconProps) 
       strokeLinejoin="round"
       className={cn("w-4 h-4", className)}
     >
-      {/* Telescope tube - angled for dynamic feel */}
-      <path d="M21 3L10 14" />
-      {/* Lens/eyepiece - small circle at viewing end */}
-      <circle cx="8" cy="16" r="3" />
-      {/* Stand leg */}
-      <path d="M5 19L8 16" />
-      {/* Second stand leg */}
-      <path d="M11 19L8 16" />
+      {/* Outer hexagonal lens */}
+      <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" />
+      {/* Inner focal diamond */}
+      <path d="M12 8L15 12L12 16L9 12L12 8Z" />
     </svg>
   );
 }
 
-// Alternative: Spyglass - Even more minimal single-tube design
-export function ResearchIconAlt({ className, strokeWidth = 2 }: ResearchIconProps) {
+// Alternative: Orbital - Circles representing exploration paths
+export function ResearchIconAlt({ className, strokeWidth = 2.5 }: ResearchIconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -42,18 +38,18 @@ export function ResearchIconAlt({ className, strokeWidth = 2 }: ResearchIconProp
       strokeLinejoin="round"
       className={cn("w-4 h-4", className)}
     >
-      {/* Main tube */}
-      <path d="M3 21L15 9" />
-      {/* Lens ring */}
-      <circle cx="17" cy="7" r="4" />
-      {/* Lens detail */}
-      <circle cx="17" cy="7" r="1.5" fill="currentColor" stroke="none" />
+      {/* Center dot */}
+      <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+      {/* Orbital ring */}
+      <ellipse cx="12" cy="12" rx="8" ry="4" transform="rotate(-30 12 12)" />
+      {/* Second orbital */}
+      <ellipse cx="12" cy="12" rx="8" ry="4" transform="rotate(30 12 12)" />
     </svg>
   );
 }
 
-// Alternative: Abstract Scope - Ultra minimal geometric interpretation  
-export function ResearchIconGem({ className, strokeWidth = 2 }: ResearchIconProps) {
+// Alternative: Faceted Diamond - Multi-faceted analysis
+export function ResearchIconGem({ className, strokeWidth = 2.5 }: ResearchIconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -64,12 +60,14 @@ export function ResearchIconGem({ className, strokeWidth = 2 }: ResearchIconProp
       strokeLinejoin="round"
       className={cn("w-4 h-4", className)}
     >
-      {/* Diagonal scope line */}
-      <path d="M4 20L16 8" />
-      {/* Objective lens - larger circle */}
-      <circle cx="18" cy="6" r="4" />
-      {/* Focus point */}
-      <circle cx="18" cy="6" r="1" fill="currentColor" stroke="none" />
+      {/* Top facet */}
+      <path d="M12 2L19 8L12 22L5 8L12 2Z" />
+      {/* Horizontal division */}
+      <path d="M5 8H19" />
+      {/* Center lines */}
+      <path d="M12 8V22" />
+      <path d="M8 8L12 22" />
+      <path d="M16 8L12 22" />
     </svg>
   );
 }
