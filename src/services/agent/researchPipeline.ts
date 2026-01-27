@@ -292,6 +292,8 @@ export class ResearchPipeline {
     };
     
     try {
+      // Clear any stale agent cache at START of new research (prevents memory buildup)
+      this.clearCache();
       this.resetCredentialPools();
       
       // Initial state - single "Researching" label until model produces thoughts
@@ -419,8 +421,8 @@ export class ResearchPipeline {
       
       throw error;
     } finally {
-      // Clear cache after each research run to free memory
-      setTimeout(() => this.clearCache(), 1000);
+      // Note: Agent cache is cleared at START of next run() call
+      // This ensures agents remain available for any late async operations
     }
   }
   
