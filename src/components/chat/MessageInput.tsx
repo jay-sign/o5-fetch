@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
-import { Send, Square, X, Plus, Paperclip, Loader2, Mic, Upload, Telescope } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Loader2, Mic, Upload } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
@@ -7,6 +7,7 @@ import { useImmediateUpload } from '@/hooks/useImmediateUpload';
 import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
 import { CompactFilePreview } from './FilePreview';
 import { VoiceInputButton } from './VoiceInputButton';
+import { ResearchIcon, ResearchIconAlt, ResearchIconGem } from './ResearchIcon';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -478,6 +479,7 @@ export function MessageInput({
                     <span className="text-[10px] text-foreground/50">Images, PDFs, documents</span>
                   </div>
                 </DropdownMenuItem>
+                {/* Icon Option 1: Orbital */}
                 <DropdownMenuItem
                   onClick={toggleDeepResearch}
                   className={cn(
@@ -493,28 +495,56 @@ export function MessageInput({
                     "w-7 h-7 rounded-md flex items-center justify-center",
                     isDeepResearch ? "bg-research/20" : "bg-surface-1"
                   )}>
-                    <Telescope className={cn(
-                      "w-3.5 h-3.5",
+                    <ResearchIconAlt className={cn(
+                      "w-4 h-4",
                       isDeepResearch ? "text-research" : "text-foreground/65"
-                    )} strokeWidth={2.25} />
+                    )} strokeWidth={1.75} />
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className={cn(
                       "text-[13px] font-medium",
                       isDeepResearch && "text-research"
-                    )}>Deep Research</span>
-                    <span className={cn(
-                      "text-[10px]",
-                      isDeepResearch ? "text-research-muted" : "text-foreground/50"
-                    )}>
-                      {isDeepResearch ? "Active" : "Comprehensive analysis"}
-                    </span>
+                    )}>Orbital</span>
+                    <span className="text-[10px] text-foreground/50">Saturn-inspired</span>
                   </div>
-                  {isDeepResearch && (
-                    <svg className="w-4 h-4 text-research" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
+                </DropdownMenuItem>
+                
+                {/* Icon Option 2: Gem */}
+                <DropdownMenuItem
+                  onClick={toggleDeepResearch}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer mt-1",
+                    "transition-colors duration-150",
+                    "focus:bg-surface-hover",
+                    "text-foreground/85 hover:text-foreground hover:bg-surface-hover"
                   )}
+                >
+                  <div className="w-7 h-7 rounded-md flex items-center justify-center bg-surface-1">
+                    <ResearchIconGem className="w-4 h-4 text-foreground/65" strokeWidth={1.75} />
+                  </div>
+                  <div className="flex flex-col flex-1">
+                    <span className="text-[13px] font-medium">Gem</span>
+                    <span className="text-[10px] text-foreground/50">Faceted diamond</span>
+                  </div>
+                </DropdownMenuItem>
+                
+                {/* Icon Option 3: Lens/Hexagon */}
+                <DropdownMenuItem
+                  onClick={toggleDeepResearch}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer mt-1",
+                    "transition-colors duration-150",
+                    "focus:bg-surface-hover",
+                    "text-foreground/85 hover:text-foreground hover:bg-surface-hover"
+                  )}
+                >
+                  <div className="w-7 h-7 rounded-md flex items-center justify-center bg-surface-1">
+                    <ResearchIcon className="w-4 h-4 text-foreground/65" strokeWidth={1.75} />
+                  </div>
+                  <div className="flex flex-col flex-1">
+                    <span className="text-[13px] font-medium">Discovery Lens</span>
+                    <span className="text-[10px] text-foreground/50">Hexagonal aperture</span>
+                  </div>
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -531,7 +561,7 @@ export function MessageInput({
                   "transition-colors duration-150"
                 )}
               >
-                <Telescope className="w-3 h-3" strokeWidth={2.5} />
+                <ResearchIconAlt className="w-3.5 h-3.5" strokeWidth={2} />
                 <span className="text-[11px] font-medium leading-none">Research</span>
                 <X className="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity" strokeWidth={2.5} />
               </button>
