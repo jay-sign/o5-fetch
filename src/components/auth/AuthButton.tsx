@@ -145,6 +145,7 @@ TriggerButton.displayName = 'TriggerButton';
 
 export const AuthButton = forwardRef<HTMLDivElement, AuthButtonProps>(
   function AuthButton({ isCollapsed = false }, ref) {
+  // Using ref in wrapper divs to satisfy forwardRef requirements
   const { user, profile, loading, signInWithGoogle, signInWithGitHub, signOut, updateUsername, updateAvatar, isUsernameAvailable } = useAuth();
   const [isSigningIn, setIsSigningIn] = useState(false);
   const [showSignInMenu, setShowSignInMenu] = useState(false);
@@ -300,7 +301,7 @@ export const AuthButton = forwardRef<HTMLDivElement, AuthButtonProps>(
   // Loading state - show skeleton
   if (loading) {
     return (
-      <div className={cn(containerClass, "animate-pulse")}>
+      <div ref={ref} className={cn(containerClass, "animate-pulse")}>
         {/* Avatar skeleton */}
         <div className={cn(
           "rounded-full bg-foreground/[0.08] flex-shrink-0",
@@ -321,7 +322,7 @@ export const AuthButton = forwardRef<HTMLDivElement, AuthButtonProps>(
   // User exists but profile still loading
   if (user && !profile) {
     return (
-      <div className={containerClass}>
+      <div ref={ref} className={containerClass}>
         {/* Show placeholder avatar with loader */}
         <div className={cn(
           "rounded-full bg-foreground/[0.06] flex-shrink-0 flex items-center justify-center",
@@ -344,6 +345,7 @@ export const AuthButton = forwardRef<HTMLDivElement, AuthButtonProps>(
     // Use the profile's avatarUrl (OAuth photo or custom)
     const avatarUrl = profile.avatarUrl || getDiceBearAvatar(profile.uid);
     return (
+      <div ref={ref}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <TriggerButton 
@@ -471,11 +473,13 @@ export const AuthButton = forwardRef<HTMLDivElement, AuthButtonProps>(
           </div>
         </DropdownMenuContent>
       </DropdownMenu>
+      </div>
     );
   }
 
   // Signed out state
   return (
+    <div ref={ref}>
     <DropdownMenu open={showSignInMenu} onOpenChange={setShowSignInMenu}>
       <DropdownMenuTrigger asChild>
         <TriggerButton 
@@ -512,6 +516,7 @@ export const AuthButton = forwardRef<HTMLDivElement, AuthButtonProps>(
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    </div>
   );
 });
 
