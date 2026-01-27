@@ -72,6 +72,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
   
   return (
     pMsg.id === nMsg.id &&
+    pMsg.mode === nMsg.mode &&
     pMsg.content === nMsg.content &&
     pArtifacts.length === nArtifacts.length &&
     pArtifacts.every((a, i) => 

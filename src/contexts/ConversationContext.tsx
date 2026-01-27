@@ -493,8 +493,38 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     if (conversation?.preferredMode !== undefined) {
       return conversation.preferredMode;
     }
-    // If no preference set and research was already used, default to chat
-    if (conversation?.hasUsedResearch) {
+    // If no preference set and research was already used, default to chat.
+    // We detect "used" via *evidence* (artifact or research-stage topics), not `message.mode`.
+    const researchTopicSet = new Set([
+      'researching',
+      'planning',
+      'searching',
+      'investigating',
+      'analyzing',
+      'critiquing',
+      'synthesizing',
+      'writing',
+      // common variants
+      'plan',
+      'analysis',
+      'critique',
+      'synthesis',
+    ]);
+    const hasResearchEvidence = !!conversation?.messages?.some((m) => {
+      if (m.role !== 'assistant') return false;
+      if ((m.artifacts?.length ?? 0) > 0) return true;
+      return (m.thinking || []).some((t) => {
+        const topic = (t.topic || '').trim().toLowerCase();
+        return topic ? researchTopicSet.has(topic) : false;
+      });
+    });
+
+    // Repair: if legacy data has `hasUsedResearch=true` but there is no evidence,
+    // treat it as not used (this was caused by the previous “selected research” bug).
+    const usedResearch = !!conversation?.hasUsedResearch;
+    const usedResearchEffective = usedResearch && !hasResearchEvidence ? false : (usedResearch || hasResearchEvidence);
+
+    if (usedResearchEffective) {
       return 'chat';
     }
     // First time in this chat - default to research
@@ -509,25 +539,36 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     const conversation = conversations.find(c => c.id === conversationId);
     if (!conversation) return false;
     
-    // Check explicit flag first
-    if (conversation.hasUsedResearch) return true;
-    
-    // Fallback: check if any assistant message used research mode
-    // This handles existing chats that had research before tracking was added
-    const hasResearchMessage = conversation.messages.some(m => {
+    // Detect usage via evidence (artifacts OR research-stage topics).
+    const researchTopicSet = new Set([
+      'researching',
+      'planning',
+      'searching',
+      'investigating',
+      'analyzing',
+      'critiquing',
+      'synthesizing',
+      'writing',
+      'plan',
+      'analysis',
+      'critique',
+      'synthesis',
+    ]);
+
+    const hasResearchEvidence = conversation.messages.some((m) => {
       if (m.role !== 'assistant') return false;
-      
-      // Explicit mode check
-      if (m.mode === 'research') return true;
-      
-      // Heuristic fallback for older messages without mode:
-      // Research messages typically have artifacts (research reports)
-      if (m.artifacts && m.artifacts.length > 0) return true;
-      
-      return false;
+      if ((m.artifacts?.length ?? 0) > 0) return true;
+      return (m.thinking || []).some((t) => {
+        const topic = (t.topic || '').trim().toLowerCase();
+        return topic ? researchTopicSet.has(topic) : false;
+      });
     });
-    
-    return hasResearchMessage;
+
+    // Repair: ignore legacy `hasUsedResearch=true` when there is no evidence.
+    // This prevents “selected research but downgraded to chat” from consuming the limit.
+    if (conversation.hasUsedResearch && !hasResearchEvidence) return false;
+
+    return conversation.hasUsedResearch || hasResearchEvidence;
   }, [conversations]);
 
   const markResearchUsed = useCallback((conversationId: string) => {

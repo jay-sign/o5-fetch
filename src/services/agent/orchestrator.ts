@@ -333,6 +333,10 @@ export class AgentOrchestrator {
         actualMode = 'chat';
       }
     }
+
+    // Notify UI/state about the effective mode for THIS request.
+    // Important: user may select research, but orchestrator may downgrade to chat.
+    callbacks.onResolvedMode?.(actualMode);
     
     if (actualMode === 'research') {
       // Notify that research is actually starting (not just selected by user)

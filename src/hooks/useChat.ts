@@ -148,6 +148,12 @@ export function useChat() {
       await agentService.run(
         { messages, mode, abortSignal, files, hasUsedResearch: conversationHasUsedResearch },
         {
+            onResolvedMode: (resolvedMode) => {
+              if (abortSignal.aborted) return;
+              // Keep message UI truthful: if the orchestrator downgrades research -> chat,
+              // switch the assistant bubble styling to normal chat.
+              store.updateAssistantMessage(convoId, assistantMessageId, { mode: resolvedMode });
+            },
           onThinking: (topic, thought) => {
             if (abortSignal.aborted) return;
             store.addThinking(convoId, assistantMessageId, topic, thought);
