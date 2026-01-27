@@ -8,8 +8,7 @@ import {
 import { 
   getDeviceInfo, 
   isSpeechRecognitionSupported, 
-  getSpeechRecognitionAPI,
-  checkMicrophonePermission 
+  getSpeechRecognitionAPI 
 } from './voice/deviceDetection';
 
 interface UseUniversalVoiceInputOptions {
@@ -52,12 +51,6 @@ export function useUniversalVoiceInput({
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
   
-  // Lazy check for support - don't check until needed
-  const [isSupported, setIsSupported] = useState<boolean>(() => {
-    // Initial optimistic check
-    return isSpeechRecognitionSupported();
-  });
-  
   // All refs consolidated
   const refs = useRef({
     recognition: null as any,
@@ -85,6 +78,10 @@ export function useUniversalVoiceInput({
   useEffect(() => {
     callbacksRef.current = { onTranscript, onInterimTranscript, onListeningChange };
   }, [onTranscript, onInterimTranscript, onListeningChange]);
+  
+  // Check support - use simple sync check, always optimistic
+  // The real check happens in startListening when user clicks
+  const isSupported = isSpeechRecognitionSupported();
 
   // Sync state ref and notify listener
   useEffect(() => {
@@ -200,15 +197,6 @@ export function useUniversalVoiceInput({
   const stopListening = useCallback(() => requestStop(true), [requestStop]);
 
   const startListening = useCallback(async () => {
-    // Re-check support at call time (some browsers expose API only after gesture)
-    const SpeechRecognitionAPI = getSpeechRecognitionAPI();
-    if (!SpeechRecognitionAPI) {
-      setIsSupported(false);
-      setError('Voice input is not supported in this browser. Try Chrome, Edge, or Safari.');
-      return;
-    }
-    setIsSupported(true);
-    
     if (refs.current.state !== 'idle') return;
 
     const r = refs.current;
@@ -221,62 +209,66 @@ export function useUniversalVoiceInput({
     r.restartCount = 0;
     r.noSpeechCount = 0;
     r.pendingUpdate = null;
+    r.permissionChecked = false;
     clearTimers();
 
-    // Check permission state first (without triggering prompt)
-    const permissionState = await checkMicrophonePermission();
-    
-    if (permissionState === 'denied') {
-      setError('Microphone access is blocked. Please enable it in your browser settings (click the lock icon in the address bar).');
-      setState('idle');
-      return;
-    }
-
-    // Request microphone permission - MUST be called directly from user gesture
+    // Request microphone permission first - MUST be called directly from user gesture
     // This is the critical call that triggers the browser permission prompt
-    if (navigator.mediaDevices?.getUserMedia) {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ 
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          }
-        });
-        // Release the stream immediately - we just needed to trigger permission
-        stream.getTracks().forEach(t => t.stop());
-        r.permissionChecked = true;
-      } catch (e: any) {
-        const name = e?.name;
-        if (name === 'NotAllowedError' || name === 'SecurityError') {
-          setError('Microphone access denied. Click the lock icon in your address bar to enable it.');
-        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          setError('No microphone found. Please connect a microphone and try again.');
-        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-          setError('Microphone is in use by another app. Please close other apps using the mic.');
-        } else if (name === 'OverconstrainedError') {
-          // Try again with minimal constraints
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            stream.getTracks().forEach(t => t.stop());
-            r.permissionChecked = true;
-          } catch {
-            setError('Could not access microphone. Please check your device settings.');
-            setState('idle');
-            return;
-          }
-        } else {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ 
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        }
+      });
+      // Release the stream immediately - we just needed to trigger permission
+      stream.getTracks().forEach(t => t.stop());
+      r.permissionChecked = true;
+    } catch (e: any) {
+      const name = e?.name;
+      if (name === 'NotAllowedError' || name === 'SecurityError') {
+        setError('Microphone access denied. Click the lock icon in your address bar to enable it.');
+        setState('idle');
+        return;
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        setError('No microphone found. Please connect a microphone and try again.');
+        setState('idle');
+        return;
+      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+        setError('Microphone is in use by another app. Please close other apps using the mic.');
+        setState('idle');
+        return;
+      } else if (name === 'OverconstrainedError') {
+        // Try again with minimal constraints
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+          r.permissionChecked = true;
+        } catch {
+          setError('Could not access microphone. Please check your device settings.');
+          setState('idle');
+          return;
+        }
+      } else {
+        // For any other error, try with minimal constraints before giving up
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(t => t.stop());
+          r.permissionChecked = true;
+        } catch {
           console.error('Microphone access error:', e);
           setError('Could not access microphone. Please check your browser settings.');
-        }
-        if (!r.permissionChecked) {
           setState('idle');
           return;
         }
       }
-    } else {
-      // Fallback for browsers without mediaDevices API
-      setError('Your browser does not support microphone access. Try Chrome, Edge, or Safari.');
+    }
+
+    // Now check for Speech Recognition API
+    const SpeechRecognitionAPI = getSpeechRecognitionAPI();
+    if (!SpeechRecognitionAPI) {
+      setError('Speech recognition is not available in this browser. Try Chrome, Edge, or Safari.');
       setState('idle');
       return;
     }
@@ -443,7 +435,7 @@ export function useUniversalVoiceInput({
       setError('Failed to start voice input. Please try again.');
       setState('idle');
     }
-  }, [isSupported, language, silenceTimeout, clearTimers, requestStop, cleanupRecognition, scheduleUpdate]);
+  }, [language, silenceTimeout, clearTimers, requestStop, cleanupRecognition, scheduleUpdate]);
 
   const toggleListening = useCallback(() => {
     if (refs.current.state !== 'idle') {
