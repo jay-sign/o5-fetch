@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, DragEvent } from 'react';
-import { Send, Square, X, Plus, Paperclip, Loader2, Mic, Upload } from 'lucide-react';
+import { Send, Square, X, Plus, Paperclip, Loader2, Mic, Upload, Telescope } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import type { ResponseMode, FileAttachment } from '@/types/conversation';
@@ -7,7 +7,6 @@ import { useImmediateUpload } from '@/hooks/useImmediateUpload';
 import { useUniversalVoiceInput } from '@/hooks/useUniversalVoiceInput';
 import { CompactFilePreview } from './FilePreview';
 import { VoiceInputButton } from './VoiceInputButton';
-import { ResearchIcon } from './ResearchIcon';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -494,12 +493,10 @@ export function MessageInput({
                     "w-7 h-7 rounded-md flex items-center justify-center",
                     isDeepResearch ? "bg-research/20" : "bg-surface-1"
                   )}>
-                    <ResearchIcon
-                      size={14}
-                      className={cn(
-                        isDeepResearch ? "text-research" : "text-foreground/65"
-                      )}
-                    />
+                    <Telescope className={cn(
+                      "w-3.5 h-3.5",
+                      isDeepResearch ? "text-research" : "text-foreground/65"
+                    )} strokeWidth={2.25} />
                   </div>
                   <div className="flex flex-col flex-1">
                     <span className={cn(
@@ -534,7 +531,7 @@ export function MessageInput({
                   "transition-colors duration-150"
                 )}
               >
-                <ResearchIcon size={12} />
+                <Telescope className="w-3 h-3" strokeWidth={2.5} />
                 <span className="text-[11px] font-medium leading-none">Research</span>
                 <X className="w-3 h-3 opacity-60 group-hover:opacity-100 transition-opacity" strokeWidth={2.5} />
               </button>
