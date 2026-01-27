@@ -321,7 +321,7 @@ export class ResearchPipeline {
         'researching',
         () => this.runResearching(context, callbacks, abortSignal),
         callbacks
-      );
+      ) || '';
       checkAbort();
       
       // Stage 4: Analysis
@@ -362,7 +362,7 @@ export class ResearchPipeline {
           'researching',
           () => this.runResearching(context, callbacks, abortSignal),
           callbacks
-        );
+        ) || '';
         checkAbort();
         
         context.analysis = await this.runStageWithFallback(
@@ -1187,7 +1187,7 @@ KNOWLEDGE GAPS (acknowledge in limitations):
 ${context.analysis.knowledgeGaps.length > 0 ? context.analysis.knowledgeGaps.map(g => `• ${g}`).join('\n') : '(none)'}
 
 === QUALITY ASSESSMENT ===
-Confidence: ${Math.round(context.critique.overallConfidence * 100)}%
+Confidence: ${Math.round((context.critique?.overallConfidence ?? 0.5) * 100)}%
 Strengths: 
 ${strengthsSection}
 Weaknesses:
@@ -1344,7 +1344,7 @@ TOPIC: "${context.query}"
 
 CORE QUESTION: ${context.plan?.coreQuestion || context.query}
 CURRENT YEAR: ${currentYear}
-CONFIDENCE: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 70}%
+CONFIDENCE: ${context.critique ? Math.round((context.critique.overallConfidence ?? 0.5) * 100) : 70}%
 TOTAL SOURCES: ${totalSources} (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} from search)
 
 ═══ SUGGESTED TITLE ═══
