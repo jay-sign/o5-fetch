@@ -152,16 +152,71 @@ function cleanupIncompleteMessages(messages: Message[]): Message[] {
   });
 }
 
+/**
+ * Detect if a conversation has real research evidence (artifacts).
+ * Used for auto-migration of legacy conversations.
+ */
+function detectResearchEvidence(messages: Message[]): boolean {
+  return messages.some(m => 
+    m.role === 'assistant' && (m.artifacts?.length ?? 0) > 0
+  );
+}
+
+/**
+ * Migrate legacy conversations to new researchExecutedAt field.
+ * - If conversation has artifacts → set researchExecutedAt to conversation createdAt
+ * - If conversation has hasUsedResearch=true but no artifacts → clear the flag (was bug)
+ * - Clear deprecated hasUsedResearch field
+ */
+function migrateConversation(c: Conversation): Conversation {
+  // Already migrated
+  if (c.researchExecutedAt !== undefined && c.hasUsedResearch === undefined) {
+    return c;
+  }
+  
+  const hasEvidence = detectResearchEvidence(c.messages);
+  
+  // If has evidence, set researchExecutedAt
+  if (hasEvidence && !c.researchExecutedAt) {
+    return {
+      ...c,
+      researchExecutedAt: c.createdAt, // Use conversation creation time as fallback
+      hasUsedResearch: undefined, // Clear deprecated field
+    };
+  }
+  
+  // If legacy flag but no evidence, clear it (was the bug)
+  if (c.hasUsedResearch && !hasEvidence) {
+    return {
+      ...c,
+      hasUsedResearch: undefined,
+      researchExecutedAt: undefined,
+    };
+  }
+  
+  // Just clear the deprecated field if it exists
+  if (c.hasUsedResearch !== undefined) {
+    return {
+      ...c,
+      hasUsedResearch: undefined,
+    };
+  }
+  
+  return c;
+}
+
 function loadConversations(): Conversation[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored);
-      return parsed.map((c: Conversation) => ({
-        ...c,
-        status: 'idle' as ConversationStatus,
-        messages: cleanupIncompleteMessages(c.messages),
-      }));
+      return parsed.map((c: Conversation) => 
+        migrateConversation({
+          ...c,
+          status: 'idle' as ConversationStatus,
+          messages: cleanupIncompleteMessages(c.messages),
+        })
+      );
     }
   } catch (e) {
     console.error('Failed to load conversations:', e);
@@ -382,13 +437,15 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   }, [conversations, projects]);
 
   // Replace all conversations (used by Firebase sync)
-  // IMPORTANT: Apply cleanup to handle any incomplete generations from before refresh
+  // IMPORTANT: Apply cleanup and migration to handle incomplete generations and legacy data
   const replaceConversations = useCallback((newConversations: Conversation[]) => {
-    const cleanedConversations = newConversations.map(c => ({
-      ...c,
-      status: 'idle' as ConversationStatus,
-      messages: cleanupIncompleteMessages(c.messages),
-    }));
+    const cleanedConversations = newConversations.map(c => 
+      migrateConversation({
+        ...c,
+        status: 'idle' as ConversationStatus,
+        messages: cleanupIncompleteMessages(c.messages),
+      })
+    );
     
     setConversations(cleanedConversations);
     setActiveConversationId(prev => {
@@ -484,54 +541,36 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     ));
   }, []);
 
+  /**
+   * Get the preferred mode for a conversation.
+   * - New chats default to 'research'
+   * - If user explicitly set a mode, use it
+   * - If research was executed, default to 'chat'
+   */
   const getPreferredMode = useCallback((conversationId: string | null): ResponseMode => {
     if (!conversationId || conversationId.startsWith('temp-')) {
       return 'research'; // New chats default to research
     }
     const conversation = conversations.find(c => c.id === conversationId);
-    // If user has explicitly set a mode, use it; otherwise check if research was already used
+    
+    // If user has explicitly set a mode, use it
     if (conversation?.preferredMode !== undefined) {
       return conversation.preferredMode;
     }
-    // If no preference set and research was already used, default to chat.
-    // We detect "used" via *evidence* (artifact or research-stage topics), not `message.mode`.
-    const researchTopicSet = new Set([
-      'researching',
-      'planning',
-      'searching',
-      'investigating',
-      'analyzing',
-      'critiquing',
-      'synthesizing',
-      'writing',
-      // common variants
-      'plan',
-      'analysis',
-      'critique',
-      'synthesis',
-    ]);
-    const hasResearchEvidence = !!conversation?.messages?.some((m) => {
-      if (m.role !== 'assistant') return false;
-      if ((m.artifacts?.length ?? 0) > 0) return true;
-      return (m.thinking || []).some((t) => {
-        const topic = (t.topic || '').trim().toLowerCase();
-        return topic ? researchTopicSet.has(topic) : false;
-      });
-    });
-
-    // Repair: if legacy data has `hasUsedResearch=true` but there is no evidence,
-    // treat it as not used (this was caused by the previous “selected research” bug).
-    const usedResearch = !!conversation?.hasUsedResearch;
-    const usedResearchEffective = usedResearch && !hasResearchEvidence ? false : (usedResearch || hasResearchEvidence);
-
-    if (usedResearchEffective) {
+    
+    // If research was executed, default to chat mode
+    if (conversation?.researchExecutedAt) {
       return 'chat';
     }
+    
     // First time in this chat - default to research
     return 'research';
   }, [conversations]);
 
-  // Research usage tracking - checks both flag AND existing research messages
+  /**
+   * Check if research has been executed in a conversation.
+   * Uses researchExecutedAt as the single source of truth.
+   */
   const hasUsedResearch = useCallback((conversationId: string | null): boolean => {
     if (!conversationId || conversationId.startsWith('temp-')) {
       return false;
@@ -539,44 +578,29 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     const conversation = conversations.find(c => c.id === conversationId);
     if (!conversation) return false;
     
-    // Detect usage via evidence (artifacts OR research-stage topics).
-    const researchTopicSet = new Set([
-      'researching',
-      'planning',
-      'searching',
-      'investigating',
-      'analyzing',
-      'critiquing',
-      'synthesizing',
-      'writing',
-      'plan',
-      'analysis',
-      'critique',
-      'synthesis',
-    ]);
-
-    const hasResearchEvidence = conversation.messages.some((m) => {
-      if (m.role !== 'assistant') return false;
-      if ((m.artifacts?.length ?? 0) > 0) return true;
-      return (m.thinking || []).some((t) => {
-        const topic = (t.topic || '').trim().toLowerCase();
-        return topic ? researchTopicSet.has(topic) : false;
-      });
-    });
-
-    // Repair: ignore legacy `hasUsedResearch=true` when there is no evidence.
-    // This prevents “selected research but downgraded to chat” from consuming the limit.
-    if (conversation.hasUsedResearch && !hasResearchEvidence) return false;
-
-    return conversation.hasUsedResearch || hasResearchEvidence;
+    // Single source of truth: researchExecutedAt timestamp
+    return !!conversation.researchExecutedAt;
   }, [conversations]);
 
+  /**
+   * Mark research as executed for a conversation.
+   * Called ONLY when the research pipeline actually starts.
+   * Sets researchExecutedAt timestamp as proof of execution.
+   */
   const markResearchUsed = useCallback((conversationId: string) => {
-    setConversations(prev => prev.map(c => 
-      c.id === conversationId ? { ...c, hasUsedResearch: true, updatedAt: Date.now() } : c
-    ));
+    setConversations(prev => prev.map(c => {
+      if (c.id !== conversationId) return c;
+      // Only set if not already set (idempotent)
+      if (c.researchExecutedAt) return c;
+      return { 
+        ...c, 
+        researchExecutedAt: Date.now(),
+        // Clear deprecated flag if present
+        hasUsedResearch: undefined,
+        updatedAt: Date.now(),
+      };
+    }));
   }, []);
-
   // Queue management
   const queueMessage = useCallback((conversationId: string, content: string, mode: ResponseMode) => {
     const queuedMessage: QueuedMessage = {
