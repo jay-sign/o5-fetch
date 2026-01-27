@@ -1,4 +1,4 @@
-import { initializeApp } from 'firebase/app';
+import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, GithubAuthProvider } from 'firebase/auth';
 import { getDatabase } from 'firebase/database';
 import { getStorage } from 'firebase/storage';
@@ -13,8 +13,8 @@ const firebaseConfig = {
   databaseURL: "https://neuro-node-default-rtdb.firebaseio.com"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
+// Initialize Firebase - prevent duplicate app error during HMR
+const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
 // Auth
 export const auth = getAuth(app);
