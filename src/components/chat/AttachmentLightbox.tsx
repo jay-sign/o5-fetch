@@ -353,22 +353,26 @@ function LightboxContent({ attachments, initialIndex, onClose }: Omit<Attachment
   );
 }
 
-export function AttachmentLightbox({ attachments, initialIndex, isOpen, onClose }: AttachmentLightboxProps) {
-  const [mounted, setMounted] = useState(false);
-  
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-  
-  if (!mounted || !isOpen || attachments.length === 0) return null;
-  
-  // Use portal to render at document root
-  return createPortal(
-    <LightboxContent
-      attachments={attachments}
-      initialIndex={initialIndex}
-      onClose={onClose}
-    />,
-    document.body
-  );
-}
+import React from 'react';
+
+export const AttachmentLightbox = React.forwardRef<HTMLDivElement, AttachmentLightboxProps>(
+  function AttachmentLightbox({ attachments, initialIndex, isOpen, onClose }, _ref) {
+    const [mounted, setMounted] = useState(false);
+    
+    useEffect(() => {
+      setMounted(true);
+    }, []);
+    
+    if (!mounted || !isOpen || attachments.length === 0) return null;
+    
+    // Use portal to render at document root
+    return createPortal(
+      <LightboxContent
+        attachments={attachments}
+        initialIndex={initialIndex}
+        onClose={onClose}
+      />,
+      document.body
+    );
+  }
+);
