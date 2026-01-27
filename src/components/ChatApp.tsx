@@ -59,6 +59,7 @@ export function ChatApp() {
     currentMode,
     setCurrentMode,
     getQueueCount,
+    hasUsedResearch,
     send,
     retry,
     editMessage,
@@ -491,6 +492,8 @@ export function ChatApp() {
                   placeholder={isEmpty ? "What would you like to research?" : "Continue the conversation..."}
                   defaultMode={currentMode}
                   onModeChange={setCurrentMode}
+                  hasUsedResearch={hasUsedResearch}
+                  onNewChat={createConversation}
                 />
               </div>
             </div>

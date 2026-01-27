@@ -160,6 +160,8 @@ export interface Conversation {
   status?: ConversationStatus;
   /** User's preferred mode for this conversation (persists toggle state) */
   preferredMode?: ResponseMode;
+  /** Whether deep research has already been used in this conversation */
+  hasUsedResearch?: boolean;
   /** Custom title set by user (overrides auto-generated title) */
   customTitle?: string;
   /** Whether this conversation is pinned to top */

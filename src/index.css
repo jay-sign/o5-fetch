@@ -89,6 +89,7 @@
 
     /* Research accent - soft blue tint */
     --research: 210 100% 81%;
+    --research-foreground: 210 100% 15%;
     --research-muted: 210 60% 70%;
 
     /* Typography - Inter for clean, readable UI */

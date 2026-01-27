@@ -241,6 +241,10 @@ interface ConversationStoreType {
   setPreferredMode: (conversationId: string, mode: ResponseMode) => void;
   getPreferredMode: (conversationId: string | null) => ResponseMode;
   
+  // Research usage tracking
+  hasUsedResearch: (conversationId: string | null) => boolean;
+  markResearchUsed: (conversationId: string) => void;
+  
   // Branching
   editMessageAndBranch: (messageId: string, newContent: string, mode?: ResponseMode, attachments?: FileAttachment[]) => {
     conversationId: string;
@@ -481,9 +485,32 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       return 'research'; // New chats default to research
     }
     const conversation = conversations.find(c => c.id === conversationId);
-    // If no preference set yet, default to research
-    return conversation?.preferredMode ?? 'research';
+    // If user has explicitly set a mode, use it; otherwise check if research was already used
+    if (conversation?.preferredMode !== undefined) {
+      return conversation.preferredMode;
+    }
+    // If no preference set and research was already used, default to chat
+    if (conversation?.hasUsedResearch) {
+      return 'chat';
+    }
+    // First time in this chat - default to research
+    return 'research';
   }, [conversations]);
+
+  // Research usage tracking
+  const hasUsedResearch = useCallback((conversationId: string | null): boolean => {
+    if (!conversationId || conversationId.startsWith('temp-')) {
+      return false;
+    }
+    const conversation = conversations.find(c => c.id === conversationId);
+    return conversation?.hasUsedResearch ?? false;
+  }, [conversations]);
+
+  const markResearchUsed = useCallback((conversationId: string) => {
+    setConversations(prev => prev.map(c => 
+      c.id === conversationId ? { ...c, hasUsedResearch: true, updatedAt: Date.now() } : c
+    ));
+  }, []);
 
   // Queue management
   const queueMessage = useCallback((conversationId: string, content: string, mode: ResponseMode) => {
@@ -606,6 +633,8 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
         createdAt: Date.now(),
         updatedAt: Date.now(),
         status: 'generating',
+        // Mark research as used if this is a research mode message
+        hasUsedResearch: mode === 'research',
       };
       setConversations(prev => [newConversation, ...prev]);
       setActiveConversationId(conversationId);
@@ -1188,6 +1217,8 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     clearConversations,
     setPreferredMode,
     getPreferredMode,
+    hasUsedResearch,
+    markResearchUsed,
     editMessageAndBranch,
     retryMessageAndBranch,
     navigateToBranch,
@@ -1240,6 +1271,8 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     clearConversations,
     setPreferredMode,
     getPreferredMode,
+    hasUsedResearch,
+    markResearchUsed,
     editMessageAndBranch,
     retryMessageAndBranch,
     navigateToBranch,

@@ -13,6 +13,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface MessageInputProps {
   onSubmit: (query: string, mode: ResponseMode, attachments?: FileAttachment[]) => void;
@@ -23,18 +33,8 @@ interface MessageInputProps {
   placeholder?: string;
   defaultMode?: ResponseMode;
   onModeChange?: (mode: ResponseMode) => void;
-}
-
-// Simple research intent detection
-function detectResearchIntent(query: string): boolean {
-  const researchKeywords = [
-    'research', 'analyze', 'investigate', 'explore', 'study',
-    'find out', 'look into', 'deep dive', 'comprehensive', 'detailed',
-    'sources', 'evidence', 'compare', 'synthesis', 'report',
-    'what is', 'how does', 'why do', 'explain', 'summarize'
-  ];
-  const lowerQuery = query.toLowerCase();
-  return researchKeywords.some(keyword => lowerQuery.includes(keyword));
+  hasUsedResearch?: boolean;
+  onNewChat?: () => void;
 }
 
 // Check if file is an image by MIME type
@@ -83,11 +83,14 @@ export function MessageInput({
   queueCount = 0,
   placeholder = "What would you like to research?",
   defaultMode = 'research',
-  onModeChange
+  onModeChange,
+  hasUsedResearch = false,
+  onNewChat
 }: MessageInputProps) {
   const [query, setQuery] = useState('');
   const [isDeepResearch, setIsDeepResearch] = useState(defaultMode === 'research');
   const [isDragOver, setIsDragOver] = useState(false);
+  const [showResearchLimitDialog, setShowResearchLimitDialog] = useState(false);
   const dragCounterRef = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -164,10 +167,7 @@ export function MessageInput({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if ((query.trim() || readyCount > 0) && !isUploading) {
-      let finalMode: ResponseMode = isDeepResearch ? 'research' : 'chat';
-      if (!isDeepResearch && detectResearchIntent(query)) {
-        finalMode = 'research';
-      }
+      const finalMode: ResponseMode = isDeepResearch ? 'research' : 'chat';
       
       const readyAttachments = getReadyAttachments();
       onSubmit(query.trim(), finalMode, readyAttachments.length > 0 ? readyAttachments : undefined);
@@ -188,9 +188,20 @@ export function MessageInput({
   };
 
   const toggleDeepResearch = () => {
+    // If trying to enable research and it was already used, show dialog
+    if (!isDeepResearch && hasUsedResearch) {
+      setShowResearchLimitDialog(true);
+      return;
+    }
+    
     const newMode = !isDeepResearch;
     setIsDeepResearch(newMode);
     onModeChange?.(newMode ? 'research' : 'chat');
+  };
+  
+  const handleStartNewChat = () => {
+    setShowResearchLimitDialog(false);
+    onNewChat?.();
   };
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -603,6 +614,32 @@ export function MessageInput({
           )}
         </p>
       </form>
+
+      {/* Research limit dialog */}
+      <AlertDialog open={showResearchLimitDialog} onOpenChange={setShowResearchLimitDialog}>
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Telescope className="w-5 h-5 text-research" />
+              Deep Research Limit
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Deep research can only be used once per conversation. Would you like to start a new chat to use it again?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="bg-surface-1 hover:bg-surface-hover border-0">
+              Stay here
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleStartNewChat}
+              className="bg-research text-research-foreground hover:bg-research/90"
+            >
+              Start new chat
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
