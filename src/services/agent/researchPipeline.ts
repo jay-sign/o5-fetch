@@ -116,6 +116,8 @@ interface ResearchContext {
   synthesis: SynthesisResult | null;
   imageSources: EnrichedSource[];
   iteration: number;
+  /** Context from a previous interrupted generation for continuation */
+  continuationContext?: string;
 }
 
 // ============================================================================
@@ -260,7 +262,8 @@ export class ResearchPipeline {
     query: string,
     callbacks: AgentCallbacks,
     abortSignal?: AbortSignal,
-    conversationContext?: Message[]
+    conversationContext?: Message[],
+    continuationContext?: string
   ): Promise<void> {
     const checkAbort = () => {
       if (abortSignal?.aborted) throw new Error('Research cancelled');
@@ -284,6 +287,8 @@ export class ResearchPipeline {
       synthesis: null,
       imageSources: [],
       iteration: 0,
+      // Include continuation context for the writer to pick up from
+      continuationContext,
     };
     
     try {

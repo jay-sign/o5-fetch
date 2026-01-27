@@ -875,6 +875,76 @@ export function buildArtifactContext(
 }
 
 /**
+ * Build partial generation context for continuation
+ * This creates context from a failed/interrupted generation so the agent can continue
+ */
+export function buildPartialGenerationContext(
+  failedMessage: {
+    content?: string;
+    thinking?: Array<{ topic?: string; content: string }>;
+    sources?: Array<{ url: string; title: string }>;
+    artifacts?: Array<{ name: string; content: string }>;
+    failedAt?: string;
+  }
+): string {
+  const parts: string[] = [];
+  
+  parts.push('=== CONTINUATION CONTEXT ===');
+  parts.push('The previous response was interrupted. Here is what was generated before the interruption:');
+  
+  // Include thinking/reasoning that was done
+  if (failedMessage.thinking && failedMessage.thinking.length > 0) {
+    parts.push('\n--- Previous Thinking/Reasoning ---');
+    for (const thought of failedMessage.thinking) {
+      if (thought.content && thought.content.trim()) {
+        const topic = thought.topic ? `[${thought.topic}] ` : '';
+        parts.push(`${topic}${thought.content}`);
+      }
+    }
+  }
+  
+  // Include sources that were found
+  if (failedMessage.sources && failedMessage.sources.length > 0) {
+    parts.push('\n--- Sources Found ---');
+    for (const source of failedMessage.sources.slice(0, 10)) {
+      parts.push(`• ${source.title}: ${source.url}`);
+    }
+  }
+  
+  // Include partial content
+  if (failedMessage.content && failedMessage.content.trim()) {
+    parts.push('\n--- Partial Response Written ---');
+    parts.push(failedMessage.content);
+    parts.push('\n--- END OF PARTIAL RESPONSE ---');
+  }
+  
+  // Include partial artifact
+  if (failedMessage.artifacts && failedMessage.artifacts.length > 0) {
+    for (const artifact of failedMessage.artifacts) {
+      if (artifact.content && artifact.content.trim()) {
+        parts.push(`\n--- Partial Artifact: ${artifact.name} ---`);
+        // Truncate very long artifacts
+        const content = artifact.content.length > 4000 
+          ? `${artifact.content.slice(0, 3500)}\n\n[...truncated - ${artifact.content.length} chars total...]`
+          : artifact.content;
+        parts.push(content);
+        parts.push('--- END OF PARTIAL ARTIFACT ---');
+      }
+    }
+  }
+  
+  // Add instruction for continuation
+  const stageHint = failedMessage.failedAt 
+    ? `The interruption occurred during the "${failedMessage.failedAt}" phase.`
+    : '';
+  
+  parts.push(`\n=== INSTRUCTION ===`);
+  parts.push(`${stageHint} Please continue from where you left off. Do NOT repeat what was already written - pick up exactly where the partial response ended and complete it.`);
+  
+  return parts.join('\n');
+}
+
+/**
  * Build conversation summary for context awareness
  */
 export function buildConversationSummary(

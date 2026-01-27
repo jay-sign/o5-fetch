@@ -88,6 +88,8 @@ export interface AgentRequest {
   files?: FileData[];
   /** Whether deep research has already been used in this conversation */
   hasUsedResearch?: boolean;
+  /** Partial generation context for continuation (from a failed message) */
+  continuationContext?: string;
 }
 
 /**

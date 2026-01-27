@@ -13,6 +13,7 @@ interface AssistantBubbleProps {
   onOpenArtifact: (artifact: Artifact) => void;
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: () => void;
+  onContinue?: () => void;
   onNavigateBranch?: (index: number) => void;
 }
 
@@ -23,7 +24,7 @@ const STAGE_LABELS: Record<string, string> = {
   synthesizing: 'Synthesizing',
 };
 
-export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetry, onNavigateBranch }: AssistantBubbleProps) {
+export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetry, onContinue, onNavigateBranch }: AssistantBubbleProps) {
   const { 
     mode = 'chat', 
     thinking = [], 
@@ -165,6 +166,24 @@ export function AssistantBubble({ message, onOpenArtifact, onOpenSources, onRetr
                     totalBranches={totalBranches}
                     onNavigate={onNavigateBranch}
                   />
+                )}
+                
+                {/* Continue button for partial output */}
+                {hasPartialOutput && onContinue && (
+                  <button
+                    onClick={onContinue}
+                    className={cn(
+                      "flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg touch-manipulation",
+                      "text-[12px] sm:text-[13px] font-medium",
+                      "bg-accent/50 text-accent-foreground hover:bg-accent/70 active:bg-accent/70",
+                      "transition-all duration-200"
+                    )}
+                  >
+                    <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                    <span>Continue</span>
+                  </button>
                 )}
                 
                 {onRetry && (

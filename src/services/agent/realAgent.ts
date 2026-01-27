@@ -90,7 +90,7 @@ export class RealAgentService implements AgentService {
     // Convert files from request if provided
     const files = request.files;
     
-    // Run the orchestrator with full config including research usage state
+    // Run the orchestrator with full config including research usage state and continuation
     await orchestrator.run(
       request.messages,
       request.mode,
@@ -99,6 +99,7 @@ export class RealAgentService implements AgentService {
         abortSignal: request.abortSignal, 
         files,
         hasUsedResearch: request.hasUsedResearch ?? false,
+        continuationContext: request.continuationContext,
       }
     );
   }
