@@ -1259,7 +1259,7 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
       assistantMessageId: newAssistantMessageId,
       abortSignal: abortControllerRef.current.signal,
       messages: historyMessages,
-      attachments: userMessage.attachments,
+      attachments: userMessage?.attachments,
     };
   }, [activeConversationId, conversations, branchSelections]);
 
