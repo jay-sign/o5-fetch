@@ -20,6 +20,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
   onOpenArtifact,
   onOpenSources,
   onRetry,
+  onContinue,
   onEdit,
   onNavigateBranch,
 }: {
@@ -28,6 +29,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: () => void;
   onContinue?: () => void;
+  onEdit?: (newContent: string) => void;
   onNavigateBranch?: (index: number) => void;
 }) {
   if (message.role === 'user') {
@@ -45,6 +47,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
       onOpenArtifact={onOpenArtifact}
       onOpenSources={onOpenSources}
       onRetry={onRetry}
+      onContinue={onContinue}
       onNavigateBranch={onNavigateBranch}
     />
   );
@@ -83,6 +86,7 @@ export function MessageList({
   onOpenArtifact, 
   onOpenSources, 
   onRetry,
+  onContinue,
   onEditMessage,
   onNavigateBranch,
 }: MessageListProps) {
@@ -135,6 +139,7 @@ export function MessageList({
             onOpenArtifact={onOpenArtifact}
             onOpenSources={onOpenSources}
             onRetry={onRetry ? () => onRetry(message.id) : undefined}
+            onContinue={onContinue ? () => onContinue(message.id) : undefined}
             onEdit={onEditMessage ? (content) => onEditMessage(message.id, content) : undefined}
             onNavigateBranch={onNavigateBranch ? (index) => onNavigateBranch(message.id, index) : undefined}
           />
