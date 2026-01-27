@@ -66,6 +66,9 @@ export interface AgentCallbacks {
   
   /** Called on error */
   onError: (error: string) => void;
+  
+  /** Called when the actual response mode is determined (after intent detection) */
+  onModeResolved?: (mode: ResponseMode) => void;
 }
 
 /**
