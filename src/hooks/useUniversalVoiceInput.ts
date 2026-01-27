@@ -16,7 +16,7 @@ interface UseUniversalVoiceInputOptions {
   onInterimTranscript?: (text: string) => void;
   onListeningChange?: (listening: boolean) => void;
   language?: string;
-  silenceTimeout?: number;
+  silenceTimeout?: number; // Default 2500ms - time to wait after speech stops
 }
 
 interface UseUniversalVoiceInputReturn {
@@ -46,7 +46,7 @@ export function useUniversalVoiceInput({
   onInterimTranscript,
   onListeningChange,
   language = 'en-US',
-  silenceTimeout = 1500,
+  silenceTimeout = 2500, // Increased default for better capture
 }: UseUniversalVoiceInputOptions): UseUniversalVoiceInputReturn {
   const [state, setState] = useState<ListeningState>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -278,14 +278,15 @@ export function useUniversalVoiceInput({
       const deviceInfo = getDeviceInfo();
       
       // Platform-specific configuration
+      // Always use continuous mode for better accuracy - let the API handle segmentation
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      
       if (deviceInfo.needsManualRestart) {
-        recognition.continuous = false;
-        recognition.interimResults = true;
-        r.maxRestarts = 10;
+        // iOS/Safari may still need restarts on some edge cases
+        r.maxRestarts = 25; // Increased for longer sessions
       } else {
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        r.maxRestarts = 0;
+        r.maxRestarts = 5; // Small buffer for unexpected stops
       }
       
       recognition.lang = language;
@@ -297,15 +298,16 @@ export function useUniversalVoiceInput({
           r.restartCount = 0;
         }
 
-        // No-speech hint timer
+        // No-speech hint timer - give more time before showing warning
         r.noSpeechHintTimer = setTimeout(() => {
           if (r.state !== 'listening' || r.hasContent) return;
           setError("I can't hear anything — check mic permission and try again.");
-        }, 4000);
+        }, 6000);
       };
       
       recognition.onend = () => {
-        const shouldAutoRestart = deviceInfo.needsManualRestart && 
+        // Auto-restart if not explicitly stopped and under restart limit
+        const shouldAutoRestart = 
             r.shouldRestart && 
             !r.stopRequested && 
             r.state === 'listening' &&
@@ -313,22 +315,33 @@ export function useUniversalVoiceInput({
             
         if (shouldAutoRestart) {
           r.restartCount++;
+          // Commit any pending interim before restart
+          const pendingInterim = normalizeWhitespace(r.lastInterim);
+          if (pendingInterim && shouldCommitInterim(r.lastFinal, pendingInterim)) {
+            callbacksRef.current.onTranscript(pendingInterim);
+          }
+          
           setTimeout(() => {
-            if (r.shouldRestart && !r.stopRequested) {
+            if (r.shouldRestart && !r.stopRequested && r.state === 'listening') {
               try {
+                // Reset transcript tracking for new session but preserve content
                 r.lastFinal = '';
                 r.lastInterim = '';
                 callbacksRef.current.onInterimTranscript?.('');
                 recognition.start();
                 return;
-              } catch {}
+              } catch (e) {
+                console.warn('Voice restart failed:', e);
+              }
             }
             cleanupRecognition();
             setState('idle');
-          }, 100);
+          }, 150); // Slightly longer delay for stability
           return;
         }
         
+        // Commit any remaining interim text before stopping
+        commitPendingInterim();
         cleanupRecognition();
         setState('idle');
       };
@@ -400,18 +413,25 @@ export function useUniversalVoiceInput({
         // Schedule batched update for smooth UI
         scheduleUpdate(mergedFinal, mergedInterim);
         
-        // Dynamic silence timeout
+        // Dynamic silence timeout - more generous to capture full speech
         const combined = normalizeWhitespace(`${mergedFinal} ${mergedInterim}`);
         let dynamicTimeout: number;
         
         if (SENTENCE_END_PATTERN.test(combined)) {
-          dynamicTimeout = 500;
+          // Even with sentence end, give user time to continue
+          dynamicTimeout = 1500;
         } else if (!r.hasContent) {
-          dynamicTimeout = 2500;
-        } else if (combined.length > 100) {
+          // Still waiting for first speech
+          dynamicTimeout = 4000;
+        } else if (combined.length > 200) {
+          // Long content - use full timeout
           dynamicTimeout = silenceTimeout;
+        } else if (combined.length > 50) {
+          // Medium content - slightly shorter
+          dynamicTimeout = Math.max(2000, silenceTimeout * 0.85);
         } else {
-          dynamicTimeout = Math.max(800, silenceTimeout * 0.8);
+          // Short content - give more time to continue
+          dynamicTimeout = Math.max(2500, silenceTimeout);
         }
         
         r.silenceTimer = setTimeout(() => {
