@@ -681,7 +681,152 @@ export function useChat() {
     send,
     retry,
     editMessage,
-    continueGeneration: retry, // For now, continue uses retry - full implementation pending
+    continueGeneration: useCallback(async (messageId: string) => {
+      const activeId = store.activeConversationId;
+      if (!activeId) return;
+      
+      // If currently generating, show warning
+      if (store.isProcessing || isRunningRef.current) {
+        toast.warning('Please wait for current generation to complete');
+        return;
+      }
+      
+      // Find the failed message to continue from
+      const conversation = store.conversations.find(c => c.id === activeId);
+      const failedMessage = conversation?.messages.find(m => m.id === messageId);
+      
+      if (!failedMessage || failedMessage.role !== 'assistant') {
+        toast.error('Could not continue from this message');
+        return;
+      }
+      
+      // Build continuation context from the failed message
+      const continuationContext = buildPartialGenerationContext({
+        content: failedMessage.content,
+        thinking: failedMessage.thinking,
+        sources: failedMessage.sources,
+        artifacts: failedMessage.artifacts,
+        failedAt: failedMessage.failedAt,
+      });
+      
+      // Determine mode from the failed message
+      const mode = failedMessage.mode || currentMode;
+      
+      // Start continuation - this sets up abort controller and processing state
+      const continuationSetup = store.startContinuation(activeId, messageId);
+      if (!continuationSetup) {
+        toast.error('Could not find original query');
+        return;
+      }
+      
+      const { abortSignal, messages: messagesForContext } = continuationSetup;
+      
+      // Reset the failed message to streaming state for continuation
+      store.updateAssistantMessage(activeId, messageId, {
+        isStreaming: true,
+        isComplete: false,
+        isFailed: false,
+        errorMessage: undefined,
+      });
+      
+      // Set processing state
+      isRunningRef.current = true;
+      setStreamingArtifact(null);
+      
+      // Guaranteed cleanup helper
+      const cleanup = (failed: boolean = false, error?: string) => {
+        isRunningRef.current = false;
+        processingQueueRef.current = false;
+        setStreamingArtifact(prev => (prev ? { ...prev, isStreaming: false } : null));
+        
+        if (failed) {
+          store.updateAssistantMessage(activeId, messageId, {
+            isStreaming: false, isComplete: true, isFailed: true, errorMessage: error,
+          });
+        }
+        
+        store.forceStopProcessing();
+        store.completeMessage(activeId, messageId);
+      };
+      
+      try {
+        // Get research usage status
+        const hasResearch = store.hasUsedResearch(activeId);
+        
+        await agentService.run(
+          { 
+            messages: messagesForContext, 
+            mode, 
+            abortSignal, 
+            hasUsedResearch: hasResearch,
+            continuationContext, // Pass the continuation context
+          },
+          {
+            onThinking: (topic, thought) => {
+              if (abortSignal.aborted) return;
+              store.addThinking(activeId, messageId, topic, thought);
+            },
+            onSearchQueries: (queries) => {
+              if (abortSignal.aborted) return;
+              store.setSearchQueries(activeId, messageId, queries);
+            },
+            onSource: (source) => {
+              if (abortSignal.aborted) return;
+              store.addSource(activeId, messageId, source);
+            },
+            onImage: (image) => {
+              if (abortSignal.aborted) return;
+              store.addImage(activeId, messageId, image);
+            },
+            onContent: (text) => {
+              if (abortSignal.aborted) return;
+              store.appendContent(activeId, messageId, text);
+            },
+            onGrounding: (grounding) => {
+              if (abortSignal.aborted) return;
+              store.setGrounding(activeId, messageId, grounding);
+            },
+            onArtifactStart: (name) => {
+              if (abortSignal.aborted) return '';
+              // Check if there's already an artifact being continued
+              const existingArtifact = failedMessage.artifacts?.[0];
+              if (existingArtifact) {
+                setStreamingArtifact({ ...existingArtifact, isStreaming: true });
+                return existingArtifact.id;
+              }
+              const artifactId = store.startArtifact(activeId, messageId, name);
+              setStreamingArtifact({ id: artifactId, name, content: '', createdAt: Date.now(), isStreaming: true });
+              return artifactId;
+            },
+            onArtifactContent: (artifactId, text) => {
+              if (abortSignal.aborted) return;
+              store.appendArtifactContent(activeId, messageId, artifactId, text);
+              setStreamingArtifact(prev => prev ? { ...prev, content: prev.content + text } : null);
+            },
+            onArtifactComplete: (artifactId) => {
+              if (abortSignal.aborted) return;
+              store.completeArtifact(activeId, messageId, artifactId);
+              setStreamingArtifact(prev => prev ? { ...prev, isStreaming: false } : null);
+              setCurrentMode('chat');
+            },
+            onComplete: () => {
+              if (abortSignal.aborted) return;
+              cleanup(false);
+            },
+            onError: (error) => {
+              console.error('Continue error:', error);
+              cleanup(true, error);
+              toast.error('Continue failed', { description: error });
+            },
+          }
+        );
+      } catch (error) {
+        console.error('Continue exception:', error);
+        const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+        cleanup(true, errorMsg);
+        toast.error('Continue failed', { description: errorMsg });
+      }
+    }, [store, currentMode]),
     navigateBranch,
     stop: () => {
       // Stop artifact animations immediately if the panel is open
