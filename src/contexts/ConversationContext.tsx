@@ -823,10 +823,15 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   // Force stop processing state without affecting messages
   // Used by useChat's finally block to ensure we never get stuck
   const forceStopProcessing = useCallback(() => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-      abortControllerRef.current = null;
-    }
+    // IMPORTANT:
+    // Do NOT abort here.
+    // This AbortController ref is shared across generations. If a generation completes
+    // (or is marked complete) and the user quickly starts a new one, the new generation
+    // will replace abortControllerRef.current. Aborting here can then cancel the NEW
+    // request, causing the "signal is aborted without reason" / broken edit & retry.
+    //
+    // Explicit user stop uses stopGeneration(), which DOES abort.
+    abortControllerRef.current = null;
     setIsProcessing(false);
     setGeneratingConversationId(null);
   }, []);
