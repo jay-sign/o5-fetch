@@ -9,6 +9,7 @@ interface MessageListProps {
   onOpenArtifact: (artifact: Artifact) => void;
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: (messageId: string) => void;
+  onContinue?: (messageId: string) => void;
   onEditMessage?: (messageId: string, newContent: string) => void;
   onNavigateBranch?: (messageId: string, branchIndex: number) => void;
 }
@@ -26,7 +27,7 @@ const MemoizedMessage = memo(function MemoizedMessage({
   onOpenArtifact: (artifact: Artifact) => void;
   onOpenSources?: (sources: Source[], images: ImageSource[], isLive?: boolean) => void;
   onRetry?: () => void;
-  onEdit?: (newContent: string) => void;
+  onContinue?: () => void;
   onNavigateBranch?: (index: number) => void;
 }) {
   if (message.role === 'user') {

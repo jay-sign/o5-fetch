@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState, useEffect } from 'react';
 import { useConversationStore } from '@/contexts/ConversationContext';
-import { agentService } from '@/services/agent';
-import type { ResponseMode, Artifact, FileAttachment } from '@/types/conversation';
+import { agentService, buildPartialGenerationContext } from '@/services/agent';
+import type { ResponseMode, Artifact, FileAttachment, Message } from '@/types/conversation';
 import type { FileData } from '@/services/agent/types';
 import { toast } from 'sonner';
 
@@ -681,6 +681,7 @@ export function useChat() {
     send,
     retry,
     editMessage,
+    continueGeneration: retry, // For now, continue uses retry - full implementation pending
     navigateBranch,
     stop: () => {
       // Stop artifact animations immediately if the panel is open

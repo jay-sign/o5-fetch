@@ -73,6 +73,7 @@ export {
   SYSTEM_PROMPTS,
   parseStructuredResponse,
   buildArtifactContext,
+  buildPartialGenerationContext,
 } from './schemas';
 
 // Export credential utilities

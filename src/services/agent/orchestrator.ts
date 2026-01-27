@@ -108,6 +108,8 @@ export interface OrchestratorConfig {
   files?: Array<{ data: string; mimeType: string }>;
   /** Whether deep research has already been used in this conversation */
   hasUsedResearch?: boolean;
+  /** Partial generation context for continuation */
+  continuationContext?: string;
 }
 
 export class AgentOrchestrator {
@@ -303,7 +305,7 @@ export class AgentOrchestrator {
     callbacks: AgentCallbacks,
     config: OrchestratorConfig = {}
   ): Promise<void> {
-    const { forceMode, abortSignal, files, hasUsedResearch = false } = config;
+    const { forceMode, abortSignal, files, hasUsedResearch = false, continuationContext } = config;
     
     if (!await this.initialize()) {
       callbacks.onError('Failed to initialize. Please check your connection.');
@@ -323,7 +325,8 @@ export class AgentOrchestrator {
     const hasArtifacts = messages.some(m => m.artifacts?.length);
     
     // Auto-detect intent when in research mode (unless forced)
-    if (mode === 'research' && !forceMode) {
+    // Skip intent detection for continuations - respect the original mode
+    if (mode === 'research' && !forceMode && !continuationContext) {
       const detected = await this.detectIntent(query, hasArtifacts);
       if (detected === 'chat') {
         callbacks.onThinking('Quick Response', 'This looks like a follow-up, switching to chat mode');
@@ -332,9 +335,9 @@ export class AgentOrchestrator {
     }
     
     if (actualMode === 'research') {
-      await this.runResearch(messages, query, callbacks, abortSignal, files);
+      await this.runResearch(messages, query, callbacks, abortSignal, files, continuationContext);
     } else {
-      await this.runChat(messages, query, callbacks, abortSignal, files, false, hasUsedResearch);
+      await this.runChat(messages, query, callbacks, abortSignal, files, false, hasUsedResearch, continuationContext);
     }
   }
   
@@ -345,7 +348,8 @@ export class AgentOrchestrator {
     abortSignal?: AbortSignal,
     files?: Array<{ data: string; mimeType: string }>,
     isRetry: boolean = false,
-    hasUsedResearch: boolean = false
+    hasUsedResearch: boolean = false,
+    continuationContext?: string
   ): Promise<void> {
     // Get dynamic system prompt based on research usage state
     const chatSystemPrompt = SYSTEM_PROMPTS.getChatPrompt(hasUsedResearch);
@@ -372,9 +376,14 @@ export class AgentOrchestrator {
       const context = buildArtifactContext(messages);
       const hasResearch = messages.some(m => m.artifacts?.length);
       
+      // Include continuation context if this is a continuation request
+      const continuationSection = continuationContext 
+        ? `\n\n${continuationContext}`
+        : '';
+      
       const conversationContext = `CONVERSATION:
 ${context}
-${hasResearch ? '\nResearch artifacts above are accessible. Reference findings naturally.' : ''}`;
+${hasResearch ? '\nResearch artifacts above are accessible. Reference findings naturally.' : ''}${continuationSection}`;
 
       // Determine which model to use
       const modelToUse = this.usingFallbackModel ? FALLBACK_MODEL : PRIMARY_MODEL;
@@ -406,7 +415,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
             await this.switchToFallbackModel();
             callbacks.onThinking('Switching', 'Using faster model due to rate limits...');
             // Retry with fallback model
-            await this.runChat(messages, query, callbacks, abortSignal, files, true, hasUsedResearch);
+            await this.runChat(messages, query, callbacks, abortSignal, files, true, hasUsedResearch, continuationContext);
             return;
           }
           
@@ -455,7 +464,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
         await this.switchToFallbackModel();
         callbacks.onThinking('Switching', 'Using faster model due to rate limits...');
         // Retry with fallback model
-        await this.runChat(messages, query, callbacks, abortSignal, files, true, hasUsedResearch);
+        await this.runChat(messages, query, callbacks, abortSignal, files, true, hasUsedResearch, continuationContext);
         return;
       }
       
@@ -488,7 +497,8 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
     query: string,
     callbacks: AgentCallbacks,
     abortSignal?: AbortSignal,
-    files?: Array<{ data: string; mimeType: string }>
+    files?: Array<{ data: string; mimeType: string }>,
+    continuationContext?: string
   ): Promise<void> {
     if (!this.researchPipeline) {
       callbacks.onError('Research not available');
@@ -497,7 +507,8 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
     }
     
     try {
-      await this.researchPipeline.run(query, callbacks, abortSignal, messages);
+      // Pass continuation context to research pipeline
+      await this.researchPipeline.run(query, callbacks, abortSignal, messages, continuationContext);
     } catch (error) {
       console.error('[Orchestrator] Research error:', error);
       
