@@ -1275,73 +1275,161 @@ The writer will use your output to create the final artifact.`;
     const totalSources = context.grounding.getTotalSourceCount();
     const currentYear = new Date().getFullYear();
     
-    // Build compact source list
+    // Build comprehensive source list with snippets for context
     const allSources = context.grounding.getSources();
-    const sourceList = allSources.slice(0, 15)
-      .map((s, i) => `${i + 1}. [${s.title}](${s.url})${s.origin === 'gemini-grounding' ? ' ✓' : ''}`)
+    const verifiedSources = allSources
+      .filter(s => s.origin === 'gemini-grounding')
+      .slice(0, 10)
+      .map((s, i) => `${i + 1}. [${s.title}](${s.url}) ✓${s.snippet ? `\n   → ${s.snippet.slice(0, 150)}...` : ''}`)
       .join('\n');
     
-    // Build analysis summary
+    const additionalSources = allSources
+      .filter(s => s.origin !== 'gemini-grounding')
+      .slice(0, 8)
+      .map((s, i) => `${i + 1}. [${s.title}](${s.url})${s.snippet ? `\n   → ${s.snippet.slice(0, 150)}...` : ''}`)
+      .join('\n');
+    
+    // Build rich analysis context
     const insights = (context.analysis?.keyInsights || [])
-      .map((i, idx) => `${idx + 1}. [${i.confidence?.toUpperCase()}] ${i.insight}`)
+      .map((i, idx) => {
+        const implications = i.implications?.length ? `\n   Implications: ${i.implications.join('; ')}` : '';
+        return `${idx + 1}. [${(i.confidence || 'medium').toUpperCase()}] ${i.insight}${implications}`;
+      })
       .join('\n') || '(none)';
     
     const patterns = (context.analysis?.patterns || [])
-      .map((p, idx) => `${idx + 1}. ${p.name}: ${p.description}`)
+      .map((p, idx) => {
+        const evidence = p.evidence?.slice(0, 2).join('; ') || '';
+        return `${idx + 1}. **${p.name}**: ${p.description}${evidence ? `\n   Evidence: ${evidence}` : ''}`;
+      })
       .join('\n') || '(none)';
     
-    const gaps = (context.analysis?.knowledgeGaps || []).join('; ') || '(none)';
+    const contradictions = (context.analysis?.contradictions || [])
+      .map((c, idx) => `${idx + 1}. ${c.claim}${c.resolution ? ` → Resolution: ${c.resolution}` : ''}`)
+      .join('\n') || '(none)';
     
-    // Build document outline
+    const agreements = (context.analysis?.agreements || []).join('\n• ') || '(none)';
+    const gaps = (context.analysis?.knowledgeGaps || []).join('\n• ') || '(none)';
+    
+    // Build document outline with full content
     const sections = context.synthesis.sections.length > 0
-      ? context.synthesis.sections.map(s => 
-          `### ${s.title}\n${s.content}${s.keyTakeaways?.length ? `\nTakeaways: ${s.keyTakeaways.join('; ')}` : ''}`
-        ).join('\n\n')
-      : '(create from insights)';
+      ? context.synthesis.sections.map(s => {
+          const takeaways = s.keyTakeaways?.length 
+            ? `\nKey Takeaways:\n${s.keyTakeaways.map(t => `• ${t}`).join('\n')}`
+            : '';
+          return `## ${s.title}\n${s.content}${takeaways}`;
+        }).join('\n\n')
+      : '(create logical sections from the insights and patterns above)';
     
     // Build images list
-    const images = context.imageSources.slice(0, 4)
-      .map(img => `![${img.title || 'Image'}](${img.url})`)
+    const images = context.imageSources.slice(0, 5)
+      .map(img => `![${img.title || 'Research illustration'}](${img.url})`)
       .join('\n');
 
-    // Continuation section
+    // Continuation context
     const continuation = context.continuationContext 
-      ? `\n=== CONTINUATION ===\n${context.continuationContext}\nDo NOT repeat - continue from where it ended.\n`
+      ? `\n═══ CONTINUATION CONTEXT ═══\n${context.continuationContext}\n⚠️ Do NOT repeat content above - continue from where it ended.\n`
       : '';
 
-    return `Write a publication-quality research document for: "${context.query}"
+    // Generate suggested title from query
+    const suggestedTitle = this.generateTitle(context.query, context.plan?.coreQuestion || '');
 
-CORE: ${context.plan?.coreQuestion || context.query}
-Year: ${currentYear} | Confidence: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 70}% | Sources: ${totalSources}
+    return `Create a comprehensive research document.
 
-=== OPENING (use as first paragraph) ===
-${context.synthesis.executiveSummary}
+═══════════════════════════════════════════════════════════════════════════════
+TOPIC: "${context.query}"
+═══════════════════════════════════════════════════════════════════════════════
 
-=== SOURCES (cite with [text](url)) ===
-${sourceList || '(none)'}
+CORE QUESTION: ${context.plan?.coreQuestion || context.query}
+CURRENT YEAR: ${currentYear}
+CONFIDENCE: ${context.critique ? Math.round(context.critique.overallConfidence * 100) : 70}%
+TOTAL SOURCES: ${totalSources} (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} from search)
 
-=== KEY INSIGHTS (include ALL) ===
+═══ SUGGESTED TITLE ═══
+${suggestedTitle}
+(Use this or create a better one - MUST start with # )
+
+═══ EXECUTIVE SUMMARY (use as opening paragraph after title) ═══
+${context.synthesis.executiveSummary || '(Synthesize a 2-3 sentence answer to the core question)'}
+
+═══ VERIFIED SOURCES (HIGH PRIORITY - cite these) ═══
+${verifiedSources || '(none available)'}
+
+═══ ADDITIONAL SOURCES ═══
+${additionalSources || '(none available)'}
+
+═══ KEY INSIGHTS (MUST include ALL in document) ═══
 ${insights}
 
-=== PATTERNS ===
+═══ PATTERNS DISCOVERED ═══
 ${patterns}
 
-=== GAPS (acknowledge as limitations) ===
-${gaps}
+═══ POINTS OF AGREEMENT ═══
+• ${agreements}
 
-=== DOCUMENT OUTLINE ===
+═══ CONTRADICTIONS TO ADDRESS ═══
+${contradictions}
+
+═══ KNOWLEDGE GAPS (acknowledge as limitations) ═══
+• ${gaps}
+
+═══ DOCUMENT STRUCTURE (follow this outline) ═══
 ${sections}
 
-=== CONCLUSIONS ===
-${context.synthesis.conclusions.length > 0 ? context.synthesis.conclusions.join('\n') : '(derive from insights)'}
+═══ CONCLUSIONS ═══
+${context.synthesis.conclusions.length > 0 ? context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') : '(derive 2-4 key conclusions from the insights)'}
 
-=== RECOMMENDATIONS ===
-${context.synthesis.recommendations.length > 0 ? context.synthesis.recommendations.join('\n') : '(if applicable)'}
+═══ RECOMMENDATIONS ═══
+${context.synthesis.recommendations.length > 0 ? context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n') : '(provide actionable recommendations if applicable)'}
 
-${images ? `=== IMAGES ===\n${images}\n` : ''}${continuation}
-INSTRUCTIONS:
-• Lead with executive summary • Follow outline • Cite every claim [text](url)
-• Use ## headings • Short paragraphs • Bold key findings • Acknowledge limitations`;
+${images ? `═══ IMAGES (integrate where relevant) ═══\n${images}\n` : ''}${continuation}
+═══════════════════════════════════════════════════════════════════════════════
+WRITING REQUIREMENTS
+═══════════════════════════════════════════════════════════════════════════════
+
+1. START WITH # TITLE - Create a compelling, descriptive title
+2. EXECUTIVE SUMMARY immediately after title
+3. USE ## FOR SECTIONS - Follow the document structure above
+4. CITE EVERY CLAIM - Use [text](url) format
+5. INCLUDE ALL KEY INSIGHTS from the analysis
+6. ADDRESS CONTRADICTIONS with balanced perspective
+7. ACKNOWLEDGE LIMITATIONS honestly
+8. END WITH CONCLUSIONS AND RECOMMENDATIONS
+9. USE **BOLD** for key findings
+10. KEEP PARAGRAPHS SHORT (3-4 sentences)
+
+This is the final artifact the user sees. Make it comprehensive and publication-ready.`;
+  }
+
+  /**
+   * Generate a suggested title from the query
+   */
+  private generateTitle(query: string, coreQuestion: string): string {
+    const base = coreQuestion || query;
+    // Clean up and capitalize
+    const cleaned = base
+      .replace(/^(what|how|why|when|where|who|is|are|do|does|can|could|would|should)\s+/i, '')
+      .replace(/\?+$/, '')
+      .trim();
+    
+    if (cleaned.length < 10) {
+      return `# Research: ${query.slice(0, 60)}`;
+    }
+    
+    // Capitalize first letter of each major word
+    const titleCase = cleaned
+      .split(' ')
+      .map((word, i) => {
+        const lower = word.toLowerCase();
+        // Don't capitalize minor words unless first word
+        if (i > 0 && ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with'].includes(lower)) {
+          return lower;
+        }
+        return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+      })
+      .join(' ');
+    
+    return `# ${titleCase}`;
   }
   
   // ==========================================================================
