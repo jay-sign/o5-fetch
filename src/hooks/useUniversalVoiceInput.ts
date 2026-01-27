@@ -341,7 +341,6 @@ export function useUniversalVoiceInput({
       recognition.onstart = () => {
         r.speechStartTime = Date.now();
         setState('listening');
-        r.restartCount = 0;
 
         // No-speech warning after 5s
         r.noSpeechHintTimer = setTimeout(() => {
@@ -366,6 +365,11 @@ export function useUniversalVoiceInput({
             
         if (shouldAutoRestart) {
           r.restartCount++;
+
+          // Clear stale timers from the previous recognition session.
+          // Without this, an old silence timer can fire during/after a restart and create stop/restart loops.
+          if (r.silenceTimer) { clearTimeout(r.silenceTimer); r.silenceTimer = null; }
+          if (r.noSpeechHintTimer) { clearTimeout(r.noSpeechHintTimer); r.noSpeechHintTimer = null; }
           
           // Commit pending interim before restart (only if not stopping)
           const pendingInterim = normalizeWhitespace(r.lastInterim);
