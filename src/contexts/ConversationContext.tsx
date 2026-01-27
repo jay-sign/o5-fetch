@@ -510,7 +510,20 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     
     // Fallback: check if any assistant message used research mode
     // This handles existing chats that had research before tracking was added
-    return conversation.messages.some(m => m.role === 'assistant' && m.mode === 'research');
+    const hasResearchMessage = conversation.messages.some(m => {
+      if (m.role !== 'assistant') return false;
+      
+      // Explicit mode check
+      if (m.mode === 'research') return true;
+      
+      // Heuristic fallback for older messages without mode:
+      // Research messages typically have artifacts (research reports)
+      if (m.artifacts && m.artifacts.length > 0) return true;
+      
+      return false;
+    });
+    
+    return hasResearchMessage;
   }, [conversations]);
 
   const markResearchUsed = useCallback((conversationId: string) => {
