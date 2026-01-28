@@ -303,12 +303,12 @@ Edge functions deployed to Supabase:
 
 ---
 
-### `/public/`
+### `/src/lib/`
 
 | File | Purpose |
 |------|---------|
-| `agent.js` | Gemini API client library (browser-compatible). |
-| `googleSearch.js` | Google Search integration helper. |
+| `agent.ts` | Gemini API client library (TypeScript module, sets window.Agent global). |
+| `googleSearch.ts` | Google Search integration (TypeScript module, sets window.GoogleSearch global). |
 
 ---
 
