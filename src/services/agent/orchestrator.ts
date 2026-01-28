@@ -327,6 +327,10 @@ export class AgentOrchestrator {
     // Auto-detect intent when in research mode (unless forced)
     // Skip intent detection for continuations - respect the original mode
     if (mode === 'research' && !forceMode && !continuationContext) {
+      // Emit a thinking signal BEFORE intent detection to show we're working
+      // This prevents the watchdog from thinking the generation is stale
+      callbacks.onThinking('Analyzing', 'Determining the best approach for your request...');
+      
       const detected = await this.detectIntent(query, hasArtifacts);
       if (detected === 'chat') {
         callbacks.onThinking('Quick Response', 'This looks like a follow-up, switching to chat mode');
