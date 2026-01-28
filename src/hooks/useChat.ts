@@ -421,6 +421,10 @@ export function useChat() {
   // When editMessageAndBranch or retryMessageAndBranch create new streaming messages,
   // React may not have batched the state update before this effect runs, causing
   // premature abortion of legitimate requests.
+  //
+  // CRITICAL: Also skip if isRunningRef is true - this means the async agent work is 
+  // actively running and hasn't completed yet. The streaming message may not exist yet
+  // during intent classification or early async setup phases.
   const watchdogTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   
   useEffect(() => {
@@ -433,8 +437,18 @@ export function useChat() {
     // Skip if not processing
     if (!store.isProcessing && !store.generatingConversationId) return;
 
-    // Debounce the check to allow state to settle after edit/retry
+    // Use a longer debounce (2s) to account for:
+    // 1. Intent classification time (LLM call)
+    // 2. Initial async setup before streaming starts
+    // 3. React state batching
     watchdogTimeoutRef.current = setTimeout(() => {
+      // CRITICAL: Check if async agent work is still actively running
+      // If isRunningRef is true, the agent is still processing - don't interfere
+      if (isRunningRef.current) {
+        console.log('[useChat] Watchdog: isRunningRef still true, agent is actively running. Skipping...');
+        return;
+      }
+      
       const genId = store.generatingConversationId;
       const genConversation = genId ? store.conversations.find(c => c.id === genId) : null;
       
@@ -443,14 +457,13 @@ export function useChat() {
         m => m.role === 'assistant' && m.isStreaming
       );
 
-      // If no streaming message exists but we think we're processing, force unlock
-      if (!hasStreamingAssistant && store.isProcessing) {
-        console.log('[useChat] Watchdog: No streaming message found but isProcessing=true. Force unlocking...');
-        isRunningRef.current = false;
+      // If no streaming message exists AND isRunningRef is false, the generation is truly orphaned
+      if (!hasStreamingAssistant && store.isProcessing && !isRunningRef.current) {
+        console.log('[useChat] Watchdog: No streaming message AND isRunningRef=false. Force unlocking...');
         processingQueueRef.current = false;
         store.forceStopProcessing();
       }
-    }, 500); // 500ms debounce - allows React state to settle
+    }, 2000); // 2s debounce - allows for intent classification and initial setup
     
     return () => {
       if (watchdogTimeoutRef.current) {

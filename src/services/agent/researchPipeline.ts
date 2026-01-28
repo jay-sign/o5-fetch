@@ -398,6 +398,9 @@ export class ResearchPipeline {
       callbacks.onComplete();
     } catch (error) {
       if (error instanceof Error && error.message === 'Research cancelled') {
+        // CRITICAL: Still call onComplete for cancelled research so UI state resets properly
+        // Without this, the UI may stay in "processing" state and watchdog triggers false failure
+        callbacks.onComplete();
         return;
       }
       
