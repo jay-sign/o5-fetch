@@ -77,12 +77,11 @@ export {
 } from './schemas';
 
 // Export credential utilities
-export { 
-  getCredentials, 
-  hasCredentials, 
-  getGeminiCliCredentials,
-  getAntigravityCredentials,
-} from './credentials';
+// Credentials are now server-side - provide stub functions for compatibility
+export const getCredentials = () => [];
+export const hasCredentials = () => true; // Always true - credentials are server-side
+export const getGeminiCliCredentials = () => [];
+export const getAntigravityCredentials = () => [];
 
 // Export model configuration
 export { PRIMARY_MODEL, FALLBACK_MODEL, GEMINI_CLI_TOOLS } from './agentCore';

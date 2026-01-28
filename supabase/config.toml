@@ -1,1 +1,7 @@
 project_id = "sbppolmfreqtpvfajayo"
+
+[functions.gemini-stream]
+verify_jwt = false
+
+[functions.google-search]
+verify_jwt = false
