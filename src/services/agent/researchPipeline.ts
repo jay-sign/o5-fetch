@@ -22,7 +22,9 @@
 import type { Source, Message } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
 import { createAgent, GEMINI_CLI_TOOLS, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent, type AgentGroundingMetadata } from './agentCore';
-import { getCredentials, type TokenData } from './credentials';
+// Credentials are now server-side - no need to pass them
+type TokenData = any;
+const getCredentials = (_type?: string) => [];
 import { getSearchService, type EnrichedSource } from '../search/searchCore';
 import { GroundingAccumulator } from './groundingAccumulator';
 import {

@@ -5,7 +5,8 @@
  * for use in React. The Agent is loaded from the global window object.
  */
 
-import type { TokenData } from './credentials';
+// Credentials are now server-side in edge functions
+type TokenData = any; // Stub type - credentials handled by edge function
 import type { GroundingMetadata, GroundingChunk, GroundingSupport } from '@/types/conversation';
 
 // ============================================================================
