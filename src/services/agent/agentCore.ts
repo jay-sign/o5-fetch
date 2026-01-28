@@ -1,8 +1,8 @@
 /**
- * Agent Core - TypeScript wrapper for agent.js
+ * Agent Core - TypeScript wrapper for Agent
  * 
- * Provides typed interface to the Agent class for use in React.
- * The Agent is loaded from the global window object (set by agent.js)
+ * Provides typed interface to the Agent class (from src/lib/agent.ts)
+ * for use in React. The Agent is loaded from the global window object.
  */
 
 import type { TokenData } from './credentials';

@@ -1,8 +1,8 @@
 /**
- * Google Search Core - TypeScript wrapper for googleSearch.js
+ * Google Search Core - TypeScript wrapper for GoogleSearch
  * 
- * Provides typed interface to the GoogleSearch class for use in the research pipeline.
- * Enables both web search and image search for comprehensive RAG.
+ * Provides typed interface to the GoogleSearch class (from src/lib/googleSearch.ts)
+ * for use in the research pipeline. Enables both web search and image search for comprehensive RAG.
  */
 
 // ============ Types ============
@@ -111,7 +111,7 @@ export class SearchService {
     if (this.isInitialized) return true;
     
     if (typeof window === 'undefined' || !window.GoogleSearch) {
-      console.warn('[SearchService] GoogleSearch not loaded. Make sure googleSearch.js is included.');
+      console.warn('[SearchService] GoogleSearch not loaded. Ensure src/lib/googleSearch.ts is imported in main.tsx.');
       return false;
     }
     
