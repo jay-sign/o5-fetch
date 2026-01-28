@@ -251,9 +251,28 @@ export function mergeConversations(
     
     // Check if local conversation has any in-progress streaming messages
     // If so, NEVER overwrite with remote data (local is authoritative during generation)
-    const hasLocalStreaming = localConv.messages?.some(
-      m => m.role === 'assistant' && (m.isStreaming || (!m.isComplete && !m.isFailed))
-    );
+    //
+    // CRITICAL: Use explicit === checks to avoid false negatives with undefined values.
+    // A message in early generation (intent classification) may have:
+    // - isStreaming: true (set immediately when assistant message created)
+    // - isComplete: undefined (not yet set)
+    // - isFailed: undefined (not yet set)
+    // 
+    // Without explicit checks, (!m.isComplete && !m.isFailed) would pass when both are undefined,
+    // but we need to protect ANY message where isStreaming===true OR where the message
+    // is clearly incomplete (isComplete is explicitly false or undefined while not failed).
+    const hasLocalStreaming = localConv.messages?.some(m => {
+      if (m.role !== 'assistant') return false;
+      
+      // Explicit streaming check
+      if (m.isStreaming === true) return true;
+      
+      // Message is in-progress if not explicitly complete AND not explicitly failed
+      // This protects messages during intent classification and early setup
+      if (m.isComplete !== true && m.isFailed !== true) return true;
+      
+      return false;
+    });
     
     if (hasLocalStreaming) {
       // Keep local version - it has in-progress generation
