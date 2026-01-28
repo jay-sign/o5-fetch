@@ -209,10 +209,14 @@ export function subscribeToConversations(
   const callback = onValue(conversationsRef, (snapshot) => {
     if (snapshot.exists()) {
       const data = snapshot.val() as Record<string, Conversation>;
-      // Apply recovery for interrupted streaming messages
+      // IMPORTANT:
+      // Do NOT run recoverInterruptedMessages() on live subscription updates.
+      // This subscription will often receive our own in-progress streaming messages
+      // (because we persist them while generating). Marking them as "interrupted"
+      // would incorrectly flip the UI into a failed state while generation is
+      // still running locally.
       const conversations = Object.values(data)
         .map(normalizeConversationFromFirebase)
-        .map(recoverInterruptedMessages)
         .sort((a, b) => b.updatedAt - a.updatedAt);
       onUpdate(conversations);
     } else {
