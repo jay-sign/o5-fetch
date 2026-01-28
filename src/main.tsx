@@ -1,5 +1,9 @@
 import { createRoot } from "react-dom/client";
 
+// Import agent modules to set up window globals BEFORE App renders
+import "./lib/agent";
+import "./lib/googleSearch";
+
 import App from "./App.tsx";
 import "./index.css";
 

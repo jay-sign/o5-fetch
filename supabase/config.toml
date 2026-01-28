@@ -1,13 +1,1 @@
 project_id = "sbppolmfreqtpvfajayo"
-
-[functions.agent-chat]
-verify_jwt = false
-
-[functions.agent-research]
-verify_jwt = false
-
-[functions.fetch-link-preview]
-verify_jwt = false
-
-[functions.transcribe-audio]
-verify_jwt = false
