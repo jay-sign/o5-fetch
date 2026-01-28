@@ -14,9 +14,7 @@
 import type { Message, ResponseMode } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
 import { createAgent, GEMINI_CLI_TOOLS, parseGroundingMetadata, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent } from './agentCore';
-// Credentials are now server-side - stubs for compatibility
-const hasCredentials = (_type?: string) => true;
-const getCredentials = (_type?: string) => [];
+import { getCredentials, hasCredentials } from './credentials';
 import { ResearchPipeline } from './researchPipeline';
 import { SYSTEM_PROMPTS, INTENT_SCHEMA, buildArtifactContext, parseStructuredResponse } from './schemas';
 

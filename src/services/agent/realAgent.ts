@@ -8,8 +8,7 @@ import type { AgentService, AgentRequest, AgentCallbacks, FileData } from './typ
 import type { FileAttachment } from '@/types/conversation';
 import { getOrchestrator } from './orchestrator';
 import { isAgentAvailable } from './agentCore';
-// Credentials are now server-side
-const hasCredentials = (_type?: string) => true;
+import { hasCredentials } from './credentials';
 
 const sanitizeMimeForGemini = (mime?: string) => {
   const base = (mime || '').split(';')[0].trim();

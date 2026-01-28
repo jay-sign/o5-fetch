@@ -1,8 +1,8 @@
 import { createRoot } from "react-dom/client";
 
-// Import SECURE proxy modules that call edge functions (credentials are server-side)
-import "./lib/agentProxy";
-import "./lib/googleSearchProxy";
+// Import agent modules to set up window globals BEFORE App renders
+import "./lib/agent";
+import "./lib/googleSearch";
 
 import App from "./App.tsx";
 import "./index.css";
