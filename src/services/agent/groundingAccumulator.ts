@@ -16,7 +16,23 @@
  */
 
 import type { Source, GroundingMetadata, GroundingChunk, GroundingSupport } from '@/types/conversation';
-import type { AgentGroundingMetadata } from './agentCore';
+
+// Type for raw grounding metadata from Gemini API (matches edge function output)
+export interface AgentGroundingMetadata {
+  webSearchQueries: string[];
+  groundingChunks: Array<{
+    uri: string | null;
+    title: string | null;
+    domain: string | null;
+  }>;
+  groundingSupports: Array<{
+    text: string | null;
+    startIndex: number | null;
+    endIndex: number | null;
+    chunkIndices: number[];
+  }>;
+  searchEntryPointHtml: string | null;
+}
 
 // ============================================================================
 // TYPES
