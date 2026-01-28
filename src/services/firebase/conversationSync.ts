@@ -229,6 +229,7 @@ export function subscribeToConversations(
 }
 
 // Merge local and remote conversations
+// CRITICAL: Preserves local in-progress generations from being overwritten by remote sync
 export function mergeConversations(
   local: Conversation[],
   remote: Conversation[]
@@ -238,10 +239,30 @@ export function mergeConversations(
   // Add all local conversations
   local.forEach(conv => merged.set(conv.id, conv));
   
-  // Merge with remote (remote wins if newer)
+  // Merge with remote - but NEVER overwrite a local conversation that has an in-progress generation
   remote.forEach(remoteConv => {
     const localConv = merged.get(remoteConv.id);
-    if (!localConv || remoteConv.updatedAt > localConv.updatedAt) {
+    
+    if (!localConv) {
+      // New conversation from remote - add it
+      merged.set(remoteConv.id, remoteConv);
+      return;
+    }
+    
+    // Check if local conversation has any in-progress streaming messages
+    // If so, NEVER overwrite with remote data (local is authoritative during generation)
+    const hasLocalStreaming = localConv.messages?.some(
+      m => m.role === 'assistant' && (m.isStreaming || (!m.isComplete && !m.isFailed))
+    );
+    
+    if (hasLocalStreaming) {
+      // Keep local version - it has in-progress generation
+      // This prevents the UI from incorrectly showing "failed" while generation runs
+      return;
+    }
+    
+    // No local streaming - safe to use remote if it's newer
+    if (remoteConv.updatedAt > localConv.updatedAt) {
       merged.set(remoteConv.id, remoteConv);
     }
   });
