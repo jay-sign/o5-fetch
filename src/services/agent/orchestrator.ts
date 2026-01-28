@@ -329,7 +329,8 @@ export class AgentOrchestrator {
     if (mode === 'research' && !forceMode && !continuationContext) {
       // Emit a thinking signal BEFORE intent detection to show we're working
       // This prevents the watchdog from thinking the generation is stale
-      callbacks.onThinking('Analyzing', 'Determining the best approach for your request...');
+      // Use empty content so UI shows default "Processing your request..." placeholder
+      callbacks.onThinking('Thinking', '');
       
       const detected = await this.detectIntent(query, hasArtifacts);
       if (detected === 'chat') {
