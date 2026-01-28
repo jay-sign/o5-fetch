@@ -10,6 +10,12 @@
 // ============================================================================
 
 class Response {
+  thought: string | null;
+  text: string | null;
+  finishReason: string | null;
+  error: string | null;
+  grounding: GroundingMetadata | null;
+
   constructor({ thought = null, text = null, finishReason = null, error = null, grounding = null } = {}) {
     this.thought = thought;
     this.text = text;
@@ -31,6 +37,13 @@ class Response {
 }
 
 class StreamChunk {
+  text: string | null;
+  thought: string | null;
+  thoughtTopic: string | null;
+  finishReason: string | null;
+  error: string | null;
+  grounding: GroundingMetadata | null;
+
   constructor({
     text = null,
     thought = null,
@@ -56,6 +69,10 @@ class StreamChunk {
  * Represents a single source reference from web search.
  */
 class GroundingChunk {
+  uri: string | null;
+  title: string | null;
+  domain: string | null;
+
   constructor({ uri = null, title = null, domain = null } = {}) {
     this.uri = uri;
     this.title = title;
@@ -67,6 +84,11 @@ class GroundingChunk {
  * Maps a text segment in the response to its source references.
  */
 class GroundingSupport {
+  text: string | null;
+  startIndex: number | null;
+  endIndex: number | null;
+  chunkIndices: number[];
+
   constructor({ text = null, startIndex = null, endIndex = null, chunkIndices = [] } = {}) {
     this.text = text;
     this.startIndex = startIndex;
@@ -79,6 +101,11 @@ class GroundingSupport {
  * Complete grounding/search metadata from the model response.
  */
 class GroundingMetadata {
+  webSearchQueries: string[];
+  groundingChunks: GroundingChunk[];
+  groundingSupports: GroundingSupport[];
+  searchEntryPointHtml: string | null;
+
   constructor({
     webSearchQueries = [],
     groundingChunks = [],
@@ -96,7 +123,12 @@ class GroundingMetadata {
 // Client Configurations
 // ============================================================================
 
-const CLIENT_CONFIGS = {
+const CLIENT_CONFIGS: Record<string, {
+  id: string;
+  secret: string;
+  credsFolder: string;
+  scopes: string[];
+}> = {
   "GEMINI-CLI": {
     id: "681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com",
     secret: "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",
@@ -125,8 +157,24 @@ const CLIENT_CONFIGS = {
 // Credential Class
 // ============================================================================
 
+interface TokenData {
+  access_token: string;
+  refresh_token?: string;
+  project_id?: string;
+  account_name?: string;
+  expiry_date?: number;
+}
+
 class Credential {
-  constructor(tokenData, clientId, clientSecret) {
+  accessToken: string;
+  refreshToken: string | null;
+  clientId: string;
+  clientSecret: string;
+  projectId: string | null;
+  accountName: string;
+  expiry: Date | null;
+
+  constructor(tokenData: TokenData, clientId: string, clientSecret: string) {
     this.accessToken = tokenData.access_token;
     this.refreshToken = tokenData.refresh_token || null;
     this.clientId = clientId;
@@ -141,7 +189,6 @@ class Credential {
   }
 
   get expired() {
-    // If no expiry set, assume valid (for browser usage with fresh tokens)
     if (!this.expiry) return false;
     return new Date() >= this.expiry;
   }
@@ -155,10 +202,8 @@ class Credential {
   }
 
   async refresh() {
-    // If no refresh token, we can't refresh - just check if current token works
     if (!this.refreshToken) {
       console.warn("[Credential] No refresh token available. Using existing access token.");
-      // Don't throw - just warn. The API call will fail if token is truly invalid.
       return this;
     }
 
@@ -179,7 +224,6 @@ class Credential {
         const errorMsg = errorData.error_description || errorData.error || `HTTP ${response.status}`;
         console.error("[Credential] Token refresh failed:", errorMsg);
 
-        // Don't throw for 400/401 - the token might still work for the API
         if (response.status === 400 || response.status === 401) {
           console.warn("[Credential] Refresh failed, but will try existing token.");
           return this;
@@ -192,9 +236,8 @@ class Credential {
       this.expiry = new Date(Date.now() + data.expires_in * 1000);
       console.log("[Credential] Token refreshed successfully");
       return this;
-    } catch (e) {
+    } catch (e: any) {
       console.error("[Credential] Refresh error:", e.message);
-      // Don't throw - try with existing token
       return this;
     }
   }
@@ -204,12 +247,45 @@ class Credential {
 // Agent Class
 // ============================================================================
 
+interface AgentOptions {
+  model?: string;
+  clientType?: string;
+  credsDir?: string | null;
+  credentials?: TokenData[] | null;
+  systemPrompt?: string;
+  enableTools?: boolean;
+}
+
+interface StreamOptions {
+  files?: any[];
+  _retryCount?: number;
+  signal?: AbortSignal;
+}
+
 class Agent {
-  // Model fallback configuration
   static PRIMARY_MODEL = "gemini-3-pro-preview";
   static FALLBACK_MODEL = "gemini-3-flash-preview";
-  
-  constructor(options = {}) {
+
+  model: string;
+  originalModel: string;
+  clientType: string;
+  systemPrompt: string;
+  tools: any[];
+  responseFormat: any;
+  history: any[];
+  _credentialIndex: number;
+  _exhaustedCreds: Set<number>;
+  _usingFallbackModel: boolean;
+  clientId: string;
+  clientSecret: string;
+  credsFolder: string;
+  baseUrl: string;
+  credentialPool: Credential[];
+  credentials: Credential | null;
+  _credsDir: string | null;
+  _preloadedCreds: TokenData[] | null;
+
+  constructor(options: AgentOptions = {}) {
     const {
       model = Agent.PRIMARY_MODEL,
       clientType = "GEMINI-CLI",
@@ -220,7 +296,7 @@ class Agent {
     } = options;
 
     this.model = model;
-    this.originalModel = model; // Track the original model for fallback tracking
+    this.originalModel = model;
     this.clientType = clientType.toUpperCase();
     this.systemPrompt = systemPrompt;
     this.tools = enableTools ? [{ googleSearch: {} }, { urlContext: {} }] : [];
@@ -228,7 +304,7 @@ class Agent {
     this.history = [];
     this._credentialIndex = 0;
     this._exhaustedCreds = new Set();
-    this._usingFallbackModel = false; // Track if we've switched to fallback
+    this._usingFallbackModel = false;
 
     if (!CLIENT_CONFIGS[this.clientType]) {
       throw new Error(`Invalid clientType: ${Object.keys(CLIENT_CONFIGS).join(", ")}`);
@@ -246,15 +322,9 @@ class Agent {
     this._preloadedCreds = credentials;
   }
 
-  // =========================================================================
-  // Initialization
-  // =========================================================================
-
   async init() {
     if (this._preloadedCreds) {
       this.credentialPool = this._preloadedCreds.map((data) => new Credential(data, this.clientId, this.clientSecret));
-    } else if (this._credsDir && typeof require !== "undefined") {
-      await this._loadCredentialsFromDir();
     }
 
     if (!this.credentialPool.length) throw new Error("No credentials found");
@@ -264,61 +334,23 @@ class Agent {
     return this;
   }
 
-  static async create(options = {}) {
+  static async create(options: AgentOptions = {}) {
     return new Agent(options).init();
   }
 
-  async _loadCredentialsFromDir() {
-    const fs = require("fs");
-    const path = require("path");
-    const dir = path.resolve(this._credsDir, this.credsFolder);
-
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-      return;
-    }
-
-    for (const file of fs.readdirSync(dir).filter((f) => f.endsWith(".json"))) {
-      try {
-        const filePath = path.join(dir, file);
-        const data = JSON.parse(fs.readFileSync(filePath, "utf8"));
-        data.account_name = file.replace(".json", "");
-
-        const cred = new Credential(data, this.clientId, this.clientSecret);
-
-        if (!cred.projectId) {
-          await this._ensureActiveToken(cred);
-          cred.projectId = await this._fetchProjectId(cred);
-          if (cred.projectId) {
-            data.project_id = cred.projectId;
-            fs.writeFileSync(filePath, JSON.stringify(data, null, 4));
-          }
-        }
-
-        this.credentialPool.push(cred);
-      } catch (e) {
-        console.warn(`Failed to load ${file}:`, e.message);
-      }
-    }
-  }
-
-  // =========================================================================
-  // Authentication
-  // =========================================================================
-
-  async _ensureActiveToken(creds) {
+  async _ensureActiveToken(creds: Credential) {
     if (!creds.valid && creds.canRefresh) {
       try {
         await creds.refresh();
-      } catch (e) {
+      } catch (e: any) {
         console.warn("[Agent] Token refresh failed, continuing with existing token:", e.message);
       }
     }
     return creds;
   }
 
-  async _authFetch(creds, url, body, signal) {
-    const headers = {
+  async _authFetch(creds: Credential, url: string, body: any, signal?: AbortSignal) {
+    const headers: Record<string, string> = {
       Authorization: `Bearer ${creds.token}`,
       "Content-Type": "application/json",
     };
@@ -333,7 +365,7 @@ class Agent {
       });
     }
 
-    const fetchOptions = { method: "POST", headers, body: JSON.stringify(body) };
+    const fetchOptions: RequestInit = { method: "POST", headers, body: JSON.stringify(body) };
     if (signal) fetchOptions.signal = signal;
 
     let response = await fetch(url, fetchOptions);
@@ -347,7 +379,7 @@ class Agent {
     return response;
   }
 
-  async _fetchProjectId(creds) {
+  async _fetchProjectId(creds: Credential): Promise<string | null> {
     const response = await this._authFetch(creds, `${this.baseUrl}:loadCodeAssist`, {
       metadata: { ideType: "IDE_UNSPECIFIED", platform: "PLATFORM_UNSPECIFIED", pluginType: "GEMINI" },
     });
@@ -357,8 +389,7 @@ class Agent {
     const data = await response.json();
     if (data.currentTier) return data.cloudaicompanionProject || null;
 
-    // Onboard new user
-    const tierId = data.allowedTiers?.find((t) => t.isDefault)?.id || "legacy-tier";
+    const tierId = data.allowedTiers?.find((t: any) => t.isDefault)?.id || "legacy-tier";
     console.log(`[Onboarding] Setting up for ${tierId}...`);
 
     while (true) {
@@ -377,13 +408,8 @@ class Agent {
     }
   }
 
-  // =========================================================================
-  // File Processing
-  // =========================================================================
-
-  async _processFile(file) {
-    // MIME types supported by Gemini - JSON must be text/plain, not application/json
-    const mimeTypes = {
+  async _processFile(file: any) {
+    const mimeTypes: Record<string, string> = {
       md: "text/plain",
       txt: "text/plain",
       py: "text/plain",
@@ -391,7 +417,7 @@ class Agent {
       ts: "text/plain",
       tsx: "text/plain",
       jsx: "text/plain",
-      json: "text/plain", // Gemini doesn't support application/json
+      json: "text/plain",
       xml: "text/plain",
       yaml: "text/plain",
       yml: "text/plain",
@@ -406,7 +432,6 @@ class Agent {
       gif: "image/gif",
     };
 
-    // Unsupported MIME types that should be converted to text/plain
     const unsupportedMimes = [
       "application/json",
       "application/xml",
@@ -415,22 +440,17 @@ class Agent {
       "text/csv",
     ];
 
-    const getMime = (name) => mimeTypes[name.split(".").pop().toLowerCase()] || "text/plain";
+    const getMime = (name: string) => mimeTypes[name.split(".").pop()?.toLowerCase() || ""] || "text/plain";
+    const sanitizeMime = (mime: string | null) => (!mime || unsupportedMimes.includes(mime)) ? "text/plain" : mime;
 
-    const sanitizeMime = (mime) => {
-      if (!mime || unsupportedMimes.includes(mime)) return "text/plain";
-      return mime;
-    };
-
-    // Browser File object
     if (typeof File !== "undefined" && file instanceof File) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () =>
           resolve({
-            inlineData: { 
-              mimeType: sanitizeMime(file.type) || getMime(file.name), 
-              data: reader.result.split(",")[1] 
+            inlineData: {
+              mimeType: sanitizeMime(file.type) || getMime(file.name),
+              data: (reader.result as string).split(",")[1],
             },
           });
         reader.onerror = reject;
@@ -438,55 +458,37 @@ class Agent {
       });
     }
 
-    // Base64 object
     if (file?.data) {
       return { inlineData: { mimeType: sanitizeMime(file.mimeType) || "text/plain", data: file.data } };
     }
 
-    // URL
     if (typeof file === "string" && file.startsWith("http")) {
       try {
         const res = await fetch(file);
         const blob = await res.blob();
-        const base64 = await new Promise((resolve, reject) => {
+        const base64 = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result.split(",")[1]);
+          reader.onloadend = () => resolve((reader.result as string).split(",")[1]);
           reader.onerror = reject;
           reader.readAsDataURL(blob);
         });
-        const headerMime = res.headers.get("Content-Type")?.split(";")[0];
+        const headerMime = res.headers.get("Content-Type")?.split(";")[0] || null;
         return {
           inlineData: { mimeType: sanitizeMime(headerMime) || getMime(file), data: base64 },
         };
-      } catch (e) {
+      } catch {
         return { text: `[File Error: ${file}]` };
       }
     }
 
-    // Data URL
     if (typeof file === "string" && file.startsWith("data:")) {
       const [header, data] = file.split(",");
       const dataMime = header.match(/data:([^;]+)/)?.[1] || "text/plain";
       return { inlineData: { mimeType: sanitizeMime(dataMime) || "text/plain", data } };
     }
 
-    // Local file (Node.js)
-    if (typeof file === "string" && typeof require !== "undefined") {
-      try {
-        const fs = require("fs");
-        if (!fs.existsSync(file)) return { text: `[File Not Found: ${file}]` };
-        return { inlineData: { mimeType: sanitizeMime(getMime(file)) || "text/plain", data: fs.readFileSync(file).toString("base64") } };
-      } catch (e) {
-        return { text: `[File Error: ${e.message}]` };
-      }
-    }
-
     return { text: "[Unsupported file]" };
   }
-
-  // =========================================================================
-  // Streaming Generation
-  // =========================================================================
 
   _applyPatch() {
     const sig =
@@ -502,15 +504,9 @@ class Agent {
     };
   }
 
-  /**
-   * Rotate to next available credential
-   * Returns true if a new credential is available, false if all exhausted
-   */
-  _rotateCredential(exhaustedCredIndex) {
-    // Mark current credential as exhausted
+  _rotateCredential(exhaustedCredIndex: number) {
     this._exhaustedCreds.add(exhaustedCredIndex);
 
-    // Find next non-exhausted credential
     for (let i = 0; i < this.credentialPool.length; i++) {
       const idx = (exhaustedCredIndex + 1 + i) % this.credentialPool.length;
       if (!this._exhaustedCreds.has(idx) && this.credentialPool[idx].projectId) {
@@ -521,22 +517,15 @@ class Agent {
       }
     }
 
-    // All exhausted
     console.warn("[Agent] All credentials exhausted for model:", this.model);
     return false;
   }
-  
-  /**
-   * Switch to fallback model when all credentials exhausted
-   * Returns true if fallback is available, false if already on fallback
-   */
+
   _switchToFallbackModel() {
-    // Only switch if using primary model and not already on fallback
     if (this.model === Agent.PRIMARY_MODEL && !this._usingFallbackModel) {
       console.log(`[Agent] Switching to fallback model: ${Agent.FALLBACK_MODEL}`);
       this.model = Agent.FALLBACK_MODEL;
       this._usingFallbackModel = true;
-      // Reset exhausted creds to try all creds with the new model
       this._exhaustedCreds.clear();
       this._credentialIndex = 0;
       if (this.credentialPool.length > 0) {
@@ -546,20 +535,13 @@ class Agent {
     }
     return false;
   }
-  
-  /**
-   * Check if currently using fallback model
-   */
+
   isUsingFallbackModel() {
     return this._usingFallbackModel;
   }
 
-  /**
-   * Reset exhausted credentials (call at start of new user request)
-   */
   resetCredentialPool() {
     this._exhaustedCreds.clear();
-    // Also reset model to primary when resetting pool (new request cycle)
     if (this._usingFallbackModel && this.originalModel === Agent.PRIMARY_MODEL) {
       this.model = Agent.PRIMARY_MODEL;
       this._usingFallbackModel = false;
@@ -567,9 +549,9 @@ class Agent {
     }
   }
 
-  async *stream(prompt, options = {}) {
+  async *stream(prompt: string | any[], options: StreamOptions = {}): AsyncGenerator<StreamChunk> {
     const { files = [], _retryCount = 0, signal } = options;
-    const creds = this.credentials;
+    const creds = this.credentials!;
     const currentCredIndex = this._credentialIndex;
 
     if (!creds.projectId) {
@@ -588,12 +570,11 @@ class Agent {
       sysPrompt = patch.prompt;
     }
 
-    // Build contents
     let contents;
     if (Array.isArray(prompt)) {
       contents = prompt;
     } else {
-      const parts = [{ text: prompt }];
+      const parts: any[] = [{ text: prompt }];
       for (const f of files) parts.push(await this._processFile(f));
       contents = [{ role: "user", parts }];
     }
@@ -608,6 +589,8 @@ class Agent {
           topK: 64,
           topP: 0.95,
           thinkingConfig: { thinking_level: "HIGH", include_thoughts: true },
+          responseMimeType: undefined as string | undefined,
+          responseSchema: undefined as any,
         },
         tools: this.tools.length > 0 ? this.tools : undefined,
         systemInstruction: { parts: [{ text: sysPrompt }] },
@@ -617,7 +600,6 @@ class Agent {
       requestId: `agent-${crypto.randomUUID?.() || Date.now()}`,
     };
 
-    // Add response schema if set
     if (this.responseFormat) {
       const schema = this._flattenSchema(this.responseFormat);
       if (schema) {
@@ -628,22 +610,18 @@ class Agent {
 
     const response = await this._authFetch(creds, url, payload, signal);
 
-    // Handle 429 RESOURCE_EXHAUSTED - rotate credentials and retry
     if (response.status === 429) {
       console.warn(`[Agent] Rate limited on credential ${currentCredIndex + 1}, rotating...`);
 
       if (this._rotateCredential(currentCredIndex)) {
-        // Retry with new credential
         yield* this.stream(prompt, { ...options, _retryCount: _retryCount + 1 });
         return;
       } else {
-        // All credentials exhausted for current model - try fallback
         if (this._switchToFallbackModel()) {
           console.log("[Agent] Retrying with fallback model...");
           yield* this.stream(prompt, { ...options, _retryCount: 0 });
           return;
         }
-        // Already on fallback and all creds exhausted
         yield new StreamChunk({ error: "All API credentials exhausted. Please wait a moment and try again." });
         return;
       }
@@ -654,15 +632,13 @@ class Agent {
       return;
     }
 
-    // Parse stream
-    const reader = response.body.getReader();
+    const reader = response.body!.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
     let thoughtBuf = "";
     const headingRe = /\*\*(.*?)\*\*/;
 
     while (true) {
-      // Check abort signal before reading
       if (signal?.aborted) {
         reader.cancel();
         return;
@@ -714,10 +690,8 @@ class Agent {
               if (m) {
                 topic = m[1].trim();
                 thoughtBuf = thoughtBuf.slice(m.index + m[0].length);
-                // Also strip the topic heading from the current text chunk
                 txt = txt.replace(/^\s*\*\*[^*]+\*\*\s*/, "").trim();
               } else if (thoughtBuf.length > 200) thoughtBuf = thoughtBuf.slice(-50);
-              // Only yield if there's content after stripping
               if (txt || topic) {
                 yield new StreamChunk({ thought: txt || null, thoughtTopic: topic });
               }
@@ -727,8 +701,6 @@ class Agent {
             }
           }
 
-          // CRITICAL: Emit grounding BEFORE finishReason so UI receives sources
-          // before breaking out of the stream loop
           const groundingMeta = data.candidates?.[0]?.groundingMetadata;
           if (groundingMeta) {
             const grounding = this._extractGroundingMetadata(groundingMeta);
@@ -744,16 +716,10 @@ class Agent {
     }
   }
 
-  /**
-   * Extracts and parses grounding metadata from API response.
-   * @param {Object} gm - Raw groundingMetadata object from API
-   * @returns {GroundingMetadata} Parsed grounding metadata
-   */
-  _extractGroundingMetadata(gm) {
+  _extractGroundingMetadata(gm: any): GroundingMetadata | null {
     if (!gm) return null;
 
-    // Parse grounding chunks (source references)
-    const chunks = (gm.groundingChunks || []).map((gc) => {
+    const chunks = (gm.groundingChunks || []).map((gc: any) => {
       const web = gc.web || {};
       return new GroundingChunk({
         uri: web.uri,
@@ -762,8 +728,7 @@ class Agent {
       });
     });
 
-    // Parse grounding supports (text-to-source mappings)
-    const supports = (gm.groundingSupports || []).map((gs) => {
+    const supports = (gm.groundingSupports || []).map((gs: any) => {
       const segment = gs.segment || {};
       return new GroundingSupport({
         text: segment.text,
@@ -773,7 +738,6 @@ class Agent {
       });
     });
 
-    // Parse search entry point HTML
     const searchHtml = gm.searchEntryPoint?.renderedContent || null;
 
     return new GroundingMetadata({
@@ -784,18 +748,18 @@ class Agent {
     });
   }
 
-  _flattenSchema(schema) {
+  _flattenSchema(schema: any) {
     if (!schema) return null;
     if (schema.mime && schema.schema) schema = schema.schema;
 
-    const resolve = (node, defs) => {
+    const resolve = (node: any, defs: any): any => {
       if (Array.isArray(node)) return node.map((n) => resolve(n, defs));
       if (node && typeof node === "object") {
         if (node.$ref) {
           const name = node.$ref.split("/").pop();
           return defs[name] ? resolve(defs[name], defs) : node;
         }
-        const out = {};
+        const out: any = {};
         for (const [k, v] of Object.entries(node)) {
           if (k !== "$defs" && k !== "definitions") out[k] = resolve(v, defs);
         }
@@ -807,26 +771,22 @@ class Agent {
     return resolve(schema, schema.$defs || schema.definitions || {});
   }
 
-  // =========================================================================
-  // Public API
-  // =========================================================================
-
   clearMemory() {
     this.history = [];
   }
 
-  async *ask(prompt, options = {}) {
+  async *ask(prompt: string, options: StreamOptions = {}) {
     yield* this.stream(prompt, options);
   }
 
-  async *chat(prompt, options = {}) {
+  async *chat(prompt: string, options: StreamOptions = {}) {
     const { files = [], signal } = options;
 
-    const parts = [{ text: prompt }];
+    const parts: any[] = [{ text: prompt }];
     for (const f of files) parts.push(await this._processFile(f));
     this.history.push({ role: "user", parts });
 
-    const fullText = [];
+    const fullText: string[] = [];
 
     for await (const chunk of this.stream(this.history, { signal })) {
       if (signal?.aborted) return;
@@ -840,12 +800,16 @@ class Agent {
     }
   }
 
-  async collect(prompt, options = {}) {
-    const chunks = { text: [], thought: [], grounding: null };
+  async collect(prompt: string, options: StreamOptions = {}) {
+    const chunks: { text: string[]; thought: string[]; grounding: GroundingMetadata | null } = {
+      text: [],
+      thought: [],
+      grounding: null,
+    };
     for await (const c of this.stream(prompt, options)) {
       if (c.text) chunks.text.push(c.text);
       if (c.thought) chunks.thought.push(c.thought);
-      if (c.grounding) chunks.grounding = c.grounding; // Keep last grounding
+      if (c.grounding) chunks.grounding = c.grounding;
     }
     return new Response({
       text: chunks.text.join("") || null,
@@ -854,7 +818,7 @@ class Agent {
     });
   }
 
-  withContext(systemPrompt, options = {}) {
+  withContext(systemPrompt: string, options: { enableTools?: boolean; model?: string; clientType?: string } = {}) {
     const { enableTools = true, model = this.model, clientType = this.clientType } = options;
     const agent = new Agent({
       model,
@@ -865,28 +829,21 @@ class Agent {
     agent.credentialPool = this.credentialPool;
     agent.credentials = this.credentials;
     agent._credentialIndex = this._credentialIndex;
-    agent._exhaustedCreds = new Set(this._exhaustedCreds); // Clone the Set
-    agent._usingFallbackModel = this._usingFallbackModel; // Sync fallback state
-    agent.originalModel = this.originalModel; // Keep original for proper fallback tracking
-    
-    // CRITICAL: Always ensure tools are set for GEMINI-CLI clients
-    // Default to standard tools if parent tools are empty or enableTools is true
+    agent._exhaustedCreds = new Set(this._exhaustedCreds);
+    agent._usingFallbackModel = this._usingFallbackModel;
+    agent.originalModel = this.originalModel;
+
     const defaultTools = [{ googleSearch: {} }, { urlContext: {} }];
     if (enableTools) {
-      // Use parent tools if they exist and are non-empty, otherwise use defaults
-      agent.tools = (this.tools && this.tools.length > 0) ? [...this.tools] : defaultTools;
+      agent.tools = this.tools && this.tools.length > 0 ? [...this.tools] : defaultTools;
     } else {
       agent.tools = [];
     }
-    
+
     return agent;
   }
 
-  // =========================================================================
-  // Usage Stats
-  // =========================================================================
-
-  async showUsage(modelFilter = null) {
+  async showUsage(modelFilter: string | null = null) {
     const model = modelFilter || this.model;
     console.log(`\nFetching usage for ${this.credentialPool.length} accounts...`);
 
@@ -898,11 +855,11 @@ class Agent {
       if (!res.ok) continue;
 
       const data = await res.json();
-      const bucket = data.buckets?.find((b) => b.modelId === model);
+      const bucket = data.buckets?.find((b: any) => b.modelId === model);
 
       if (bucket) {
         const used = ((1 - (bucket.remainingFraction || 0)) * 100).toFixed(1);
-        const bar = "█".repeat(Math.floor(used / 5)) + "░".repeat(20 - Math.floor(used / 5));
+        const bar = "█".repeat(Math.floor(parseFloat(used) / 5)) + "░".repeat(20 - Math.floor(parseFloat(used) / 5));
         console.log(`${creds.accountName}: [${bar}] ${used}%`);
       }
     }
@@ -917,37 +874,34 @@ class Agent {
     });
     if (!res.ok) return;
 
-    const models = [...new Set((await res.json()).buckets?.map((b) => b.modelId).filter(Boolean))].sort();
+    const models = [...new Set((await res.json()).buckets?.map((b: any) => b.modelId).filter(Boolean))].sort();
     console.log("\nAvailable Models:", models.join(", "));
   }
 }
 
 // ============================================================================
-// Exports
+// Set on window for global access
 // ============================================================================
 
-// CommonJS (Node.js)
-if (typeof module !== "undefined" && module.exports) {
-  module.exports = {
-    Agent,
-    Response,
-    StreamChunk,
-    GroundingChunk,
-    GroundingSupport,
-    GroundingMetadata,
-    Credential,
-    CLIENT_CONFIGS,
-  };
+if (typeof window !== "undefined") {
+  (window as any).Agent = Agent;
+  (window as any).Response = Response;
+  (window as any).StreamChunk = StreamChunk;
+  (window as any).GroundingChunk = GroundingChunk;
+  (window as any).GroundingSupport = GroundingSupport;
+  (window as any).GroundingMetadata = GroundingMetadata;
+  (window as any).Credential = Credential;
+  (window as any).CLIENT_CONFIGS = CLIENT_CONFIGS;
 }
 
-// Browser global
-if (typeof window !== "undefined") {
-  window.Agent = Agent;
-  window.Response = Response;
-  window.StreamChunk = StreamChunk;
-  window.GroundingChunk = GroundingChunk;
-  window.GroundingSupport = GroundingSupport;
-  window.GroundingMetadata = GroundingMetadata;
-  window.Credential = Credential;
-  window.CLIENT_CONFIGS = CLIENT_CONFIGS;
-}
+// Export for ES6 module usage
+export {
+  Agent,
+  Response,
+  StreamChunk,
+  GroundingChunk,
+  GroundingSupport,
+  GroundingMetadata,
+  Credential,
+  CLIENT_CONFIGS,
+};
