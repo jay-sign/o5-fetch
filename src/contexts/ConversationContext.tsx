@@ -161,6 +161,49 @@ function cleanupIncompleteMessages(messages: Message[]): Message[] {
   });
 }
 
+/**
+ * Normalize messages coming from persistence/sync WITHOUT mutating active generation state.
+ *
+ * Why this exists:
+ * - cleanupIncompleteMessages() is intentionally aggressive (it marks any incomplete/streaming
+ *   assistant message as failed) and is meant for *cold start* recovery after refresh.
+ * - During live cloud sync, we may receive our own in-progress streaming messages. If we ran
+ *   cleanupIncompleteMessages() on those, the UI would incorrectly flip to "failed" while
+ *   generation continues locally.
+ */
+function normalizeMessagesForSync(messages: Message[]): Message[] {
+  return messages.map((m, mIdx, arr) => {
+    const inferredParent = m.parentMessageId !== undefined
+      ? m.parentMessageId
+      : (m.branchId && m.role === 'user')
+        ? null
+        : (mIdx === 0 ? null : arr[mIdx - 1]?.id ?? null);
+
+    // Keep current streaming / completion flags exactly as stored.
+    // Only repair obviously inconsistent states.
+    const normalized: Message = {
+      ...m,
+      parentMessageId: inferredParent,
+      // If a message is marked complete, it cannot be streaming.
+      ...(m.isComplete ? { isStreaming: false } : {}),
+    };
+
+    // Ensure artifacts never remain stuck streaming once the message is complete
+    // (or once the message itself is not streaming).
+    if (normalized.artifacts && normalized.artifacts.some(a => a.isStreaming)) {
+      const shouldStopArtifacts = !!normalized.isComplete || !normalized.isStreaming;
+      if (shouldStopArtifacts) {
+        return {
+          ...normalized,
+          artifacts: normalized.artifacts.map(a => ({ ...a, isStreaming: false })),
+        };
+      }
+    }
+
+    return normalized;
+  });
+}
+
 function loadConversations(): Conversation[] {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -395,7 +438,10 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     const cleanedConversations = newConversations.map(c => ({
       ...c,
       status: 'idle' as ConversationStatus,
-      messages: cleanupIncompleteMessages(c.messages),
+      // IMPORTANT: Do not run cleanupIncompleteMessages() here.
+      // That recovery logic is for cold-start refreshes only; during live sync it can
+      // incorrectly mark in-progress generations as failed.
+      messages: normalizeMessagesForSync(c.messages),
     }));
     
     setConversations(cleanedConversations);
