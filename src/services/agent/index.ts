@@ -76,26 +76,12 @@ export {
   buildPartialGenerationContext,
 } from './schemas';
 
-// Export credential utilities
-export { 
-  getCredentials, 
-  hasCredentials, 
-  getGeminiCliCredentials,
-  getAntigravityCredentials,
-} from './credentials';
+// Export cloud orchestrator for advanced usage
+export { getCloudOrchestrator, CloudOrchestrator, resetCloudOrchestrator } from './cloudClient';
 
-// Export model configuration
-export { PRIMARY_MODEL, FALLBACK_MODEL, GEMINI_CLI_TOOLS } from './agentCore';
-
-// Export orchestrator for advanced usage
-export { getOrchestrator, AgentOrchestrator, resetOrchestrator } from './orchestrator';
-
-// Export research pipeline for testing
-export { ResearchPipeline } from './researchPipeline';
-
-// Export the real agent service
+// Export the real agent service (uses cloud)
 export { RealAgentService, realAgent } from './realAgent';
 
-// Default agent service instance - the real implementation
+// Default agent service instance - cloud-powered
 import { realAgent } from './realAgent';
 export const agentService = realAgent;
