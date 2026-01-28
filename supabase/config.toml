@@ -1,7 +1,1 @@
 project_id = "sbppolmfreqtpvfajayo"
-
-[functions.ai-agent]
-verify_jwt = false
-
-[functions.web-search]
-verify_jwt = false
