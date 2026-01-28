@@ -1245,10 +1245,15 @@ The writer will use your output to create the final artifact.`;
     const artifactTitle = `Research: ${context.query.slice(0, 50)}${context.query.length > 50 ? '...' : ''}`;
     const artifactId = callbacks.onArtifactStart(artifactTitle);
     
+    let artifactCompleted = false;
+    
     try {
       for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
         if (abortSignal?.aborted) {
-          callbacks.onArtifactComplete(artifactId);
+          if (!artifactCompleted) {
+            callbacks.onArtifactComplete(artifactId);
+            artifactCompleted = true;
+          }
           throw new Error('Research cancelled');
         }
         
@@ -1260,14 +1265,23 @@ The writer will use your output to create the final artifact.`;
           callbacks.onArtifactContent(artifactId, chunk.text);
         }
         if (chunk.error) {
-          callbacks.onArtifactComplete(artifactId);
+          if (!artifactCompleted) {
+            callbacks.onArtifactComplete(artifactId);
+            artifactCompleted = true;
+          }
           throw new Error(chunk.error);
         }
       }
       
-      callbacks.onArtifactComplete(artifactId);
+      if (!artifactCompleted) {
+        callbacks.onArtifactComplete(artifactId);
+        artifactCompleted = true;
+      }
     } catch (error) {
-      callbacks.onArtifactComplete(artifactId);
+      // Ensure artifact is completed even on error (but only once)
+      if (!artifactCompleted) {
+        callbacks.onArtifactComplete(artifactId);
+      }
       throw error;
     }
   }
