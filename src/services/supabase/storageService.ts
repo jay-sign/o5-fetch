@@ -70,15 +70,31 @@ async function uploadVideoPoster(
 
 /**
  * Upload with progress tracking using XMLHttpRequest
+ * @param filePath - The path to upload the file to
+ * @param file - The file to upload
+ * @param onProgress - Callback for upload progress
+ * @param signal - Optional AbortSignal to cancel the upload
  */
 async function uploadWithProgress(
   filePath: string,
   file: File,
-  onProgress: (progress: UploadProgress) => void
+  onProgress: (progress: UploadProgress) => void,
+  signal?: AbortSignal
 ): Promise<UploadResult> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const url = `${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${filePath}`;
+    
+    // Handle abort signal
+    if (signal) {
+      if (signal.aborted) {
+        reject(new Error('Upload was cancelled'));
+        return;
+      }
+      signal.addEventListener('abort', () => {
+        xhr.abort();
+      });
+    }
     
     xhr.upload.addEventListener('progress', (event) => {
       if (event.lengthComputable) {
@@ -132,7 +148,8 @@ async function uploadWithProgress(
 export async function uploadFileToSupabase(
   userId: string,
   file: File,
-  onProgress?: (progress: UploadProgress) => void
+  onProgress?: (progress: UploadProgress) => void,
+  signal?: AbortSignal
 ): Promise<UploadResult> {
   const timestamp = Date.now();
   const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -158,6 +175,11 @@ export async function uploadFileToSupabase(
     onProgress?.({ loaded: file.size * 0.05, total: file.size, percent: 5 });
   }
 
+  // Check for abort before main upload
+  if (signal?.aborted) {
+    throw new Error('Upload was cancelled');
+  }
+
   // Upload main file with real progress
   const uploadResult = await uploadWithProgress(filePath, file, (p) => {
     // For videos, offset by 5% (poster already done)
@@ -165,7 +187,7 @@ export async function uploadFileToSupabase(
       ? 5 + Math.round(p.percent * 0.95)
       : p.percent;
     onProgress?.({ ...p, percent: adjustedPercent });
-  });
+  }, signal);
 
   // Images: NO server-side processing - display directly from URL with lazy loading
   // The browser handles resizing via CSS, and lazy loading prevents unnecessary downloads

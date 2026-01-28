@@ -836,8 +836,15 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
   }, [conversations, branchSelections]);
 
   const stopGeneration = useCallback(() => {
+    // Wrap abort in try-catch to suppress 'BodyStreamBuffer was aborted' errors
+    // These are expected when the user intentionally stops generation
     if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
+      try {
+        abortControllerRef.current.abort();
+      } catch (e) {
+        // Suppress abort-related errors - they're expected
+        console.debug('[stopGeneration] Abort signal sent');
+      }
       abortControllerRef.current = null;
     }
     

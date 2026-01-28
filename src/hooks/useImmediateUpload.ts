@@ -140,7 +140,8 @@ export function useImmediateUpload() {
           setAttachments(prev => prev.map(a => 
             a.id === attachment.id ? { ...a, uploadProgress: progress.percent } : a
           ));
-        }
+        },
+        controller.signal // Pass abort signal to enable cancellation
       );
 
       // Revoke old blob URL
