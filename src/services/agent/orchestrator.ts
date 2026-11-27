@@ -13,7 +13,7 @@
 
 import type { Message, ResponseMode } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
-import { createAgent, GEMINI_CLI_TOOLS, parseGroundingMetadata, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent } from './agentCore';
+import { createAgent, DEFAULT_CLIENT_TYPE, GEMINI_CLI_TOOLS, parseGroundingMetadata, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent } from './agentCore';
 import { getCredentials, hasCredentials } from './credentials';
 import { ResearchPipeline } from './researchPipeline';
 import { SYSTEM_PROMPTS, INTENT_SCHEMA, buildArtifactContext, parseStructuredResponse } from './schemas';
@@ -121,17 +121,17 @@ export class AgentOrchestrator {
   async initialize(): Promise<boolean> {
     if (this.isInitialized) return true;
     
-    if (!hasCredentials('GEMINI-CLI')) {
+    if (!hasCredentials(DEFAULT_CLIENT_TYPE)) {
       console.warn('[Orchestrator] No credentials');
       return false;
     }
     
     try {
-      const credentials = getCredentials('GEMINI-CLI');
+      const credentials = getCredentials(DEFAULT_CLIENT_TYPE);
       
       this.chatAgent = await createAgent({
         model: PRIMARY_MODEL,
-        clientType: 'GEMINI-CLI',
+        clientType: DEFAULT_CLIENT_TYPE,
         systemPrompt: SYSTEM_PROMPTS.chat,
         credentials,
       });
@@ -182,10 +182,10 @@ export class AgentOrchestrator {
     console.log('[Orchestrator] Switching chat to fallback model:', FALLBACK_MODEL);
     this.usingFallbackModel = true;
     
-    const credentials = getCredentials('GEMINI-CLI');
+    const credentials = getCredentials(DEFAULT_CLIENT_TYPE);
     this.chatAgent = await createAgent({
       model: FALLBACK_MODEL,
-      clientType: 'GEMINI-CLI',
+      clientType: DEFAULT_CLIENT_TYPE,
       systemPrompt: SYSTEM_PROMPTS.chat,
       credentials,
     });
@@ -368,11 +368,11 @@ export class AgentOrchestrator {
     
     // Reinitialize chat agent if needed (after fallback reset or first time)
     if (!this.chatAgent) {
-      const credentials = getCredentials('GEMINI-CLI');
+      const credentials = getCredentials(DEFAULT_CLIENT_TYPE);
       const modelToUse = this.usingFallbackModel ? FALLBACK_MODEL : PRIMARY_MODEL;
       this.chatAgent = await createAgent({
         model: modelToUse,
-        clientType: 'GEMINI-CLI',
+        clientType: DEFAULT_CLIENT_TYPE,
         systemPrompt: chatSystemPrompt,
         credentials,
       });
@@ -403,7 +403,7 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
       // Use base chat agent with conversation context appended to system prompt
       const agent = this.chatAgent.withContext(`${chatSystemPrompt}\n\n${conversationContext}`, {
         model: modelToUse,
-        clientType: 'GEMINI-CLI',
+        clientType: DEFAULT_CLIENT_TYPE,
       });
       // Tools are ALWAYS enabled - enforced in agentCore
       agent.tools = GEMINI_CLI_TOOLS;

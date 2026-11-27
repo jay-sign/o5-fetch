@@ -119,19 +119,20 @@ declare global {
   }
 }
 
-// Model configuration - must match agent.js
-export const PRIMARY_MODEL = 'gemini-3-pro-preview';
-export const FALLBACK_MODEL = 'gemini-3-flash-preview';
+// Model & client configuration - must match agent.ts
+export const DEFAULT_CLIENT_TYPE: 'GEMINI-CLI' | 'ANTIGRAVITY' = 'ANTIGRAVITY';
+export const PRIMARY_MODEL = 'gemini-4-hydrogen-sonar';
+export const FALLBACK_MODEL = 'gemini-3.8-flash-high';
 
-// Required tools for GEMINI-CLI - must always be passed
+// Required tools for web grounding
 export const GEMINI_CLI_TOOLS = [{ googleSearch: {} }, { urlContext: {} }];
 
 /**
- * Ensure agent has required tools for GEMINI-CLI
+ * Ensure agent has required search/URL tools enabled
  * Call this after withContext() to maintain tool configuration
  */
 export function ensureGeminiTools(agent: IAgent): IAgent {
-  if (agent.clientType === 'GEMINI-CLI') {
+  if (agent.clientType === 'GEMINI-CLI' || agent.clientType === 'ANTIGRAVITY') {
     agent.tools = GEMINI_CLI_TOOLS;
   }
   return agent;
@@ -183,7 +184,7 @@ export async function createAgent(options: AgentOptions): Promise<IAgent> {
   // Pass enableTools: true to agent.js - this is ALWAYS required
   const agentConfig = {
     model: options.model || PRIMARY_MODEL,
-    clientType: options.clientType || 'GEMINI-CLI',
+    clientType: options.clientType || DEFAULT_CLIENT_TYPE,
     systemPrompt: options.systemPrompt || 'You are a helpful assistant.',
     credentials: options.credentials,
     enableTools: true, // MANDATORY - all agents need tools

@@ -85,7 +85,7 @@ export {
 } from './credentials';
 
 // Export model configuration
-export { PRIMARY_MODEL, FALLBACK_MODEL, GEMINI_CLI_TOOLS } from './agentCore';
+export { DEFAULT_CLIENT_TYPE, PRIMARY_MODEL, FALLBACK_MODEL, GEMINI_CLI_TOOLS } from './agentCore';
 
 // Export orchestrator for advanced usage
 export { getOrchestrator, AgentOrchestrator, resetOrchestrator } from './orchestrator';

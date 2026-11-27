@@ -1,8 +1,8 @@
 /**
  * Credential Loader for Browser
- * 
- * Loads credentials from the .credentials folder at build time
- * and provides them for use with the Agent.
+ *
+ * Loads OAuth credentials from Vite environment variables (`VITE_*`)
+ * at build time and provides them for use with the Agent.
  */
 
 export interface TokenData {
@@ -13,38 +13,30 @@ export interface TokenData {
   project_id?: string;
 }
 
-// Import credentials directly - Vite will bundle these at build time
-// Credentials are stored in src/credentials for Vite bundling
-
-// @ts-ignore - Vite glob import
-const geminiCliModules = import.meta.glob(
-  '@/credentials/gemini-cli/*.json',
-  { eager: true }
-) as Record<string, { default?: TokenData } | TokenData>;
-
-// @ts-ignore - Vite glob import  
-const antigravityModules = import.meta.glob(
-  '@/credentials/antigravity/*.json',
-  { eager: true }
-) as Record<string, { default?: TokenData } | TokenData>;
-
-// Parse and organize credentials by type
-const geminiCliCreds: TokenData[] = [];
-const antigravityCreds: TokenData[] = [];
-
-for (const [, module] of Object.entries(geminiCliModules)) {
-  const data = (module as any).default || module;
-  if (data.access_token) {
-    geminiCliCreds.push(data as TokenData);
+function parseCredentialsEnv(raw: string | undefined, label: string): TokenData[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      console.warn(`[Credentials] ${label} is not a JSON array`);
+      return [];
+    }
+    return parsed.filter((item): item is TokenData => Boolean(item && typeof item === 'object' && item.access_token));
+  } catch (error) {
+    console.error(`[Credentials] Failed to parse ${label}:`, error);
+    return [];
   }
 }
 
-for (const [, module] of Object.entries(antigravityModules)) {
-  const data = (module as any).default || module;
-  if (data.access_token) {
-    antigravityCreds.push(data as TokenData);
-  }
-}
+const geminiCliCreds: TokenData[] = parseCredentialsEnv(
+  import.meta.env.VITE_GEMINI_CLI_CREDENTIALS,
+  'VITE_GEMINI_CLI_CREDENTIALS'
+);
+
+const antigravityCreds: TokenData[] = parseCredentialsEnv(
+  import.meta.env.VITE_ANTIGRAVITY_CREDENTIALS,
+  'VITE_ANTIGRAVITY_CREDENTIALS'
+);
 
 /**
  * Get all available Gemini CLI credentials

@@ -7,7 +7,7 @@
 import type { AgentService, AgentRequest, AgentCallbacks, FileData } from './types';
 import type { FileAttachment } from '@/types/conversation';
 import { getOrchestrator } from './orchestrator';
-import { isAgentAvailable } from './agentCore';
+import { DEFAULT_CLIENT_TYPE, isAgentAvailable } from './agentCore';
 import { hasCredentials } from './credentials';
 
 const sanitizeMimeForGemini = (mime?: string) => {
@@ -68,7 +68,7 @@ export class RealAgentService implements AgentService {
    * Check if the agent can be used
    */
   isAvailable(): boolean {
-    return isAgentAvailable() && hasCredentials('GEMINI-CLI');
+    return isAgentAvailable() && hasCredentials(DEFAULT_CLIENT_TYPE);
   }
   
   /**

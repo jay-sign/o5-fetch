@@ -21,7 +21,7 @@
 
 import type { Source, Message } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
-import { createAgent, GEMINI_CLI_TOOLS, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent, type AgentGroundingMetadata } from './agentCore';
+import { createAgent, DEFAULT_CLIENT_TYPE, GEMINI_CLI_TOOLS, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent, type AgentGroundingMetadata } from './agentCore';
 import { getCredentials, type TokenData } from './credentials';
 import { getSearchService, type EnrichedSource } from '../search/searchCore';
 import { GroundingAccumulator } from './groundingAccumulator';
@@ -132,7 +132,7 @@ export class ResearchPipeline {
   private usingFallbackModel = false; // Track if we've switched to fallback globally
   
   constructor() {
-    this.credentials = getCredentials('GEMINI-CLI');
+    this.credentials = getCredentials(DEFAULT_CLIENT_TYPE);
   }
   
   /**
@@ -151,7 +151,7 @@ export class ResearchPipeline {
     if (!this.primaryAgent) {
       this.primaryAgent = await createAgent({
         model: modelToUse,
-        clientType: 'GEMINI-CLI',
+        clientType: DEFAULT_CLIENT_TYPE,
         systemPrompt: '',
         credentials: this.credentials,
       });
@@ -160,7 +160,7 @@ export class ResearchPipeline {
     if (!this.agentCache.has(cacheKey)) {
       const agent = await createAgent({
         model: modelToUse,
-        clientType: 'GEMINI-CLI',
+        clientType: DEFAULT_CLIENT_TYPE,
         systemPrompt,
         credentials: this.credentials,
       });
@@ -183,7 +183,7 @@ export class ResearchPipeline {
     
     const contextualAgent = agent.withContext(systemPrompt, {
       model: modelToUse,
-      clientType: 'GEMINI-CLI',
+      clientType: DEFAULT_CLIENT_TYPE,
     });
     
     // ALWAYS set tools - this is mandatory for all agents

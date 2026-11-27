@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+src/credentials/
 
 # Logs
 logs

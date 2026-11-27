@@ -130,8 +130,8 @@ const CLIENT_CONFIGS: Record<string, {
   scopes: string[];
 }> = {
   "GEMINI-CLI": {
-    id: "681255809395-oo8ft2oprdrnp9e3aqf6av3hmdib135j.apps.googleusercontent.com",
-    secret: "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",
+    id: import.meta.env.VITE_GEMINI_CLI_CLIENT_ID || "",
+    secret: import.meta.env.VITE_GEMINI_CLI_CLIENT_SECRET || "",
     credsFolder: "gemini-cli",
     scopes: [
       "https://www.googleapis.com/auth/cloud-platform",
@@ -140,8 +140,8 @@ const CLIENT_CONFIGS: Record<string, {
     ],
   },
   ANTIGRAVITY: {
-    id: "1071006060591-tmhssin2h21lcre235vtolojh4g403ep.apps.googleusercontent.com",
-    secret: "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",
+    id: import.meta.env.VITE_ANTIGRAVITY_CLIENT_ID || "",
+    secret: import.meta.env.VITE_ANTIGRAVITY_CLIENT_SECRET || "",
     credsFolder: "antigravity",
     scopes: [
       "https://www.googleapis.com/auth/cloud-platform",
@@ -263,8 +263,8 @@ interface StreamOptions {
 }
 
 class Agent {
-  static PRIMARY_MODEL = "gemini-3-pro-preview";
-  static FALLBACK_MODEL = "gemini-3-flash-preview";
+  static PRIMARY_MODEL = "gemini-4-hydrogen-sonar";
+  static FALLBACK_MODEL = "gemini-3.8-flash-high";
 
   model: string;
   originalModel: string;
@@ -288,7 +288,7 @@ class Agent {
   constructor(options: AgentOptions = {}) {
     const {
       model = Agent.PRIMARY_MODEL,
-      clientType = "GEMINI-CLI",
+      clientType = "ANTIGRAVITY",
       credsDir = null,
       credentials = null,
       systemPrompt = "You are a helpful assistant.",
@@ -315,7 +315,14 @@ class Agent {
     this.clientSecret = config.secret;
     this.credsFolder = config.credsFolder;
 
-    this.baseUrl = "https://daily-cloudcode-pa.googleapis.com/v1internal";
+    const proxyUrl = import.meta.env.VITE_CLOUDCODE_PROXY_URL;
+    if (proxyUrl) {
+      this.baseUrl = `${proxyUrl.replace(/\/$/, "")}/v1internal`;
+    } else if (typeof window !== "undefined") {
+      this.baseUrl = "/api/cloudcode";
+    } else {
+      this.baseUrl = "https://daily-cloudcode-pa.sandbox.googleapis.com/v1internal";
+    }
     this.credentialPool = [];
     this.credentials = null;
     this._credsDir = credsDir;
@@ -356,13 +363,18 @@ class Agent {
     };
 
     if (this.clientType === "ANTIGRAVITY") {
-      headers["User-Agent"] = this.model === "gemini-3-flash" ? "Antigravity" : "antigravity/1.11.5 Windows_NT/x64";
-      headers["X-Goog-Api-Client"] = "google-cloud-sdk vscode_cloudshelleditor/0.1";
+      if (typeof window === "undefined") {
+        headers["User-Agent"] =
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Antigravity/9.9.9 Chrome/138.0.7204.235 Electron/37.3.1 Safari/537.36";
+      }
       headers["Client-Metadata"] = JSON.stringify({
         ideType: "IDE_UNSPECIFIED",
         platform: "PLATFORM_UNSPECIFIED",
         pluginType: "GEMINI",
       });
+    } else if (this.clientType === "GEMINI-CLI" && typeof window === "undefined") {
+      headers["User-Agent"] =
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Mobile Safari/537.36";
     }
 
     const fetchOptions: RequestInit = { method: "POST", headers, body: JSON.stringify(body) };
@@ -579,21 +591,28 @@ class Agent {
       contents = [{ role: "user", parts }];
     }
 
+    const usesThinkingLevel =
+      /^gemini-(3|4)/.test(this.model) || this.model.includes("-gemini-3") || this.model.includes("-gemini-4");
+    const thinkingConfig = usesThinkingLevel
+      ? { thinking_level: "HIGH", include_thoughts: true }
+      : { thinking_budget: 32768, include_thoughts: true };
+
     const payload = {
       project: creds.projectId,
       model: this.model,
+      enabled_credit_types: ["GOOGLE_ONE_AI"],
       request: {
         contents,
         generationConfig: {
           temperature: 1.0,
           topK: 64,
           topP: 0.95,
-          thinkingConfig: { thinking_level: "HIGH", include_thoughts: true },
+          thinkingConfig,
           responseMimeType: undefined as string | undefined,
           responseSchema: undefined as any,
         },
         tools: this.tools.length > 0 ? this.tools : undefined,
-        systemInstruction: { parts: [{ text: sysPrompt }] },
+        systemInstruction: { role: "user", parts: [{ text: sysPrompt }] },
       },
       userAgent: "antigravity",
       requestType: "agent",

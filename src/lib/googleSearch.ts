@@ -126,8 +126,8 @@ export class GoogleSearch {
   private searchEngineId: string;
 
   constructor(apiKey?: string, searchEngineId?: string) {
-    this.apiKey = apiKey || 'AIzaSyA2i6-KjDeW5Lh2L3E0iY3bIHi-QQikSNk';
-    this.searchEngineId = searchEngineId || '76c49406dcac34b8d';
+    this.apiKey = apiKey || import.meta.env.VITE_GOOGLE_SEARCH_API_KEY || '';
+    this.searchEngineId = searchEngineId || import.meta.env.VITE_GOOGLE_SEARCH_CX || '';
   }
 
   /**
