@@ -357,10 +357,7 @@ export function useConversationStore(): ConversationStoreType {
 export function ConversationProvider({ children }: { children: React.ReactNode }) {
   // Start with empty conversations - Firebase sync will populate if user is logged in
   const [conversations, setConversations] = useState<Conversation[]>(() => loadConversations());
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(() => {
-    const loaded = loadConversations();
-    return loaded.length > 0 ? loaded[0].id : null;
-  });
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [messageQueue, setMessageQueue] = useState<QueuedMessage[]>([]);
   const [generatingConversationId, setGeneratingConversationId] = useState<string | null>(null);
@@ -446,15 +443,12 @@ export function ConversationProvider({ children }: { children: React.ReactNode }
     
     setConversations(cleanedConversations);
     setActiveConversationId(prev => {
-      // Preserve temp IDs (new chat state) - don't override with existing conversation
-      if (prev?.startsWith('temp-')) {
+      // Preserve fresh new-chat state (null or temp ID) so sync doesn't yank the user into an old chat
+      if (!prev || prev.startsWith('temp-')) {
         return prev;
       }
-      // Keep current selection if it exists in new data, otherwise select first
-      if (prev && cleanedConversations.find(c => c.id === prev)) {
-        return prev;
-      }
-      return cleanedConversations.length > 0 ? cleanedConversations[0].id : null;
+      // Keep current selection if it still exists in synced data, otherwise return to fresh state
+      return cleanedConversations.some(c => c.id === prev) ? prev : null;
     });
     // Also save to localStorage as backup
     saveConversations(cleanedConversations);

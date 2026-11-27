@@ -115,15 +115,18 @@ export function ChatSidebar({
       </div>
 
       {/* New Chat & Project Buttons */}
-      <div className="p-3 space-y-2">
+      <div className={cn(isCollapsed ? "px-2 py-2.5 flex justify-center" : "p-3 space-y-2")}>
         <button
           onClick={onNewChat}
+          title={isCollapsed ? "New Chat" : undefined}
           className={cn(
-            "w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl",
+            "flex items-center rounded-xl transition-colors",
             "bg-sidebar-accent hover:bg-accent",
             "border border-sidebar-border hover:border-border",
             "text-foreground hover:text-foreground",
-            isCollapsed && "justify-center px-2.5"
+            isCollapsed
+              ? "w-8 h-8 justify-center rounded-lg p-0"
+              : "w-full gap-2.5 px-3.5 py-2.5"
           )}
         >
           <Plus className="w-4 h-4 flex-shrink-0" strokeWidth={2.25} />
