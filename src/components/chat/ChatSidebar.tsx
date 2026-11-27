@@ -120,10 +120,10 @@ export function ChatSidebar({
           onClick={onNewChat}
           title={isCollapsed ? "New Chat" : undefined}
           className={cn(
-            "flex items-center rounded-xl transition-colors",
-            "bg-sidebar-accent hover:bg-accent",
-            "border border-sidebar-border hover:border-border",
-            "text-foreground hover:text-foreground",
+            "flex items-center rounded-xl transition-all duration-150",
+            "bg-sidebar-accent hover:bg-foreground/15 active:scale-[0.98]",
+            "border border-sidebar-border hover:border-foreground/25",
+            "text-foreground/85 hover:text-foreground",
             isCollapsed
               ? "w-8 h-8 justify-center rounded-lg p-0"
               : "w-full gap-2.5 px-3.5 py-2.5"
