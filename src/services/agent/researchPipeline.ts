@@ -1353,71 +1353,53 @@ The writer will use your output to create the final artifact.`;
     // Generate suggested title from query
     const suggestedTitle = this.generateTitle(context.query, context.plan?.coreQuestion || '');
 
-    return `Create a comprehensive research document.
+    return `Write the final research artifact for the user based on the research dossier below.
 
-═══════════════════════════════════════════════════════════════════════════════
 TOPIC: "${context.query}"
-═══════════════════════════════════════════════════════════════════════════════
-
 CORE QUESTION: ${context.plan?.coreQuestion || context.query}
 CURRENT YEAR: ${currentYear}
-CONFIDENCE: ${context.critique ? Math.round((context.critique.overallConfidence ?? 0.5) * 100) : 70}%
-TOTAL SOURCES: ${totalSources} (${counts['gemini-grounding'] || 0} verified, ${counts['custom-search'] || 0} from search)
+TOTAL SOURCES: ${totalSources} (${counts['gemini-grounding'] || 0} grounded, ${counts['custom-search'] || 0} from search)
+CONFIDENCE ESTIMATE: ${context.critique ? Math.round((context.critique.overallConfidence ?? 0.5) * 100) : 70}%
 
-═══ SUGGESTED TITLE ═══
+TITLE IDEA (adapt or replace with something sharper — start with # ):
 ${suggestedTitle}
-(Use this or create a better one - MUST start with # )
 
-═══ EXECUTIVE SUMMARY (use as opening paragraph after title) ═══
-${context.synthesis.executiveSummary || '(Synthesize a 2-3 sentence answer to the core question)'}
+KEY SYNTHESIS SUMMARY:
+${context.synthesis.executiveSummary || '(Synthesize a direct opening answer to the core question)'}
 
-═══ VERIFIED SOURCES (HIGH PRIORITY - cite these) ═══
+PRIORITY SOURCES (cite inline as [Source Name](url)):
 ${verifiedSources || '(none available)'}
 
-═══ ADDITIONAL SOURCES ═══
+ADDITIONAL SOURCES:
 ${additionalSources || '(none available)'}
 
-═══ KEY INSIGHTS (MUST include ALL in document) ═══
+KEY INSIGHTS TO WEAVE IN:
 ${insights}
 
-═══ PATTERNS DISCOVERED ═══
+PATTERNS OBSERVED:
 ${patterns}
 
-═══ POINTS OF AGREEMENT ═══
+POINTS OF CONSENSUS:
 • ${agreements}
 
-═══ CONTRADICTIONS TO ADDRESS ═══
+CONTRADICTIONS / NUANCES TO ADDRESS:
 ${contradictions}
 
-═══ KNOWLEDGE GAPS (acknowledge as limitations) ═══
+UNRESOLVED QUESTIONS / GAPS (mention naturally where relevant):
 • ${gaps}
 
-═══ DOCUMENT STRUCTURE (follow this outline) ═══
+RESEARCH NOTES BY THEME (use as raw material — reorganize, merge, or reframe freely to fit the topic):
 ${sections}
 
-═══ CONCLUSIONS ═══
-${context.synthesis.conclusions.length > 0 ? context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') : '(derive 2-4 key conclusions from the insights)'}
+KEY TAKEAWAYS & NEXT-STEP IDEAS (integrate naturally if helpful, no need for rigid "Conclusions"/"Recommendations" headings):
+${context.synthesis.conclusions.length > 0 ? context.synthesis.conclusions.map((c, i) => `${i + 1}. ${c}`).join('\n') : '(none)'}
+${context.synthesis.recommendations.length > 0 ? `\nActionable angles:\n${context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n')}` : ''}
 
-═══ RECOMMENDATIONS ═══
-${context.synthesis.recommendations.length > 0 ? context.synthesis.recommendations.map((r, i) => `${i + 1}. ${r}`).join('\n') : '(provide actionable recommendations if applicable)'}
-
-${images ? `═══ IMAGES (integrate where relevant) ═══\n${images}\n` : ''}${continuation}
-═══════════════════════════════════════════════════════════════════════════════
-WRITING REQUIREMENTS
-═══════════════════════════════════════════════════════════════════════════════
-
-1. START WITH # TITLE - Create a compelling, descriptive title
-2. EXECUTIVE SUMMARY immediately after title
-3. USE ## FOR SECTIONS - Follow the document structure above
-4. CITE EVERY CLAIM - Use [text](url) format
-5. INCLUDE ALL KEY INSIGHTS from the analysis
-6. ADDRESS CONTRADICTIONS with balanced perspective
-7. ACKNOWLEDGE LIMITATIONS honestly
-8. END WITH CONCLUSIONS AND RECOMMENDATIONS
-9. USE **BOLD** for key findings
-10. KEEP PARAGRAPHS SHORT (3-4 sentences)
-
-This is the final artifact the user sees. Make it comprehensive and publication-ready.`;
+${images ? `IMAGES (include only if directly helpful):\n${images}\n` : ''}${continuation}
+GUIDANCE:
+- Pick the structure, headings, tables, and narrative style that best suit "${context.query}" — do NOT use a generic template.
+- Start with a # Title and open immediately with a clear, high-signal answer.
+- Support factual claims with natural inline [Source Name](url) citations.`;
   }
 
   /**

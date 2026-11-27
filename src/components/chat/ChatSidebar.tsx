@@ -80,9 +80,9 @@ export function ChatSidebar({
       )}
     >
       {/* Header */}
-      <div className="h-14 px-3.5 border-b border-sidebar-border flex items-center justify-between">
+      <div className="h-14 px-4 border-b border-sidebar-border flex items-center justify-between">
         {!isCollapsed && (
-          <span className="font-serif text-base tracking-tight text-foreground">
+          <span className="font-serif text-[22px] leading-none font-normal tracking-tight text-foreground select-none">
             o5 <span className="text-muted-foreground">Fetch</span>
           </span>
         )}

@@ -594,8 +594,8 @@ class Agent {
     const usesThinkingLevel =
       /^gemini-(3|4)/.test(this.model) || this.model.includes("-gemini-3") || this.model.includes("-gemini-4");
     const thinkingConfig = usesThinkingLevel
-      ? { thinking_level: "HIGH", include_thoughts: true }
-      : { thinking_budget: 32768, include_thoughts: true };
+      ? { thinking_level: "LOW", include_thoughts: true }
+      : { thinking_budget: 8192, include_thoughts: true };
 
     const payload = {
       project: creds.projectId,
