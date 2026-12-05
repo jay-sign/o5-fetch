@@ -19,9 +19,18 @@
  * - Shared credential pool across all agents
  */
 
+import { extractFirstJsonValue } from '@/lib/agent';
 import type { Source, Message } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
-import { createAgent, DEFAULT_CLIENT_TYPE, GEMINI_CLI_TOOLS, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent, type AgentGroundingMetadata } from './agentCore';
+import {
+  createAgent,
+  DEFAULT_CLIENT_TYPE,
+  ensureGeminiTools,
+  PRIMARY_MODEL,
+  FALLBACK_MODEL,
+  type IAgent,
+  type AgentGroundingMetadata,
+} from './agentCore';
 import { getCredentials, type TokenData } from './credentials';
 import { getSearchService, type EnrichedSource } from '../search/searchCore';
 import { GroundingAccumulator } from './groundingAccumulator';
@@ -77,19 +86,19 @@ export type ResearchStage =
 
 interface StageConfig {
   model: string;
-  fallbackModel: string; // All stages now have fallback
+  fallbackModel: string;
+  search: boolean;
 }
 
-// All stages use the same primary model with fallback support
-// Models imported from agentCore to ensure consistency
+// Per-stage configuration: JSON schema stages disable web search to stay focused and reduce burst load
 const STAGE_CONFIGS: Record<ResearchStage, StageConfig> = {
-  planning:     { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
-  gathering:    { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
-  researching:  { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
-  analyzing:    { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
-  critiquing:   { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
-  synthesizing: { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
-  writing:      { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL },
+  planning:     { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL, search: false },
+  gathering:    { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL, search: true },
+  researching:  { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL, search: true },
+  analyzing:    { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL, search: false },
+  critiquing:   { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL, search: false },
+  synthesizing: { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL, search: false },
+  writing:      { model: PRIMARY_MODEL, fallbackModel: FALLBACK_MODEL, search: false },
 };
 
 // STRICT: Maximum iterations
@@ -142,35 +151,36 @@ export class ResearchPipeline {
    */
   private async getAgent(stage: ResearchStage, systemPrompt: string, useFallback: boolean = false): Promise<IAgent> {
     const config = STAGE_CONFIGS[stage];
-    // Use fallback if explicitly requested OR if we've globally switched to fallback
     const shouldUseFallback = useFallback || this.usingFallbackModel;
     const modelToUse = shouldUseFallback ? config.fallbackModel : config.model;
     const cacheKey = `${stage}-${modelToUse}`;
-    
-    // Create primary agent if not exists - this holds the shared credential state
+
     if (!this.primaryAgent) {
       this.primaryAgent = await createAgent({
         model: modelToUse,
         clientType: DEFAULT_CLIENT_TYPE,
         systemPrompt: '',
-        credentials: this.credentials,
+        credentials: this.credentials.length ? this.credentials : undefined,
+        enableTools: config.search,
+        search: config.search,
+        tempChat: true,
       });
     }
-    
+
     if (!this.agentCache.has(cacheKey)) {
-      const agent = await createAgent({
+      const baseClone = this.primaryAgent.withContext('', {
         model: modelToUse,
         clientType: DEFAULT_CLIENT_TYPE,
-        systemPrompt,
-        credentials: this.credentials,
+        enableTools: config.search,
+        search: config.search,
+        tempChat: true,
       });
-      this.agentCache.set(cacheKey, agent);
+      this.agentCache.set(cacheKey, baseClone);
     }
-    
+
     const agent = this.agentCache.get(cacheKey)!;
-    
-    // Sync credential state from primary agent to ensure all agents share exhausted state
-    if (this.primaryAgent && agent !== this.primaryAgent) {
+
+    if (DEFAULT_CLIENT_TYPE === 'ANTIGRAVITY' && this.primaryAgent && agent !== this.primaryAgent) {
       agent.credentialPool = this.primaryAgent.credentialPool;
       agent.credentials = this.primaryAgent.credentials;
       if ('_credentialIndex' in this.primaryAgent) {
@@ -180,15 +190,63 @@ export class ResearchPipeline {
         (agent as any)._exhaustedCreds = (this.primaryAgent as any)._exhaustedCreds;
       }
     }
-    
+
     const contextualAgent = agent.withContext(systemPrompt, {
       model: modelToUse,
       clientType: DEFAULT_CLIENT_TYPE,
+      enableTools: config.search,
+      search: config.search,
+      tempChat: true,
     });
-    
-    // ALWAYS set tools - this is mandatory for all agents
-    contextualAgent.tools = GEMINI_CLI_TOOLS;
+
+    if (config.search) {
+      ensureGeminiTools(contextualAgent);
+    } else if (contextualAgent.clientType === 'GEMINI-WEB') {
+      contextualAgent.search = false;
+    }
     return contextualAgent;
+  }
+
+  private async collectStructuredStage<T>(
+    agent: IAgent,
+    prompt: string,
+    fallback: T,
+    defaultTopic: string,
+    callbacks: AgentCallbacks,
+    grounding: GroundingAccumulator,
+    abortSignal?: AbortSignal
+  ): Promise<T> {
+    const runPass = async (passPrompt: string): Promise<string> => {
+      let text = '';
+      for await (const chunk of agent.ask(passPrompt, { signal: abortSignal, search: false, tempChat: true })) {
+        if (abortSignal?.aborted) throw new Error('Research cancelled');
+        if (chunk.thought || chunk.thoughtTopic) {
+          callbacks.onThinking(chunk.thoughtTopic || defaultTopic, chunk.thought ?? '');
+        }
+        if (chunk.grounding) {
+          grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
+        }
+        if (chunk.text) text += chunk.text;
+        if (chunk.error) throw new Error(chunk.error);
+      }
+      return text;
+    };
+
+    let responseText = await runPass(prompt);
+    const parsed = extractFirstJsonValue(responseText);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      if (abortSignal?.aborted) throw new Error('Research cancelled');
+      const retryPrompt =
+        `Your previous reply was not valid JSON. Output ONLY a single raw JSON object matching the required schema. ` +
+        `Start immediately with '{' and end with '}'.\n\nOriginal request:\n${prompt}`;
+      try {
+        const retryText = await runPass(retryPrompt);
+        if (retryText.trim()) responseText = retryText;
+      } catch (retryErr) {
+        if (retryErr instanceof Error && retryErr.message === 'Research cancelled') throw retryErr;
+      }
+    }
+    return parseStructuredResponse<T>(responseText, fallback);
   }
   
   /**
@@ -573,27 +631,20 @@ ${contextNote}
 Current year: ${currentYear}. Include this year for timely topics.
 Consider multiple perspectives and viewpoints.`;
 
-    let responseText = '';
-    
-    for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
-      if (abortSignal?.aborted) throw new Error('Research cancelled');
-      
-      if (chunk.thought || chunk.thoughtTopic) {
-        const topic = chunk.thoughtTopic || STAGE_LABELS.planning;
-        callbacks.onThinking(topic, chunk.thought ?? '');
-      }
-      if (chunk.text) {
-        responseText += chunk.text;
-      }
-      if (chunk.error) throw new Error(chunk.error);
-    }
-    
-    return parseStructuredResponse<ResearchPlan>(responseText, {
-      ...DEFAULT_PLAN,
-      coreQuestion: context.query,
-      searchQueries: [{ query: context.query, purpose: 'Main query', priority: 'high' as const }],
-      sourceTypes: ['web'],
-    });
+    return this.collectStructuredStage<ResearchPlan>(
+      agent,
+      prompt,
+      {
+        ...DEFAULT_PLAN,
+        coreQuestion: context.query,
+        searchQueries: [{ query: context.query, purpose: 'Main query', priority: 'high' as const }],
+        sourceTypes: ['web'],
+      },
+      STAGE_LABELS.planning,
+      callbacks,
+      context.grounding,
+      abortSignal
+    );
   }
   
   // ==========================================================================
@@ -996,24 +1047,15 @@ ${context.findings}
 Analyze these findings to identify patterns, insights, agreements, contradictions, and gaps.
 Focus on what the evidence ACTUALLY SHOWS, not speculation.`;
 
-    let responseText = '';
-    
-    for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
-      if (abortSignal?.aborted) throw new Error('Research cancelled');
-      if (chunk.thought || chunk.thoughtTopic) {
-        const topic = chunk.thoughtTopic || STAGE_LABELS.analyzing;
-        callbacks.onThinking(topic, chunk.thought ?? '');
-      }
-      if (chunk.grounding) {
-        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
-      }
-      if (chunk.text) {
-        responseText += chunk.text;
-      }
-      if (chunk.error) throw new Error(chunk.error);
-    }
-    
-    return parseStructuredResponse<AnalysisResult>(responseText, DEFAULT_ANALYSIS);
+    return this.collectStructuredStage<AnalysisResult>(
+      agent,
+      prompt,
+      DEFAULT_ANALYSIS,
+      STAGE_LABELS.analyzing,
+      callbacks,
+      context.grounding,
+      abortSignal
+    );
   }
   
   // ==========================================================================
@@ -1084,25 +1126,15 @@ ${gapsSummary}
 Evaluate whether this research adequately answers the core question.
 Remember: 80% coverage with good sources beats 100% coverage with weak sources.`;
 
-    let responseText = '';
-    
-    for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
-      if (abortSignal?.aborted) throw new Error('Research cancelled');
-      
-      if (chunk.thought || chunk.thoughtTopic) {
-        const topic = chunk.thoughtTopic || STAGE_LABELS.critiquing;
-        callbacks.onThinking(topic, chunk.thought ?? '');
-      }
-      if (chunk.grounding) {
-        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
-      }
-      if (chunk.text) {
-        responseText += chunk.text;
-      }
-      if (chunk.error) throw new Error(chunk.error);
-    }
-    
-    const result = parseStructuredResponse<CritiqueResult>(responseText, DEFAULT_CRITIQUE);
+    const result = await this.collectStructuredStage<CritiqueResult>(
+      agent,
+      prompt,
+      DEFAULT_CRITIQUE,
+      STAGE_LABELS.critiquing,
+      callbacks,
+      context.grounding,
+      abortSignal
+    );
     
     // Override if we have enough sources and confidence
     if (totalSources >= MIN_SOURCE_THRESHOLD && result.overallConfidence >= CONFIDENCE_THRESHOLD) {
@@ -1202,25 +1234,15 @@ Total: ${context.grounding.getTotalSourceCount()} sources collected
 Create a comprehensive synthesis that organizes all insights into a clear narrative structure.
 The writer will use your output to create the final artifact.`;
 
-    let responseText = '';
-    
-    for await (const chunk of agent.ask(prompt, { signal: abortSignal })) {
-      if (abortSignal?.aborted) throw new Error('Research cancelled');
-      
-      if (chunk.thought || chunk.thoughtTopic) {
-        const topic = chunk.thoughtTopic || STAGE_LABELS.synthesizing;
-        callbacks.onThinking(topic, chunk.thought ?? '');
-      }
-      if (chunk.grounding) {
-        context.grounding.addGeminiGrounding(chunk.grounding as AgentGroundingMetadata);
-      }
-      if (chunk.text) {
-        responseText += chunk.text;
-      }
-      if (chunk.error) throw new Error(chunk.error);
-    }
-    
-    return parseStructuredResponse<SynthesisResult>(responseText, DEFAULT_SYNTHESIS);
+    return this.collectStructuredStage<SynthesisResult>(
+      agent,
+      prompt,
+      DEFAULT_SYNTHESIS,
+      STAGE_LABELS.synthesizing,
+      callbacks,
+      context.grounding,
+      abortSignal
+    );
   }
   
   // ==========================================================================

@@ -1,1 +1,4 @@
 project_id = "jfxyouhjgnilehpznmyi"
+
+[functions.gemini-web]
+verify_jwt = false

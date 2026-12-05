@@ -1,15 +1,15 @@
 /**
- * Agent Core - TypeScript wrapper for Agent
- * 
- * Provides typed interface to the Agent class (from src/lib/agent.ts)
- * for use in React. The Agent is loaded from the global window object.
+ * Agent Core - TypeScript wrapper for Agent (`src/lib/agent.ts`)
+ *
+ * Defaults to zero-credential `GEMINI-WEB` (`auto` -> `4 Hydrogen`).
  */
 
-import type { TokenData } from './credentials';
+import { Agent as ImportedAgent } from '@/lib/agent';
+import { getGeminiWebCookies, type AgentClientType, type TokenData } from './credentials';
 import type { GroundingMetadata, GroundingChunk, GroundingSupport } from '@/types/conversation';
 
 // ============================================================================
-// GROUNDING TYPES - Matching agent.js models
+// GROUNDING TYPES - Matching agent.ts models
 // ============================================================================
 
 export interface AgentGroundingChunk {
@@ -43,6 +43,8 @@ export interface AgentStreamChunk {
   finishReason: string | null;
   error: string | null;
   grounding: AgentGroundingMetadata | null;
+  modelBadge?: string | null;
+  banner?: string | null;
 }
 
 export interface AgentResponse {
@@ -52,42 +54,50 @@ export interface AgentResponse {
   error: string | null;
   json: any | null;
   grounding: AgentGroundingMetadata | null;
+  modelBadge?: string | null;
 }
 
 export interface AgentOptions {
   model?: string;
-  clientType?: 'GEMINI-CLI' | 'ANTIGRAVITY';
+  clientType?: AgentClientType;
   systemPrompt?: string;
   credentials?: TokenData[];
-  /** @internal - Tools are ALWAYS enabled for GEMINI-CLI, this is passed to agent.js */
   enableTools?: boolean;
+  search?: boolean;
+  tempChat?: boolean;
+  cookies?: Record<string, string> | string;
+  proxyUrl?: string;
 }
 
 export interface StreamOptions {
-  files?: (File | string | { data: string; mimeType: string })[];
+  files?: (File | string | { data: string; mimeType: string; name?: string })[];
   signal?: AbortSignal;
+  search?: boolean;
+  tempChat?: boolean;
+  model?: string;
 }
 
 export interface WithContextOptions {
   model?: string;
-  clientType?: 'GEMINI-CLI' | 'ANTIGRAVITY';
-  /** @internal - Tools are ALWAYS enabled, passed to agent.js */
+  clientType?: AgentClientType;
   enableTools?: boolean;
+  search?: boolean;
+  tempChat?: boolean;
 }
 
-// Agent interface matching agent.js
 export interface IAgent {
   model: string;
   clientType: string;
   systemPrompt: string;
   tools: any[];
+  search?: boolean;
+  tempChat?: boolean;
   responseFormat: any;
   history: any[];
-  
-  // Credential management properties (for sharing state across agents)
+
   credentialPool: any[];
   credentials: any;
-  
+
   ask(prompt: string, options?: StreamOptions): AsyncGenerator<AgentStreamChunk>;
   chat(prompt: string, options?: StreamOptions): AsyncGenerator<AgentStreamChunk>;
   collect(prompt: string, options?: StreamOptions): Promise<AgentResponse>;
@@ -99,13 +109,11 @@ export interface IAgent {
   showModels(): Promise<void>;
 }
 
-// Static factory interface
 export interface AgentConstructor {
   create(options: AgentOptions): Promise<IAgent>;
-  new(options: AgentOptions): IAgent;
+  new (options: AgentOptions): IAgent;
 }
 
-// Get Agent class from window (loaded by agent.js)
 declare global {
   interface Window {
     Agent: AgentConstructor;
@@ -119,48 +127,55 @@ declare global {
   }
 }
 
-// Model & client configuration - must match agent.ts
-export const DEFAULT_CLIENT_TYPE: 'GEMINI-CLI' | 'ANTIGRAVITY' = 'ANTIGRAVITY';
-export const PRIMARY_MODEL = 'gemini-4-hydrogen-sonar';
-export const FALLBACK_MODEL = 'gemini-3.8-flash-high';
+// Model & client configuration
+export const DEFAULT_CLIENT_TYPE: AgentClientType = 'GEMINI-WEB';
+export const PRIMARY_MODEL = 'auto';
+export const FALLBACK_MODEL = 'hydrogen';
 
-// Required tools for web grounding
 export const GEMINI_CLI_TOOLS = [{ googleSearch: {} }, { urlContext: {} }];
 
+function resolveAgentConstructor(): AgentConstructor {
+  if (typeof window !== 'undefined' && window.Agent) {
+    return window.Agent;
+  }
+  return ImportedAgent as unknown as AgentConstructor;
+}
+
 /**
- * Ensure agent has required search/URL tools enabled
- * Call this after withContext() to maintain tool configuration
+ * Ensure web search capabilities stay enabled for a given agent instance.
  */
 export function ensureGeminiTools(agent: IAgent): IAgent {
-  if (agent.clientType === 'GEMINI-CLI' || agent.clientType === 'ANTIGRAVITY') {
+  if (agent.clientType === 'GEMINI-WEB') {
+    agent.search = true;
+  } else if (agent.clientType === 'ANTIGRAVITY') {
     agent.tools = GEMINI_CLI_TOOLS;
   }
   return agent;
 }
 
 /**
- * Convert agent.js grounding metadata to our typed format
+ * Convert Agent grounding metadata to conversation store format.
  */
 export function parseGroundingMetadata(raw: AgentGroundingMetadata | null): GroundingMetadata | null {
   if (!raw) return null;
-  
+
   const chunks: GroundingChunk[] = raw.groundingChunks
-    .filter(c => c.uri && c.title && c.domain)
-    .map(c => ({
+    .filter((c) => c.uri && c.title && c.domain)
+    .map((c) => ({
       uri: c.uri!,
       title: c.title!,
       domain: c.domain!,
     }));
-    
+
   const supports: GroundingSupport[] = raw.groundingSupports
-    .filter(s => s.text && s.startIndex !== null && s.endIndex !== null)
-    .map(s => ({
+    .filter((s) => s.text && s.startIndex !== null && s.endIndex !== null)
+    .map((s) => ({
       text: s.text!,
       startIndex: s.startIndex!,
       endIndex: s.endIndex!,
       chunkIndices: s.chunkIndices || [],
     }));
-    
+
   return {
     webSearchQueries: raw.webSearchQueries || [],
     groundingChunks: chunks,
@@ -170,37 +185,35 @@ export function parseGroundingMetadata(raw: AgentGroundingMetadata | null): Grou
 }
 
 /**
- * Create an Agent instance
- * 
- * CRITICAL: For GEMINI-CLI, we ALWAYS pass googleSearch and urlContext tools.
- * These tools are REQUIRED for the agent to function properly.
- * Tool usage is NOT configurable - all agents MUST have access to search and URL context.
+ * Create an Agent instance defaulting to zero-credential `GEMINI-WEB`.
  */
-export async function createAgent(options: AgentOptions): Promise<IAgent> {
-  if (typeof window === 'undefined' || !window.Agent) {
-    throw new Error('Agent.js not loaded. Make sure to include agent.js in your HTML.');
-  }
-  
-  // Pass enableTools: true to agent.js - this is ALWAYS required
+export async function createAgent(options: AgentOptions = {}): Promise<IAgent> {
+  const AgentCtor = resolveAgentConstructor();
+  const clientType = options.clientType || DEFAULT_CLIENT_TYPE;
+  const enableTools = options.enableTools ?? true;
+
   const agentConfig = {
     model: options.model || PRIMARY_MODEL,
-    clientType: options.clientType || DEFAULT_CLIENT_TYPE,
+    clientType,
     systemPrompt: options.systemPrompt || 'You are a helpful assistant.',
     credentials: options.credentials,
-    enableTools: true, // MANDATORY - all agents need tools
+    enableTools,
+    search: options.search ?? enableTools,
+    tempChat: options.tempChat ?? false,
+    cookies: options.cookies ?? getGeminiWebCookies(),
+    proxyUrl: options.proxyUrl,
   };
-  
-  const agent = await window.Agent.create(agentConfig as any);
-  
-  // CRITICAL: Always set GEMINI-CLI tools - this is NON-NEGOTIABLE
-  // Every agent needs search and URL context capabilities
-  agent.tools = GEMINI_CLI_TOOLS;
+
+  const agent = await AgentCtor.create(agentConfig);
+  if (clientType === 'ANTIGRAVITY' && enableTools) {
+    agent.tools = GEMINI_CLI_TOOLS;
+  }
   return agent;
 }
 
 /**
- * Check if Agent is available
+ * Check if Agent can be instantiated (always true once bundled).
  */
 export function isAgentAvailable(): boolean {
-  return typeof window !== 'undefined' && !!window.Agent;
+  return typeof ImportedAgent === 'function' || (typeof window !== 'undefined' && !!window.Agent);
 }

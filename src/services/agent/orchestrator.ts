@@ -13,7 +13,15 @@
 
 import type { Message, ResponseMode } from '@/types/conversation';
 import type { AgentCallbacks } from './types';
-import { createAgent, DEFAULT_CLIENT_TYPE, GEMINI_CLI_TOOLS, parseGroundingMetadata, PRIMARY_MODEL, FALLBACK_MODEL, type IAgent } from './agentCore';
+import {
+  createAgent,
+  DEFAULT_CLIENT_TYPE,
+  ensureGeminiTools,
+  parseGroundingMetadata,
+  PRIMARY_MODEL,
+  FALLBACK_MODEL,
+  type IAgent,
+} from './agentCore';
 import { getCredentials, hasCredentials } from './credentials';
 import { ResearchPipeline } from './researchPipeline';
 import { SYSTEM_PROMPTS, INTENT_SCHEMA, buildArtifactContext, parseStructuredResponse } from './schemas';
@@ -128,18 +136,19 @@ export class AgentOrchestrator {
     
     try {
       const credentials = getCredentials(DEFAULT_CLIENT_TYPE);
-      
+
       this.chatAgent = await createAgent({
         model: PRIMARY_MODEL,
         clientType: DEFAULT_CLIENT_TYPE,
         systemPrompt: SYSTEM_PROMPTS.chat,
-        credentials,
+        credentials: credentials.length ? credentials : undefined,
+        search: true,
       });
-      
+
       this.researchPipeline = new ResearchPipeline();
       this.isInitialized = true;
-      
-      console.log('[Orchestrator] Initialized with model:', PRIMARY_MODEL);
+
+      console.log(`[Orchestrator] Initialized (${DEFAULT_CLIENT_TYPE}, model: ${PRIMARY_MODEL})`);
       return true;
     } catch (error) {
       console.error('[Orchestrator] Init failed:', error);
@@ -165,10 +174,13 @@ export class AgentOrchestrator {
   private isRateLimitError(error: unknown): boolean {
     if (error instanceof Error) {
       const msg = error.message.toLowerCase();
-      return msg.includes('429') || 
-             msg.includes('rate') || 
-             msg.includes('exhausted') ||
-             msg.includes('quota');
+      if (msg.includes('downgraded to')) return false;
+      return (
+        msg.includes('429') ||
+        msg.includes('exhausted') ||
+        msg.includes('quota') ||
+        (msg.includes('rate') && !msg.includes('generate'))
+      );
     }
     return false;
   }
@@ -267,10 +279,13 @@ export class AgentOrchestrator {
     if (!this.chatAgent) return 'research';
     
     try {
-      const classifier = this.chatAgent.withContext(INTENT_CLASSIFIER_PROMPT);
-      classifier.tools = GEMINI_CLI_TOOLS;
+      const classifier = this.chatAgent.withContext(INTENT_CLASSIFIER_PROMPT, {
+        enableTools: false,
+        search: false,
+        tempChat: true,
+      });
       classifier.responseFormat = INTENT_SCHEMA;
-      
+
       const response = await classifier.collect(query);
       
       // Parse structured response
@@ -374,7 +389,8 @@ export class AgentOrchestrator {
         model: modelToUse,
         clientType: DEFAULT_CLIENT_TYPE,
         systemPrompt: chatSystemPrompt,
-        credentials,
+        credentials: credentials.length ? credentials : undefined,
+        search: true,
       });
     }
     
@@ -404,9 +420,10 @@ ${hasResearch ? '\nResearch artifacts above are accessible. Reference findings n
       const agent = this.chatAgent.withContext(`${chatSystemPrompt}\n\n${conversationContext}`, {
         model: modelToUse,
         clientType: DEFAULT_CLIENT_TYPE,
+        search: true,
+        tempChat: true,
       });
-      // Tools are ALWAYS enabled - enforced in agentCore
-      agent.tools = GEMINI_CLI_TOOLS;
+      ensureGeminiTools(agent);
       agent.responseFormat = null;
       
       let hasContent = false;

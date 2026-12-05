@@ -77,9 +77,13 @@ export {
 } from './schemas';
 
 // Export credential utilities
-export { 
-  getCredentials, 
-  hasCredentials, 
+export type { AgentClientType, TokenData } from './credentials';
+export {
+  getCredentials,
+  hasCredentials,
+  requiresCredentials,
+  getGeminiWebCookies,
+  setAntigravityCredentials,
   getGeminiCliCredentials,
   getAntigravityCredentials,
 } from './credentials';

@@ -75,7 +75,7 @@ A React-based AI chat application featuring a multi-stage agentic research pipel
 | Framework | React 18 + TypeScript + Vite |
 | Styling | Tailwind CSS + shadcn/ui |
 | State | React Context + TanStack Query |
-| AI Backend | Google Gemini API (multi-credential rotation) |
+| AI Backend | Gemini Web (zero-credential `auto` / `4 Hydrogen`, optional `ANTIGRAVITY` fallback) |
 | Persistence | Firebase Realtime DB + Supabase Storage |
 | Voice | Web Speech API (browser-native) |
 
@@ -426,13 +426,16 @@ npm run dev
 
 ### Environment Variables
 
-Required in `.env`:
+Required in `.env` for Supabase / deployed hosting:
 ```
 VITE_SUPABASE_URL=...
 VITE_SUPABASE_PUBLISHABLE_KEY=...
+# Required when deployed to Firebase Hosting; local `npm run dev` proxies `/api/gemini-web` automatically.
+# Can point to your Supabase Edge Function (`https://<project-ref>.supabase.co/functions/v1/gemini-web`) or `gemini-web-proxy/`:
+VITE_GEMINI_WEB_PROXY_URL=https://your-project-ref.supabase.co/functions/v1/gemini-web
 ```
 
-Credentials are loaded from `/src/credentials/` directories.
+`GEMINI-WEB` requires zero OAuth credentials out of the box. Deploy `supabase/functions/gemini-web` (existing Supabase project) or standalone `gemini-web-proxy/` on an unflagged Node host for Firebase Hosting (anonymous Cloudflare Workers edge IPs hit Google's `/sorry/` check), or optionally configure `VITE_CLOUDCODE_PROXY_URL` + runtime `ANTIGRAVITY` credentials.
 
 ### Build
 

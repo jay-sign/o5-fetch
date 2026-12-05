@@ -81,7 +81,7 @@ export class RealAgentService implements AgentService {
     if (!this.initialized) {
       const success = await orchestrator.initialize();
       if (!success) {
-        callbacks.onError('Failed to initialize agent. Please check credentials.');
+        callbacks.onError('Failed to initialize agent. Please check your proxy connection.');
         return;
       }
       this.initialized = true;

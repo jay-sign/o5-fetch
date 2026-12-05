@@ -1,9 +1,13 @@
 /**
  * Credential Loader for Browser
  *
- * Loads OAuth credentials from Vite environment variables (`VITE_*`)
- * at build time and provides them for use with the Agent.
+ * `GEMINI-WEB` requires zero build-time credentials by default.
+ * Optional Gemini Web cookies (`VITE_GEMINI_WEB_COOKIES`) or runtime-supplied
+ * `ANTIGRAVITY` OAuth tokens can still be attached if explicitly needed,
+ * without baking OAuth refresh secrets into the static client bundle.
  */
+
+export type AgentClientType = 'GEMINI-WEB' | 'ANTIGRAVITY';
 
 export interface TokenData {
   email: string;
@@ -13,73 +17,69 @@ export interface TokenData {
   project_id?: string;
 }
 
-function parseCredentialsEnv(raw: string | undefined, label: string): TokenData[] {
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      console.warn(`[Credentials] ${label} is not a JSON array`);
-      return [];
-    }
-    return parsed.filter((item): item is TokenData => Boolean(item && typeof item === 'object' && item.access_token));
-  } catch (error) {
-    console.error(`[Credentials] Failed to parse ${label}:`, error);
-    return [];
-  }
+const optionalWebCookies: string = (import.meta.env.VITE_GEMINI_WEB_COOKIES || '').trim();
+let runtimeAntigravityCreds: TokenData[] = [];
+
+export function getGeminiWebCookies(): string | undefined {
+  return optionalWebCookies || undefined;
 }
 
-const geminiCliCreds: TokenData[] = parseCredentialsEnv(
-  import.meta.env.VITE_GEMINI_CLI_CREDENTIALS,
-  'VITE_GEMINI_CLI_CREDENTIALS'
-);
-
-const antigravityCreds: TokenData[] = parseCredentialsEnv(
-  import.meta.env.VITE_ANTIGRAVITY_CREDENTIALS,
-  'VITE_ANTIGRAVITY_CREDENTIALS'
-);
+/**
+ * Attach ANTIGRAVITY OAuth credentials at runtime (optional fallback).
+ */
+export function setAntigravityCredentials(creds: TokenData[]): void {
+  runtimeAntigravityCreds = Array.isArray(creds)
+    ? creds.filter((item): item is TokenData => Boolean(item && typeof item === 'object' && item.access_token))
+    : [];
+}
 
 /**
- * Get all available Gemini CLI credentials
+ * GEMINI-CLI has been retired. Kept as an empty array for API compatibility.
  */
 export function getGeminiCliCredentials(): TokenData[] {
-  return geminiCliCreds;
+  return [];
 }
 
 /**
- * Get all available Antigravity credentials
+ * Get runtime-supplied ANTIGRAVITY credentials (if any).
  */
 export function getAntigravityCredentials(): TokenData[] {
-  return antigravityCreds;
+  return runtimeAntigravityCreds;
 }
 
 /**
- * Get credentials for a specific client type
+ * Check whether the selected client type requires preloaded OAuth tokens.
  */
-export function getCredentials(clientType: 'GEMINI-CLI' | 'ANTIGRAVITY'): TokenData[] {
-  if (clientType === 'GEMINI-CLI') {
-    return getGeminiCliCredentials();
+export function requiresCredentials(clientType: AgentClientType | 'GEMINI-CLI' = 'GEMINI-WEB'): boolean {
+  return clientType === 'ANTIGRAVITY';
+}
+
+/**
+ * Get credentials for a specific client type.
+ */
+export function getCredentials(clientType: AgentClientType | 'GEMINI-CLI' = 'GEMINI-WEB'): TokenData[] {
+  if (clientType === 'ANTIGRAVITY') {
+    return getAntigravityCredentials();
   }
-  return getAntigravityCredentials();
+  return [];
 }
 
 /**
- * Get a random credential for load balancing
+ * Get a random credential for load balancing.
  */
-export function getRandomCredential(clientType: 'GEMINI-CLI' | 'ANTIGRAVITY'): TokenData | null {
+export function getRandomCredential(clientType: AgentClientType | 'GEMINI-CLI' = 'GEMINI-WEB'): TokenData | null {
   const creds = getCredentials(clientType);
   if (creds.length === 0) return null;
   return creds[Math.floor(Math.random() * creds.length)];
 }
 
 /**
- * Check if credentials are available
+ * Check if the selected client can initialize cleanly.
+ * `GEMINI-WEB` is always available with zero credentials.
  */
-export function hasCredentials(clientType: 'GEMINI-CLI' | 'ANTIGRAVITY' = 'GEMINI-CLI'): boolean {
+export function hasCredentials(clientType: AgentClientType | 'GEMINI-CLI' = 'GEMINI-WEB'): boolean {
+  if (clientType === 'GEMINI-WEB') {
+    return true;
+  }
   return getCredentials(clientType).length > 0;
 }
-
-// Log credential status on load
-console.log('[Credentials] Loaded:', {
-  geminiCli: geminiCliCreds.length,
-  antigravity: antigravityCreds.length
-});

@@ -1,6 +1,6 @@
-# Agent.js - Gemini API Client
+# Agent.ts - Gemini Web & Cloud Code Browser Client
 
-A JavaScript client for Google's Gemini/Cloud Code API with streaming, chat memory, and multi-account support.
+A lightweight TypeScript browser client defaulting to zero-credential **Gemini Web (`GEMINI-WEB`)** with streaming, incremental search grounding, structured JSON output, attachments, and optional **Antigravity (`ANTIGRAVITY`)** fallback.
 
 ---
 
@@ -20,111 +20,51 @@ A JavaScript client for Google's Gemini/Cloud Code API with streaming, chat memo
 ## Quick Start
 
 ```javascript
-const { Agent } = require('./agent.js');
+import { Agent } from '@/lib/agent';
 
-// Initialize agent
+// Zero-credential default (`GEMINI-WEB`, model `auto` -> `4 Hydrogen`)
 const agent = await Agent.create({
-    credsDir: './.credentials',
-    model: 'gemini-3-pro-preview',
-    clientType: 'GEMINI-CLI'
+    search: true,
 });
 
 // Stream a response
 for await (const chunk of agent.ask('Hello!')) {
-    process.stdout.write(chunk.text || '');
+    console.log(chunk.text || '');
 }
 
 // Get complete response
 const response = await agent.collect('What is 2+2?');
-console.log(response.text);    // "4"
-console.log(response.thought); // Model's reasoning (if available)
+console.log(response.text);       // "4"
+console.log(response.modelBadge); // "4 Hydrogen"
 ```
 
 ---
 
-## Installation
+## Proxy & Authentication
 
-### 1. Add Credentials
-
-Create credential files in `.credentials/<client-folder>/`:
-
-```
-your-project/
-├── .credentials/
-│   ├── gemini-cli/           # For GEMINI-CLI client
-│   │   └── account@gmail.com.json
-│   └── antigravity/          # For ANTIGRAVITY client
-│       └── account@gmail.com.json
-├── agent.js
-└── your-app.js
-```
-
-### 2. Credential File Format
-
-Each JSON file should contain:
-
-```json
-{
-    "access_token": "ya29.xxxxx",
-    "refresh_token": "1//xxxxx",
-    "expiry_date": 1706000000000,
-    "project_id": "your-project-id"
-}
-```
-
-> **Note:** If `project_id` is missing, the agent will automatically fetch and save it on first use.
+`GEMINI-WEB` requires **no credentials** by default:
+- **Local Dev / Preview (`npm run dev` / `vite preview`)**: `vite.config.ts` serves `/api/gemini-web/*` automatically using `node:https` with a 64 KB header limit.
+- **Production (`Firebase Hosting`)**: Deploy the zero-dependency server in `../gemini-web-proxy/` on a Node host/VPS with an unflagged IP and set `VITE_GEMINI_WEB_PROXY_URL`.
+- **Optional cookies (`4 Neon` / `4 Carbon`)**: Pass `cookies` / `atToken` in `Agent.create(...)` or set `VITE_GEMINI_WEB_COOKIES`.
 
 ---
 
 ## Client Types & Models
 
-> ⚠️ **IMPORTANT:** Each client type only supports specific models. Using an unsupported model will cause errors!
+### GEMINI-WEB (Default — Zero Credentials)
 
-### GEMINI-CLI (Recommended)
+| Model | Description | Anonymous? |
+| ----- | ----------- | ---------- |
+| `auto` / `default` | Resolves cleanly to `4 Hydrogen` | ✅ Yes |
+| `hydrogen` / `fast` | `4 Hydrogen` everyday tier | ✅ Yes |
+| `neon` / `thinking` | `4 Neon` (falls back to `4 Hydrogen` when anonymous) | Cookies for full tier |
+| `carbon` / `code` | `4 Carbon` (falls back to `4 Hydrogen` when anonymous) | Cookies for full tier |
 
-Best for: **Research, RAG, Agentic workflows**
+`GEMINI-CLI` is retired and throws an error if selected.
 
-| Model                    | Description                         |
-| ------------------------ | ----------------------------------- |
-| `gemini-3-pro-preview`   | Latest Pro model with full features |
-| `gemini-3-flash-preview` | Fast, lightweight                   |
+### ANTIGRAVITY (Optional OAuth Fallback)
 
-✅ **Supports tools** (Google Search, URL Context)
-
-```javascript
-const agent = await Agent.create({
-    clientType: 'GEMINI-CLI',
-    model: 'gemini-3-pro-preview'  // or 'gemini-3-flash-preview'
-});
-```
-
-### ANTIGRAVITY
-
-Best for: **High-compute tasks, code generation**
-
-| Model               | Description        |
-| ------------------- | ------------------ |
-| `gemini-3-pro-high` | High-compute model |
-| `gemini-3-flash`    | Fast model         |
-
-❌ **Does NOT support tools** - Google Search and URL Context are ignored
-
-```javascript
-const agent = await Agent.create({
-    clientType: 'ANTIGRAVITY',
-    model: 'gemini-3-pro-high'  // or 'gemini-3-flash'
-});
-```
-
-### Choosing the Right Client
-
-| Use Case              | Client        | Model                    |
-| --------------------- | ------------- | ------------------------ |
-| Web research, RAG     | `GEMINI-CLI`  | `gemini-3-pro-preview`   |
-| Google Search queries | `GEMINI-CLI`  | `gemini-3-pro-preview`   |
-| Agentic workflows     | `GEMINI-CLI`  | `gemini-3-pro-preview`   |
-| Code generation       | `ANTIGRAVITY` | `gemini-3-pro-high`      |
-| Fast responses        | `GEMINI-CLI`  | `gemini-3-flash-preview` |
+Requires runtime OAuth tokens passed via `credentials` or `setAntigravityCredentials()` and a `/v1internal` Cloud Code proxy (`VITE_CLOUDCODE_PROXY_URL` or `/api/cloudcode`).
 
 ---
 
@@ -134,11 +74,13 @@ const agent = await Agent.create({
 
 ```javascript
 const agent = await Agent.create({
-    credsDir: './.credentials',       // Path to credentials folder
-    model: 'gemini-3-pro-preview',    // Model name
-    clientType: 'GEMINI-CLI',         // 'GEMINI-CLI' or 'ANTIGRAVITY'
+    model: 'auto',                    // 'auto', 'hydrogen', 'neon', 'carbon'
+    clientType: 'GEMINI-WEB',         // 'GEMINI-WEB' (default) or 'ANTIGRAVITY'
     systemPrompt: 'You are helpful.', // System instruction
-    credentials: [...]                 // OR pass credentials directly (for browser)
+    search: true,                     // Enable Gemini Web search grounding
+    tempChat: true,                   // Isolated ephemeral chat routing
+    cookies: null,                    // Optional cookies for 4 Neon / 4 Carbon
+    proxyUrl: null,                   // Optional override (defaults to VITE_GEMINI_WEB_PROXY_URL or /api/gemini-web)
 });
 ```
 
@@ -356,55 +298,19 @@ console.log(response.json);  // { name: "Jay" }
 
 ---
 
-## Tools Support
+## Search Grounding Support
 
-### Available Tools
-
-| Tool           | Description         | GEMINI-CLI | ANTIGRAVITY |
-| -------------- | ------------------- | ---------- | ----------- |
-| `googleSearch` | Search the web      | ✅ Works   | ❌ Ignored  |
-| `urlContext`   | Fetch and read URLs | ✅ Works   | ❌ Ignored  |
-
-### Default Tools
+On `GEMINI-WEB`, web search grounding is controlled via `agent.search` (`boolean`):
 
 ```javascript
-// Default tools (enabled by default)
-agent.tools = [
-    { googleSearch: {} },
-    { urlContext: {} }
-];
+// Search enabled (default)
+const searchAgent = await Agent.create({ search: true });
+
+// Disable search for pure JSON / offline transformation stages
+const jsonAgent = searchAgent.withContext('Return only JSON.', { search: false, tempChat: true });
 ```
 
-### Custom Tools
-
-```javascript
-// Disable tools
-agent.tools = [];
-
-// Only URL context
-agent.tools = [{ urlContext: {} }];
-```
-
-### Important Notes
-
-> ⚠️ **ANTIGRAVITY models ignore tools!**  
-> If you need Google Search or URL fetching, use `GEMINI-CLI` with `gemini-3-pro-preview`.
-
-```javascript
-// ✅ This works - tools are used
-const agent = await Agent.create({
-    clientType: 'GEMINI-CLI',
-    model: 'gemini-3-pro-preview'
-});
-await agent.collect('Search for latest news about AI');
-
-// ❌ This does NOT use tools - model ignores them
-const agent = await Agent.create({
-    clientType: 'ANTIGRAVITY',
-    model: 'gemini-3-pro-high'
-});
-await agent.collect('Search for latest news about AI');  // No search performed
-```
+On optional `ANTIGRAVITY`, `agent.tools` stays empty or uses `{ googleSearch: {} }` / `{ urlContext: {} }` via Cloud Code API.
 
 ---
 
