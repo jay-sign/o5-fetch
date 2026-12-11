@@ -453,4 +453,4 @@ npm run test
 
 ## License
 
-Private project. Not for redistribution.
+This project is licensed under the MIT License — see [LICENSE](./LICENSE) for details.
