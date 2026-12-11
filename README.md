@@ -1,4 +1,4 @@
-# O5 Fetch — AI Research Assistant
+# O5 Fetch - AI Research Assistant
 
 A React-based AI chat application featuring a multi-stage agentic research pipeline powered by Google's Gemini API. Supports standard chat, deep research mode with web search grounding, conversation branching, file attachments, and voice input.
 
@@ -92,7 +92,7 @@ Main application shell. Manages:
 - Artifact sharing flow
 - Mobile responsiveness
 
-#### `chat/` — Chat UI Components
+#### `chat/` - Chat UI Components
 
 | File | Purpose |
 |------|---------|
@@ -118,7 +118,7 @@ Main application shell. Manages:
 | `EditableMessage.tsx` | Inline message editing with branch creation. |
 | `ConversationSearch.tsx` | Cmd+K search across all conversations. |
 
-#### `chat/sidebar/` — Sidebar Components
+#### `chat/sidebar/` - Sidebar Components
 
 | File | Purpose |
 |------|---------|
@@ -134,7 +134,7 @@ Main application shell. Manages:
 |------|---------|
 | `AuthButton.tsx` | Sign in/out button with user avatar. |
 
-#### `ui/` — shadcn/ui Components
+#### `ui/` - shadcn/ui Components
 Pre-configured design system components (Button, Dialog, Sheet, ScrollArea, etc.).
 
 ---
@@ -157,7 +157,7 @@ Pre-configured design system components (Button, Dialog, Sheet, ScrollArea, etc.
 
 ---
 
-### `/src/services/agent/` — Agent Pipeline
+### `/src/services/agent/` - Agent Pipeline
 
 The agent layer implements a multi-stage research pipeline with tool-enabled LLM calls.
 
@@ -168,9 +168,9 @@ The agent layer implements a multi-stage research pipeline with tool-enabled LLM
 | `index.ts` | Public API exports, singleton instance. |
 | `types.ts` | Core interfaces: `AgentService`, `AgentCallbacks`, `StreamChunk`, `FileData`. |
 | `realAgent.ts` | `RealAgentService` implementation using orchestrator. |
-| `orchestrator.ts` | **AgentOrchestrator** — Routes between chat and research modes, manages credential rotation. |
+| `orchestrator.ts` | **AgentOrchestrator**: Routes between chat and research modes, manages credential rotation. |
 | `agentCore.ts` | Low-level Gemini API wrapper, model configuration, tool definitions. |
-| `researchPipeline.ts` | **ResearchPipeline** — Multi-stage agentic workflow (Plan → Investigate → Analyze → Critique → Synthesize → Write). |
+| `researchPipeline.ts` | **ResearchPipeline**: Multi-stage agentic workflow (Plan → Investigate → Analyze → Critique → Synthesize → Write). |
 | `schemas.ts` | Zod schemas for structured outputs, system prompts for each stage. |
 | `credentials.ts` | Multi-account credential rotation with usage tracking. |
 | `groundingAccumulator.ts` | Collects and deduplicates grounding data across pipeline stages. |
@@ -229,7 +229,7 @@ User Query
 
 | File | Purpose |
 |------|---------|
-| `searchCore.ts` | `SearchService` — Web search and image search with result enrichment. |
+| `searchCore.ts` | `SearchService`: Web search and image search with result enrichment. |
 
 ---
 
@@ -285,8 +285,8 @@ User Query
 ### `/src/credentials/`
 
 Contains OAuth credentials for Gemini API access:
-- `gemini-cli/` — Gemini CLI credentials (primary)
-- `antigravity/` — Backup credential set
+- `gemini-cli/`: Gemini CLI credentials (primary)
+- `antigravity/`: Backup credential set
 
 Credentials are rotated automatically to prevent rate limiting.
 
@@ -453,4 +453,4 @@ npm run test
 
 ## License
 
-This project is licensed under the MIT License — see [LICENSE](./LICENSE) for details.
+This project is licensed under the MIT License. See [LICENSE](./LICENSE) for details.
